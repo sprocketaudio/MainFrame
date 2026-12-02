@@ -1,0 +1,6 @@
+{
+  "parent": "basecontrol:block/actuator",
+  "textures": {
+    "front": "basecontrol:block/actuator_active"
+  }
+}

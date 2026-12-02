@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "basecontrol:block/water_cooler"
+    },
+    "facing=east": {
+      "model": "basecontrol:block/water_cooler",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "basecontrol:block/water_cooler",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "basecontrol:block/water_cooler",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "basecontrol:block/water_cooler",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "basecontrol:block/water_cooler",
+      "x": 90
+    }
+  }
+}

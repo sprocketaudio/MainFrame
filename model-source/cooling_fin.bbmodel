@@ -1,0 +1,490 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "cooling_fin",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "cooling_fin_1",
+      "from": [
+        1,
+        1,
+        14
+      ],
+      "to": [
+        15,
+        15,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4a1d3e20-865d-549b-8a04-22938903783a",
+      "faces": {
+        "down": {
+          "uv": [
+            1,
+            0,
+            15,
+            2
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            14,
+            1,
+            16,
+            15
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            1,
+            2,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "cooling_fin_2",
+      "from": [
+        2,
+        2,
+        9
+      ],
+      "to": [
+        3,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "17fc69a8-3940-5c00-91af-1debb5f7dba0",
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            2,
+            3,
+            7
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            2,
+            9,
+            3,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            13,
+            2,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            2,
+            2,
+            3,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            2,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            7,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "cooling_fin_3",
+      "from": [
+        5,
+        2,
+        9
+      ],
+      "to": [
+        6,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "af033513-b1f0-51eb-aefa-c5d1fdd62be5",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            2,
+            6,
+            7
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            5,
+            9,
+            6,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            10,
+            2,
+            11,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            2,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            7,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "cooling_fin_4",
+      "from": [
+        8,
+        2,
+        9
+      ],
+      "to": [
+        9,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a87044f6-b9cc-5817-a988-9888bcc4647e",
+      "faces": {
+        "down": {
+          "uv": [
+            8,
+            2,
+            9,
+            7
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            9,
+            9,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            7,
+            2,
+            8,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            2,
+            9,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            2,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            7,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "cooling_fin_5",
+      "from": [
+        11,
+        2,
+        9
+      ],
+      "to": [
+        12,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "58ee997e-9281-5afd-8804-4795da3cd0e6",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            2,
+            12,
+            7
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            11,
+            9,
+            12,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            2,
+            12,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            2,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            7,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "cooling_fin_6",
+      "from": [
+        13,
+        2,
+        9
+      ],
+      "to": [
+        14,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8b7193af-5919-5c29-8eec-65d6cc7f445b",
+      "faces": {
+        "down": {
+          "uv": [
+            13,
+            2,
+            14,
+            7
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            13,
+            9,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            2,
+            2,
+            3,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            13,
+            2,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            9,
+            2,
+            14,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            7,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "4a1d3e20-865d-549b-8a04-22938903783a",
+    "17fc69a8-3940-5c00-91af-1debb5f7dba0",
+    "af033513-b1f0-51eb-aefa-c5d1fdd62be5",
+    "a87044f6-b9cc-5817-a988-9888bcc4647e",
+    "58ee997e-9281-5afd-8804-4795da3cd0e6",
+    "8b7193af-5919-5c29-8eec-65d6cc7f445b"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhngGogHLMicfbv3YlXkhGQ/igZpWTnSbHj6+BFWReoaqgNlQ15eNlYNV67fwK4BWQIXIDkeiNUAjyKQBmJcAo87kB9u3rhNvJMAZsAigBYB+50AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    }
+  ]
+}

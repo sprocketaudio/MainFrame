@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "basecontrol:display_cable"
+    }
+  ],
+  "result": {
+    "id": "basecontrol:concealed_display_cable"
+  }
+}

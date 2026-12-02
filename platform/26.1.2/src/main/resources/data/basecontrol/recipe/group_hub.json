@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " C ",
+    "RSR",
+    " C "
+  ],
+  "key": {
+    "S": "basecontrol:network_switch",
+    "R": "minecraft:redstone",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "basecontrol:group_hub"
+  }
+}

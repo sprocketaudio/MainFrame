@@ -1,0 +1,43 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mixins]]
+config="basecontrol.physical.mixins.json"
+[[mods]]
+modId="basecontrol"
+version="0.1"
+displayName="Base Control"
+authors="sprocketaudio"
+description='''Build a computer, connect sensors and actuators, and use them to automate your base.'''
+
+[[dependencies.basecontrol]]
+modId="minecraft"
+type="required"
+versionRange="[26.1.2]"
+side="BOTH"
+[[dependencies.basecontrol]]
+modId="neoforge"
+type="required"
+versionRange="[26.1.2.126,26.1.3)"
+side="BOTH"
+[[dependencies.basecontrol]]
+modId="ftbteams"
+type="optional"
+versionRange="[26.1.2.5,26.1.3)"
+side="BOTH"
+[[dependencies.basecontrol]]
+modId="ftbchunks"
+type="optional"
+versionRange="[26.1.2.9,26.1.3)"
+side="BOTH"
+[[dependencies.basecontrol]]
+modId="jade"
+type="optional"
+versionRange="[26.1.12,27)"
+side="BOTH"
+[[dependencies.basecontrol]]
+modId="ae2"
+type="optional"
+versionRange="[26.1.13-beta,26.2)"
+side="BOTH"

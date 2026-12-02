@@ -1,0 +1,196 @@
+# x y z  stage(s)  block  [block properties]
+ 6 1  9  COMMUNICATIONS   motherboard_tile
+ 6 1 10  COMMUNICATIONS   motherboard_tile
+ 6 1 11  COMMUNICATIONS   motherboard_tile
+ 6 1 12  COMMUNICATIONS   antenna_element
+ 6 2  9  COMMUNICATIONS   circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
+ 6 2 10  COMMUNICATIONS   circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
+ 6 2 11  COMMUNICATIONS   circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+ 6 2 12  COMMUNICATIONS   communications_array
+ 6 3 12  COMMUNICATIONS   antenna_element
+ 6 4 12  COMMUNICATIONS   quantum_antenna
+ 6 3  4  COOLING          cooling_fin facing=north
+ 7 3  4  COOLING          cooling_fin facing=north
+ 8 3  4  COOLING          cooling_fin facing=north
+ 9 3  4  COOLING          cooling_fin facing=north
+ 5 3  5  COOLING          cooling_fin facing=west
+10 3  5  COOLING          cooling_fin facing=east
+ 5 3  6  COOLING          cooling_fin facing=west
+10 3  6  COOLING          cooling_fin facing=east
+ 5 3  7  COOLING          cooling_fin facing=west
+10 3  7  COOLING          cooling_fin facing=east
+ 5 3  8  COOLING          cooling_fin facing=west
+10 3  8  COOLING          cooling_fin facing=east
+ 6 3  9  COOLING          cooling_fin facing=south
+ 7 3  9  COOLING          cooling_fin facing=south
+ 8 3  9  COOLING          cooling_fin facing=south
+ 9 3  9  COOLING          cooling_fin facing=south
+ 7 5  5  COOLING          water_cooler facing=up
+ 8 5  5  COOLING          water_cooler facing=up
+ 7 5  8  COOLING          water_cooler facing=up
+ 8 5  8  COOLING          water_cooler facing=up
+ 6 1  5  CPU              cpu_terminal
+ 7 1  5  CPU              cpu_filler
+ 8 1  5  CPU              cpu_terminal
+ 9 1  5  CPU              cpu_terminal
+ 6 1  6  CPU              cpu_filler
+ 7 1  6  CPU              cpu_filler
+ 8 1  6  CPU              cpu_filler
+ 9 1  6  CPU              cpu_filler
+ 6 1  7  CPU              cpu_terminal
+ 7 1  7  CPU              cpu_filler
+ 8 1  7  CPU              cpu_filler
+ 9 1  7  CPU              cpu_filler
+ 6 1  8  CPU              cpu_terminal
+ 7 1  8  CPU              cpu_terminal
+ 8 1  8  CPU              cpu_filler
+ 9 1  8  CPU              cpu_terminal
+ 6 2  5  CPU              cpu_filler
+ 7 2  5  CPU              cpu_control
+ 8 2  5  CPU              cpu_filler
+ 9 2  5  CPU              cpu_filler
+ 6 2  6  CPU              cpu_filler
+ 7 2  6  CPU              parallel_unit
+ 8 2  6  CPU              parallel_unit
+ 9 2  6  CPU              cpu_terminal
+ 6 2  7  CPU              cpu_filler
+ 7 2  7  CPU              parallel_unit
+ 8 2  7  CPU              parallel_unit
+ 9 2  7  CPU              cpu_filler
+ 6 2  8  CPU              cpu_terminal
+ 7 2  8  CPU              cpu_filler
+ 8 2  8  CPU              cpu_filler
+ 9 2  8  CPU              cpu_filler
+ 6 3  5  CPU              cpu_filler
+ 7 3  5  CPU              cpu_filler
+ 8 3  5  CPU              cpu_filler
+ 9 3  5  CPU              cpu_filler
+ 6 3  6  CPU              cpu_filler
+ 7 3  6  CPU              processor
+ 8 3  6  CPU              processor
+ 9 3  6  CPU              cpu_filler
+ 6 3  7  CPU              cpu_filler
+ 7 3  7  CPU              processor
+ 8 3  7  CPU              processor
+ 9 3  7  CPU              cpu_filler
+ 6 3  8  CPU              cpu_filler
+ 7 3  8  CPU              cpu_filler
+ 8 3  8  CPU              cpu_filler
+ 9 3  8  CPU              cpu_filler
+ 6 4  5  CPU              cpu_filler
+ 7 4  5  CPU              cpu_filler
+ 8 4  5  CPU              cpu_filler
+ 9 4  5  CPU              cpu_filler
+ 6 4  6  CPU              processor
+ 7 4  6  CPU              processor
+ 8 4  6  CPU              processor
+ 9 4  6  CPU              processor
+ 6 4  7  CPU              parallel_unit
+ 7 4  7  CPU              parallel_unit
+ 8 4  7  CPU              parallel_unit
+ 9 4  7  CPU              parallel_unit
+ 6 4  8  CPU              cpu_filler
+ 7 4  8  CPU              cpu_filler
+ 8 4  8  CPU              cpu_filler
+ 9 4  8  CPU              cpu_filler
+10 1  8  GRAPHICS         circuit_trace facing=up,u_minus=2,u_plus=1,v_minus=0,v_plus=3
+11 1  8  GRAPHICS         circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
+12 1  8  GRAPHICS         circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
+13 1  8  GRAPHICS         graphics_controller
+14 1  8  GRAPHICS         display_cable down=false,east=true,north=false,south=false,up=false,west=true
+15 1  8  GRAPHICS         display_cable down=false,east=true,north=false,south=false,up=false,west=true
+16 1  8  GRAPHICS         display_cable down=false,east=false,north=false,south=false,up=false,west=true
+13 1  9  GRAPHICS         graphics_capacity
+13 1 10  GRAPHICS         graphics_capacity
+13 1 11  GRAPHICS         graphics_capacity
+13 2  8  GRAPHICS         graphics_capacity
+13 2  9  GRAPHICS         graphics_capacity
+13 2 10  GRAPHICS         graphics_capacity
+13 2 11  GRAPHICS         graphics_capacity
+ 0 1  0  MEMORY           dense_ram
+ 2 1  0  MEMORY           dense_ram
+ 0 1  1  MEMORY           dense_ram
+ 2 1  1  MEMORY           dense_ram
+ 0 1  2  MEMORY           dense_ram
+ 2 1  2  MEMORY           dense_ram
+ 0 1  3  MEMORY           dense_ram
+ 2 1  3  MEMORY           dense_ram
+ 0 1  4  MEMORY           dense_ram
+ 2 1  4  MEMORY           dense_ram
+ 0 1  5  MEMORY           dense_ram
+ 2 1  5  MEMORY           dense_ram
+ 3 1  5  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=1,v_minus=0,v_plus=0
+ 4 1  5  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
+ 5 1  5  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
+ 0 1  6  MEMORY           dense_ram
+ 2 1  6  MEMORY           dense_ram
+ 0 1  7  MEMORY           dense_ram
+ 2 1  7  MEMORY           dense_ram
+ 0 1  8  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
+ 4 1  8  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=0,v_plus=1
+ 0 1  9  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=1,v_plus=0
+ 1 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
+ 2 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
+ 3 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=3
+ 4 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=3,v_minus=1,v_plus=3
+ 5 1  8  MEMORY+STORAGE   contact_bridge facing=up,u_minus=1,u_plus=2,v_minus=1,v_plus=1
+10 1  3  NETWORK          circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=0,v_plus=1
+11 1  3  NETWORK          circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
+12 1  3  NETWORK          circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
+13 1  3  NETWORK          network_controller
+14 1  3  NETWORK          network_cable down=false,east=true,north=false,south=false,up=false,west=true
+15 1  3  NETWORK          network_cable down=false,east=true,north=false,south=false,up=false,west=true
+16 1  3  NETWORK          network_cable down=false,east=false,north=false,south=false,up=false,west=true
+10 1  4  NETWORK          circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
+10 1  5  NETWORK          circuit_trace facing=up,u_minus=2,u_plus=0,v_minus=1,v_plus=0
+10 1  6  NETWORK          motherboard_tile
+11 1  6  NETWORK          motherboard_tile
+12 1  6  NETWORK          motherboard_tile
+13 1  6  NETWORK          motherboard_tile
+10 2  6  NETWORK          circuit_trace facing=up,u_minus=2,u_plus=1,v_minus=0,v_plus=0
+11 2  6  NETWORK          circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
+12 2  6  NETWORK          circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
+13 2  6  NETWORK          network_controller
+14 2  6  NETWORK          network_cable down=false,east=true,north=false,south=false,up=false,west=true
+15 2  6  NETWORK          network_cable down=false,east=true,north=false,south=false,up=false,west=true
+16 2  6  NETWORK          network_cable down=false,east=false,north=false,south=false,up=false,west=true
+ 6 1  1  POWER            power_contact
+ 7 1  1  POWER            power_controller
+ 8 1  1  POWER            power_contact
+ 6 1  2  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
+ 7 1  2  POWER            backup_battery
+ 8 1  2  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
+ 6 1  3  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
+ 8 1  3  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
+ 6 1  4  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+ 8 1  4  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+ 7 1  9  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
+ 9 1  9  POWER            circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=2,v_plus=3
+10 1  9  POWER            circuit_trace facing=up,u_minus=1,u_plus=0,v_minus=3,v_plus=1
+ 7 1 10  POWER            circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=1,v_plus=0
+ 8 1 10  POWER            circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
+ 9 1 10  POWER            circuit_trace facing=up,u_minus=1,u_plus=3,v_minus=3,v_plus=1
+10 1 10  POWER            circuit_trace facing=up,u_minus=3,u_plus=1,v_minus=1,v_plus=0
+11 1 10  POWER            circuit_trace facing=up,u_minus=1,u_plus=0,v_minus=0,v_plus=1
+ 9 1 11  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+10 1 11  POWER            backup_battery
+11 1 11  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+ 9 1 12  POWER            power_contact
+10 1 12  POWER            power_controller
+11 1 12  POWER            power_contact
+ 7 2  1  POWER            backup_battery
+10 2 12  POWER            backup_battery
+ 5 1  7  STORAGE          circuit_trace facing=up,u_minus=0,u_plus=2,v_minus=0,v_plus=1
+ 5 1  9  STORAGE          circuit_trace facing=up,u_minus=3,u_plus=0,v_minus=1,v_plus=1
+ 3 1 10  STORAGE          circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=3,v_plus=1
+ 4 1 10  STORAGE          circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=3,v_plus=0
+ 5 1 10  STORAGE          circuit_trace facing=up,u_minus=1,u_plus=0,v_minus=1,v_plus=0
+ 3 1 11  STORAGE          circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+ 2 1 12  STORAGE          drive_platter
+ 3 1 12  STORAGE          drive_controller
+ 2 1 13  STORAGE          drive_platter
+ 3 1 13  STORAGE          drive_platter
+ 2 2 12  STORAGE          drive_platter
+ 3 2 12  STORAGE          drive_platter
+ 2 2 13  STORAGE          drive_platter
+ 3 2 13  STORAGE          drive_platter

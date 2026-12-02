@@ -1,0 +1,108 @@
+package net.sprocketgames.basecontrol.hardware.wiring;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+
+@EventBusSubscriber(modid="basecontrol",value=Dist.CLIENT)
+public final class WireRenderer {
+    static String dimension(ClientLevel world){return world.dimension().identifier().toString();}
+    private static final RenderPipeline PIPE=RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("basecontrol","pipeline/concealed_wires"))
+            .withDepthStencilState(java.util.Optional.empty()).build();
+    private static final RenderType OVERLAY=RenderType.create("basecontrol_concealed_wires",RenderSetup.builder(PIPE).createRenderSetup());
+    @SubscribeEvent static void pipelines(RegisterRenderPipelinesEvent event){event.registerPipeline(PIPE);}
+    @SubscribeEvent static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if(cycle(event.getScrollDeltaY(),net.minecraft.client.Minecraft.getInstance().hasControlDown()))event.setCanceled(true);
+    }
+    static boolean cycle(double delta,boolean control){
+        var mc=net.minecraft.client.Minecraft.getInstance();
+        if(mc.screen!=null || mc.player==null || mc.level==null || mc.player.isSpectator()
+                || !mc.player.getMainHandItem().is(WireRegistration.TOOL.get()) || delta==0
+                || !control)return false;
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new WireView.Cycle(delta>0?1:-1));
+        return true;
+    }
+    @SubscribeEvent static void hud(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
+        var mc=net.minecraft.client.Minecraft.getInstance();
+        if(mc.screen!=null || mc.player==null)return;
+        var g=event.getGuiGraphics();
+        if(!mc.player.getMainHandItem().is(WireRegistration.TOOL.get())){
+            var guide=net.sprocketgames.basecontrol.hardware.BoardOverlay.instruction();
+            if(!guide.isEmpty())g.text(mc.font,guide,(mc.getWindow().getGuiScaledWidth()-mc.font.width(guide))/2,
+                    mc.getWindow().getGuiScaledHeight()-65,0xff8be7c4,true);
+            return;
+        }
+        var target=WirePicture.target();
+        if(target==null)return;
+        if(target.trace()!=null){
+            var key=target.trace().isolated()?"basecontrol.wire.trace_help_reconnect":"basecontrol.wire.trace_help_isolate";
+            String message=net.minecraft.network.chat.Component.translatable(key).getString();
+            g.text(mc.font,message,(mc.getWindow().getGuiScaledWidth()-mc.font.width(message))/2,
+                    mc.getWindow().getGuiScaledHeight()-89,0xff8be7c4,true);
+            return;
+        }
+        var tool=mc.player.getMainHandItem();var reel=mc.player.getOffhandItem();
+        var domain=target.domain();
+        var dye=net.minecraft.world.item.DyeColor.byId(Wiring.color(tool));
+        String name=net.minecraft.network.chat.Component.translatable("color.minecraft."+dye.getName()).getString();
+        String family=net.minecraft.network.chat.Component.translatable("basecontrol.wire.family_"+domain.name().toLowerCase(java.util.Locale.ROOT)).getString();
+        String label=name+"  ·  "+family+"  ×"+(reel.is(Wiring.material(domain).getItem())?reel.getCount():0);
+        int x=(mc.getWindow().getGuiScaledWidth()-mc.font.width(label))/2;
+        int y=mc.getWindow().getGuiScaledHeight()-89;
+        g.fill(x-14,y-3,x+mc.font.width(label)+4,y+11,0xdc162327);
+        g.fill(x-11,y,x-3,y+8,0xff000000|dye.getTextureDiffuseColor());
+        g.text(mc.font,label,x,y,0xffffffff,false);
+        var reason=WirePicture.confirmed(target.pos());
+        if(reason!=null && !reason.isEmpty()){
+            String message=net.minecraft.network.chat.Component.translatable("basecontrol.wire."+reason).getString();
+            g.text(mc.font,message,(mc.getWindow().getGuiScaledWidth()-mc.font.width(message))/2,y-13,0xffffc3ad,true);
+        }
+
+    }
+    @SubscribeEvent static void draw(SubmitCustomGeometryEvent event) {
+        var camera=event.getLevelRenderState().cameraRenderState.pos;
+        var plugs=WirePicture.visiblePlugs();
+        if(!plugs.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),RenderTypes.debugQuads(),
+                (pose,buffer)->{
+                    for(var face:plugs){
+                        plugVertex(pose,buffer,face.a().subtract(camera),face.color());
+                        plugVertex(pose,buffer,face.b().subtract(camera),face.color());
+                        plugVertex(pose,buffer,face.c().subtract(camera),face.color());
+                        plugVertex(pose,buffer,face.d().subtract(camera),face.color());
+                    }
+                });
+        for(boolean hidden:new boolean[]{false,true}){
+            // Extract the snapshot before submitting work to the renderer.
+            var lines=new java.util.ArrayList<>(WirePicture.visible(hidden));
+            if(hidden){
+                lines.addAll(WirePicture.targetOutline());
+                lines.addAll(DeviceMarker.lines());
+                for(var edge:net.sprocketgames.basecontrol.hardware.BoardOverlay.lines())lines.add(new WirePicture.Segment(edge.start(),edge.end(),edge.color()));
+            }else lines.addAll(WirePicture.jackOutline());
+            if(lines.isEmpty())continue;
+            if(!lines.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),hidden?OVERLAY:RenderTypes.lines(),
+                    (pose,buffer)->lines.forEach(s->line(pose,buffer,s.start().subtract(camera),s.end().subtract(camera),s.color())));
+        }
+    }
+    private static void plugVertex(PoseStack.Pose pose,VertexConsumer buffer,Vec3 point,int color) {
+        buffer.addVertex(pose,(float)point.x,(float)point.y,(float)point.z).setColor(color);
+    }
+    private static void line(PoseStack.Pose pose,VertexConsumer buffer,Vec3 a,Vec3 b,int color) {
+        var delta=b.subtract(a).normalize();
+        for(var point:new Vec3[]{a,b})buffer.addVertex(pose,(float)point.x,(float)point.y,(float)point.z)
+                .setColor(color).setNormal(pose,(float)delta.x,(float)delta.y,(float)delta.z).setLineWidth(3.0f);
+    }
+}

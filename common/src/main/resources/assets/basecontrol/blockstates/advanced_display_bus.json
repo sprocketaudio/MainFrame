@@ -1,0 +1,488 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "rigid": "true",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "rigid": "true",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "rigid": "true",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "rigid": "true",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "rigid": "true",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "rigid": "true",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_reverse"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_reverse",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_reverse",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_reverse",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_reverse",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_reverse",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "rigid": "true",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm_reverse"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "rigid": "true",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm_reverse",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "rigid": "true",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm_reverse",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "rigid": "true",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm_reverse",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "rigid": "true",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm_reverse",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "rigid": "true",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_arm_reverse",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "west": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "north": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "east": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "south": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "west": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_0",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "west": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_0",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "east": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "south": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "west": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "north": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "east": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_1",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "east": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_1",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "north": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_2",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "south": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_2",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "south": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_3",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "north": "true"
+      },
+      "apply": {
+        "model": "basecontrol:block/advanced_display_bus_side_3",
+        "x": 90
+      }
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+package net.sprocketgames.basecontrol.platform;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.sprocketgames.basecontrol.hardware.CpuControlBlock;
+import net.sprocketgames.basecontrol.hardware.CpuEntity;
+import net.sprocketgames.basecontrol.hardware.HardwareBlocks;
+import net.sprocketgames.basecontrol.hardware.power.PowerNode;
+import net.sprocketgames.basecontrol.hardware.power.SupplyBlock;
+import net.sprocketgames.basecontrol.runtime.AccessPolicy;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.WailaPlugin;
+import snownee.jade.api.config.IPluginConfig;
+
+@WailaPlugin
+public final class JadePlugin implements IWailaPlugin {
+    @Override public void register(IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(Discovery.INSTANCE,net.minecraft.world.level.block.Block.class);
+        registration.registerBlockDataProvider(Provider.INSTANCE,DeviceEntity.class);
+        registration.registerBlockDataProvider(Provider.INSTANCE,CpuEntity.class);
+        registration.registerBlockDataProvider(Provider.INSTANCE,PowerNode.class);
+    }
+    @Override public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(DiscoveryTooltip.INSTANCE,net.minecraft.world.level.block.Block.class);
+        registration.registerBlockComponent(Tooltip.INSTANCE,DeviceBlock.class);
+        registration.registerBlockComponent(Tooltip.INSTANCE,CpuControlBlock.class);
+        registration.registerBlockComponent(Tooltip.INSTANCE,SupplyBlock.class);
+    }
+    private enum Discovery implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+        private static final Identifier UID=Identifier.fromNamespaceAndPath("basecontrol","attachment_hint");
+        public Identifier getUid(){return UID;}
+        private static net.minecraft.world.item.ItemStack held(BlockAccessor access){
+            var main=access.getPlayer().getMainHandItem();
+            return main.is(BaseControl.SENSOR.get().asItem()) || main.is(BaseControl.ACTUATOR.get().asItem())
+                    ?main:access.getPlayer().getOffhandItem();
+        }
+        @Override public boolean shouldRequestData(BlockAccessor access){
+            return held(access).is(BaseControl.SENSOR.get().asItem()) || held(access).is(BaseControl.ACTUATOR.get().asItem());
+        }
+        public void appendServerData(CompoundTag tag,BlockAccessor access){
+            var player=access.getPlayer();
+            boolean sensor=held(access).is(BaseControl.SENSOR.get().asItem());
+            if(!sensor && !held(access).is(BaseControl.ACTUATOR.get().asItem()))return;
+            if(!(access.getLevel() instanceof ServerLevel level) || player.level()!=level ||
+                    !(player.pick(player.blockInteractionRange(),1,false) instanceof net.minecraft.world.phys.BlockHitResult hit) ||
+                    hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK || !hit.getBlockPos().equals(access.getPosition()) ||
+                    hit.getDirection()!=access.getSide())return;
+            var pos=hit.getBlockPos();var actor=player.getUUID();
+            if(!level.hasChunkAt(pos) || !AccessPolicy.allowed(level,pos,actor) || level.isEmptyBlock(pos))return;
+            if(level.getBlockEntity(pos) instanceof net.sprocketgames.basecontrol.runtime.WiredDevice device &&
+                    !AccessPolicy.teammate(device.ownerId(),actor))return;
+
+            var values=sensor?DeviceEntity.inspectFace(level,pos,hit.getDirection(),actor).stream().sorted().mapToInt(Enum::ordinal).toArray():
+                    new int[]{net.sprocketgames.basecontrol.runtime.PortProbe.at(level,pos,actor)!=null?-2:-1};
+            if(values.length==0)return;
+            tag.putLong("bc_hint_pos",pos.asLong());tag.putInt("bc_hint_face",hit.getDirection().ordinal());
+            tag.putIntArray("bc_hint",values);
+        }
+    }
+    private enum DiscoveryTooltip implements IBlockComponentProvider {
+        INSTANCE;
+        public Identifier getUid(){return Discovery.UID;}
+        public void appendTooltip(ITooltip tooltip,BlockAccessor access,IPluginConfig config){
+            var tag=access.getServerData();
+            var hints=tag.getIntArray("bc_hint").orElse(new int[0]);
+            if(hints.length==0 || tag.getLongOr("bc_hint_pos",Long.MIN_VALUE)!=access.getPosition().asLong() ||
+                    tag.getIntOr("bc_hint_face",-1)!=access.getSide().ordinal())return;
+            var held=Discovery.held(access);
+            if(hints[0]<0){
+                if(held.is(BaseControl.ACTUATOR.get().asItem()))
+                    tooltip.add(Component.translatable(hints[0]==-2?"basecontrol.help.jade_gate":"basecontrol.help.jade_redstone"));
+            }else if(held.is(BaseControl.SENSOR.get().asItem())){
+                for(int i=0;i<Math.min(3,hints.length);i++)tooltip.add(Component.translatable("gui.basecontrol.input."+hints[i]));
+                if(hints.length>3)tooltip.add(Component.translatable("basecontrol.help.more_readings",hints.length-3));
+            }
+        }
+    }
+    private enum Provider implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+        private static final Identifier UID = Identifier.fromNamespaceAndPath("basecontrol","device");
+        @Override public Identifier getUid() { return UID; }
+        @Override public void appendServerData(CompoundTag tag,BlockAccessor accessor) {
+            if (!(accessor.getLevel() instanceof ServerLevel level) || !level.hasChunkAt(accessor.getPosition())) return;
+            var viewer = accessor.getPlayer().getUUID();
+            if (accessor.getBlockEntity() instanceof PowerNode power) {
+                if (power.canReadBackupCharge(viewer))
+                    tag.putIntArray("bc_backup_charge", new int[]{power.stored(), power.capacity()});
+                return;
+            }
+            if (accessor.getBlockEntity() instanceof CpuEntity cpu) {
+                if (!HardwareBlocks.isControl(cpu.getBlockState().getBlock()) || !AccessPolicy.teammate(cpu.ownerId(),viewer)
+                        || !AccessPolicy.allowed(level,cpu.getBlockPos(),viewer)) return;
+                var result = net.sprocketgames.basecontrol.hardware.CpuLifecycle.report(cpu,viewer);
+                if(result==null)return;
+                if(result.status()==net.sprocketgames.basecontrol.core.HardwareSurvey.Status.FORMED){
+                    tag.putIntArray("bc_modules",new int[]{result.powerControllers().size(),result.networkControllers().size(),result.graphicsControllers().size()});
+                    tag.putIntArray("cpu",new int[]{result.width(),result.processing(),result.ruleSlots(),result.connectedBanks(),result.freeTerminalFaces()});
+                }
+                else {
+                    var p=result.location();
+                    tag.putString("cpuFault",result.status().name().toLowerCase(java.util.Locale.ROOT));
+                    if(p!=null && AccessPolicy.allowed(level,new net.minecraft.core.BlockPos(p.x(),p.y(),p.z()),viewer))
+                        tag.putIntArray("cpuFaultPosition",new int[]{p.x(),p.y(),p.z()});
+                }
+                return;
+            }
+            if (!(accessor.getBlockEntity() instanceof DeviceEntity device) || !device.permits(viewer)) return;
+            if (device.getBlockState().hasProperty(PeripheralBlock.FACING)) {
+                var target=device.getBlockPos().relative(device.getBlockState().getValue(PeripheralBlock.FACING).getOpposite());
+                if (!AccessPolicy.allowed(level,target,viewer)) return;
+                tag.putString("target",level.getBlockState(target).getBlock().getDescriptionId());
+            }
+            if (device.getBlockState().is(BaseControl.COMPUTER.get())) {
+                var rule=device.controller;
+                if (rule.enabled && !viewer.equals(device.ownerId())) {
+                    var route=ComputerService.route(device);
+                    if (!route.valid(viewer) || route.endpoint(rule.sensor,true,viewer)==null
+                            || route.endpoint(rule.actuator,false,viewer)==null) {
+                        tag.putInt("program",3);
+                        return;
+                    }
+                }
+                tag.putInt("program",rule.status);
+            }
+            if (device.getBlockState().is(BaseControl.ACTUATOR.get())) tag.putBoolean("output",device.liveOutput());
+            if (device.getBlockState().is(BaseControl.INTERFACE.get())) {
+                tag.putBoolean("open",device.gateOpen());
+                tag.putLong("items",device.items.lastCommitted());
+                tag.putLong("fluid",device.fluids.lastCommitted());
+                tag.putLong("energy",device.energy.lastCommitted());
+            }
+        }
+    }
+    private enum Tooltip implements IBlockComponentProvider {
+        INSTANCE;
+        @Override public Identifier getUid() { return Provider.UID; }
+        @Override public void appendTooltip(ITooltip tooltip,BlockAccessor accessor,IPluginConfig config) {
+            var tag = accessor.getServerData();
+            tag.getIntArray("bc_backup_charge").filter(charge -> charge.length == 2).ifPresent(charge ->
+                    tooltip.add(Component.translatable("gui.basecontrol.jade.backup_charge", charge[0], charge[1])));
+            tag.getString("cpuFault").ifPresent(fault->{
+                int[] p=tag.getIntArray("cpuFaultPosition").orElse(new int[0]);
+                tooltip.add(p.length==3?Component.translatable("basecontrol.hardware."+fault,p[0],p[1],p[2])
+                        :Component.translatable("gui.basecontrol.status.4"));
+            });
+            tag.getIntArray("bc_modules").filter(v->v.length==3).ifPresent(v->tooltip.add(Component.translatable("basecontrol.hardware.modules",v[0],v[1],v[2])));
+            tag.getIntArray("cpu").filter(v -> v.length==5).ifPresent(v -> tooltip.add(
+                    Component.translatable("basecontrol.hardware.formed",v[0],v[1],v[2],v[3],v[4])));
+            tag.getString("target").ifPresent(target -> tooltip.add(Component.translatable(
+                    "gui.basecontrol.jade.target",Component.translatable(target))));
+            tag.getInt("program").ifPresent(i -> tooltip.add(Component.translatable("gui.basecontrol.status."+i)));
+            tag.getBoolean("output").ifPresent(on -> tooltip.add(Component.translatable("gui.basecontrol.jade.output."+on)));
+            tag.getBoolean("open").ifPresent(open -> tooltip.add(Component.translatable("gui.basecontrol.jade.gate."+open)));
+            if (tag.contains("items")) tooltip.add(Component.translatable("gui.basecontrol.jade.last_transfer",
+                    tag.getLongOr("items",0), tag.getLongOr("fluid",0), tag.getLongOr("energy",0)));
+        }
+    }
+}

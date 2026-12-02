@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "basecontrol:network_cable"
+    }
+  ],
+  "result": {
+    "id": "basecontrol:concealed_network_cable"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " T ",
+    "TGT",
+    " T "
+  ],
+  "key": {
+    "T": "basecontrol:circuit_trace",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "basecontrol:contact_bridge",
+    "count": 2
+  }
+}

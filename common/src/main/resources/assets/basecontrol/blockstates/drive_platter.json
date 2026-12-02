@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "basecontrol:block/drive_platter"
+    }
+  }
+}

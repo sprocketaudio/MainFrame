@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "display_socket",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "display_socket_1",
+      "from": [
+        3,
+        3,
+        14
+      ],
+      "to": [
+        13,
+        13,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bdc96cf8-0a4f-5167-94bc-172d76d523f5",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            0,
+            13,
+            2
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            3,
+            14,
+            13,
+            16
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            14,
+            3,
+            16,
+            13
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            3,
+            2,
+            13
+          ],
+          "texture": 1
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "bdc96cf8-0a4f-5167-94bc-172d76d523f5"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "display_socket.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAkUlEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhkgToKAfbv34lHnBDMRoYGBgUFaVg6r6qePH6E7iXjARKkGi94yNJJSG1gwPYdJMuCxYW1YDhqJ0wZISOtoaqCpuHL9Bk4nYUrDwb7deyEmgpyESxEyQInpmzduE9QABwDeBDIEjU/Z7gAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "00ba49f1-fc84-5a21-a7e3-ea403a43d641",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhngGogHLMicfbv3YlXkhGQ/igZpWTnSbHj6+BFWReoaqgNlQ15eNlYNV67fwK4BWQIXIDkeiNUAjyKQBmJcAo87kB9u3rhNvJMAZsAigBYB+50AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    }
+  ]
+}

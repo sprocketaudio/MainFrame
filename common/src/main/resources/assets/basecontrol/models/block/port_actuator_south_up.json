@@ -1,0 +1,72 @@
+{
+  "textures": {
+    "particle": "basecontrol:block/network_cable",
+    "wire": "basecontrol:block/network_cable"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        15,
+        1.5
+      ],
+      "to": [
+        9,
+        16,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        15,
+        0.5
+      ],
+      "to": [
+        9,
+        16,
+        2.5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    }
+  ]
+}

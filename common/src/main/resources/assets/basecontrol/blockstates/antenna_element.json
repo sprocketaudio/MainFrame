@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "basecontrol:block/antenna_element"
+    }
+  }
+}

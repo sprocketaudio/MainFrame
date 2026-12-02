@@ -1,0 +1,884 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "contact_bridge",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "contact_bridge_1",
+      "from": [
+        6,
+        0,
+        0
+      ],
+      "to": [
+        10,
+        1,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "94dd47d7-5551-5a19-9145-861ba49795c7",
+      "faces": {
+        "down": {
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            15,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_2",
+      "from": [
+        4,
+        1,
+        5
+      ],
+      "to": [
+        12,
+        2,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "394b8703-a5d9-50c3-b94d-d66225768365",
+      "faces": {
+        "down": {
+          "uv": [
+            4,
+            5,
+            12,
+            11
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            4,
+            5,
+            12,
+            11
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            4,
+            14,
+            12,
+            15
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            4,
+            14,
+            12,
+            15
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            5,
+            14,
+            11,
+            15
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_3",
+      "from": [
+        6,
+        2,
+        6
+      ],
+      "to": [
+        10,
+        3,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ee88d52c-75ba-55a6-8668-540d8ace855d",
+      "faces": {
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_4",
+      "from": [
+        4,
+        2,
+        6
+      ],
+      "to": [
+        6,
+        3,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f6001e60-48cf-5a3f-8e47-616508fba135",
+      "faces": {
+        "down": {
+          "uv": [
+            4,
+            6,
+            6,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            4,
+            6,
+            6,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            10,
+            13,
+            12,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            4,
+            13,
+            6,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_5",
+      "from": [
+        3,
+        1,
+        6
+      ],
+      "to": [
+        4,
+        3,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "12360d88-b03c-50fa-8ba9-862b29be8a9b",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            6,
+            4,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            3,
+            6,
+            4,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            12,
+            13,
+            13,
+            15
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            3,
+            13,
+            4,
+            15
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            13,
+            10,
+            15
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            13,
+            10,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_6",
+      "from": [
+        2,
+        0,
+        6
+      ],
+      "to": [
+        3,
+        2,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5c59ee2f-7acf-58e3-bc63-6b4baa041f72",
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            6,
+            3,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            2,
+            6,
+            3,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            13,
+            14,
+            14,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            2,
+            14,
+            3,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            14,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            14,
+            10,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_7",
+      "from": [
+        0,
+        0,
+        6
+      ],
+      "to": [
+        2,
+        1,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "32ce3860-ee3e-51aa-adc0-c4fe5b2c1068",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            6,
+            2,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            6,
+            2,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            14,
+            15,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            15,
+            2,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_8",
+      "from": [
+        10,
+        2,
+        6
+      ],
+      "to": [
+        12,
+        3,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0a3966c5-1bc5-5ebb-b797-bb7551391004",
+      "faces": {
+        "down": {
+          "uv": [
+            10,
+            6,
+            12,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            10,
+            6,
+            12,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            4,
+            13,
+            6,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10,
+            13,
+            12,
+            14
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            13,
+            10,
+            14
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_9",
+      "from": [
+        12,
+        1,
+        6
+      ],
+      "to": [
+        13,
+        3,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0343fb13-cc48-5401-964d-9876dae27fd8",
+      "faces": {
+        "down": {
+          "uv": [
+            12,
+            6,
+            13,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            6,
+            13,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            3,
+            13,
+            4,
+            15
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            12,
+            13,
+            13,
+            15
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            13,
+            10,
+            15
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            13,
+            10,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_10",
+      "from": [
+        13,
+        0,
+        6
+      ],
+      "to": [
+        14,
+        2,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0b134e99-1945-5a9b-b110-cdf06d70d9b0",
+      "faces": {
+        "down": {
+          "uv": [
+            13,
+            6,
+            14,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            13,
+            6,
+            14,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            2,
+            14,
+            3,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            13,
+            14,
+            14,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            14,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            14,
+            10,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "contact_bridge_11",
+      "from": [
+        14,
+        0,
+        6
+      ],
+      "to": [
+        16,
+        1,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d18346fc-4fdb-5edc-921e-0567ae6662c7",
+      "faces": {
+        "down": {
+          "uv": [
+            14,
+            6,
+            16,
+            10
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            14,
+            6,
+            16,
+            10
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0,
+            15,
+            2,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            14,
+            15,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            6,
+            15,
+            10,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "94dd47d7-5551-5a19-9145-861ba49795c7",
+    "394b8703-a5d9-50c3-b94d-d66225768365",
+    "ee88d52c-75ba-55a6-8668-540d8ace855d",
+    "f6001e60-48cf-5a3f-8e47-616508fba135",
+    "12360d88-b03c-50fa-8ba9-862b29be8a9b",
+    "5c59ee2f-7acf-58e3-bc63-6b4baa041f72",
+    "32ce3860-ee3e-51aa-adc0-c4fe5b2c1068",
+    "0a3966c5-1bc5-5ebb-b797-bb7551391004",
+    "0343fb13-cc48-5401-964d-9876dae27fd8",
+    "0b134e99-1945-5a9b-b110-cdf06d70d9b0",
+    "d18346fc-4fdb-5edc-921e-0567ae6662c7"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "trace_metal.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAMElEQVR4nGPcXuyrZS197ehTBkJg3413ThpCTAwkAqZRDUQAJmIUIYNRDcQAkkMJAHNSB5d3ilDZAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "62fb0516-eb17-5d42-b471-8cdcc7206efa",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhngGogHLMicfbv3YlXkhGQ/igZpWTnSbHj6+BFWReoaqgNlQ15eNlYNV67fwK4BWQIXIDkeiNUAjyKQBmJcAo87kB9u3rhNvJMAZsAigBYB+50AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    }
+  ]
+}

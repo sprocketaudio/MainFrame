@@ -1,0 +1,507 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "advanced_network_switch",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "advanced_network_switch_1",
+      "from": [
+        0.0,
+        0.0,
+        8
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1601d0c9-2bcb-562f-afd9-5627b2c55a89",
+      "faces": {
+        "down": {
+          "uv": [
+            0.0,
+            0,
+            16.0,
+            8
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0.0,
+            8,
+            16.0,
+            16
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            8,
+            0.0,
+            16,
+            16.0
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0.0,
+            8,
+            16.0
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_2",
+      "from": [
+        6.75,
+        8.25,
+        7.97
+      ],
+      "to": [
+        9.25,
+        10.75,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "dab14922-3a71-5459-baee-67553686b002",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_3",
+      "from": [
+        2.25,
+        2.0,
+        7.97
+      ],
+      "to": [
+        4.75,
+        4.5,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fb2a4106-626d-5599-a42b-677cc0f41347",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_4",
+      "from": [
+        6.75,
+        2.0,
+        7.97
+      ],
+      "to": [
+        9.25,
+        4.5,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "214355bf-4b80-533e-b19b-00ad78e1d3d7",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_5",
+      "from": [
+        11.25,
+        2.0,
+        7.97
+      ],
+      "to": [
+        13.75,
+        4.5,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c3d84d36-afe1-5f34-9ea9-422e426fcd75",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_6",
+      "from": [
+        2.25,
+        5.25,
+        7.97
+      ],
+      "to": [
+        4.75,
+        7.75,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f96ad908-e1ef-58f4-8aa9-203b2a032c6c",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_7",
+      "from": [
+        6.75,
+        5.25,
+        7.97
+      ],
+      "to": [
+        9.25,
+        7.75,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2402ee97-2a3f-5764-881a-2562d1a1e18a",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_8",
+      "from": [
+        11.25,
+        5.25,
+        7.97
+      ],
+      "to": [
+        13.75,
+        7.75,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5080dcdf-05cc-5bac-bf9a-5e0e32f80647",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_9",
+      "from": [
+        2.25,
+        8.25,
+        7.97
+      ],
+      "to": [
+        4.75,
+        10.75,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9773b896-f3a2-5421-a9bf-73eb73f716f4",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_10",
+      "from": [
+        11.25,
+        8.25,
+        7.97
+      ],
+      "to": [
+        13.75,
+        10.75,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "31535f6a-65ad-5b69-a36f-5f5a00921bbd",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_11",
+      "from": [
+        2.25,
+        11.5,
+        7.97
+      ],
+      "to": [
+        4.75,
+        14.0,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fdf914e5-ec71-5a49-b196-feb5c12c1445",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_12",
+      "from": [
+        6.75,
+        11.5,
+        7.97
+      ],
+      "to": [
+        9.25,
+        14.0,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e7cdd647-9112-5946-87f3-2fa3976c857b",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_13",
+      "from": [
+        11.25,
+        11.5,
+        7.97
+      ],
+      "to": [
+        13.75,
+        14.0,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "16957c57-1e09-5fd6-baa0-5e6359b7ae91",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "1601d0c9-2bcb-562f-afd9-5627b2c55a89",
+    "dab14922-3a71-5459-baee-67553686b002",
+    "fb2a4106-626d-5599-a42b-677cc0f41347",
+    "214355bf-4b80-533e-b19b-00ad78e1d3d7",
+    "c3d84d36-afe1-5f34-9ea9-422e426fcd75",
+    "f96ad908-e1ef-58f4-8aa9-203b2a032c6c",
+    "2402ee97-2a3f-5764-881a-2562d1a1e18a",
+    "5080dcdf-05cc-5bac-bf9a-5e0e32f80647",
+    "9773b896-f3a2-5421-a9bf-73eb73f716f4",
+    "31535f6a-65ad-5b69-a36f-5f5a00921bbd",
+    "fdf914e5-ec71-5a49-b196-feb5c12c1445",
+    "e7cdd647-9112-5946-87f3-2fa3976c857b",
+    "16957c57-1e09-5fd6-baa0-5e6359b7ae91"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "switch_plate.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGBYu34zQQ3qGqoMDAxMJLmHYVQDcYBpGGhggaQqSDohVsPNG7eJtwEA5RcO6Y34HhMAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "a9810ebc-f556-5d11-88bf-1242d94b1eff",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhngGogHLMicfbv3YlXkhGQ/igZpWTnSbHj6+BFWReoaqgNlQ15eNlYNV67fwK4BWQIXIDkeiNUAjyKQBmJcAo87kB9u3rhNvJMAZsAigBYB+50AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "400e2706-c8d4-5dcc-bf5a-362b4aa66f39",
+      "internal": true
+    }
+  ]
+}

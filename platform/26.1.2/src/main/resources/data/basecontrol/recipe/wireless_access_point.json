@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " A ",
+    "RTR",
+    "ICI"
+  ],
+  "key": {
+    "A": "minecraft:lightning_rod",
+    "T": "basecontrol:network_switch",
+    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "basecontrol:wireless_access_point"
+  }
+}

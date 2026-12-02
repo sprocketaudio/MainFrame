@@ -1,0 +1,15 @@
+**/.gradle/
+**/build/
+**/run/
+**/runs/
+**/run-*/
+**/logs/
+.idea/
+*.iml
+__pycache__/
+**/.local-build/
+**/src/*Test/
+**/src/test/
+**/src/integration/
+**/src/*Check/
+**/hs_err_pid*.log

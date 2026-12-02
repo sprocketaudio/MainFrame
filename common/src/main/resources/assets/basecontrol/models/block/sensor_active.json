@@ -1,0 +1,6 @@
+{
+  "parent": "basecontrol:block/sensor",
+  "textures": {
+    "front": "basecontrol:block/sensor_active"
+  }
+}

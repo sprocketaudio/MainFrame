@@ -1,0 +1,46 @@
+package net.sprocketgames.basecontrol.hardware;
+
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.sprocketgames.basecontrol.core.StarterRule.Input;
+import net.sprocketgames.basecontrol.core.StarterRule.Reading;
+import net.sprocketgames.basecontrol.hardware.power.PowerSystem;
+import net.sprocketgames.basecontrol.runtime.AdvancedNetwork;
+
+/** A physical sensor touching any member of the formed cube can observe its controller. */
+public final class CpuMeasurements {
+    private static final Set<Input> INPUTS=EnumSet.range(Input.CPU_TEMPERATURE,Input.CPU_FREE_ADDRESSES);
+    private CpuMeasurements() {}
+    public static void discover(ServerLevel level,BlockPos target,UUID actor,Set<Input> available) {
+        if(CpuLifecycle.attachedCpu(level,target,actor)!=null) available.addAll(INPUTS);
+    }
+    public static Reading read(ServerLevel level,BlockPos target,UUID actor,Input property) {
+        var cpu=CpuLifecycle.attachedCpu(level,target,actor);
+        if(cpu==null || !INPUTS.contains(property)) return Reading.missing();
+        var power=PowerSystem.status(cpu);
+        int total=switch(property){
+            case CPU_WORK -> power.workLimit();
+            case CPU_FREE_RULES -> cpu.formation().ruleSlots();
+            case CPU_FREE_STORAGE -> cpu.storageCapacity(actor);
+            default -> 0;
+        };
+        int value=switch(property) {
+            case CPU_TEMPERATURE -> (int)Math.round(power.temperature());
+            case CPU_WORK -> power.workDone();
+            case CPU_FREE_RULES -> Math.max(0,total-AdvancedNetwork.usedSlots(cpu));
+            case CPU_SUPPLY -> power.supplied();
+            case CPU_BACKUP_DRAW -> power.batteryDischarged();
+            case CPU_FREE_STORAGE -> Math.max(0,total-cpu.history(actor).count());
+            case CPU_FREE_ADDRESSES -> Math.max(0,AdvancedNetwork.addressCapacity(cpu)-cpu.addressBook().size());
+            default -> throw new IllegalArgumentException("Unsupported CPU measurement");
+        };
+        return switch(property){
+            case CPU_WORK -> new Reading(value,level.getGameTime(),true,value,total,0);
+            case CPU_FREE_RULES,CPU_FREE_STORAGE -> new Reading(value,level.getGameTime(),true,total-value,total,0);
+            default -> Reading.of(value,level.getGameTime());
+        };
+    }
+}

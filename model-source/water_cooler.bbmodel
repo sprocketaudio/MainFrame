@@ -1,0 +1,268 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "water_cooler",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "water_cooler_1",
+      "from": [
+        1,
+        1,
+        12
+      ],
+      "to": [
+        15,
+        15,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5d5bd332-c923-52c4-8bab-ac994e71bbe8",
+      "faces": {
+        "down": {
+          "uv": [
+            1,
+            0,
+            15,
+            4
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            1,
+            12,
+            15,
+            16
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            12,
+            1,
+            16,
+            15
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            1,
+            4,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "water_cooler_2",
+      "from": [
+        3,
+        5,
+        9
+      ],
+      "to": [
+        6,
+        10,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8f4dae09-2e29-5da8-b02f-fb6e76b99544",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            4,
+            6,
+            7
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            3,
+            9,
+            6,
+            12
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            10,
+            6,
+            13,
+            11
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            3,
+            6,
+            6,
+            11
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            9,
+            6,
+            12,
+            11
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            4,
+            6,
+            7,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "water_cooler_3",
+      "from": [
+        10,
+        5,
+        9
+      ],
+      "to": [
+        13,
+        10,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "77ae2dea-0299-50ea-a76f-471dff5434f4",
+      "faces": {
+        "down": {
+          "uv": [
+            10,
+            4,
+            13,
+            7
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            10,
+            9,
+            13,
+            12
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            3,
+            6,
+            6,
+            11
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            10,
+            6,
+            13,
+            11
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            9,
+            6,
+            12,
+            11
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            4,
+            6,
+            7,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "5d5bd332-c923-52c4-8bab-ac994e71bbe8",
+    "8f4dae09-2e29-5da8-b02f-fb6e76b99544",
+    "77ae2dea-0299-50ea-a76f-471dff5434f4"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhngGogHLMicfbv3YlXkhGQ/igZpWTnSbHj6+BFWReoaqgNlQ15eNlYNV67fwK4BWQIXIDkeiNUAjyKQBmJcAo87kB9u3rhNvJMAZsAigBYB+50AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "water_cooler.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAkUlEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szsTYwMDA4uTofv3QFjzpLPR0Ig4kYU7HYgAy8JteiiWzLbYazqWEDpqnIgGQbmND4K2Z0kqDBa3Ltot9fSLOBgRBA8TQuj2LXAI9LrGDf7r2QtANy0pXrNwgaDE9pIBtu3rhNUAMcAAAdAyKk9JnkfgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "7e9131e2-ff13-5611-aca9-4cf6dbf2a48b",
+      "internal": true
+    }
+  ]
+}

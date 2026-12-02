@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "basecontrol:item/compact_network_switch"
+  }
+}
