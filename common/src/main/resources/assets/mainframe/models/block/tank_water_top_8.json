@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "rail": "mainframe:block/chassis_rail",
+    "steel": "mainframe:block/chassis_steel",
+    "plate": "mainframe:block/chassis_plate",
+    "dark": "mainframe:block/chassis_dark",
+    "contact": "mainframe:block/chassis_contact",
+    "pcb": "mainframe:block/chassis_pcb",
+    "chip": "mainframe:block/chassis_chip",
+    "light": "mainframe:block/chassis_light",
+    "tube": "mainframe:block/chassis_tube",
+    "particle": "mainframe:block/chassis_rail",
+    "glass": "mainframe:block/chassis_glass",
+    "water_still": "minecraft:block/water_still",
+    "water_moving": "minecraft:block/water_flow"
+  },
+  "elements": [
+    {
+      "from": [
+        1.5,
+        7.9,
+        1.5
+      ],
+      "to": [
+        14.5,
+        7.9,
+        14.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#water_still",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

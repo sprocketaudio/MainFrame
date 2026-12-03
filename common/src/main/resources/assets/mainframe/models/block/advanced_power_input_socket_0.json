@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/power_input_socket_0",
+  "textures": {
+    "paint": "mainframe:block/supply_oxide"
+  }
+}

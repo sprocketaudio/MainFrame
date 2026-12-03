@@ -1,0 +1,40 @@
+{
+  "textures": {
+    "particle": "mainframe:block/display_cable",
+    "wire": "mainframe:block/display_cable"
+  },
+  "elements": [
+    {
+      "from": [
+        15,
+        7,
+        1.5
+      ],
+      "to": [
+        16,
+        9,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    }
+  ]
+}

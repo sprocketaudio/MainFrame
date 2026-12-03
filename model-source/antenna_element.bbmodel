@@ -1,0 +1,1638 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "antenna_element",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "antenna_element_1",
+      "from": [
+        4.5,
+        0,
+        4.5
+      ],
+      "to": [
+        11.5,
+        0.75,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ee8648c8-f5fd-56a3-8875-c5f937878e95",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            7.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            7.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            7.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            7.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            7.0
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            7.0
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_2",
+      "from": [
+        6,
+        0.75,
+        6
+      ],
+      "to": [
+        10,
+        2,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1d175339-bf67-5fb4-86f3-c9f022ee5205",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_3",
+      "from": [
+        5,
+        0.75,
+        5
+      ],
+      "to": [
+        6,
+        1.25,
+        6
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "67ae5839-f1ac-5009-bcdc-fc0f30e8648c",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_4",
+      "from": [
+        5,
+        0.75,
+        10
+      ],
+      "to": [
+        6,
+        1.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e5204f23-6e48-518f-ac83-8f97c35842e3",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_5",
+      "from": [
+        10,
+        0.75,
+        5
+      ],
+      "to": [
+        11,
+        1.25,
+        6
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0967f876-9a9c-54a4-81e2-4be3eb232935",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_6",
+      "from": [
+        10,
+        0.75,
+        10
+      ],
+      "to": [
+        11,
+        1.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b3289ed7-d190-50ac-87a3-0a1eb8c52bf1",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_7",
+      "from": [
+        7,
+        2,
+        7
+      ],
+      "to": [
+        9,
+        3.25,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "850b15d4-2b1a-5efe-bc64-0ba2288699a3",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "antenna_element_8",
+      "from": [
+        7,
+        4.75,
+        7
+      ],
+      "to": [
+        9,
+        7.25,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3a527c8b-5df2-5b78-bea2-47884001e971",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_9",
+      "from": [
+        7,
+        8.75,
+        7
+      ],
+      "to": [
+        9,
+        11.25,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "66b13dfd-d8e9-5df7-bbfe-91c4fd3a864b",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            2.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_10",
+      "from": [
+        7,
+        12.75,
+        7
+      ],
+      "to": [
+        9,
+        14,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5c8e7922-b293-5e21-8f1c-839f2734cda0",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 0,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "antenna_element_11",
+      "from": [
+        6.5,
+        3.25,
+        6.5
+      ],
+      "to": [
+        9.5,
+        4.75,
+        9.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9ac9c635-6eb4-5923-8dfa-ad08bc7b918e",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_12",
+      "from": [
+        6.5,
+        7.25,
+        6.5
+      ],
+      "to": [
+        9.5,
+        8.75,
+        9.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "845a6ad8-44c8-5b12-8298-1c2c508c3a50",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_13",
+      "from": [
+        6.5,
+        11.25,
+        6.5
+      ],
+      "to": [
+        9.5,
+        12.75,
+        9.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9e522c9b-2e93-5a6b-b2e9-9e6612ee4680",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            3.0
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_14",
+      "from": [
+        0.5,
+        3.375,
+        7.375
+      ],
+      "to": [
+        5,
+        4.625,
+        8.625
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8bb43852-b20e-5f79-a79f-2947d9901088",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            1.25
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "antenna_element_15",
+      "from": [
+        5,
+        3.25,
+        7.25
+      ],
+      "to": [
+        6.5,
+        4.75,
+        8.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f52e9a32-4472-55c5-aa0a-c70ebb1f0b26",
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_16",
+      "from": [
+        9.5,
+        3.25,
+        7.25
+      ],
+      "to": [
+        11,
+        4.75,
+        8.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "43557dba-f757-5722-a8f9-7310e9759bfe",
+      "faces": {
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_17",
+      "from": [
+        11,
+        3.375,
+        7.375
+      ],
+      "to": [
+        15.5,
+        4.625,
+        8.625
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5f013ecc-72ce-5a91-8fa2-30c0dee3f66f",
+      "faces": {
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            1.25
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "antenna_element_18",
+      "from": [
+        7.375,
+        11.375,
+        0.5
+      ],
+      "to": [
+        8.625,
+        12.625,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5fee8903-ed4a-5880-8849-5733870f9485",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            1.25
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_19",
+      "from": [
+        7.25,
+        11.25,
+        5
+      ],
+      "to": [
+        8.75,
+        12.75,
+        6.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "16a079a4-a4ad-5998-8196-68f1f7d5e2d0",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_20",
+      "from": [
+        7.25,
+        11.25,
+        9.5
+      ],
+      "to": [
+        8.75,
+        12.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "36464543-6614-51f6-a273-d0e64978cd79",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            1.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_21",
+      "from": [
+        7.375,
+        11.375,
+        11
+      ],
+      "to": [
+        8.625,
+        12.625,
+        15.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d9e9f957-716b-55c3-ba23-ca882999e61e",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            1.25
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_22",
+      "from": [
+        6.75,
+        14,
+        6.75
+      ],
+      "to": [
+        9.25,
+        15,
+        9.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a1fefc73-2c6a-59f0-a841-b507171255d6",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "antenna_element_23",
+      "from": [
+        7.25,
+        15,
+        7.25
+      ],
+      "to": [
+        8.75,
+        16,
+        8.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bb4955bf-8210-58a1-8088-d0a47e55abcd",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 0,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "ee8648c8-f5fd-56a3-8875-c5f937878e95",
+    "1d175339-bf67-5fb4-86f3-c9f022ee5205",
+    "67ae5839-f1ac-5009-bcdc-fc0f30e8648c",
+    "e5204f23-6e48-518f-ac83-8f97c35842e3",
+    "0967f876-9a9c-54a4-81e2-4be3eb232935",
+    "b3289ed7-d190-50ac-87a3-0a1eb8c52bf1",
+    "850b15d4-2b1a-5efe-bc64-0ba2288699a3",
+    "3a527c8b-5df2-5b78-bea2-47884001e971",
+    "66b13dfd-d8e9-5df7-bbfe-91c4fd3a864b",
+    "5c8e7922-b293-5e21-8f1c-839f2734cda0",
+    "9ac9c635-6eb4-5923-8dfa-ad08bc7b918e",
+    "845a6ad8-44c8-5b12-8298-1c2c508c3a50",
+    "9e522c9b-2e93-5a6b-b2e9-9e6612ee4680",
+    "8bb43852-b20e-5f79-a79f-2947d9901088",
+    "f52e9a32-4472-55c5-aa0a-c70ebb1f0b26",
+    "43557dba-f757-5722-a8f9-7310e9759bfe",
+    "5f013ecc-72ce-5a91-8fa2-30c0dee3f66f",
+    "5fee8903-ed4a-5880-8849-5733870f9485",
+    "16a079a4-a4ad-5998-8196-68f1f7d5e2d0",
+    "36464543-6614-51f6-a273-d0e64978cd79",
+    "d9e9f957-716b-55c3-ba23-ca882999e61e",
+    "a1fefc73-2c6a-59f0-a841-b507171255d6",
+    "bb4955bf-8210-58a1-8088-d0a47e55abcd"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "antenna_element.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAUUlEQVR4nGNs7JtoYqj79MWrO3cemD3bp2ak8+bZ0/sPXsx9zqetq/Pm7bvXz59FRQU4Gck/fvv92q3HTAwkAqZRDUQAJmIUIYNRDcQAkkMJAG7oHeOuth9UAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "b9329e67-9a1b-57a8-a158-90b86a8a16ff",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGP0iEtiIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAABUbBAElzhoaAAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
+      "internal": true
+    }
+  ]
+}

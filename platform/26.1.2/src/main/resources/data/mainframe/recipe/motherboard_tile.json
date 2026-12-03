@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CCC",
+    "TTT"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "T": "minecraft:smooth_stone"
+  },
+  "result": {
+    "id": "mainframe:motherboard_tile",
+    "count": 12
+  }
+}

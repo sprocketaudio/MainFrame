@@ -1,0 +1,52 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "rail": "mainframe:block/chassis_rail",
+    "plate": "mainframe:block/chassis_plate",
+    "dark": "mainframe:block/chassis_dark",
+    "contact": "mainframe:block/chassis_contact",
+    "steel": "mainframe:block/chassis_steel",
+    "chip": "mainframe:block/chassis_chip",
+    "light": "mainframe:block/chassis_light",
+    "particle": "mainframe:block/chassis_rail",
+    "paint": "mainframe:block/supply_paint",
+    "oxide": "mainframe:block/supply_oxide",
+    "yellow": "mainframe:block/supply_yellow",
+    "red": "mainframe:block/supply_red"
+  },
+  "elements": [
+    {
+      "from": [
+        11,
+        0.63,
+        2.4
+      ],
+      "to": [
+        13,
+        0.7,
+        3
+      ],
+      "faces": {
+        "down": {
+          "texture": "#yellow"
+        },
+        "up": {
+          "texture": "#yellow"
+        },
+        "north": {
+          "texture": "#yellow"
+        },
+        "south": {
+          "texture": "#yellow"
+        },
+        "west": {
+          "texture": "#yellow"
+        },
+        "east": {
+          "texture": "#yellow"
+        }
+      },
+      "light_emission": 4
+    }
+  ]
+}

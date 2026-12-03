@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "basecontrol:block/basic_computer",
-    "side": "basecontrol:block/cpu_filler",
-    "top": "basecontrol:block/cpu_filler"
-  }
-}

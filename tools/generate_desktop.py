@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 from PIL import Image, ImageDraw
 
-DEST = Path(__file__).resolve().parents[1] / "common/src/main/resources/assets/basecontrol/textures/gui/sprites/desktop"
+DEST = Path(__file__).resolve().parents[1] / "common/src/main/resources/assets/mainframe/textures/gui/sprites/desktop"
 DEST.mkdir(parents=True, exist_ok=True)
 
 

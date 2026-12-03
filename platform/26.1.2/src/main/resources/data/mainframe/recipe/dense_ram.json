@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "EGE",
+    "RAR",
+    "EGE"
+  ],
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "G": "minecraft:glass",
+    "R": "minecraft:redstone",
+    "A": "mainframe:ram"
+  },
+  "result": {
+    "id": "mainframe:dense_ram",
+    "count": 1
+  }
+}

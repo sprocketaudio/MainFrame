@@ -3,9 +3,9 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
-group = 'net.sprocketgames.basecontrol'
+group = 'net.sprocketgames.mainframe'
 version = '0.1'
-base.archivesName = 'basecontrol-neoforge-26.1.2'
+base.archivesName = 'mainframe-neoforge-26.1.2'
 if (providers.gradleProperty('verificationBuild').isPresent()) {
     layout.buildDirectory = layout.projectDirectory.dir('build/verification')
 }
@@ -48,7 +48,7 @@ neoForge {
         server { server(); programArgument '--nogui'; gameDirectory = file('run/server') }
         gameTestServer { type = 'gameTestServer'; gameDirectory = file('run/gametest') }
     }
-    mods { basecontrol { sourceSet(sourceSets.main) } }
+    mods { mainframe { sourceSet(sourceSets.main) } }
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -63,17 +63,17 @@ if (providers.gradleProperty('testPipeJar').isPresent()) {
     }
     def pipe = files(providers.gradleProperty('testPipeJar').get())
     dependencies { integrationCompileOnly pipe; runtimeOnly pipe }
-    neoForge.mods.named('basecontrol') { sourceSet(sourceSets.integration) }
+    neoForge.mods.named('mainframe') { sourceSet(sourceSets.integration) }
     neoForge.runs { integrationServer { server(); programArgument '--nogui'; gameDirectory = file('run/integration') } }
     neoForge.runs {
         screenServer {
             server(); programArgument '--nogui'; gameDirectory = file('run/screen-server')
-            systemProperty 'basecontrol.screenCheck', 'true'
+            systemProperty 'mainframe.screenCheck', 'true'
         }
         screenClient {
             client(); gameDirectory = file('run/screen-client')
             programArguments.addAll('--username','BaseBuilder','--quickPlayMultiplayer','127.0.0.1:25581','--width','640','--height','480')
-            systemProperty 'basecontrol.screenCheck', 'true'
+            systemProperty 'mainframe.screenCheck', 'true'
         }
     }
     tasks.named('runIntegrationServer') {
@@ -95,13 +95,13 @@ if (providers.gradleProperty('powerTests').isPresent()) {
             runtimeClasspath += output + compileClasspath
         }
     }
-    neoForge.mods.named('basecontrol') { sourceSet(sourceSets.powerTest) }
+    neoForge.mods.named('mainframe') { sourceSet(sourceSets.powerTest) }
     neoForge.runs { powerServer { server(); programArgument '--nogui'; gameDirectory = file('run/power-check') } }
     if (providers.gradleProperty('panelPhoto').isPresent()) neoForge.runs {
         panelClient {
             client(); gameDirectory = file('run/panel-client')
-            systemProperty 'basecontrol.panelCheck','true'
-            if (project.hasProperty('wirePhoto')) systemProperty 'basecontrol.wiringPhoto','true'
+            systemProperty 'mainframe.panelCheck','true'
+            if (project.hasProperty('wirePhoto')) systemProperty 'mainframe.wiringPhoto','true'
             programArguments.addAll('--quickPlaySingleplayer','panel-render','--width','800','--height','540')
         }
     }

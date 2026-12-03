@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "mainframe:item/hardware_inspection_casing"
+  }
+}

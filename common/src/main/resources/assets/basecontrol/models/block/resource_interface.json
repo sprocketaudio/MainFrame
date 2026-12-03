@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "basecontrol:block/resource_interface",
-    "side": "basecontrol:block/case",
-    "top": "basecontrol:block/case"
-  }
-}

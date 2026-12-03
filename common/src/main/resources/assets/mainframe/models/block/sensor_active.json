@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/sensor",
+  "textures": {
+    "front": "mainframe:block/sensor_active"
+  }
+}

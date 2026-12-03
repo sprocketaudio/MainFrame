@@ -3,57 +3,57 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 
 [[mixins]]
-config="basecontrol.physical.mixins.json"
+config="mainframe.physical.mixins.json"
 
 [[mods]]
-modId="basecontrol"
+modId="mainframe"
 version="0.1"
-displayName="Base Control"
+displayName="Mainframe"
 description="Build a computer, connect sensors and actuators, and use them to automate your base."
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="minecraft"
 type="required"
 versionRange="[1.21.1]"
 side="BOTH"
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.266,21.2)"
 side="BOTH"
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="ftbteams"
 type="optional"
 versionRange="[2101.1.11,2102)"
 side="BOTH"
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="ftbchunks"
 type="optional"
 versionRange="[2101.1.22,2102)"
 side="BOTH"
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="jade"
 type="optional"
 versionRange="[15.10.6,16)"
 side="BOTH"
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="create"
 type="optional"
 versionRange="[6.0.10,6.1)"
 side="BOTH"
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="mekanism"
 type="optional"
 versionRange="[10.7.19,10.8)"
 side="BOTH"
 
-[[dependencies.basecontrol]]
+[[dependencies.mainframe]]
 modId="ae2"
 type="optional"
 versionRange="[19.2.18,20)"

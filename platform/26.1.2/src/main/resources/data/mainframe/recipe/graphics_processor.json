@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GQG",
+    "RCR",
+    "GQG"
+  ],
+  "key": {
+    "G": "minecraft:amethyst_shard",
+    "Q": "minecraft:quartz",
+    "R": "minecraft:redstone",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "mainframe:graphics_processor",
+    "count": 1
+  }
+}

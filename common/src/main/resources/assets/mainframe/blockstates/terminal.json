@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/terminal"
+    },
+    "facing=east": {
+      "model": "mainframe:block/terminal",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/terminal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/terminal",
+      "y": 270
+    }
+  }
+}

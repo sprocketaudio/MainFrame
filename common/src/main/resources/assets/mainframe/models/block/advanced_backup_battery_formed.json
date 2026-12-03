@@ -1,0 +1,7 @@
+{
+  "parent": "mainframe:block/backup_battery_formed",
+  "textures": {
+    "accent": "mainframe:block/supply_oxide",
+    "indicator": "mainframe:block/supply_red"
+  }
+}

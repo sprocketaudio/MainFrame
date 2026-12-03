@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "mainframe:block/power_controller"
+    },
+    "lit=true": {
+      "model": "mainframe:block/power_controller_formed"
+    }
+  }
+}

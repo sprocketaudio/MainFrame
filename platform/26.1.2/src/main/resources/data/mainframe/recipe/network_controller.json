@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IQI",
+    "RNR",
+    "ICI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "Q": "minecraft:quartz",
+    "R": "minecraft:redstone",
+    "N": "mainframe:network_switch",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "mainframe:network_controller"
+  }
+}

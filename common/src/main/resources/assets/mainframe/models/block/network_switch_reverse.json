@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "plate": "mainframe:block/switch_reverse_plate",
+    "rim": "mainframe:block/case",
+    "particle": "mainframe:block/case",
+    "jack": "mainframe:block/switch_jack"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        2.0,
+        11
+      ],
+      "to": [
+        16.0,
+        14.0,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#plate",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        6.75,
+        10.97
+      ],
+      "to": [
+        9.25,
+        9.25,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#jack",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

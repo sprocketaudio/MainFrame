@@ -1,0 +1,27 @@
+package net.sprocketgames.mainframe.hardware;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+
+final class NativeCpuInspection extends CpuInspectionScreen {
+    private static final java.util.Map<String,Identifier> SPRITES=new java.util.HashMap<>();
+    NativeCpuInspection(CpuInspectionPacket packet) { super(packet); }
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        return pageKey(event.key()) || super.keyPressed(event);
+    }
+    @Override void unsubscribe() { net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new CpuInspectionPacket.Close(control)); }
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float tick) {
+        super.extractRenderState(g,x,y,tick);
+        var surface=new Surface(){
+            public void clip(int x,int y,int w,int h){g.enableScissor(x,y,x+w,y+h);}
+            public void unclip(){g.disableScissor();}
+            public void sprite(String id,int x,int y,int w,int h){
+                var texture=SPRITES.computeIfAbsent(id,key->Identifier.fromNamespaceAndPath("mainframe","desktop/"+key));
+                g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,texture,x,y,w,h);
+            }
+            public void rect(int x,int y,int w,int h,int color){g.fill(x,y,x+w,y+h,color);}
+            public void text(net.minecraft.util.FormattedCharSequence value,int x,int y,int color){g.text(font,value,x,y,color,false);}
+        };
+        draw(surface,x,y);
+    }
+}

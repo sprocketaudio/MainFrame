@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GQG",
+    "RSR",
+    "INI"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "Q": "minecraft:comparator",
+    "R": "minecraft:redstone",
+    "S": "mainframe:network_switch",
+    "I": "minecraft:iron_ingot",
+    "N": "minecraft:netherite_scrap"
+  },
+  "result": {
+    "id": "mainframe:network_router"
+  }
+}

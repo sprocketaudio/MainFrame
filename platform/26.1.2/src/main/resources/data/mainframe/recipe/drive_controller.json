@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IQI",
+    "RHR",
+    "ICI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "Q": "minecraft:quartz",
+    "R": "minecraft:redstone",
+    "H": "minecraft:hopper",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "mainframe:drive_controller",
+    "count": 1
+  }
+}

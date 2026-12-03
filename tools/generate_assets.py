@@ -1,4 +1,4 @@
-"""Draw Base Control's native Minecraft textures and build their block and item models."""
+"""Draw Mainframe's native Minecraft textures and build their block and item models."""
 
 import json
 import base64
@@ -10,8 +10,8 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARED = ROOT / "common/src/main/resources"
-ASSETS = SHARED / "assets/basecontrol"
-MODERN = ROOT / "platform/26.1.2/src/main/resources/assets/basecontrol"
+ASSETS = SHARED / "assets/mainframe"
+MODERN = ROOT / "platform/26.1.2/src/main/resources/assets/mainframe"
 INK = "#172529"
 DARK = "#324247"
 STEEL = "#596a6c"
@@ -23,9 +23,9 @@ TEAL = "#6acfbd"
 GLASS = "#203c40"
 BOARD = "#395b51"
 FACES = ("down", "up", "north", "south", "west", "east")
-HARDWARE = ("cpu_control", "processor", "parallel_unit", "cpu_filler", "cpu_terminal",
-            "circuit_trace", "contact_bridge", "ram", "dense_ram", "power_controller",
-            "power_contact", "backup_battery", "cooling_fin", "water_cooler", "network_controller", "terminal",
+HARDWARE = ("cpu_control", "processor", "parallel_unit", "hardware_casing", "hardware_connector",
+            "circuit_trace", "contact_bridge", "ram", "dense_ram",
+            "cooling_fin", "network_controller", "terminal",
             "graphics_controller", "graphics_capacity", "display_cable", "display_bus", "display_panel",
             "drive_controller", "drive_platter", "communications_array", "antenna_element", "quantum_antenna")
 RADIO = ("wireless_access_point", "network_router", "group_hub", "wireless_bridge", "quantum_bridge")
@@ -74,10 +74,10 @@ def computer(d):
 
 def chip(d, kind):
     frame(d)
-    if kind == "cpu_filler":
+    if kind == "hardware_casing":
         d.rectangle((3, 3, 12, 12), outline=DARK)
         d.line((4, 11, 4, 4, 11, 4), fill=LIP)
-    elif kind == "cpu_terminal":
+    elif kind == "hardware_connector":
         socket(d, GOLD)
     elif kind == "cpu_control":
         d.rectangle((3, 3, 12, 12), fill=INK)
@@ -141,30 +141,12 @@ def metal_band(d):
 
 
 def conductor(d):
-    d.rectangle((0, 0, 15, 15), fill=COPPER)
-    d.line((1, 0, 1, 15), fill=GOLD)
-    d.line((14, 0, 14, 15), fill="#754b3b")
-
-
-def power_part(d, kind):
-    frame(d)
-    if kind == "power_controller":
-        d.rectangle((3, 3, 12, 12), fill=INK)
-        d.polygon(((8, 3), (11, 3), (9, 7), (11, 7), (6, 12), (7, 8), (5, 8)), fill=GOLD)
-    elif kind == "power_contact":
-        d.rectangle((3, 4, 12, 11), fill=DARK)
-        for x in (4, 8):
-            d.rectangle((x, 5, x + 2, 10), fill=COPPER)
-            d.line((x, 5, x + 1, 5), fill=GOLD)
-    elif kind == "backup_battery":
-        d.rectangle((3, 4, 12, 12), fill=INK)
-        d.rectangle((6, 2, 9, 3), fill=LIP)
-        for y in (6, 8, 10):
-            d.line((5, y, 10, y), fill=TEAL)
-    else:
-        d.rectangle((3, 3, 12, 12), fill=GLASS)
-        d.line((4, 10, 7, 10, 7, 5, 11, 5), fill=TEAL, width=2)
-        d.point((5, 9), fill=WHITE)
+    # Narrow trace arms sample the centre of this texture in either orientation.
+    d.rectangle((0, 0, 15, 15), fill="#af724f")
+    for x, y in ((2, 3), (9, 1), (6, 10), (12, 8), (3, 14)):
+        d.line((x, y, x + 2, y), fill="#b87954")
+    d.line((4, 6, 8, 6), fill="#be805a")
+    d.line((10, 12, 13, 12), fill="#a86c4b")
 
 
 def module_face(d, kind):
@@ -178,20 +160,9 @@ def module_face(d, kind):
             d.rectangle((x, 3, x+3, 11), fill=INK)
             d.line((x+1, 4, x+1, 8), fill=TEAL)
         d.line((4, 12, 12, 12), fill=LIP)
-    elif kind in ("drive_controller", "drive_platter"):
-        d.rectangle((2, 3, 13, 12), fill=INK)
-        for y in ((5, 9) if kind == "drive_platter" else (6,)):
-            d.line((3, y, 12, y), fill=LIP)
-            d.point((11, y+1), fill=GOLD)
-        if kind == "drive_controller":
-            d.line((4, 10, 6, 10), fill=TEAL)
-    elif kind == "communications_array":
-        d.arc((2, 2, 13, 13), 184, 355, fill=TEAL)
-        d.arc((4, 4, 11, 11), 184, 355, fill=WHITE)
-        d.line((7, 7, 7, 12), fill=GOLD)
-    elif kind in ("antenna_element", "quantum_antenna"):
+    elif kind == "quantum_antenna":
         for x in (4, 7, 10):
-            d.line((x, 4, x, 12), fill=COPPER if kind == "antenna_element" else TEAL)
+            d.line((x, 4, x, 12), fill=TEAL)
         d.line((3, 10, 12, 5), fill=WHITE)
     elif kind == "display_panel":
         d.rectangle((1, 1, 14, 14), fill=GLASS)
@@ -208,7 +179,7 @@ def module_face(d, kind):
 
 
 def ref(name):
-    return "basecontrol:block/" + name
+    return "mainframe:block/" + name
 
 
 def element(start, end, tex, different=None):
@@ -233,9 +204,13 @@ def model(name, data):
 
 def custom(name, textures, elements):
     model(name, {"parent": "minecraft:block/block", "textures": textures, "elements": elements})
-    if name not in {"sensor", "actuator", "contact_bridge", "water_cooler", "cooling_fin", "display_bus", "display_panel",
+    if name not in {"sensor", "actuator", "contact_bridge", "cooling_fin", "display_bus", "display_panel",
                     "display_socket"} and not name.endswith(("network_switch", "network_switch_reverse")):
         return
+    write_json(ROOT / "model-source" / (name + ".bbmodel"), blockbench_model(name, textures, elements))
+
+
+def blockbench_model(name, textures, elements):
     # Keep editable cuboids and the native texture coordinates together.
     names = list(dict.fromkeys(textures.values()))
     sources = []
@@ -253,13 +228,13 @@ def custom(name, textures, elements):
               "east": [16-zz, 16-yy, 16-z, 16-y], "west": [z, 16-yy, zz, 16-y]}
         cubes.append({"name": name + "_" + str(index + 1), "from": shape["from"], "to": shape["to"],
                       "origin": [8, 8, 8], "box_uv": False,
-                      "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, "basecontrol:" + name + "/" + str(index))),
-                      "faces": {side: {"uv": face.get("uv", uv[side]), "texture": names.index(textures[face["texture"][1:]])}
+                      "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, "mainframe:" + name + "/" + str(index))),
+                      "faces": {side: {"uv": face.get("uv", uv[side]), "texture": names.index(textures[face["texture"][1:]]),
+                                       **({"rotation": face["rotation"]} if "rotation" in face else {})}
                                 for side, face in shape["faces"].items()}})
-    write_json(ROOT / "model-source" / (name + ".bbmodel"),
-               {"meta": {"format_version": "4.10", "model_format": "java_block", "box_uv": False},
-                "name": name, "parent": "minecraft:block/block", "resolution": {"width": 16, "height": 16},
-                "elements": cubes, "outliner": [c["uuid"] for c in cubes], "textures": sources})
+    return {"meta": {"format_version": "4.10", "model_format": "java_block", "box_uv": False},
+            "name": name, "parent": "minecraft:block/block", "resolution": {"width": 16, "height": 16},
+            "elements": cubes, "outliner": [c["uuid"] for c in cubes], "textures": sources}
 
 
 def cube(name, all_faces):
@@ -354,32 +329,23 @@ def port_arms():
 
 
 def construction_assets():
-    for name in ("motherboard_tile", "motherboard_controller"):
-        def pcb(d, controller=name.endswith("controller")):
-            d.rectangle((0, 0, 15, 15), fill="#294f49", outline="#345c54")
-            for y in (4, 11):
-                d.line((0, y, 3, y, 5, y - 2, 10, y - 2, 12, y, 15, y), fill="#436e61")
-            for x, y in ((2, 2), (13, 13)):
-                d.point((x, y), fill="#b5a378")
-            if controller:
-                d.rectangle((3, 3, 12, 12), fill=INK, outline=COPPER)
-                d.line((5, 8, 7, 6, 10, 8, 7, 10, 5, 8), fill=TEAL)
-        texture(name, pcb)
-        model(name, {"parent": "minecraft:block/cube_column", "textures": {"side":ref("case"), "end":ref(name)}})
-        write_json(ASSETS / "blockstates" / (name+".json"), {"variants":{"":{"model":ref(name)}}})
-        write_json(ASSETS / "models/item" / (name+".json"), {"parent":ref(name)})
-        write_json(MODERN / "items" / (name+".json"), {"model":{"type":"minecraft:model","model":ref(name)}})
-        loot = json.loads((SHARED / "data/basecontrol/loot_table/blocks/cpu_filler.json").read_text())
-        loot["pools"][0]["entries"][0]["name"] = "basecontrol:"+name
-        write_json(SHARED / "data/basecontrol/loot_table/blocks" / (name+".json"), loot)
-        for version in ("1.21.1", "26.1.2"):
-            ingredients = {"C":"minecraft:copper_ingot", "T":"minecraft:smooth_stone"} if name.endswith("tile") else {
-                "C":"minecraft:comparator", "T":"basecontrol:motherboard_tile"}
-            write_json(ROOT / "platform" / version / "src/main/resources/data/basecontrol/recipe" / (name+".json"),
-                       {"type":"minecraft:crafting_shaped","category":"redstone",
-                        "pattern":["CCC","TTT"] if name.endswith("tile") else ["C","T"],
-                        "key": {k:({"item":v} if version=="1.21.1" else v) for k,v in ingredients.items()},
-                        "result":{"id":"basecontrol:"+name,"count":12 if name.endswith("tile") else 1}})
+    from generate_motherboard import motherboard_assets
+    motherboard_assets()
+    name = "motherboard_tile"
+    model(name, {"parent": "minecraft:block/cube_bottom_top",
+                 "textures": {"side": ref("case"), "bottom": ref("case"), "top": ref(name)}})
+    write_json(ASSETS / "blockstates/motherboard_tile.json", {"variants": {"": {"model": ref(name)}}})
+    write_json(ASSETS / "models/item/motherboard_tile.json", {"parent": ref(name)})
+    write_json(MODERN / "items/motherboard_tile.json", {"model": {"type": "minecraft:model", "model": ref(name)}})
+    loot = json.loads((SHARED / "data/mainframe/loot_table/blocks/hardware_casing.json").read_text())
+    loot["pools"][0]["entries"][0]["name"] = "mainframe:motherboard_tile"
+    write_json(SHARED / "data/mainframe/loot_table/blocks/motherboard_tile.json", loot)
+    ingredients = {"C": "minecraft:copper_ingot", "T": "minecraft:smooth_stone"}
+    for version in ("1.21.1", "26.1.2"):
+        keys = {k: {"item": v} for k, v in ingredients.items()} if version == "1.21.1" else ingredients
+        write_json(ROOT / "platform" / version / "src/main/resources/data/mainframe/recipe/motherboard_tile.json",
+                   {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["CCC", "TTT"],
+                    "key": keys, "result": {"id": "mainframe:motherboard_tile", "count": 12}})
     trace_models()
 
 
@@ -452,9 +418,9 @@ def generate():
     item_dir.mkdir(parents=True, exist_ok=True)
     disk.save(item_dir / "configuration_floppy.png")
     write_json(ASSETS / "models/item/configuration_floppy.json", {"parent": "minecraft:item/generated",
-               "textures": {"layer0": "basecontrol:item/configuration_floppy"}})
+               "textures": {"layer0": "mainframe:item/configuration_floppy"}})
     write_json(MODERN / "items/configuration_floppy.json",
-               {"model": {"type": "minecraft:model", "model": "basecontrol:item/configuration_floppy"}})
+               {"model": {"type": "minecraft:model", "model": "mainframe:item/configuration_floppy"}})
     tablet = Image.new("RGBA", (16, 16))
     d = ImageDraw.Draw(tablet)
     d.rectangle((2, 1, 13, 14), fill=INK)
@@ -464,8 +430,8 @@ def generate():
     d.line((7, 12, 8, 12), fill=INK)
     tablet.save(item_dir / "tablet.png")
     write_json(ASSETS / "models/item/tablet.json", {"parent": "minecraft:item/generated",
-               "textures": {"layer0": "basecontrol:item/tablet"}})
-    write_json(MODERN / "items/tablet.json", {"model": {"type": "minecraft:model", "model": "basecontrol:item/tablet"}})
+               "textures": {"layer0": "mainframe:item/tablet"}})
+    write_json(MODERN / "items/tablet.json", {"model": {"type": "minecraft:model", "model": "mainframe:item/tablet"}})
     texture("case", case)
     texture("basic_computer", computer)
     texture("resource_interface", interface)
@@ -496,8 +462,8 @@ def generate():
                 pen.point((x+1, 2), fill=GOLD)
         sprite.save(item_dir / (name + ".png"))
         write_json(ASSETS / "models/item" / (name + ".json"), {"parent": "minecraft:item/generated",
-                   "textures": {"layer0": "basecontrol:item/" + name}})
-        write_json(MODERN / "items" / (name + ".json"), {"model": {"type": "minecraft:model", "model": "basecontrol:item/" + name}})
+                   "textures": {"layer0": "mainframe:item/" + name}})
+        write_json(MODERN / "items" / (name + ".json"), {"model": {"type": "minecraft:model", "model": "mainframe:item/" + name}})
     for kind in RADIO:
         def radio_face(d, role=kind):
             frame(d)
@@ -526,31 +492,23 @@ def generate():
             d.point((4, 10), fill=WHITE)
         texture(name + "_active", active_face)
     for name in HARDWARE:
+        if name in ("network_controller", "drive_controller", "drive_platter", "communications_array", "antenna_element"):
+            continue
         if name in ("graphics_controller", "graphics_capacity", "display_cable", "display_bus", "display_panel",
-                    "drive_controller", "drive_platter", "communications_array", "antenna_element", "quantum_antenna"):
+                    "quantum_antenna"):
             texture(name, lambda d, kind=name: module_face(d, kind))
             cube(name, name)
             continue
-        if name == "network_controller":
-            model(name, {"parent": "minecraft:block/cube_column", "textures": {
-                "side": ref("network_switch"), "end": ref("cpu_terminal")}})
-            continue
         if name == "terminal":
             model(name, {"parent": "minecraft:block/orientable", "textures": {
-                "front": ref("basic_computer"), "side": ref("cpu_filler"), "top": ref("cpu_filler")}})
+                "front": ref("basic_computer"), "side": ref("hardware_casing"), "top": ref("hardware_casing")}})
             continue
-        if name in ("power_controller", "power_contact", "backup_battery", "water_cooler"):
-            texture(name, lambda d, kind=name: power_part(d, kind))
-            cube(name, name)
-        elif name not in ("circuit_trace", "contact_bridge", "cooling_fin"):
+        if name not in ("circuit_trace", "contact_bridge", "cooling_fin"):
             texture(name, lambda d, kind=name: chip(d, kind))
             cube(name, name)
     custom("cooling_fin", {"particle": ref("case"), "rim": ref("case")}, [
         element([1, 1, 14], [15, 15, 16], "rim"),
         *[element([x, 2, 9], [x + 1, 14, 14], "rim") for x in (2, 5, 8, 11, 13)]])
-    custom("water_cooler", {"particle": ref("case"), "rim": ref("case"), "plate": ref("water_cooler")}, [
-        element([1, 1, 12], [15, 15, 16], "rim", {"north": "plate"}),
-        element([3, 5, 9], [6, 10, 12], "plate"), element([10, 5, 9], [13, 10, 12], "plate")])
     model("basic_computer", {"parent": "minecraft:block/orientable", "textures": {
         "front": ref("basic_computer"), "side": ref("case"), "top": ref("case")}})
     def display_socket(d):
@@ -601,7 +559,7 @@ def generate():
             base = {key + ",lit=false": val for key,val in rotations(name).items()}
             active = {key + ",lit=true": val for key,val in rotations(name + "_active").items()}
             state = {"variants": {**base, **active}}
-        elif name in ("resource_interface", "circuit_trace", "contact_bridge", "cooling_fin", "water_cooler",
+        elif name in ("resource_interface", "circuit_trace", "contact_bridge", "cooling_fin",
                       "display_bus", "display_panel", "display_socket"):
             state = {"variants": rotations(name, name in ("circuit_trace", "contact_bridge"))}
         else:
@@ -609,7 +567,7 @@ def generate():
         write_json(ASSETS / "blockstates" / (name + ".json"), state)
         write_json(ASSETS / "models/item" / (name + ".json"), {"parent": ref(name)})
         write_json(MODERN / "items" / (name + ".json"),
-                   {"model": {"type": "minecraft:model", "model": "basecontrol:item/" + name}})
+                   {"model": {"type": "minecraft:model", "model": "mainframe:item/" + name}})
 
 
 def display_bus_side_arms(name, inset_x, inset_y, depth):
@@ -714,13 +672,13 @@ def switch_assets():
                       for key, value in rotations(arm_name).items()]
         if display:
             parts += display_bus_side_arms(name, inset_x, inset_y, z)
-            loot = json.loads((SHARED / "data/basecontrol/loot_table/blocks/display_bus.json").read_text(encoding="utf-8"))
-            loot["pools"][0]["entries"][0]["name"] = "basecontrol:" + name
-            write_json(SHARED / "data/basecontrol/loot_table/blocks" / (name + ".json"), loot)
+            loot = json.loads((SHARED / "data/mainframe/loot_table/blocks/display_bus.json").read_text(encoding="utf-8"))
+            loot["pools"][0]["entries"][0]["name"] = "mainframe:" + name
+            write_json(SHARED / "data/mainframe/loot_table/blocks" / (name + ".json"), loot)
         write_json(ASSETS / "blockstates" / (name + ".json"), {"multipart": parts})
         write_json(ASSETS / "models/item" / (name + ".json"), {"parent": ref(name)})
         write_json(MODERN / "items" / (name + ".json"),
-                   {"model": {"type": "minecraft:model", "model": "basecontrol:item/" + name}})
+                   {"model": {"type": "minecraft:model", "model": "mainframe:item/" + name}})
 
 
 if __name__ == "__main__":
@@ -728,3 +686,11 @@ if __name__ == "__main__":
     construction_assets()
     port_arms()
     switch_assets()
+    from generate_cpu import hardware_models
+    hardware_models()
+    from generate_power import power_models
+    power_models()
+    from generate_peripherals import peripheral_models
+    peripheral_models()
+    from generate_antenna import antenna_models
+    antenna_models()

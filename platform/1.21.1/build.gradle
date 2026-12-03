@@ -3,9 +3,9 @@ plugins {
     id 'net.neoforged.gradle.userdev' version '7.1.25'
 }
 
-group = 'net.sprocketgames.basecontrol'
+group = 'net.sprocketgames.mainframe'
 version = '0.1'
-base.archivesName = 'basecontrol-1.21.1-neoforge'
+base.archivesName = 'mainframe-1.21.1-neoforge'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets.main {
@@ -41,7 +41,7 @@ if (localScenario != null) {
     tasks.named('processResources') { destinationDir = sourceSets.main.output.resourcesDir }
 }
 tasks.named('jar') {
-    exclude '**/*GameTests*.class', '**/AeMonitorFixture*.class', '**/LegacyPerformance*.class', '**/BenchRooms*.class', '**/GuideLookupSmoke*.class', '**/ClientSmoke*.class', 'data/basecontrol/structure/empty.nbt'
+    exclude '**/*GameTests*.class', '**/AeMonitorFixture*.class', '**/LegacyPerformance*.class', '**/BenchRooms*.class', '**/GuideLookupSmoke*.class', '**/ClientSmoke*.class', 'data/mainframe/structure/empty.nbt'
 }
 repositories {
     maven { url = 'https://maven.ftb.dev/releases/' }
@@ -97,20 +97,20 @@ runs {
         if (project.hasProperty('binaryVerify')) modSource project.sourceSets.verificationHost
         else modSource project.sourceSets.main
         workingDirectory project.layout.projectDirectory.dir('run').dir(name)
-        systemProperty 'neoforge.enabledGameTestNamespaces', 'basecontrol'
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'mainframe'
     }
     client {
         if (project.hasProperty('clientSmoke')) {
-            systemProperty 'basecontrol.testClient', 'true'
+            systemProperty 'mainframe.testClient', 'true'
             arguments.addAll '--quickPlayMultiplayer', '127.0.0.1:' + project.property('smokePort'), '--width', '1090', '--height', '680'
         }
     }
     server {
         argument '--nogui'
-        if (project.hasProperty('clientSmoke')) systemProperty 'basecontrol.testClient', 'true'
+        if (project.hasProperty('clientSmoke')) systemProperty 'mainframe.testClient', 'true'
         if (project.hasProperty('performanceWorld')) {
             workingDirectory project.layout.projectDirectory.dir('run/performance')
-            systemProperty 'basecontrol.performanceWorld', 'true'
+            systemProperty 'mainframe.performanceWorld', 'true'
         }
         if (project.hasProperty('binaryVerify')) workingDirectory project.layout.projectDirectory.dir('run/binary-restart').dir(project.property('verificationSession'))
     }
@@ -134,8 +134,8 @@ if (project.hasProperty('powerTests')) {
     if (project.hasProperty('panelPhoto')) runs.client {
         modSource project.sourceSets.powerTest
         workingDirectory project.layout.projectDirectory.dir('run/panel-client')
-        systemProperty 'basecontrol.panelCheck','true'
-        if (project.hasProperty('wirePhoto')) systemProperty 'basecontrol.wiringPhoto','true'
+        systemProperty 'mainframe.panelCheck','true'
+        if (project.hasProperty('wirePhoto')) systemProperty 'mainframe.wiringPhoto','true'
         arguments.addAll '--quickPlaySingleplayer','panel-render','--width','800','--height','540'
     }
 }

@@ -1,0 +1,625 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "mainframe:block/power_module_core"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "west": "socket|closed",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_00_00"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "west": "socket|closed",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_00_01"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "west": "joined",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_00_10"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "west": "joined",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_00_11"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "south": "socket|closed",
+        "west": "socket|closed",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_01_00"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "south": "socket|closed",
+        "west": "socket|closed",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_01_01"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "south": "socket|closed",
+        "west": "joined",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_01_10"
+      }
+    },
+    {
+      "when": {
+        "down": "socket|closed",
+        "south": "socket|closed",
+        "west": "joined",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_01_11"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "west": "socket|closed",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_10_00"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "west": "socket|closed",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_10_01"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "west": "joined",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_10_10"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "west": "joined",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_10_11"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "south": "socket|closed",
+        "west": "socket|closed",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_11_00"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "south": "socket|closed",
+        "west": "socket|closed",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_11_01"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "south": "socket|closed",
+        "west": "joined",
+        "east": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_11_10"
+      }
+    },
+    {
+      "when": {
+        "up": "socket|closed",
+        "south": "socket|closed",
+        "west": "joined",
+        "east": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_0_11_11"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_1_00_00"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_1_01_00"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_1_10_00"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_1_11_00"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_00_00"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_00_01"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_00_10"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_00_11"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_01_00"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_01_01"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "up": "socket|closed",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_01_10"
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "up": "socket|closed",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_01_11"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_10_00"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_10_01"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_10_10"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_10_11"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_11_00"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "up": "socket|closed",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_11_01"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "up": "socket|closed",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_11_10"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "up": "socket|closed",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/panel_rail_2_11_11"
+      }
+    },
+    {
+      "when": {
+        "north": "socket",
+        "advanced": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_0"
+      }
+    },
+    {
+      "when": {
+        "north": "socket",
+        "advanced": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_0"
+      }
+    },
+    {
+      "when": {
+        "north": "socket",
+        "advanced": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_0_lit"
+      }
+    },
+    {
+      "when": {
+        "north": "socket",
+        "advanced": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_0_lit"
+      }
+    },
+    {
+      "when": {
+        "south": "socket",
+        "advanced": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_1"
+      }
+    },
+    {
+      "when": {
+        "south": "socket",
+        "advanced": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_1"
+      }
+    },
+    {
+      "when": {
+        "south": "socket",
+        "advanced": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_1_lit"
+      }
+    },
+    {
+      "when": {
+        "south": "socket",
+        "advanced": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_1_lit"
+      }
+    },
+    {
+      "when": {
+        "west": "socket",
+        "advanced": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_2"
+      }
+    },
+    {
+      "when": {
+        "west": "socket",
+        "advanced": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_2"
+      }
+    },
+    {
+      "when": {
+        "west": "socket",
+        "advanced": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_2_lit"
+      }
+    },
+    {
+      "when": {
+        "west": "socket",
+        "advanced": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_2_lit"
+      }
+    },
+    {
+      "when": {
+        "east": "socket",
+        "advanced": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_3"
+      }
+    },
+    {
+      "when": {
+        "east": "socket",
+        "advanced": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_3"
+      }
+    },
+    {
+      "when": {
+        "east": "socket",
+        "advanced": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_3_lit"
+      }
+    },
+    {
+      "when": {
+        "east": "socket",
+        "advanced": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_3_lit"
+      }
+    },
+    {
+      "when": {
+        "down": "socket",
+        "advanced": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_4"
+      }
+    },
+    {
+      "when": {
+        "down": "socket",
+        "advanced": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_4"
+      }
+    },
+    {
+      "when": {
+        "down": "socket",
+        "advanced": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_4_lit"
+      }
+    },
+    {
+      "when": {
+        "down": "socket",
+        "advanced": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_4_lit"
+      }
+    },
+    {
+      "when": {
+        "up": "socket",
+        "advanced": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_5"
+      }
+    },
+    {
+      "when": {
+        "up": "socket",
+        "advanced": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_5"
+      }
+    },
+    {
+      "when": {
+        "up": "socket",
+        "advanced": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_input_socket_5_lit"
+      }
+    },
+    {
+      "when": {
+        "up": "socket",
+        "advanced": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/advanced_power_input_socket_5_lit"
+      }
+    }
+  ]
+}

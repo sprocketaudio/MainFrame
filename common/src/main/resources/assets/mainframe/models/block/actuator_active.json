@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/actuator",
+  "textures": {
+    "front": "mainframe:block/actuator_active"
+  }
+}

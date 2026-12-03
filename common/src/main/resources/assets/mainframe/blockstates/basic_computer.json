@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/basic_computer"
+    },
+    "facing=east": {
+      "model": "mainframe:block/basic_computer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/basic_computer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/basic_computer",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "rail": "mainframe:block/chassis_rail",
+    "steel": "mainframe:block/chassis_steel",
+    "plate": "mainframe:block/chassis_plate",
+    "dark": "mainframe:block/chassis_dark",
+    "contact": "mainframe:block/chassis_contact",
+    "pcb": "mainframe:block/chassis_pcb",
+    "chip": "mainframe:block/chassis_chip",
+    "light": "mainframe:block/chassis_light",
+    "tube": "mainframe:block/chassis_tube",
+    "particle": "mainframe:block/chassis_rail",
+    "glass": "mainframe:block/chassis_glass",
+    "water_still": "minecraft:block/water_still",
+    "water_moving": "minecraft:block/water_flow"
+  },
+  "elements": [
+    {
+      "from": [
+        5.4,
+        5.4,
+        1.99
+      ],
+      "to": [
+        10.6,
+        10.6,
+        5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#water_moving",
+          "tintindex": 0,
+          "rotation": 180
+        },
+        "up": {
+          "texture": "#water_moving",
+          "tintindex": 0,
+          "rotation": 0
+        },
+        "north": {
+          "texture": "#water_still",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#water_still",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#water_moving",
+          "tintindex": 0,
+          "rotation": 270
+        },
+        "east": {
+          "texture": "#water_moving",
+          "tintindex": 0,
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

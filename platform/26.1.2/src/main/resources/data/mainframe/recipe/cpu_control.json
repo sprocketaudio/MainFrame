@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IQI",
+    "RBR",
+    "ICI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "Q": "minecraft:quartz",
+    "R": "minecraft:redstone",
+    "B": "mainframe:basic_computer",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "mainframe:cpu_control",
+    "count": 1
+  }
+}

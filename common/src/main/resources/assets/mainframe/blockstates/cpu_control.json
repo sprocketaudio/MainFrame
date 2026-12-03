@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "mainframe:block/cpu_control"
+    },
+    "lit=true": {
+      "model": "mainframe:block/cpu_control_lit"
+    }
+  }
+}

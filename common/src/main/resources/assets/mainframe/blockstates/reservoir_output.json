@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/reservoir_output"
+    },
+    "facing=east": {
+      "model": "mainframe:block/reservoir_output",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/reservoir_output",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/reservoir_output",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "mainframe:block/reservoir_output",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "mainframe:block/reservoir_output",
+      "x": 90
+    }
+  }
+}

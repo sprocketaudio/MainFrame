@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/power_input_socket_3_lit",
+  "textures": {
+    "yellow": "mainframe:block/supply_red"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " S ",
+    "WCW",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:smooth_stone_slab",
+    "W": "minecraft:iron_nugget",
+    "C": "mainframe:display_cable"
+  },
+  "result": {
+    "id": "mainframe:display_socket"
+  }
+}

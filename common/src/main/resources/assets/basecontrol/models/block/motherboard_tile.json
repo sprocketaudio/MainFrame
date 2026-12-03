@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "side": "basecontrol:block/case",
-    "bottom": "basecontrol:block/case",
-    "top": "basecontrol:block/motherboard_tile"
-  }
-}

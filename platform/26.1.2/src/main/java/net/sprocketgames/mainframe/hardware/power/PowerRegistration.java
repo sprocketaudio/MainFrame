@@ -1,0 +1,69 @@
+package net.sprocketgames.mainframe.hardware.power;
+
+import java.util.function.Function;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
+import net.sprocketgames.mainframe.hardware.HardwareBlocks;
+
+public final class PowerRegistration {
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("mainframe");
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("mainframe");
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "mainframe");
+    static final DeferredBlock<Block> CONTROLLER = block("power_controller", p -> new SupplyBlock(p, Part.POWER_CONTROLLER));
+    static final DeferredBlock<Block> BATTERY = block("backup_battery", p -> new SupplyBlock.Battery(p, Part.BACKUP_BATTERY));
+    static final DeferredBlock<Block> ADVANCED_BATTERY = block("advanced_backup_battery", p -> new SupplyBlock.Battery(p, Part.ADVANCED_BACKUP_BATTERY));
+    static final DeferredBlock<Block> POWER_INPUT = block("power_input", SupplyBlock.Input::new);
+    static final DeferredBlock<Block> ADVANCED = block("advanced_power_controller", p -> new SupplyBlock(p, Part.ADVANCED_POWER_CONTROLLER));
+    static final DeferredBlock<Block> FIN = block("cooling_fin", SupplyBlock.CoolingFin::new);
+    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NativePowerNode>> NODES = ENTITIES.register("power_module",
+            () -> new BlockEntityType<>(NativePowerNode::new, true, CONTROLLER.get(), ADVANCED.get(), BATTERY.get(), ADVANCED_BATTERY.get(), POWER_INPUT.get()));
+
+    static final DeferredBlock<Block> SECTION=block("coolant_reservoir",p->new ReservoirBlock.Glass(p,ReservoirBlock.Role.SECTION));
+    static final DeferredBlock<Block> INPUT=block("reservoir_input",p->new ReservoirBlock(p,ReservoirBlock.Role.INPUT));
+    static final DeferredBlock<Block> GLASS=block("reservoir_glass", p -> new ReservoirBlock.Glass(p) {
+        @Override protected boolean propagatesSkylightDown(net.minecraft.world.level.block.state.BlockState state) {
+            return state.getValue(LEVEL) == 0;
+        }
+    });
+    static final DeferredBlock<Block> SUPPLY=block("reservoir_supply",p->new ReservoirBlock(p,ReservoirBlock.Role.SUPPLY));
+    static final DeferredBlock<Block> RETURN=block("reservoir_return",p->new ReservoirBlock(p,ReservoirBlock.Role.RETURN));
+    static final DeferredBlock<Block> OUTPUT=block("reservoir_output",p->new ReservoirBlock(p,ReservoirBlock.Role.OUTPUT));
+    static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeReservoir>> RESERVOIR=ENTITIES.register("coolant_reservoir",
+            () -> new BlockEntityType<>(NativeReservoir::new,true,SECTION.get(),INPUT.get(),GLASS.get(),SUPPLY.get(),RETURN.get(),OUTPUT.get()));
+
+    private PowerRegistration() {}
+    private static DeferredBlock<Block> block(String id, Function<BlockBehaviour.Properties,Block> factory) {
+        var entry = BLOCKS.registerBlock(id, factory, () -> BlockBehaviour.Properties.of().strength(2));
+        ITEMS.registerSimpleBlockItem(entry);
+        return entry;
+    }
+    public static void install(IEventBus bus) {
+        HotWater.install(bus);
+        for (var rename : java.util.Map.of("power_contact", "hardware_connector", "cpu_terminal", "hardware_connector",
+                "cpu_filler", "hardware_casing", "cpu_glass", "hardware_inspection_casing").entrySet()) {
+            var previous = net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe", rename.getKey());
+            var current = net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe", rename.getValue());
+            BLOCKS.addAlias(previous, current);
+            ITEMS.addAlias(previous, current);
+        }
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        bus.addListener(NativePowerNode::capabilities);
+        bus.addListener(NativeReservoir::capabilities);
+        bus.addListener(PowerRegistration::creative);
+        PowerSystem.install();
+    }
+    private static void creative(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) ITEMS.getEntries().forEach(item -> event.accept(item.get()));
+    }
+}
