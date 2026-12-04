@@ -47,6 +47,16 @@ public final class Wiring {
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e)->observe(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH,Wiring::validateRigidPlacement);
         NeoForge.EVENT_BUS.addListener(Wiring::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e)->{
+            if(e.getEntity() instanceof ServerPlayer player)CableDraft.forget(player);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e)->{
+            if(e.getEntity() instanceof ServerPlayer player){
+                CableDraft.forget(player);
+                var previous=((ServerLevel)player.level()).getServer().getLevel(e.getFrom());
+                if(previous!=null)CableTerrain.forget(previous,player.getUUID());
+            }
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e)->{
             if(e.getLevel() instanceof ServerLevel level && level.getServer().isSameThread())PhysicalChanges.loaded(level,e.getChunk());
         });
@@ -62,25 +72,45 @@ public final class Wiring {
     }
     private static void validateRigidPlacement(BlockEvent.EntityPlaceEvent event){
         if(!(event.getLevel() instanceof ServerLevel world))return;
-        var domain=CableRoutes.rigidDomain(event.getPlacedBlock());
-        if(domain==null)return;
+        var placed=event.getPlacedBlock();
+        var domain=CableRoutes.rigidDomain(placed);
+        boolean network=domain==CableRoutes.Domain.NETWORK || CableRoutes.endpoint(placed,CableRoutes.Domain.NETWORK);
+        if(domain==null && !network)return;
         var data=NativeWireData.at(world);
+        if(domain==CableRoutes.Domain.NETWORK && CableRoutes.rigidBranch(world,data,event.getPos(),placed)){
+            rejectRigidBranch(event);
+            return;
+        }
         for(var side:Direction.values()){
             var pos=event.getPos().relative(side);
             if(!LoadedWorld.loaded(world,pos))continue;
             var state=world.getBlockState(pos);
-            if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.domain==domain
-                    && JackFixtureBlock.front(state)==side.getOpposite()
-                    && data.at(WireMap.Port.jack(pos,0))!=null){
+            if(network && CableRoutes.rigidNetwork(state) &&
+                    CableRoutes.rigidConnection(data,state,side.getOpposite(),event.getPos(),placed) &&
+                    CableRoutes.rigidBranch(world,data,pos,state)){
+                rejectRigidBranch(event);
+                return;
+            }
+            if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.domain==domain){
+                var adjacent=CableRoutes.adjacentPort(placed,side,pos,state,domain);
+                if(adjacent==null || !(adjacent.jack() || fixture.freestanding()) || data.at(adjacent)==null)continue;
                 event.setCanceled(true);
                 if(event.getEntity() instanceof ServerPlayer player)PlayerFeedback.actionBar(player,"mainframe.wire.occupied");
                 return;
             }
         }
     }
+    private static void rejectRigidBranch(BlockEvent.EntityPlaceEvent event){
+        event.setCanceled(true);
+        if(event.getEntity() instanceof ServerPlayer player)PlayerFeedback.actionBar(player,"mainframe.wire.rigid_branch");
+    }
     static void hostChanged(ServerLevel world,BlockPos pos,net.minecraft.world.level.block.state.BlockState state,WireMap data) {
-        var hosts=data.atHost(pos);
         if(!data.watches(pos))return;
+        for(var lead:data.leadsAt(pos))if(lead.path()!=null){
+            lead.path().dirty();
+            pending.add(new Change(world,pos.immutable()));
+        }
+        var hosts=data.atHost(pos);
         var id=CableRoutes.id(state);
         for(var binding:data.bindingsAt(pos))if(!binding.host().equals(id)){
             pending.add(new Change(world,pos.immutable()));break;
@@ -92,6 +122,7 @@ public final class Wiring {
     }
     static void loaded(ServerLevel world,net.minecraft.world.level.chunk.ChunkAccess chunk,WireMap data) {
         var p=chunk.getPos();
+        for(var lead:data.leadsIn(p.getMinBlockX()>>4,p.getMinBlockZ()>>4))if(lead.path()!=null)lead.path().dirty();
         for(var cell:data.cellsIn(p.getMinBlockX()>>4,p.getMinBlockZ()>>4)) {
             var change=new Change(world,cell.pos());
             if(cutHosts.containsKey(change))pending.add(change);
@@ -106,9 +137,11 @@ public final class Wiring {
         pending.add(change);
         if(!LoadedWorld.loaded(world,pos))return;
         var state=world.getBlockState(pos);
-        for(var lead:data.leadsAt(pos))
+        for(var lead:data.leadsAt(pos)){
+            if(lead.path()!=null)lead.path().dirty();
             if((lead.start().pos().equals(pos)||lead.end().pos().equals(pos)) && !CableRoutes.endpoint(state,lead.domain()))
                 detached.computeIfAbsent(change,k->new HashSet<>()).add(lead);
+        }
     }
     private static void tick(ServerTickEvent.Post e) {
         for(int i=0;i<64 && !pending.isEmpty();i++) {
@@ -132,36 +165,69 @@ public final class Wiring {
             for(var lead:List.copyOf(data.leadsAt(pos))) {
                 boolean end=lead.start().pos().equals(pos)||lead.end().pos().equals(pos);
                 boolean broken=removed!=null && removed.contains(lead) || end && !CableRoutes.endpoint(state,lead.domain());
-                if(!broken && PatchShape.cells(lead).stream().allMatch(p -> LoadedWorld.loaded(world,p)))broken=!PatchShape.clear(world,lead);
+                if(!broken && lead.path()!=null){
+                    broken=lead.path().blocked(world)!=null;
+                    if(end && !broken)broken=!PortGeometry.installedAnchor(state,lead.start().pos().equals(pos)?lead.start():lead.end(),
+                            lead.start().pos().equals(pos)?lead.startAnchor():lead.endAnchor());
+                }else if(!broken && PatchShape.cells(lead).stream().allMatch(p -> LoadedWorld.loaded(world,p)))broken=!PatchShape.clear(world,lead);
                 if(broken && data.remove(lead)) {
-                    if(lead.paid())Block.popResource(world,pos,leadItem(lead.domain())); updated=true;
+                    refund(lead,stack->Block.popResource(world,pos,stack)); updated=true;
                 }
             }
             if(updated)DisplaySystem.wiringChanged(world,pos);
         }
     }
     private static void use(PlayerInteractEvent.RightClickBlock e) {
-        if(e.isCanceled() || e.getFace()==null || e.getEntity().isSpectator())return;
-        var tool=e.getEntity().getMainHandItem();
-        var rigid=rigidStack(tool);
-        if(rigid!=null && e.getHand()==InteractionHand.MAIN_HAND && e.getLevel().hasChunkAt(e.getPos())){
-            var state=e.getLevel().getBlockState(e.getPos());
-            if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.domain==rigid && e.getFace()==JackFixtureBlock.front(state)
-                    && fixture.target(state,e.getHitVec())!=0)consume(e);
+        if(e.isCanceled() || e.getFace()==null || e.getEntity().isSpectator() || !e.getLevel().hasChunkAt(e.getPos()))return;
+        var tool=e.getItemStack();
+        var state=e.getLevel().getBlockState(e.getPos());
+        var offhand=e.getEntity().getOffhandItem();
+        boolean menu=HardwareBlocks.hasMachineMenu(state);
+        boolean sneaking=e.getEntity().isShiftKeyDown();
+        if(menu && !sneaking && e.getHand()==InteractionHand.MAIN_HAND &&
+                isCableClick(offhand,state,e.getFace()) && !isCableClick(tool,state,e.getFace())){
+            // Let Minecraft try the offhand cable before using the main-hand item.
+            e.setCancellationResult(InteractionResult.PASS);
+            e.setCanceled(true);
             return;
         }
-        boolean wire=tool.is(WireRegistration.TOOL.get());
-        boolean patch=tool.is(WireRegistration.PATCH.get())||tool.is(WireRegistration.DISPLAY_PATCH.get());
-        if(!wire && !patch)return;
-        if(!e.getLevel().hasChunkAt(e.getPos()))return;
-        var state=e.getLevel().getBlockState(e.getPos());
+        var kind=CableKind.of(tool);
+        if(kind!=null){
+            if(e.getEntity() instanceof ServerPlayer player && e.getLevel() instanceof ServerLevel world){
+                finish(e,player,routeClick(player,world,e.getHitVec(),tool,kind));
+            }else consume(e);
+            return;
+        }
+        boolean wire=e.getHand()==InteractionHand.MAIN_HAND && tool.is(WireRegistration.TOOL.get());
+        if(!wire)return;
+        var family=family(tool,offhand);
+        boolean concealedReel=offhand.is(material(family).getItem());
+        if(concealedReel && e.getEntity() instanceof ServerPlayer player && e.getLevel() instanceof ServerLevel world){
+            var wall=overlayWall(e.getPos(),state);
+            var socket=aimedRearSocket(player,world,wall,family);
+            if(socket!=null){
+                var data=NativeWireData.at(world);
+                long before=data.revision;
+                var connector=world.getBlockState(socket.pos());
+                var result=useRear(player,world,socket.pos(),connector,family,color(tool),offhand,socket.slot());
+                if(data.revision!=before)WireView.changed(player);
+                finish(e,player,result);
+                return;
+            }
+        }
+        if(menu){
+            if(sneaking && offhand.getItem() instanceof net.minecraft.world.item.BlockItem)return;
+            if(!sneaking){
+                var rear=connectorDomain(state);
+                if(rear==null || !offhand.is(material(rear).getItem()))return;
+            }
+        }
         if(wire && HardwareBlocks.isTrace(state)){
             if(e.getHand()==InteractionHand.MAIN_HAND && e.getEntity() instanceof ServerPlayer player
                     && e.getLevel() instanceof ServerLevel world)finish(e,player,HardwareBlocks.toggleTrace(world,player,e.getHitVec()));
             else consume(e);
             return;
         }
-        var offhand=e.getEntity().getOffhandItem();
         if(wire && HardwareBlocks.isTerminal(state.getBlock())){
             if(!e.getEntity().isShiftKeyDown() || !offhand.isEmpty() || !(e.getLevel() instanceof ServerLevel world)
                     || NativeWireData.at(world).at(new WireMap.Port(e.getPos(),e.getFace()))==null)return;
@@ -170,12 +236,10 @@ public final class Wiring {
         if(wire && offhand.getItem() instanceof net.minecraft.world.item.BlockItem && !exposed)return;
         boolean installing=wire && (exposed || offhand.is(WireRegistration.CONCEALED_NETWORK.get())
                 || offhand.is(WireRegistration.CONCEALED_DISPLAY.get()));
-        if (!installing && e.getHand()!=InteractionHand.MAIN_HAND) return;
         if (!(e.getEntity() instanceof ServerPlayer player) || !(e.getLevel() instanceof ServerLevel world)) {
             if (installing) consume(e);
             return;
         }
-        if (e.getHand()!=InteractionHand.MAIN_HAND) { consume(e); return; }
         if (exposed) { finish(e,player,"use_concealed_cable"); return; }
         var p=e.getPos();
         if(!CableRoutes.permitted(world,p,player.getUUID())) {finish(e,player,"denied");return;}
@@ -187,14 +251,13 @@ public final class Wiring {
         String result;
         if(state.getBlock() instanceof JackFixtureBlock fixture){
             int jack=fixture.target(state,hit);
-            if(patch && !player.isShiftKeyDown() && jack<0){consume(e);return;}
             if(jack>=0)port=WireMap.Port.jack(p,jack);
-            if(wire && player.isShiftKeyDown() && offhand.isEmpty() && jack<0){
+            if(!fixture.freestanding() && wire && player.isShiftKeyDown() && offhand.isEmpty() && jack<0){
                 finish(e,player,reverse(player,world,p,state,data));
                 return;
             }
         }
-        result=patch?attach(player,world,port,tool):tool(player,world,port,tool);
+        result=tool(player,world,port,tool);
         if(data.revision!=before)WireView.changed(player);
         if(result!=null)finish(e,player,result);
     }
@@ -224,15 +287,22 @@ public final class Wiring {
         e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
     }
     private static boolean exposedCable(ItemStack stack) {
-        if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem block)) return false;
-        return switch (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block.getBlock()).toString()) {
-            case "mainframe:network_cable", "mainframe:display_cable", "mainframe:fibre_cable" -> true;
-            default -> false;
-        };
+        var kind=CableKind.of(stack);
+        return kind!=null && !kind.patch();
     }
-    static CableRoutes.Domain rigidStack(ItemStack stack){
-        return stack.getItem() instanceof net.minecraft.world.item.BlockItem block
-                ?CableRoutes.rigidDomain(block.getBlock().defaultBlockState()):null;
+    private static boolean acceptsCable(BlockState state,Direction face,CableRoutes.Domain domain){
+        return domain!=null && face!=null && CableRoutes.endpoint(state,domain) && PortGeometry.allows(state,face,domain);
+    }
+    public static boolean isCableClick(PlayerInteractEvent.RightClickBlock event,BlockState state){
+        var player=event.getEntity();
+        var hand=CableDraft.hand(player);
+        return (hand!=null && CableDraft.read(player.getItemInHand(hand),player.level())!=null) ||
+                isCableClick(player.getMainHandItem(),state,event.getFace()) ||
+                isCableClick(player.getOffhandItem(),state,event.getFace());
+    }
+    private static boolean isCableClick(ItemStack stack,BlockState state,Direction face){
+        var kind=CableKind.of(stack);
+        return kind!=null && acceptsCable(state,face,kind.domain);
     }
     private static void text(ItemStack stack,String key,String value) {
         CustomData.update(DataComponents.CUSTOM_DATA,stack,tag->tag.putString(key,value));
@@ -265,7 +335,7 @@ public final class Wiring {
         if(!concealedHost(world,pos,state))return "host";
         if(player.isShiftKeyDown())return "empty";
         if(!player.getOffhandItem().is(material(domain).getItem()))return "reel";
-        if(existing!=null)return "occupied";
+        if(existing!=null)return "lane_installed";
         for(var side:Direction.values()) {
             var n=pos.relative(side);var neighbour=data.cell(n,domain,color);
             if(neighbour!=null) {
@@ -286,11 +356,10 @@ public final class Wiring {
         }
         int color=color(tool);
         var lead=data.at(port);
-        if(lead==null && PortGeometry.sensor(state))lead=sensorLead(data,state,pos);
+        if(lead==null && CableRoutes.id(state).equals("mainframe:sensor"))
+            lead=data.attachedLead(pos,CableRoutes.Domain.NETWORK);
         if(player.isShiftKeyDown() && lead!=null && off.isEmpty()) {
-            if(!AccessPolicy.teammate(lead.owner(),actor) || PatchShape.cells(lead).stream().anyMatch(p->!AccessPolicy.allowed(world,p,actor)))return "denied";
-            if(data.remove(lead) && lead.paid())give(player,leadItem(lead.domain()));
-            DisplaySystem.wiringChanged(world,pos);return "removed";
+            return removeLead(player,world,data,lead);
         }
         if(port.jack() && player.isShiftKeyDown() && off.isEmpty())return "empty";
         var connector=connectorDomain(state);
@@ -306,7 +375,7 @@ public final class Wiring {
             if(data.remove(existing) && existing.paid())give(player,material(domain));
             DisplaySystem.wiringChanged(world,pos);return "removed";
         }
-        if(!data.add(new WireMap.Cell(pos,domain,color,actor,CableRoutes.id(state),!player.getAbilities().instabuild)))return "occupied";
+        if(!data.add(new WireMap.Cell(pos,domain,color,actor,CableRoutes.id(state),!player.getAbilities().instabuild)))return "lane_installed";
         if(!player.getAbilities().instabuild)off.shrink(1);
         DisplaySystem.wiringChanged(world,pos);return "installed";
     }
@@ -315,7 +384,48 @@ public final class Wiring {
         return connector!=null?connector:concealedHost(world,pos,state)?selected:null;
     }
 
-    private static boolean concealedHost(BlockGetter world,BlockPos pos,BlockState state){
+    static boolean mountedDistributor(BlockState state){
+        return state.getBlock() instanceof JackFixtureBlock fixture && !fixture.freestanding();
+    }
+
+    static BlockPos overlayWall(BlockPos aimed,BlockState state){
+        return mountedDistributor(state)?aimed.relative(CableRoutes.back(state)):aimed;
+    }
+
+    static JackFixtureBlock rearFixture(ServerPlayer player,ServerLevel world,BlockPos wall,Direction face,CableRoutes.Domain domain){
+        var pos=wall.relative(face);
+        if(!LoadedWorld.loaded(world,pos))return null;
+        var state=world.getBlockState(pos);
+        if(!(state.getBlock() instanceof JackFixtureBlock fixture) || fixture.freestanding()
+                || fixture.domain!=domain || JackFixtureBlock.front(state)!=face
+                || !CableRoutes.permitted(world,pos,player.getUUID()) || !AccessPolicy.mayBuild(player,world,pos))return null;
+        return fixture;
+    }
+
+    record RearSocket(BlockPos pos,Direction mount,int slot) {}
+
+    static RearSocket aimedRearSocket(ServerPlayer player,ServerLevel world,BlockPos wall,CableRoutes.Domain domain){
+        if(!LoadedWorld.loaded(world,wall) || !concealedHost(world,wall,world.getBlockState(wall))
+                || !AccessPolicy.mayBuild(player,world,wall) || !CableRoutes.permitted(world,wall,player.getUUID()))return null;
+        var eye=player.getEyePosition();
+        var view=player.getViewVector(1);
+        double reach=Math.min(8,player.blockInteractionRange());
+        RearSocket closest=null;
+        double nearest=Double.POSITIVE_INFINITY;
+        for(var face:Direction.values()){
+            var fixture=rearFixture(player,world,wall,face,domain);
+            if(fixture==null)continue;
+            var pos=wall.relative(face);
+            int total=fixture.rearCount(world.getBlockState(pos));
+            int slot=RearSocketLayout.hit(wall,face,total,eye,view,reach);
+            if(slot<0)continue;
+            double distance=RearSocketLayout.centre(wall,face,total,slot).distanceToSqr(eye);
+            if(distance<nearest){closest=new RearSocket(pos,face,slot);nearest=distance;}
+        }
+        return closest;
+    }
+
+    static boolean concealedHost(BlockGetter world,BlockPos pos,BlockState state){
         return !state.hasBlockEntity()
                 && !SOLID_MACHINERY.contains(state.getBlock())
                 && !net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals("mainframe")
@@ -323,6 +433,7 @@ public final class Wiring {
     }
 
     private static CableRoutes.Domain connectorDomain(BlockState state){
+        if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.freestanding())return null;
         for(var domain:CableRoutes.Domain.values())if(CableRoutes.socket(state,domain) || CableRoutes.distributor(state,domain))return domain;
         return null;
     }
@@ -333,17 +444,31 @@ public final class Wiring {
 
     private static String rearPlacement(ServerPlayer player,ServerLevel world,BlockPos pos,
             net.minecraft.world.level.block.state.BlockState state,CableRoutes.Domain domain,int color){
+        return rearPlacement(player,world,pos,state,domain,color,-1);
+    }
+
+    static String rearPlacement(ServerPlayer player,ServerLevel world,BlockPos pos,
+            BlockState state,CableRoutes.Domain domain,int color,int slot){
         var data=NativeWireData.at(world);
         if(data.fault()!=null)return data.fault();
         var actor=player.getUUID();var wall=pos.relative(CableRoutes.back(state));
         if(!AccessPolicy.mayBuild(player,world,pos) || !AccessPolicy.mayBuild(player,world,wall)
                 || !CableRoutes.permitted(world,pos,actor))return "denied";
+        if(mountedDistributor(state) && slot<0)return "rear_aim";
+        if(slot>=0){
+            var occupied=data.rearBinding(pos,slot);
+            if(player.isShiftKeyDown()){
+                if(occupied==null)return "empty";
+                if(!AccessPolicy.teammate(occupied.owner(),actor))return "denied";
+                color=occupied.color();
+            }else if(occupied!=null)return "rear_slot_occupied";
+        }
         var prior=data.binding(rearPort(pos,state,domain,color));
         if(prior!=null && !AccessPolicy.teammate(prior.owner(),actor))return "denied";
         if(!player.getOffhandItem().isEmpty() && !player.getOffhandItem().is(material(domain).getItem()))return "rear_reel";
         if(player.isShiftKeyDown())return prior==null || prior.color()!=color?"unmapped":"";
         if(!player.getOffhandItem().is(material(domain).getItem()))return "rear_reel";
-        if(prior!=null)return prior.color()==color?"":"rear_occupied";
+        if(prior!=null)return slot>=0?"rear_colour_connected":prior.color()==color?"":"rear_occupied";
         var cell=data.cell(wall,domain,color);
         if(state.getBlock() instanceof JackFixtureBlock fixture){
             if(data.bindingsAt(pos).size()>=fixture.rearCount(state))
@@ -358,23 +483,32 @@ public final class Wiring {
 
     private static String useRear(ServerPlayer player,ServerLevel world,BlockPos pos,net.minecraft.world.level.block.state.BlockState state,
             CableRoutes.Domain domain,int color,ItemStack off){
+        return useRear(player,world,pos,state,domain,color,off,-1);
+    }
+
+    private static String useRear(ServerPlayer player,ServerLevel world,BlockPos pos,BlockState state,
+            CableRoutes.Domain domain,int color,ItemStack off,int slot){
         var data=NativeWireData.at(world);
-        var port=rearPort(pos,state,domain,color);
-        var prior=data.binding(port);
-        if(off.isEmpty() && !player.isShiftKeyDown()){
+        if(slot<0 && mountedDistributor(state) && off.isEmpty())return "";
+        if(slot<0 && !mountedDistributor(state) && off.isEmpty() && !player.isShiftKeyDown()){
+            var port=rearPort(pos,state,domain,color);
+            var prior=data.binding(port);
             if(prior==null)return "rear_reel";
             if(!AccessPolicy.teammate(prior.owner(),player.getUUID()))return "denied";
             reportRear(player,world,port,domain,prior.color());return "";
         }
-        String error=rearPlacement(player,world,pos,state,domain,color);
+        String error=rearPlacement(player,world,pos,state,domain,color,slot);
         if(!error.isEmpty())return error;
         if(player.isShiftKeyDown()){
+            var prior=slot>=0?data.rearBinding(pos,slot):data.binding(rearPort(pos,state,domain,color));
             if(data.unbind(prior) && prior.paid())give(player,material(domain));
             DisplaySystem.wiringChanged(world,pos);return "unmapped";
         }
+        var port=rearPort(pos,state,domain,color);
+        var prior=data.binding(port);
         if(prior==null){
             boolean paid=!(state.getBlock() instanceof JackFixtureBlock) && !player.getAbilities().instabuild;
-            if(!data.bind(new WireMap.Binding(port,domain,color,player.getUUID(),CableRoutes.id(state),paid)))return "rear_occupied";
+            if(!data.bind(new WireMap.Binding(port,domain,color,player.getUUID(),CableRoutes.id(state),paid,slot)))return "rear_occupied";
             if(paid)off.shrink(1);
             DisplaySystem.wiringChanged(world,pos);
         }
@@ -410,77 +544,235 @@ public final class Wiring {
         var neighbour=world.getBlockState(n);
         if(domain==CableRoutes.Domain.NETWORK){
             if(CableRoutes.rigidNetwork(neighbour))return true;
-            return CableRoutes.endpoint(neighbour,domain)
+            return CableRoutes.endpoint(neighbour,domain) && PortGeometry.allows(neighbour,port.face().getOpposite(),domain)
                     && CableRoutes.adjacentPort(state,port.face(),n,neighbour,domain)!=null;
         }
-        return CableRoutes.endpoint(neighbour,domain) || CableRoutes.id(neighbour).equals("mainframe:display_cable");
+        if(CableRoutes.id(state).equals("mainframe:display_panel") && state.getBlock()==neighbour.getBlock())return false;
+        return CableRoutes.displayPhysical(neighbour,port.face().getOpposite());
     }
-    private static WireMap.Lead sensorLead(WireMap data,BlockState state,BlockPos pos){
-        var fixed=data.at(new WireMap.Port(pos,PortGeometry.sensorExit(state)));
-        if(fixed!=null)return fixed;
-        for(var face:Direction.values()){
-            var existing=data.at(new WireMap.Port(pos,face));
-            if(existing!=null)return existing;
-        }
-        return null;
-    }
-    private static boolean patchFree(ServerLevel world,WireMap data,WireMap.Port port,BlockState state,CableRoutes.Domain domain){
-        return CableRoutes.direct(data,port,state,domain) && !directNeighbour(world,port,state,domain)
-                && (!PortGeometry.sensor(state) || sensorLead(data,state,port.pos())==null);
-    }
-    private static String attach(ServerPlayer player,ServerLevel world,WireMap.Port end,ItemStack stack) {
-        var data=NativeWireData.at(world);var domain=stack.is(WireRegistration.PATCH.get())?CableRoutes.Domain.NETWORK:CableRoutes.Domain.DISPLAY;
-        if(player.isShiftKeyDown()){text(stack,"patch_start","");return "cancel";}
-        var state=world.getBlockState(end.pos());
-        if(!CableRoutes.endpoint(state,domain))return "endpoint";
-        end=PortGeometry.patchPort(state,end);
-        if(!patchFree(world,data,end,state,domain))return "occupied";
-        String selected=StationPlatform.text(stack,"patch_start"),dimension=StationPlatform.dimension(world);
-        if(selected.isEmpty()){
-            text(stack,"patch_start",dimension+"|"+end.pos().asLong()+"|"+end.index());
-            if(end.jack()){
-                PlayerFeedback.actionBar(player,"mainframe.wire.jack_selected",end.jackIndex()+1);
-                return "";
+    static boolean patchFree(ServerLevel world,WireMap data,WireMap.Port port,BlockState state,CableRoutes.Domain domain){
+        if(LegacySockets.single(state)){
+            if(data.attachedLead(port.pos(),domain)!=null)return false;
+            for(var face:Direction.values()){
+                if(PortGeometry.allows(state,face,domain)
+                        && directNeighbour(world,new WireMap.Port(port.pos(),face),state,domain))return false;
             }
-            if(PortGeometry.sensor(state)){
-                PlayerFeedback.actionBar(player,"mainframe.wire.sensor_selected");
-                return "";
-            }
-            PlayerFeedback.actionBar(player,"mainframe.wire.first",
-                    Component.translatable("mainframe.wire.face."+end.face().getName()),end.pos().toShortString());
-            return "";
         }
-        var pieces=selected.split("\\|",-1);
-        if(pieces.length!=3 || !pieces[0].equals(dimension)){text(stack,"patch_start","");return "cancel";}
-        WireMap.Port start;
-        try{start=new WireMap.Port(BlockPos.of(Long.parseLong(pieces[1])),Integer.parseInt(pieces[2]));}
-        catch(IllegalArgumentException ex){text(stack,"patch_start","");return "cancel";}
-        if(start.index()<0 || start.index()>=WireMap.Port.COUNT){text(stack,"patch_start","");return "cancel";}
-        if(start.pos().distSqr(end.pos())>100 || !LoadedWorld.loaded(world,start.pos()))return "range";
-        if(!CableRoutes.permitted(world,start.pos(),player.getUUID())
-                || !AccessPolicy.mayBuild(player,world,start.pos()) || !AccessPolicy.mayBuild(player,world,end.pos()))return "denied";
-        var from=world.getBlockState(start.pos());
-        if(!CableRoutes.endpoint(from,domain))return "endpoint";
-        start=PortGeometry.patchPort(from,start);
-        if(!patchFree(world,data,start,from,domain))return "occupied";
-        var lead=new WireMap.Lead(start,end,domain,player.getUUID(),!player.getAbilities().instabuild,
-                PortGeometry.anchor(from,start),PortGeometry.anchor(state,end));
-        if(!PatchShape.inRange(lead))return "range";
-        for(var p:PatchShape.cells(lead))if(!LoadedWorld.loaded(world,p) || !CableRoutes.permitted(world,p,player.getUUID()))return "denied";
-        var obstruction=PatchShape.obstruction(world,lead);
-        if(obstruction!=null){
-            player.sendSystemMessage(Component.translatable("mainframe.wire.blocked",
-                    world.getBlockState(obstruction).getBlock().getName(),obstruction.toShortString()));
-            return "";
+        return !(state.getBlock() instanceof NetworkSwitchBlock fixture && !fixture.freestanding() && port.physical())
+                && CableRoutes.direct(data,port,state,domain) && !directNeighbour(world,port,state,domain);
+    }
+    static WireMap.Port targetPort(BlockState state,BlockHitResult hit,CableRoutes.Domain domain){
+        if(!CableRoutes.endpoint(state,domain) || CableRoutes.rigidDomain(state)!=null)return null;
+        var face=hit.getDirection();var pos=hit.getBlockPos();
+        if(state.getBlock() instanceof JackFixtureBlock fixture){
+            if(fixture.domain!=domain)return null;
+            if(fixture.freestanding() && face!=JackFixtureBlock.front(state))
+                return fixture.rearTarget(state,hit)?new WireMap.Port(pos,face):null;
+            if(face==JackFixtureBlock.front(state)){
+                int jack=fixture.target(state,hit);
+                return jack<0?null:WireMap.Port.jack(pos,jack);
+            }
+            if(domain==CableRoutes.Domain.NETWORK || !PortGeometry.allows(state,face))return null;
+        }else if(!PortGeometry.allows(state,face,domain))return null;
+        if(CableRoutes.machine(state) || LegacySockets.precision(state)){
+            var port=new WireMap.Port(pos,face);
+            var center=PortGeometry.tip(port,CableGeometry.socketAnchor(state,port));
+            var delta=hit.getLocation().subtract(center);
+            if(Math.abs(delta.dot(JackFixtureBlock.right(face)))>1.25/16
+                    || Math.abs(delta.dot(JackFixtureBlock.up(face)))>1.25/16)return null;
+        }
+        return new WireMap.Port(pos,face);
+    }
+
+    static WireMap.Port exposedTarget(BlockState state,BlockHitResult hit){
+        var network=targetPort(state,hit,CableRoutes.Domain.NETWORK);
+        return network!=null ? network : targetPort(state,hit,CableRoutes.Domain.DISPLAY);
+    }
+
+    static void disconnect(ServerPlayer player,DisconnectCable request){
+        if(player.isSpectator() || !(player.level() instanceof ServerLevel world))return;
+        double reach=Math.min(8,player.blockInteractionRange());
+        if(!WireView.rayLoaded(player,world,reach) || !(player.pick(reach,1,false) instanceof BlockHitResult hit)
+                || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK
+                || !request.block().equals(hit.getBlockPos()))return;
+        var state=world.getBlockState(hit.getBlockPos());
+        var data=NativeWireData.at(world);
+        String result=data.fault();
+        if(result==null){
+            result=request.socket()>=DisconnectCable.REAR
+                    ? disconnectRear(player,world,data,hit,state,request.socket()-DisconnectCable.REAR)
+                    : disconnectExposed(player,world,data,hit,state,request.socket());
+        }
+        if(result!=null)PlayerFeedback.actionBar(player,"mainframe.wire."+result);
+    }
+
+    private static String disconnectExposed(ServerPlayer player,ServerLevel world,WireMap data,BlockHitResult hit,
+                                            BlockState state,int socket){
+        var port=exposedTarget(state,hit);
+        if(port==null || port.index()!=socket)return null;
+        var actor=player.getUUID();
+        if(!AccessPolicy.mayBuild(player,world,port.pos()) || !CableRoutes.permitted(world,port.pos(),actor))return "denied";
+        var lead=data.at(port);
+        if(lead!=null && port.equals(targetPort(state,hit,lead.domain()))){
+            var far=lead.other(port).pos();
+            if(LoadedWorld.loaded(world,far)
+                    && (!AccessPolicy.mayBuild(player,world,far) || !CableRoutes.permitted(world,far,actor)))return "denied";
+            return removeLead(player,world,data,lead);
+        }
+
+        // Older saves can have a cable block attached to a socket instead of a routed lead.
+        var cablePos=port.pos().relative(hit.getDirection());
+        if(!LoadedWorld.loaded(world,cablePos))return "socket_empty";
+        var cable=world.getBlockState(cablePos);
+        var domain=CableRoutes.rigidDomain(cable);
+        if(domain==null || !port.equals(targetPort(state,hit,domain))
+                || !port.equals(CableRoutes.adjacentPort(cable,hit.getDirection().getOpposite(),port.pos(),state,domain))
+                || !CableRoutes.direct(data,port,state,domain))return "socket_empty";
+        if(!AccessPolicy.mayBuild(player,world,cablePos) || !CableRoutes.permitted(world,cablePos,actor))return "denied";
+        return player.gameMode.destroyBlock(cablePos) ? "removed" : "denied";
+    }
+
+    private static String disconnectRear(ServerPlayer player,ServerLevel world,WireMap data,BlockHitResult hit,
+                                         BlockState state,int socket){
+        if(socket>=Direction.values().length*RearSocketLayout.MAX_SLOTS)return null;
+        var mount=Direction.values()[socket/RearSocketLayout.MAX_SLOTS];
+        int slot=socket%RearSocketLayout.MAX_SLOTS;
+        var wall=overlayWall(hit.getBlockPos(),state);
+        var pos=wall.relative(mount);
+        if(!LoadedWorld.loaded(world,pos) || !LoadedWorld.loaded(world,wall)
+                || !(world.getBlockState(pos).getBlock() instanceof JackFixtureBlock fixture))return null;
+        if(!AccessPolicy.mayBuild(player,world,pos) || !AccessPolicy.mayBuild(player,world,wall)
+                || !CableRoutes.permitted(world,pos,player.getUUID()))return "denied";
+        var actual=aimedRearSocket(player,world,wall,fixture.domain);
+        if(actual==null || !actual.pos().equals(pos) || actual.slot()!=slot)return null;
+        var binding=data.rearBinding(pos,slot);
+        if(binding==null)return "socket_empty";
+        if(!AccessPolicy.teammate(binding.owner(),player.getUUID()))return "denied";
+        if(!data.unbind(binding))return "socket_empty";
+        if(binding.paid())give(player,material(binding.domain()));
+        DisplaySystem.wiringChanged(world,pos);
+        WireView.changed(player);
+        return "removed";
+    }
+
+    private static String removeLead(ServerPlayer player,ServerLevel world,WireMap data,WireMap.Lead lead){
+        var actor=player.getUUID();
+        if(!AccessPolicy.teammate(lead.owner(),actor)
+                || PatchShape.cells(lead).stream().anyMatch(p->!AccessPolicy.passiveRouteAllowed(world,p,actor)))return "denied";
+        if(!data.remove(lead))return "socket_empty";
+        refund(lead,stack->give(player,stack));
+        DisplaySystem.wiringChanged(world,lead.start().pos());
+        DisplaySystem.wiringChanged(world,lead.end().pos());
+        WireView.changed(player);
+        return "removed";
+    }
+
+    /** Reserve the cable removal click when the wire tool is aimed at an installed router lead. */
+    public static boolean aimsAtRouterLead(ServerLevel world,BlockHitResult hit) {
+        var pos=hit.getBlockPos();
+        var face=hit.getDirection();
+        var lead=NativeWireData.at(world).at(new WireMap.Port(pos,face));
+        if(lead==null || lead.domain()!=CableRoutes.Domain.NETWORK)return false;
+        if(face.getAxis().isHorizontal())
+            return targetPort(world.getBlockState(pos),hit,CableRoutes.Domain.NETWORK)!=null;
+        // Older routers had a centered socket on both vertical faces.
+        var offset=hit.getLocation().subtract(pos.getCenter());
+        return Math.abs(offset.x)<=JackFixtureBlock.JACK_RADIUS && Math.abs(offset.z)<=JackFixtureBlock.JACK_RADIUS;
+    }
+
+    static void cancelDraft(ServerPlayer player,InteractionHand hand){
+        var stack=player.getItemInHand(hand);
+        if(CableKind.of(stack)==null || CableDraft.read(stack,player.level())==null)return;
+        CableDraft.clear(player,stack);
+        PlayerFeedback.actionBar(player,"mainframe.wire.cancel");
+    }
+
+    private static String routeClick(ServerPlayer player,ServerLevel world,BlockHitResult hit,ItemStack stack,CableKind kind){
+        var pos=hit.getBlockPos();var state=world.getBlockState(pos);var actor=player.getUUID();
+        var data=NativeWireData.at(world);
+        if(data.fault()!=null)return data.fault();
+        if(!AccessPolicy.mayBuild(player,world,pos) || !CableRoutes.permitted(world,pos,actor))return "denied";
+        var draft=CableDraft.active(player,stack);
+        var end=targetPort(state,hit,kind.domain);
+        if(end==null && (draft==null || kind.patch() || CableRoutes.endpoint(state,CableRoutes.Domain.NETWORK)
+                || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY))){
+            return CableRoutes.endpoint(state,kind.domain)?"aim_socket":kind.domain==CableRoutes.Domain.DISPLAY?"requires_display":"requires_network";
+        }
+        if(end!=null && !patchFree(world,data,end,state,kind.domain))return "occupied";
+        if(draft==null){
+            var fresh=new CableDraft(UUID.randomUUID(),StationPlatform.clientDimension(world),kind,end,PortGeometry.anchor(state,end),List.of());
+            fresh.sync(player,stack);
+            CableTerrain.observe(world,player,fresh);
+            return "socket_selected";
+        }
+        var start=draft.start();
+        if(end!=null && end.pos().equals(start.pos()))return "same_socket";
+        if(LoadedWorld.loaded(world,start.pos())){
+            var origin=world.getBlockState(start.pos());
+            if(!CableRoutes.endpoint(origin,kind.domain) || PortGeometry.anchor(origin,start)!=draft.anchor())return "unavailable_route";
+            if(!AccessPolicy.mayBuild(player,world,start.pos()) || !CableRoutes.permitted(world,start.pos(),actor))return "denied";
+            if(!patchFree(world,data,start,origin,kind.domain))return "occupied";
+        }else if(!CableTerrain.approved(world,draft,start.pos()) || !AccessPolicy.passiveRouteAllowed(world,start.pos(),actor))return "unavailable_route";
+        else if(data.at(start)!=null || data.binding(start)!=null
+                || LegacySockets.single(CableTerrain.get(world,draft).origin())
+                && data.attachedLead(start.pos(),kind.domain)!=null)return "occupied";
+        var pin=end==null?CableGeometry.pin(hit,kind):null;
+        if(pin!=null && !draft.pins().isEmpty() && draft.pins().getLast().position().distanceToSqr(pin.position())<.0025)return "pin_saved";
+        if(pin!=null && draft.pins().size()>=CableDraft.MAX_PINS)return "too_many_bends";
+        var plan=CableGeometry.plan(world,draft,end,pin);
+        if(!plan.error().isEmpty())return kind.patch() && plan.error().equals("hits_wall")?"patch_blocked":plan.error();
+        if(plan.points().size()<2)return "unavailable_route";
+        // Only previously inspected, server-owned sections may continue through an unloaded chunk.
+        for(var cell:CableGeometry.cells(plan.leg(),kind.radius)){
+            if(LoadedWorld.loaded(world,cell)){
+                if(!AccessPolicy.mayBuild(player,world,cell) || !CableRoutes.permitted(world,cell,actor))return "denied";
+            }else{
+                if(!CableTerrain.approved(world,draft,cell))return "unavailable_route";
+                if(!AccessPolicy.passiveRouteAllowed(world,cell,actor))return "denied";
+            }
+        }
+        if(pin!=null){
+            int saved=draft.pins().stream().mapToInt(p->p.approach().size()).sum()+plan.leg().size();
+            if(saved>1700)return "too_many_bends";
+            var pins=new ArrayList<>(draft.pins());pins.add(new CableGeometry.Pin(pin.position(),pin.face(),plan.leg()));
+            new CableDraft(draft.token(),draft.dimension(),kind,start,draft.anchor(),List.copyOf(pins)).sync(player,stack);
+            return "pin_saved";
+        }
+        var path=new CablePath(kind,plan.points(),start.pos(),end.pos());
+        for(var cell:path.cells)if(!AccessPolicy.passiveRouteAllowed(world,cell,actor)
+                || LoadedWorld.loaded(world,cell) && !AccessPolicy.mayBuild(player,world,cell))return "denied";
+        var lead=new WireMap.Lead(start,end,kind.domain,actor,!player.getAbilities().instabuild,draft.anchor(),PortGeometry.anchor(state,end),path);
+        if(lead.paid() && inventoryUnits(player,stack,lead.units(),false)<lead.units()){
+            PlayerFeedback.actionBar(player,"mainframe.wire.more_cable",lead.units());return "";
         }
         if(!data.add(lead))return "occupied";
-        text(stack,"patch_start","");if(lead.paid())stack.shrink(1);
-        DisplaySystem.wiringChanged(world,start.pos());DisplaySystem.wiringChanged(world,end.pos());
+        CableDraft.clear(player,stack);
+        if(lead.paid())inventoryUnits(player,stack,lead.units(),true);
+        DisplaySystem.wiringChanged(world,start.pos());DisplaySystem.wiringChanged(world,end.pos());WireView.changed(player);
         return "joined";
+    }
+
+    private static int inventoryUnits(ServerPlayer player,ItemStack hand,int needed,boolean charge){
+        var item=hand.getItem();
+        int used=Math.min(needed,hand.getCount());
+        if(charge)hand.shrink(used);
+        var inventory=player.getInventory();
+        for(int slot=0;slot<inventory.getContainerSize() && used<needed;slot++){
+            var stack=inventory.getItem(slot);
+            if(stack==hand || !stack.is(item))continue;
+            int take=Math.min(needed-used,stack.getCount());used+=take;
+            if(charge)stack.shrink(take);
+        }
+        return used;
+    }
+    private static void refund(WireMap.Lead lead,java.util.function.Consumer<ItemStack> deliver){
+        if(!lead.paid())return;
+        var item=lead.kind().item();
+        for(int left=lead.units();left>0;left-=item.getMaxStackSize())
+            deliver.accept(item.copyWithCount(Math.min(left,item.getMaxStackSize())));
     }
     private static void give(ServerPlayer player,ItemStack material) {
         if(!player.addItem(material))player.drop(material,false);
     }
     static ItemStack material(CableRoutes.Domain d) {return WireRegistration.cable(d);}
-    static ItemStack leadItem(CableRoutes.Domain d) {return new ItemStack(d==CableRoutes.Domain.DISPLAY?WireRegistration.DISPLAY_PATCH.get():WireRegistration.PATCH.get());}
 }

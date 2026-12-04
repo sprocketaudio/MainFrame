@@ -33,14 +33,20 @@ final class CoolingPlumbing {
         final ReservoirNetwork.Group group;
         final Map<Long,BlockPos> chunks;
         final CoolantLoop loop;
+        final BlockPos source;
+        final Set<BlockPos> cells;
         final Map<BlockPos,Segment> segments = new HashMap<>();
         final Map<Device,Readings> devices = new LinkedHashMap<>();
         final Readings[] readings;
         final int[] boundary;
         int flow;
+        double supplyTemperature,returnTemperature;
         boolean paintedActive;
 
-        Link(ReservoirNetwork.Group group, Map<Long,BlockPos> chunks, CoolantLoop loop, int size) {
+        Link(ReservoirNetwork.Group group, Map<Long,BlockPos> chunks, CoolantLoop loop, Set<BlockPos> cells, BlockPos source) {
+            this.cells=Set.copyOf(cells);
+            int size=cells.size();
+            this.source = source;
             this.group = group;
             this.chunks = chunks;
             this.loop = loop;
@@ -58,7 +64,9 @@ final class CoolingPlumbing {
         }
 
         @Override public void exchange(CoolantReservoir.Pass pass) {
+            supplyTemperature=pass.temperature();
             loop.exchange(pass);
+            returnTemperature=pass.temperature();
             int volume = pass.volume();
             flow = volume;
             for (var r : devices.values()) r.inlet = r.outlet = r.heat = 0;
@@ -194,7 +202,8 @@ final class CoolingPlumbing {
         });
         var loop = new CoolantLoop(adjacent,source,sink,contacts);
         if (!loop.complete()) return null;
-        var link = new Link(group,chunks,loop,ids.size());
+        var link = new Link(group,chunks,loop,ids.keySet(),fittings.entrySet().stream()
+                .filter(e -> (e.getValue() & 63) != 0).map(Map.Entry::getKey).min(BlockPos::compareTo).orElseThrow());
         var driven = new HashSet<BlockPos>();
         ids.forEach((pos,i) -> {
             var cell = hardware.get(pos);

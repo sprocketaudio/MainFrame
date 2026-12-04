@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 /** One ledger per assembled computer. All access is on the server thread. */
 public final class WorkloadScheduler {
-    public enum Service { SYSTEM, AUTOMATION, POLLING, RECORDING, RECORDING_POOL, HISTORY, DELIVERY, DASHBOARD }
+    public enum Service { SYSTEM, AUTOMATION, POLLING, RECORDING, RECORDING_POOL, HISTORY, DELIVERY, DASHBOARD, MINING, MANUFACTURING }
     public enum Wait { NONE, TURN, CPU, THERMAL, POWER, RAM, STORAGE, INPUT, DISABLED }
     public record Job(Service service, Object id) {}
     public record Usage(Job job, long cpuUnits, long workFe, int ramMb, Wait waiting, long lastWork) {}
@@ -28,7 +28,7 @@ public final class WorkloadScheduler {
         public int remaining() { return remaining; }
     }
     private static final class Account {
-        long units, lastWork = -1;
+        long units, gpuUnits, lastWork = -1;
         int ram, credit;
         Wait waiting = Wait.TURN;
     }
@@ -92,6 +92,16 @@ public final class WorkloadScheduler {
         if (a.credit < cost) { a.waiting = shortage.get(); return false; }
         return true;
     }
+    public void production(Job job,int paid,long tick,Wait reason){
+        var account=account(job);
+        if(paid>0){account.units+=paid;account.lastWork=tick;}
+        account.waiting=reason;
+    }
+    public void gpuWork(Job job,int paid,long tick){
+        if(paid<=0)return;
+        var account=account(job);
+        account.gpuUnits+=paid;account.lastWork=tick;account.waiting=Wait.NONE;
+    }
     public void forget(Job job) { accounts.remove(job); }
     public void complete(Job job) { var a = account(job); a.credit = 0; a.waiting = Wait.NONE; }
     public void waiting(Job job, Wait reason) { account(job).waiting = reason; }
@@ -105,7 +115,7 @@ public final class WorkloadScheduler {
     public List<Usage> usage() {
         return accounts.entrySet().stream().map(e -> {
             var a = e.getValue();
-            return new Usage(e.getKey(), a.units, a.units, a.ram, a.waiting, a.lastWork);
+            return new Usage(e.getKey(), a.units, a.units+a.gpuUnits, a.ram, a.waiting, a.lastWork);
         }).toList();
     }
     public int limited(Service service) {

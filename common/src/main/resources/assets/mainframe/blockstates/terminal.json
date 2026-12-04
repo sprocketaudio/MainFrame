@@ -1,19 +1,156 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "mainframe:block/terminal"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal"
+      }
     },
-    "facing=east": {
-      "model": "mainframe:block/terminal",
-      "y": 90
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal",
+        "y": 90
+      }
     },
-    "facing=south": {
-      "model": "mainframe:block/terminal",
-      "y": 180
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal",
+        "y": 180
+      }
     },
-    "facing=west": {
-      "model": "mainframe:block/terminal",
-      "y": 270
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_west"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_west",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_west",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_west",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_east"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_east",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_east",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_east",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_south"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_south",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_south",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/terminal_arm_south",
+        "y": 270
+      }
     }
-  }
+  ]
 }

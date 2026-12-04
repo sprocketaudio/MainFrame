@@ -11730,7 +11730,7 @@
     {
       "id": "0",
       "name": "chassis_rail.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGP0iEtiIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAABUbBAElzhoaAAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
@@ -11739,7 +11739,7 @@
     {
       "id": "1",
       "name": "chassis_dark.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGPUtXNkIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAAA7Ww+orP3+gQAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
@@ -11748,7 +11748,7 @@
     {
       "id": "2",
       "name": "drive_controller.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAA7klEQVR4nGP0iEtiIAWw/PjxgzQNDGAgyvKNoNLXf7gQGhgYGPxdLeDsO8/eQBhXr95B08aEzBHk/t/QvwKijpmJjZmJTU9XC4LQnQQB+S0r4ey1Gw8gSwX4Wh24+AxdQ0NhBIShra1y+94rCwtDCPfEifNgt6H6YePuE2jOtbfW7exdhCaI3dMQzciqtbVVsDhJkPt/fsvKhsIIbW0VZI8yMDBcunwN3UnInoaHpra2ClrIYvc0AwNDbkJw/9x1Tqb6Tqb6DAwM+05fRHcSpqchoH/uusLkIHgoMTqERZGTNCAcYgDL9+/fiVQKAQDW/lrwgo38CwAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAA5klEQVR4nGP09PRkIAWw/PnzhzQNDGAgIMpNUOmH118RGhgYGPxdLeDsO8/eQBhXr95B08aEzBHk/t/QvwKijpmJjZmJTU9XC4LQnQQB+S0r4ey1Gw8gSwX4Wh09cBFdQ0NhBIShra1y+94rCwtDCPfEifNwtyE0bNx9As259ta6nb2L0ASxexqiGVm1trYKFicJcv/Pb1nZUBihra2C7FEGBoZLl6/h8zTcxdraKmghi93TDAwMuQnB/XPXOZnqO5nqMzAw7Dt9Ed1JmJ6GgP656wqTg+D2MLq6upKTNCAcYgDJqRUAxa9bG/wUO+IAAAAASUVORK5CYII=",
       "width": 16,
       "height": 16,
       "uuid": "b04087ee-639f-5260-a3f3-ec170b54c7c5",

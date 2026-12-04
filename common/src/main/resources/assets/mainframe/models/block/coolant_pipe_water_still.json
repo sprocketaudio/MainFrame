@@ -19,13 +19,13 @@
   "elements": [
     {
       "from": [
-        5.4,
-        5.4,
-        1.99
+        5.65,
+        5.65,
+        2
       ],
       "to": [
-        10.6,
-        10.6,
+        10.35,
+        10.35,
         5
       ],
       "faces": {
@@ -34,14 +34,6 @@
           "tintindex": 0
         },
         "up": {
-          "texture": "#water_still",
-          "tintindex": 0
-        },
-        "north": {
-          "texture": "#water_still",
-          "tintindex": 0
-        },
-        "south": {
           "texture": "#water_still",
           "tintindex": 0
         },

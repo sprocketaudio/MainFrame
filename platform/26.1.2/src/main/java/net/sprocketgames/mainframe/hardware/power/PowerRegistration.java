@@ -2,12 +2,10 @@ package net.sprocketgames.mainframe.hardware.power;
 
 import java.util.function.Function;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -60,10 +58,6 @@ public final class PowerRegistration {
         ENTITIES.register(bus);
         bus.addListener(NativePowerNode::capabilities);
         bus.addListener(NativeReservoir::capabilities);
-        bus.addListener(PowerRegistration::creative);
         PowerSystem.install();
-    }
-    private static void creative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) ITEMS.getEntries().forEach(item -> event.accept(item.get()));
     }
 }

@@ -32,7 +32,7 @@ final class DriveTransfers {
     static void dropped(BlockDropsEvent e){
         if(e.isCanceled() || !(e.getBlockEntity() instanceof DriveEntity drive)
                 || e.getBreaker() instanceof ServerPlayer player && player.getAbilities().instabuild)return;
-        if(drive.blank())return;
+        if(drive.blank() && HardwareBlocks.part(drive.getBlockState())!=net.sprocketgames.mainframe.core.HardwareSurvey.Part.DRIVE_PLATTER)return;
         var store=DriveTransit.at(e.getLevel());
         if(!store.readable())return;
         for(var dropped:List.copyOf(e.getDrops())){
@@ -45,7 +45,10 @@ final class DriveTransfers {
             ItemStack transfer=extra?stack.split(1):stack;
             transfer.remove(DataComponents.BLOCK_ENTITY_DATA);
             transfer.set(DataComponents.MAX_STACK_SIZE,1);
-            CustomData.update(DataComponents.CUSTOM_DATA,transfer,tag->tag.putString(DriveBlock.TICKET,token.toString()));
+            CustomData.update(DataComponents.CUSTOM_DATA,transfer,tag->{
+                tag.putString(DriveBlock.TICKET,token.toString());
+                tag.putString("platterSummary",(drive.mining()?"Mining":"Reporting")+" · "+drive.usedMb()+" / "+net.sprocketgames.mainframe.core.SignaturePlatter.CAPACITY+" MB");
+            });
             if(extra)e.getDrops().add(new ItemEntity(e.getLevel(),dropped.getX(),dropped.getY(),dropped.getZ(),transfer));
             else dropped.setItem(transfer);
             return;

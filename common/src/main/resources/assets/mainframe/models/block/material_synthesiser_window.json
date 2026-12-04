@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "glass": "mainframe:block/synthesis_glass",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        6,
+        1.06
+      ],
+      "to": [
+        13,
+        11,
+        1.06
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glass",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

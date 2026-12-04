@@ -6,13 +6,13 @@ import net.sprocketgames.mainframe.core.StarterRule;
 import net.sprocketgames.mainframe.core.HistoryLog;
 
 public record StationView(UUID session, UUID worldId, UUID computerId, long revision, String notice, List<Device> devices, List<Entry> programs,
-                          int devicePage, int devicePages, int programPage, int programPages, String selectedProgram,
+                          boolean deviceListReset, boolean deviceListComplete, int programPage, int programPages, String selectedProgram,
                           int memoryMb, int usedMemoryMb, int waiting, int waitingForWork, boolean powered, double temperature, int work, int capacity,
                           int diskSize,int stored,UUID channel,StarterRule.Input property,String resource,long live,boolean liveAvailable,List<Recording> recordings,int interval,List<HistoryLog.Point> samples,
                           List<Panel> panels,java.util.Map<Integer,net.sprocketgames.mainframe.core.LogicProgram.Signal> signals,
                           java.util.Map<Integer,Long> windows,List<Policy> policies,String folder,List<String> folders,int recordingChannels,List<String> providers,Inspection inspection,boolean directoryOpen,List<Device> directory,int directoryPage,int directoryPages,Device inspectedDevice,HardwareDetails hardware,Archive archive,List<ProcessRow> processes,
                           List<net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Summary> boards,
-                          net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Board dashboard,List<StarterRule.Reading> widgetValues,java.util.Map<UUID,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.ChartFrame> widgetCharts,Plot plot,Long localDisplay,UUID localSensor,int effectivePoll,net.sprocketgames.mainframe.runtime.ControlRoomLimits controlRoomLimits,int loggingPage,int loggingPages,int displayPage,int displayPages,net.sprocketgames.mainframe.hardware.display.DisplaySystem.Usage graphics,int displayCapacity,boolean directoryPending) {
+                          net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Board dashboard,List<StarterRule.Reading> widgetValues,java.util.Map<UUID,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.ChartFrame> widgetCharts,Plot plot,Long localDisplay,UUID localSensor,int effectivePoll,net.sprocketgames.mainframe.runtime.ControlRoomLimits controlRoomLimits,int loggingPage,int loggingPages,int displayPage,int displayPages,net.sprocketgames.mainframe.hardware.display.DisplaySystem.Usage graphics,int displayCapacity,boolean directoryPending, ProductionView production, net.sprocketgames.mainframe.runtime.WirelessBridges.View bridge,boolean localBridge) {
     public record Plot(List<net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Summary> charts,
                        net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Chart chart,long from,long to,
                        List<List<net.sprocketgames.mainframe.core.RecordingPool.Bucket>> series,int inspected,List<HistoryLog.Point> details,String state){
@@ -20,9 +20,10 @@ public record StationView(UUID session, UUID worldId, UUID computerId, long revi
                     long from,long to,List<List<net.sprocketgames.mainframe.core.RecordingPool.Bucket>> series){this(charts,chart,from,to,series,-1,List.of(),"chart_loading");}
     }
     public record Dataset(HistoryLog.Channel key,String name,HistoryLog.Span span,int interval,boolean paused){}
-    public record Archive(List<Dataset> datasets,boolean more,int base,int effective,boolean paused,HistoryLog.Retention retention,long fillTicks,boolean selectedStored){}
-    public record ProcessRow(String service,String job,double units,double fe,int ramMb,String state,boolean detail,UUID target,HistoryLog.Channel source,int entries,int readings,int displays,int deviceRefs){
-        boolean expandable(){return !detail && entries>0 && !service.equals("SYSTEM");}
+    public enum ChartBatch { NONE, RESET, FIRST, CONTINUATION }
+    public record Archive(List<Dataset> datasets,boolean more,int base,int effective,boolean paused,HistoryLog.Retention retention,long fillTicks,boolean selectedStored,ChartBatch chartBatch){}
+    public record ProcessRow(String service,String job,double units,double fe,int ramMb,String state,boolean detail,UUID target,HistoryLog.Channel source,int entries,int storageMb,int gpuWork,int vramMb,int deviceRefs,String reason){
+        boolean expandable(){return !detail && entries>0 && !service.equals("SYSTEM") && !service.equals("MINING");}
     }
     public record Inspection(UUID id,String role,String block,String blockName,String face,boolean group,List<String> members,
             List<String> bindings,int signal,Boolean gate,String mode,List<String> items,StarterRule.Input input,
@@ -32,10 +33,11 @@ public record StationView(UUID session, UUID worldId, UUID computerId, long revi
     public record Panel(long pos,int width,int height,String name,UUID board,net.sprocketgames.mainframe.hardware.display.DisplayProfile profile,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Picture preview) {}
     public record Device(UUID id, String role, int address, String name, int x, int y, int z,
                          List<StarterRule.Input> inputs, long live,boolean available,boolean routed,String dimension,
-                         int pollTicks,String authority,boolean hasPort,int profileSupport,String block,String blockName,String face,boolean group,boolean connected) {
+                         int pollTicks,String authority,boolean hasPort,int profileSupport,String block,String blockName,String face,boolean group,boolean connected,
+                         String targetName,UUID targetPort) {
         public Device(UUID id,String role,int address,String name,int x,int y,int z,List<StarterRule.Input> inputs,long live,
                       boolean available,boolean routed,String dimension,int pollTicks,String authority,boolean hasPort,int profileSupport){
-            this(id,role,address,name,x,y,z,inputs,live,available,routed,dimension,pollTicks,authority,hasPort,profileSupport,"","","",false,true);
+            this(id,role,address,name,x,y,z,inputs,live,available,routed,dimension,pollTicks,authority,hasPort,profileSupport,"","","",false,true,"",null);
         }
     }
     public record Entry(UUID id, String name, String folder, boolean enabled) {}

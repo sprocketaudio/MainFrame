@@ -3,7 +3,7 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "rail": "mainframe:block/chassis_rail",
-    "steel": "mainframe:block/chassis_steel",
+    "steel": "mainframe:block/chassis_inlay",
     "plate": "mainframe:block/chassis_plate",
     "dark": "mainframe:block/chassis_dark",
     "contact": "mainframe:block/chassis_contact",

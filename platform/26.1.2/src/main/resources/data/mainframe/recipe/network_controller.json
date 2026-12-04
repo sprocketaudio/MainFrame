@@ -8,10 +8,10 @@
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "Q": "minecraft:quartz",
+    "Q": "mainframe:integrated_circuit",
     "R": "minecraft:redstone",
     "N": "mainframe:network_switch",
-    "C": "minecraft:copper_ingot"
+    "C": "mainframe:circuit_board"
   },
   "result": {
     "id": "mainframe:network_controller"

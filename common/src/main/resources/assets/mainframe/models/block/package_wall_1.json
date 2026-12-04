@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "face": "mainframe:block/chassis_dark",
+    "particle": "mainframe:block/chassis_dark"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        14,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            2,
+            16,
+            14
+          ],
+          "texture": "#face"
+        }
+      }
+    }
+  ]
+}

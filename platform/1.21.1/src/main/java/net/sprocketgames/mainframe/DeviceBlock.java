@@ -15,12 +15,11 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.*;
-import net.sprocketgames.mainframe.hardware.HardwareBlocks;
+import net.sprocketgames.mainframe.hardware.MachineMenu;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 
-class DeviceBlock extends Block implements EntityBlock {
+class DeviceBlock extends Block implements EntityBlock,MachineMenu {
     enum Role { COMPUTER, SENSOR, ACTUATOR, INTERFACE }
     final Role role;
 
@@ -39,9 +38,14 @@ class DeviceBlock extends Block implements EntityBlock {
             net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(p->builder.add(p));
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+        var support=context.getClickedPos().relative(context.getClickedFace().getOpposite());
+        if(plate() && !net.sprocketgames.mainframe.hardware.wiring.LegacySockets.mountable(
+                context.getLevel().getBlockState(support),context.getClickedFace()))return null;
         return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace()),context);
     }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        if(role==Role.INTERFACE)return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.transferShape(s);
+        if(role==Role.COMPUTER)return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.COMPUTER;
         return plate() ? net.sprocketgames.mainframe.hardware.wiring.PortGeometry.plate(s) : Shapes.block();
     }
     @Override protected boolean canSurvive(BlockState s, LevelReader level, BlockPos pos) {
@@ -55,7 +59,7 @@ class DeviceBlock extends Block implements EntityBlock {
         if (plate() && side == s.getValue(BlockStateProperties.FACING).getOpposite() && other.isAir()) {
             return Blocks.AIR.defaultBlockState();
         }
-        return plate()?net.sprocketgames.mainframe.hardware.wiring.PortGeometry.arm(s,side,other):s;
+        return role!=Role.INTERFACE?net.sprocketgames.mainframe.hardware.wiring.PortGeometry.arm(s,side,other):s;
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new DeviceEntity(pos, state); }
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity entity, ItemStack stack) {
@@ -76,15 +80,14 @@ class DeviceBlock extends Block implements EntityBlock {
         if (s.getBlock() != next.getBlock()) NetworkRuntime.cut(level, p);
         super.onRemove(s, level, p, next, piston);
     }
-    @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (role != Role.COMPUTER || HardwareBlocks.holdingBlock(player)) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer actor && level.getBlockEntity(p) instanceof DeviceEntity device) {
+    @Override public boolean hasMachineMenu(BlockState state){return role==Role.COMPUTER;}
+    @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos p,ServerPlayer actor) {
+        if (level.getBlockEntity(p) instanceof DeviceEntity device) {
             if (device.canUse(actor)) {
                 actor.openMenu(new SimpleMenuProvider((id, inventory, ignored) -> new ComputerMenu(id, inventory, device),
                         Component.translatable("block.mainframe.basic_computer")));
             } else net.sprocketgames.mainframe.runtime.PlayerFeedback.actionBar(actor,"gui.mainframe.denied");
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
     @Override protected boolean isSignalSource(BlockState state) { return role == Role.ACTUATOR; }
     @Override protected int getSignal(BlockState s, BlockGetter level, BlockPos pos, Direction face) {

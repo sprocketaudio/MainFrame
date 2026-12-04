@@ -6,6 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
+import net.sprocketgames.mainframe.manufacturing.MachineEntity;
+import net.sprocketgames.mainframe.manufacturing.MachineBlock;
 import net.sprocketgames.mainframe.hardware.CpuControlBlock;
 import net.sprocketgames.mainframe.hardware.power.PowerNode;
 import net.sprocketgames.mainframe.hardware.display.GraphicsNode;
@@ -16,6 +18,8 @@ import snownee.jade.api.config.IPluginConfig;
 @WailaPlugin
 public final class JadeDevices implements IWailaPlugin {
     @Override public void register(IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(Provider.INSTANCE,MachineEntity.class);
+        registration.registerBlockDataProvider(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.DriveEntity.class);
         registration.registerBlockDataProvider(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ReservoirBlock.class);
         registration.registerBlockDataProvider(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.coolantPipeClass());
         registration.registerBlockDataProvider(Discovery.INSTANCE,net.minecraft.world.level.block.Block.class);
@@ -25,6 +29,8 @@ public final class JadeDevices implements IWailaPlugin {
         registration.registerBlockDataProvider(Provider.INSTANCE, GraphicsNode.class);
     }
     @Override public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(Provider.INSTANCE,MachineBlock.class);
+        registration.registerBlockComponent(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.driveBlockClass());
         registration.registerBlockComponent(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ReservoirBlock.class);
         registration.registerBlockComponent(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.coolantPipeClass());
         registration.registerBlockComponent(Discovery.INSTANCE,net.minecraft.world.level.block.Block.class);
@@ -32,6 +38,7 @@ public final class JadeDevices implements IWailaPlugin {
         registration.registerBlockComponent(Provider.INSTANCE, CpuControlBlock.class);
         registration.registerBlockComponent(Provider.INSTANCE, SupplyBlock.class);
         registration.registerBlockComponent(Provider.INSTANCE, GraphicsNode.Controller.class);
+        registration.registerBlockComponent(Provider.INSTANCE, GraphicsNode.Output.class);
     }
     private enum Cooling implements IServerDataProvider<BlockAccessor>,IBlockComponentProvider {
         INSTANCE;
@@ -113,6 +120,16 @@ public final class JadeDevices implements IWailaPlugin {
         @Override public void appendServerData(CompoundTag data, BlockAccessor access) {
             if (!(access.getPlayer() instanceof ServerPlayer actor) || !(access.getLevel() instanceof ServerLevel level)
                     || !AccessPolicy.allowed(level, access.getPosition(), actor.getUUID())) return;
+            if (access.getBlockEntity() instanceof net.sprocketgames.mainframe.hardware.DriveEntity disk){
+                if(net.sprocketgames.mainframe.hardware.HardwareBlocks.part(access.getBlockState())==net.sprocketgames.mainframe.core.HardwareSurvey.Part.DRIVE_PLATTER
+                        && disk.allows(actor.getUUID()) && AccessPolicy.allowed(level,access.getPosition(),actor.getUUID()))
+                    data.putIntArray("platter",new int[]{disk.mining()?1:0,disk.usedMb()});
+                return;
+            }
+            if (access.getBlockEntity() instanceof MachineEntity machine){
+                if(machine.allowed(actor.getUUID()))data.putString("production",machine.overview());
+                return;
+            }
             if (access.getBlockEntity() instanceof GraphicsNode card) {
                 data.putIntArray("graphics_card",card.inspect(actor.getUUID()));return;
             }
@@ -151,7 +168,17 @@ public final class JadeDevices implements IWailaPlugin {
                 data.putString("bc_target",level.getBlockState(device.target()).getBlock().getDescriptionId());
         }
         @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            if(accessor.getBlockState().getBlock() instanceof GraphicsNode.Output){
+                tooltip.add(GraphicsNode.Output.description(accessor.getBlockState()));
+                return;
+            }
             var tag = accessor.getServerData();
+            var platter=tag.getIntArray("platter");
+            if(platter.length==2)tooltip.add(Component.translatable("mainframe.jade.platter",
+                    Component.translatable("mainframe.station.production."+(platter[0]==1?"mining_partition":"reporting")),
+                    net.sprocketgames.mainframe.core.ComputingResources.memory(platter[1]),
+                    net.sprocketgames.mainframe.core.ComputingResources.memory(net.sprocketgames.mainframe.core.SignaturePlatter.CAPACITY)));
+            if(tag.contains("production"))tooltip.add(Component.literal(tag.getString("production")));
             PowerNode.describe(tag.getIntArray("supply_assembly"), tooltip::add);
             GraphicsNode.describe(tag.getIntArray("graphics_card"), tooltip::add);
             int[] charge = tag.getIntArray("bc_backup_charge");

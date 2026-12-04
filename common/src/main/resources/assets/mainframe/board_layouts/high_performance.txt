@@ -96,14 +96,17 @@
 10 1  8  GRAPHICS         circuit_trace facing=up,u_minus=2,u_plus=1,v_minus=0,v_plus=3
 11 1  8  GRAPHICS         circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
 12 1  8  GRAPHICS         circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
-13 1  8  GRAPHICS         graphics_controller
-14 1  8  GRAPHICS         display_cable down=false,east=true,north=false,south=false,up=false,west=true
+13 1  8  GRAPHICS         hardware_connector
+14 1  8  GRAPHICS         display_cable down=false,east=true,north=false,south=true,up=false,west=false
 15 1  8  GRAPHICS         display_cable down=false,east=true,north=false,south=false,up=false,west=true
 16 1  8  GRAPHICS         display_cable down=false,east=false,north=false,south=false,up=false,west=true
-13 1  9  GRAPHICS         graphics_capacity
+13 1 12  GRAPHICS         graphics_capacity
+13 2 12  GRAPHICS         graphics_capacity
+13 1  9  GRAPHICS         graphics_output
+14 1  9  GRAPHICS         display_cable down=false,east=false,north=true,south=false,up=false,west=true
 13 1 10  GRAPHICS         graphics_capacity
 13 1 11  GRAPHICS         graphics_capacity
-13 2  8  GRAPHICS         graphics_capacity
+13 2  8  GRAPHICS         graphics_controller
 13 2  9  GRAPHICS         graphics_capacity
 13 2 10  GRAPHICS         graphics_capacity
 13 2 11  GRAPHICS         graphics_capacity
@@ -119,19 +122,23 @@
  2 1  4  MEMORY           dense_ram
  0 1  5  MEMORY           dense_ram
  2 1  5  MEMORY           dense_ram
- 3 1  5  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=1,v_minus=0,v_plus=0
+ 3 1  5  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=0,v_plus=1
  4 1  5  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
  5 1  5  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
  0 1  6  MEMORY           dense_ram
  2 1  6  MEMORY           dense_ram
  0 1  7  MEMORY           dense_ram
  2 1  7  MEMORY           dense_ram
- 0 1  8  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
- 4 1  8  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=0,v_plus=1
- 0 1  9  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=1,v_plus=0
+ 0 1  8  MEMORY           hardware_connector
+ 2 1  8  MEMORY           hardware_connector
+ 3 1  6  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
+ 3 1  7  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
+ 3 1  8  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=3,v_minus=1,v_plus=3
+ 4 1  8  MEMORY           circuit_trace facing=up,u_minus=3,u_plus=1,v_minus=0,v_plus=1
+ 0 1  9  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=2,v_plus=0
  1 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
- 2 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
- 3 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=3
+ 2 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=3,v_plus=0
+ 3 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=3,v_plus=3
  4 1  9  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=3,v_minus=1,v_plus=3
  5 1  8  MEMORY+STORAGE   contact_bridge facing=up,u_minus=1,u_plus=2,v_minus=1,v_plus=1
 10 1  3  NETWORK          circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=0,v_plus=1

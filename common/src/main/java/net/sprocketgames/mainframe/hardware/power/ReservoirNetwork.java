@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.sprocketgames.mainframe.core.*;
 import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
 import net.sprocketgames.mainframe.hardware.*;
+import net.sprocketgames.mainframe.hardware.display.GraphicsNode;
 import net.sprocketgames.mainframe.runtime.*;
 
 /** Reservoir formation and external pipe routes. All inventories and exchange steps are server-thread owned. */
@@ -272,6 +273,76 @@ public final class ReservoirNetwork {
         return new Circulation(count,(int)Math.round(flow),flow==0?Double.NaN:inlet/flow,
                 flow==0?Double.NaN:outlet/flow,heat);
     }
+    public static Circulation systemCirculation(CpuEntity cpu){
+        int circuits=0,flow=0;
+        double supply=0,returned=0,heat=0;
+        for(var link:networks.getOrDefault(cpu.getLevel(),List.of())){
+            if(!link.group.valid)continue;
+            boolean attached=false;
+            for(var entry:link.devices.entrySet())if(entry.getKey().cpu()==cpu){
+                attached=true;
+                if(link.flow>0)heat+=entry.getValue().heat;
+            }
+            if(!attached)continue;
+            circuits++;flow+=link.flow;
+            supply+=link.flow*link.supplyTemperature;
+            returned+=link.flow*link.returnTemperature;
+        }
+        return new Circulation(circuits,flow,flow==0?Double.NaN:supply/flow,flow==0?Double.NaN:returned/flow,heat);
+    }
+    public static boolean stalledCircuit(CpuEntity cpu){
+        for(var link:networks.getOrDefault(cpu.getLevel(),List.of())){
+            if(link.group.valid && link.flow==0 && link.devices.keySet().stream().anyMatch(device->device.cpu()==cpu))return true;
+        }
+        return false;
+    }
+    public record Vessel(BlockPos anchor, long volume, long capacity, double temperature, int flow, int blocks) {}
+    public record DeviceCooling(HardwareSurvey.Pos card, int circuits, double flow, double inlet, double outlet, double transferred) {}
+    public record Circuit(BlockPos source, int flow, double supply, double returned, int segments, List<DeviceCooling> devices) {}
+    public record Installation(List<Vessel> vessels, List<Circuit> circuits) {}
+    public static Installation installation(CpuEntity cpu, UUID viewer) {
+        var vessels=new LinkedHashMap<Group,Vessel>();
+        var circuits=new ArrayList<Circuit>();
+        for(var link:networks.getOrDefault(cpu.getLevel(),List.of())){
+            var g=link.group;
+            if(!g.valid || link.devices.keySet().stream().noneMatch(device->device.cpu()==cpu))continue;
+            if(link.chunks.values().stream().anyMatch(p->!AccessPolicy.allowed(g.world,p,viewer)))continue;
+            if(!vessels.containsKey(g)){
+                var anchor=g.members.stream().map(ReservoirNode::getBlockPos).min(BlockPos::compareTo).orElseThrow();
+                if(inspectTank(g.world,anchor,viewer)!=g)continue;
+                vessels.put(g,new Vessel(anchor,g.tank.volume(),g.tank.capacity(),g.tank.temperature(),g.actualFlow,g.members.size()));
+            }
+            var devices=new ArrayList<DeviceCooling>();
+            link.devices.forEach((device,reading)->{
+                if(device.cpu()!=cpu)return;
+                if(device.card()!=null){
+                    var card=GraphicsNode.at(g.world,device.card());
+                    if(card==null || !card.permitted(viewer))return;
+                }
+                double flow=reading.share*link.flow;
+                devices.add(new DeviceCooling(device.card(),reading.circuits,flow,
+                        flow>0?reading.inlet:Double.NaN,flow>0?reading.outlet:Double.NaN,flow>0?reading.heat:Double.NaN));
+            });
+            circuits.add(new Circuit(link.source,link.flow,link.supplyTemperature,link.returnTemperature,link.segments.size(),List.copyOf(devices)));
+        }
+        return new Installation(List.copyOf(vessels.values()),circuits);
+    }
+    public static List<net.sprocketgames.mainframe.hardware.AssemblyLocation.Box> location(CpuEntity cpu,UUID viewer,String kind,BlockPos anchor){
+        for(var link:networks.getOrDefault(cpu.getLevel(),List.of())){
+            var group=link.group;
+            if(!group.valid || link.devices.keySet().stream().noneMatch(device->device.cpu()==cpu))continue;
+            if(link.chunks.values().stream().anyMatch(p->!AccessPolicy.allowed(group.world,p,viewer)))continue;
+            if(kind.equals("circuit")){
+                if(link.source.equals(anchor) && AccessPolicy.teammate(group.members.getFirst().owner,viewer) && group.permitted())
+                    return AssemblyLocation.cover(link.cells);
+            }else{
+                var cells=group.members.stream().map(ReservoirNode::getBlockPos).toList();
+                if(Collections.min(cells).equals(anchor) && inspectTank(group.world,anchor,viewer)==group)
+                    return AssemblyLocation.cover(cells);
+            }
+        }
+        return List.of();
+    }
     private static final Set<StarterRule.Input> MEASUREMENTS=EnumSet.range(StarterRule.Input.COOLANT_VOLUME,StarterRule.Input.COOLANT_HEAT);
     private static Group inspectTank(ServerLevel world,BlockPos p,UUID viewer){
         if(!AccessPolicy.allowed(world,p,viewer))return null;
@@ -279,6 +350,23 @@ public final class ReservoirNetwork {
         if(n==null || n.owner!=null && !AccessPolicy.teammate(n.owner,viewer))return null;
         var g=n.group();
         return g!=null && AccessPolicy.teammate(n.owner,viewer) && g.permitted()?g:null;
+    }
+    public static InspectionLocation readoutLocation(ServerLevel world,BlockPos member,UUID viewer){
+        var group=inspectTank(world,member,viewer);
+        if(group==null || group.chunks.values().stream().anyMatch(p->!AccessPolicy.allowed(world,p,viewer)))return null;
+        // Formed tank membership is already sorted by block position.
+        var anchor=group.members.getFirst().getBlockPos();
+        CpuEntity host=null;
+        for(var link:group.links){
+            if(link.chunks.values().stream().anyMatch(p->!AccessPolicy.allowed(world,p,viewer)))continue;
+            for(var device:link.devices.keySet()){
+                var cpu=device.cpu();
+                if(CpuLifecycle.report(cpu,viewer)==null)continue;
+                if(host==null || cpu.getBlockPos().compareTo(host.getBlockPos())<0)host=cpu;
+            }
+        }
+        return new InspectionLocation(host,"reservoir",anchor,anchor,false,
+                ()->AssemblyLocation.cover(group.members.stream().map(ReservoirNode::getBlockPos).toList()));
     }
     public static void discover(ServerLevel world,BlockPos p,UUID viewer,Set<StarterRule.Input> inputs){
         if(inspectTank(world,p,viewer)!=null)inputs.addAll(MEASUREMENTS);

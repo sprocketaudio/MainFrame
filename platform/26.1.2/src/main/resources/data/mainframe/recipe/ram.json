@@ -9,7 +9,7 @@
   "key": {
     "G": "minecraft:glass",
     "R": "minecraft:redstone",
-    "C": "minecraft:copper_ingot"
+    "C": "mainframe:silicon_wafer"
   },
   "result": {
     "id": "mainframe:ram",

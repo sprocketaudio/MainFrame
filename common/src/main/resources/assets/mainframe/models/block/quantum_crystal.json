@@ -1,0 +1,318 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "mainframe:block/quantum_crystal",
+    "gem": "mainframe:block/quantum_crystal",
+    "tip": "mainframe:block/quantum_crystal_tip"
+  },
+  "elements": [
+    {
+      "from": [
+        5.8,
+        6.65,
+        5.8
+      ],
+      "to": [
+        10.2,
+        9.35,
+        10.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gem",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#gem",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#gem",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#gem",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        9.35,
+        5.8
+      ],
+      "to": [
+        10.2,
+        12.46126983722081,
+        5.8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          9.35,
+          5.8
+        ],
+        "axis": "x",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        3.5387301627791907,
+        5.8
+      ],
+      "to": [
+        10.2,
+        6.65,
+        5.8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          6.65,
+          5.8
+        ],
+        "axis": "x",
+        "angle": -45
+      },
+      "faces": {
+        "north": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        9.35,
+        10.2
+      ],
+      "to": [
+        10.2,
+        12.46126983722081,
+        10.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          9.35,
+          10.2
+        ],
+        "axis": "x",
+        "angle": -45
+      },
+      "faces": {
+        "south": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        3.5387301627791907,
+        10.2
+      ],
+      "to": [
+        10.2,
+        6.65,
+        10.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          6.65,
+          10.2
+        ],
+        "axis": "x",
+        "angle": 45
+      },
+      "faces": {
+        "south": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        9.35,
+        5.8
+      ],
+      "to": [
+        5.8,
+        12.46126983722081,
+        10.2
+      ],
+      "rotation": {
+        "origin": [
+          5.8,
+          9.35,
+          8
+        ],
+        "axis": "z",
+        "angle": -45
+      },
+      "faces": {
+        "west": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        3.5387301627791907,
+        5.8
+      ],
+      "to": [
+        5.8,
+        6.65,
+        10.2
+      ],
+      "rotation": {
+        "origin": [
+          5.8,
+          6.65,
+          8
+        ],
+        "axis": "z",
+        "angle": 45
+      },
+      "faces": {
+        "west": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.2,
+        9.35,
+        5.8
+      ],
+      "to": [
+        10.2,
+        12.46126983722081,
+        10.2
+      ],
+      "rotation": {
+        "origin": [
+          10.2,
+          9.35,
+          8
+        ],
+        "axis": "z",
+        "angle": 45
+      },
+      "faces": {
+        "east": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        10.2,
+        3.5387301627791907,
+        5.8
+      ],
+      "to": [
+        10.2,
+        6.65,
+        10.2
+      ],
+      "rotation": {
+        "origin": [
+          10.2,
+          6.65,
+          8
+        ],
+        "axis": "z",
+        "angle": -45
+      },
+      "faces": {
+        "east": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

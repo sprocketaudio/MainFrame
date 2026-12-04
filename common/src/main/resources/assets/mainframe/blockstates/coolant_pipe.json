@@ -129,6 +129,65 @@
     {
       "when": {
         "down": "1",
+        "water": "0|1|2"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "1",
+        "water": "0|1|2"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_glass",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "1",
+        "water": "0|1|2"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_glass"
+      }
+    },
+    {
+      "when": {
+        "south": "1",
+        "water": "0|1|2"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_glass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "1",
+        "water": "0|1|2"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_glass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "1",
+        "water": "0|1|2"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_glass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "1",
         "water": "1|2"
       },
       "apply": {

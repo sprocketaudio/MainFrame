@@ -11,7 +11,7 @@
       "item": "minecraft:iron_ingot"
     },
     "Q": {
-      "item": "minecraft:quartz"
+      "item": "mainframe:integrated_circuit"
     },
     "R": {
       "item": "minecraft:redstone"
@@ -20,7 +20,7 @@
       "item": "mainframe:basic_computer"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:circuit_board"
     }
   },
   "result": {

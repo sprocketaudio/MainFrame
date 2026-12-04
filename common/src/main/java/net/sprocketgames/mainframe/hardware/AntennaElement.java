@@ -28,8 +28,8 @@ class AntennaElement extends ConnectedPart {
     @Override
     protected BlockState connect(BlockState state, Direction face, BlockState neighbor, BlockGetter level, BlockPos adjacent) {
         boolean joined = switch (HardwareBlocks.part(neighbor)) {
-            case ANTENNA_ELEMENT -> true;
-            case COMMUNICATIONS_ARRAY, QUANTUM_ANTENNA, HARDWARE_CONNECTOR -> face != Direction.DOWN;
+            case ANTENNA_ELEMENT, QUANTUM_ANTENNA -> true;
+            case COMMUNICATIONS_ARRAY, HARDWARE_CONNECTOR -> this instanceof QuantumAntenna || face != Direction.DOWN;
             default -> false;
         };
         return state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(face), joined);

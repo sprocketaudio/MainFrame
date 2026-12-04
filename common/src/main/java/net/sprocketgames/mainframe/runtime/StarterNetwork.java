@@ -27,7 +27,6 @@ public final class StarterNetwork implements WiredNetwork.Access {
     private final Map<UUID, BlockPos> actuators = new LinkedHashMap<>();
     private final Map<UUID, BlockPos> terminals = new LinkedHashMap<>();
     private final Map<BlockPos,WiredNetwork.Node> infrastructure = new LinkedHashMap<>();
-    private final Map<UUID,BlockPos> radio = new LinkedHashMap<>();
     private WiredNetwork.Status status = WiredNetwork.Status.INCOMPLETE;
     private int pendingDevices;
     private AdvancedNetwork fabric;
@@ -49,7 +48,7 @@ public final class StarterNetwork implements WiredNetwork.Access {
         sensors.clear();
         actuators.clear();
         terminals.clear();
-        infrastructure.clear();radio.clear();
+        infrastructure.clear();
         fabric=null;
         pendingDevices = 0;
         int capacity = NetworkConfig.ADDRESSES.get();
@@ -66,21 +65,11 @@ public final class StarterNetwork implements WiredNetwork.Access {
         for (long pos : result.terminals()) add(terminals, pos);
         result.infrastructure().forEach((packed,kind)->{
             BlockPos pos=BlockPos.of(packed); infrastructure.put(pos,kind);
-            var device=(WiredDevice)level.getBlockEntity(pos);
             if(kind==WiredNetwork.Node.HUB) {add(sensors,packed);add(actuators,packed);}
-            if(kind==WiredNetwork.Node.WAP) for(var peer:device.links().all()) {
-                if(peer.kind()!=net.sprocketgames.mainframe.core.DeviceLinks.Kind.RADIO) continue;
-                var far=RadioLinks.partner(level,pos,device,peer,owner);
-                if(far==null || far.level()!=level || pos.distSqr(far.pos())>32*32) continue;
-                var type=classify.apply(level.getBlockState(far.pos()));
-                if(type!=WiredNetwork.Node.SENSOR && type!=WiredNetwork.Node.ACTUATOR)continue;
-                add(type==WiredNetwork.Node.SENSOR?sensors:actuators,far.pos().asLong());
-                radio.put(peer.device(),pos);
-            }
         });
         if (status != WiredNetwork.Status.READY || !registerAddresses) return;
         fabric=AdvancedNetwork.starter(level.getBlockEntity(computer),infrastructure.containsValue(WiredNetwork.Node.ROUTER)
-                || infrastructure.containsValue(WiredNetwork.Node.BRIDGE));
+                || infrastructure.containsValue(WiredNetwork.Node.BRIDGE) || infrastructure.containsValue(WiredNetwork.Node.MACHINE));
         if(fabric!=null){status=fabric.status();pendingDevices=fabric.waiting();return;}
         var controller = (WiredDevice) level.getBlockEntity(computer);
         var book = controller.addressBook();
@@ -95,9 +84,12 @@ public final class StarterNetwork implements WiredNetwork.Access {
             if (sensors.containsKey(id) || actuators.containsKey(id)) { status = WiredNetwork.Status.CONFLICT; return; }
             reachable.add(id);
         }
+        var hubs=new java.util.HashSet<UUID>();
+        sensors.forEach((id,pos) -> {if (infrastructure.get(pos)==WiredNetwork.Node.HUB) hubs.add(id);});
+        reachable.removeAll(hubs);
         if (book.reconcile(reachable, capacity)) level.getBlockEntity(computer).setChanged();
-        sensors.keySet().removeIf(id -> book.address(id) == 0);
-        actuators.keySet().removeIf(id -> book.address(id) == 0);
+        sensors.keySet().removeIf(id -> !hubs.contains(id) && book.address(id) == 0);
+        actuators.keySet().removeIf(id -> !hubs.contains(id) && book.address(id) == 0);
         terminals.keySet().removeIf(id -> book.address(id) == 0);
         pendingDevices = (int)reachable.stream().filter(id->book.address(id)==0).count();
     }
@@ -115,12 +107,6 @@ public final class StarterNetwork implements WiredNetwork.Access {
         if(fabric!=null)return fabric.online() && fabric.permits(actor);
         if (status != WiredNetwork.Status.READY) return false;
         for(var link:physicalLinks)if(!link.valid(level,actor))return false;
-        for(var entry:radio.entrySet()) {
-            var pos=entry.getValue();
-            if(!LoadedWorld.loaded(level,pos) || !(level.getBlockEntity(pos) instanceof WiredDevice accessPoint))return false;
-            var peer=accessPoint.links().all().stream().filter(p->p.device().equals(entry.getKey())).findFirst().orElse(null);
-            if(peer==null || RadioLinks.partner(level,pos,accessPoint,peer,actor)==null)return false;
-        }
         for (var entry : route.entrySet()) {
             var pos = entry.getKey();
             if (!LoadedWorld.loaded(level,pos)) {
@@ -154,8 +140,6 @@ public final class StarterNetwork implements WiredNetwork.Access {
             return WiredNetwork.Node.CABLE;
         }
         var node = classification(pos);
-        if ((node==WiredNetwork.Node.SENSOR || node==WiredNetwork.Node.ACTUATOR) && level.getBlockEntity(pos) instanceof WiredDevice d
-                && d.links().pairedRadio()) return WiredNetwork.Node.EMPTY;
         if (node != WiredNetwork.Node.EMPTY) {
             if (!authorized(pos, node,owner)) return WiredNetwork.Node.DENIED;
             route.put(pos, node);
@@ -176,6 +160,11 @@ public final class StarterNetwork implements WiredNetwork.Access {
         var pos=BlockPos.of(packed);
         return node==WiredNetwork.Node.SWITCH && LoadedWorld.loaded(level,pos)
                 ?CableRoutes.portCount(level.getBlockState(pos),CableRoutes.Domain.NETWORK):6;
+    }
+    @Override public boolean hubInput(long packed,int port) {
+        var pos=BlockPos.of(packed);
+        return LoadedWorld.loaded(level,pos)
+                && net.sprocketgames.mainframe.hardware.wiring.BroadcastHubBlock.isInput(level.getBlockState(pos),port);
     }
     @Override public WiredNetwork.Hop hop(long packed,int face) {
         var source = BlockPos.of(packed);
@@ -228,7 +217,7 @@ public final class StarterNetwork implements WiredNetwork.Access {
     public ConfiguredPort linkedPort(UUID binding,UUID actor){return fabric==null?null:fabric.port(binding,actor);}
     public ControlEndpoint endpoint(UUID binding,boolean sensor,UUID actor) {
         if(binding==null)return null;
-        if(fabric!=null)return fabric.permits(actor) && fabric.online()?fabric.endpoint(binding,sensor,actor):null;
+        if(fabric!=null)return fabric.permits(actor) && fabric.online()?fabric.externalEndpoint(binding,sensor,actor):null;
         var pos=(sensor?sensors:actuators).get(binding);
         if(pos==null || !AccessPolicy.allowed(level,pos,actor)
                 || !(level.getBlockEntity(pos) instanceof ControlEndpoint end) || !binding.equals(end.deviceId())

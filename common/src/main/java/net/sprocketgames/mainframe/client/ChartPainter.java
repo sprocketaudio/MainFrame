@@ -287,6 +287,8 @@ public final class ChartPainter {
                 int max=bottom-level(b.max(),low[a],high[a],height),min=bottom-level(b.min(),low[a],high[a],height);
                 int mean=bottom-level(Math.round(b.mean()),low[a],high[a],height);
                 int zero=bottom-level(0,low[a],high[a],height);
+                if(chart.style()!=PlotStyle.BAR && s.showMinMax() && min>max)
+                    p.rect(sample,max,1,min-max+1,rangeColour(s.color()));
                 if(chart.style()==PlotStyle.BAR){
                     for(int start=xx-left;start<endX-left;){
                         int end=barEdges.nextSetBit(start+1);
@@ -296,7 +298,7 @@ public final class ChartPainter {
                         int barRight=left+start+groupWidth*(i+1)/chart.series().size();
                         if(barLeft<barRight){
                             p.rect(barLeft,Math.min(zero,mean),barRight-barLeft,Math.abs(zero-mean)+1,s.color());
-                            if(min>max)p.rect((barLeft+barRight-1)/2,max,1,min-max+1,s.color());
+                            if(s.showMinMax() && min>max)p.rect((barLeft+barRight-1)/2,max,1,min-max+1,s.color());
                             if(axes)p.columns.add(new Column(barLeft,barRight,max,min,i,index));
                         }
                         start=end;
@@ -317,7 +319,6 @@ public final class ChartPainter {
                         if(sample<endX)line(p,sample,mean,endX-1,mean,s.color());
                     }
                 }else{
-                    if(min>max)p.rect(sample,max,1,min-max+1,rangeColour(s.color()));
                     if(!b.gap() && lastX>=0)line(p,lastX,lastY,sample,mean,s.color());
                     p.rect(sample,mean,1,1,s.color());
                 }

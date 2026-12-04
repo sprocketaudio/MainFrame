@@ -28,7 +28,7 @@ final class FibreCable extends Block {
         for (var side : Direction.values()) {
             var pos = context.getClickedPos().relative(side);
             boolean connected = context.getLevel().hasChunkAt(pos)
-                    && connects(context.getLevel().getBlockState(pos)) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(context.getLevel().getBlockState(pos),side.getOpposite());
+                    && connects(context.getLevel().getBlockState(pos)) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(context.getLevel().getBlockState(pos),side.getOpposite(),net.sprocketgames.mainframe.hardware.wiring.CableRoutes.Domain.NETWORK);
             state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), connected);
         }
         return state;
@@ -40,7 +40,7 @@ final class FibreCable extends Block {
     @Override protected BlockState updateShape(BlockState state, Direction side, BlockState other, LevelAccessor level,
                                                BlockPos pos, BlockPos neighbor) {
         var property=PipeBlock.PROPERTY_BY_DIRECTION.get(side);
-        boolean connected=connects(other) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(other,side.getOpposite());
+        boolean connected=connects(other) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(other,side.getOpposite(),net.sprocketgames.mainframe.hardware.wiring.CableRoutes.Domain.NETWORK);
         return state.setValue(property,connected);
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {

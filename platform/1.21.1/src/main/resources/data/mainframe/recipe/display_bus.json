@@ -17,7 +17,7 @@
       "item": "minecraft:redstone"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:circuit_board"
     }
   },
   "result": {

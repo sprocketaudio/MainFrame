@@ -1,0 +1,175 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_front_arm"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_front_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_front_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_front_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_front_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_front_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_rear_arm"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_rear_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_rear_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_rear_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_rear_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/freestanding_display_bus_rear_arm",
+        "x": 90
+      }
+    }
+  ]
+}

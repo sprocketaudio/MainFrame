@@ -27,6 +27,9 @@ final class CpuInspection {
     static void install(IEventBus bus) {
         bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1")
                 .playToClient(TYPE, CODEC, (packet,ctx) -> CpuInspectionScreen.receive(packet))
+                .playToServer(Locate.TYPE, Locate.CODEC, (request,ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer player) locate(player,request);
+                })
                 .playToServer(Close.TYPE, Close.CODEC, (packet,ctx) -> {
                     if (ctx.player() instanceof ServerPlayer p) {
                         var watch = viewers.get(p.getUUID());
@@ -34,6 +37,7 @@ final class CpuInspection {
                     }
                 }));
         NeoForge.EVENT_BUS.addListener(CpuInspection::tick);
+        NeoForge.EVENT_BUS.addListener(InspectionLocation::register);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> viewers.clear());
     }
 
@@ -53,7 +57,7 @@ final class CpuInspection {
     }
 
     private static void tick(ServerTickEvent.Post event) {
-        if (viewers.isEmpty() || event.getServer().getTickCount() % 20 != 0) return;
+        if (viewers.isEmpty() || event.getServer().getTickCount() % 10 != 0) return;
         var it = viewers.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();
@@ -77,23 +81,18 @@ final class CpuInspection {
         return Component.translatable("mainframe.inspect."+key, arguments);
     }
 
-    private static Component fault(Status reason, Pos pos) {
-        return Component.translatable("mainframe.hardware."+reason.name().toLowerCase(Locale.ROOT),pos.x(),pos.y(),pos.z());
-    }
-
-    private static Component diagnostic(Status reason, Pos pos) {
-        return switch (reason) {
-            case GRAPHICS_SHAPE, DRIVE_SHAPE, ARRAY_SHAPE, EXPANSION_CONNECTION, NETWORK_CONTROLLER_LIMIT,
-                    DRIVE_UNAVAILABLE, RAM_CAPACITY, ANTENNA_LIMIT, JOINED_TERMINALS ->
-                    tr("fault."+reason.name().toLowerCase(Locale.ROOT));
-            default -> fault(reason,pos);
-        };
+    private static void locate(ServerPlayer player, Locate request) {
+        var watch = viewers.get(player.getUUID());
+        if (watch == null || !watch.cpu.getBlockPos().equals(request.control()) || !allowed(player,watch.cpu)) return;
+        if (snapshot(player,watch.cpu).stream().noneMatch(row -> request.fault().equals(row.target()))) return;
+        long cell = request.fault().asLong();
+        net.sprocketgames.mainframe.terminal.StationRoom.sendAssemblyMarker(player,List.of(new AssemblyLocation.Box(cell,cell)));
     }
 
     private static String decimal(double value) { return String.format(Locale.ROOT,"%.1f",value); }
     private static List<Row> snapshot(ServerPlayer player, CpuEntity cpu) {
         var result = CpuLifecycle.report(cpu,player.getUUID());
-        var rows = new Rows();
+        var rows = new Rows((ServerLevel)cpu.getLevel(),player.getUUID());
         if (result == null) {
             var message = tr(CpuLifecycle.structureAllowed(cpu,player.getUUID()) ? "pending" : "unavailable");
             rows.detail(message);
@@ -102,12 +101,12 @@ final class CpuInspection {
             return rows.list;
         }
         if (result.status()==Status.INACCESSIBLE || result.status()==Status.SAFETY_LIMIT) {
-            var message = fault(result.status(),result.location());
+            var message = HardwareDiagnosis.text(result.status());
             rows.row("formation",Tone.ERROR,tr("unchecked"));
-            rows.detail(message);
+            rows.located(message,result.status(),result.location());
             rows.system = true;
             rows.row("boot",Tone.ERROR,tr("blocked"));
-            rows.detail(message);
+            rows.located(message,result.status(),result.location());
             return rows.list;
         }
         var info = result.inspection();
@@ -124,13 +123,13 @@ final class CpuInspection {
         };
         var stop=PowerSystem.stopReason(cpu);
         boolean thermalStop=stop==PowerSystem.StopReason.THERMAL;
-        var powerReason = powerFault ? diagnostic(result.status(),result.location())
+        var powerReason = powerFault ? HardwareDiagnosis.text(result.status())
                                 : result.powerControllers().isEmpty() ? tr("no_power")
                 : switch(stop){
                     case DELIVERY -> tr("delivery_short",power.idleDemand(),power.deliveryLimit());
                     case STORAGE, BROWNOUT -> tr("buffer_short",power.idleDemand());
                     case THERMAL -> tr("thermal_stop",decimal(power.temperature()),PowerSystem.RESTART_TEMPERATURE);
-                    case MEMORY -> diagnostic(Status.RAM_REQUIRED,result.location());
+                    case MEMORY -> HardwareDiagnosis.text(Status.RAM_REQUIRED);
                     default -> tr("no_supply");
                 };
         rows.section("construction");
@@ -138,9 +137,11 @@ final class CpuInspection {
         rows.value("dimensions",result.width()+" × "+info.height()+" × "+info.depth());
         rows.row("board",boardConflict || info.motherboard()==null ? Tone.ERROR : Tone.VALUE,
                 tr(boardConflict ? "board_conflict" : info.motherboard()==null ? "disconnected" : "connected"));
-        if (boardConflict && info.cpuFault()!=null) rows.detail(fault(info.cpuFault().reason(),info.cpuFault().position()));
-        if (!powerFault && !missingRam && result.status()!=Status.FORMED) rows.detail(fault(result.status(),result.location()));
-        rows.section("components");
+        if (boardConflict && info.cpuFault()!=null) rows.located(HardwareDiagnosis.text(info.cpuFault().reason()),info.cpuFault().reason(),info.cpuFault().position());
+        if (!powerFault && !missingRam && result.status()!=Status.FORMED) rows.located(HardwareDiagnosis.text(result.status()),result.status(),result.location());
+        String cpuName=cpu.programs().name(AssemblyIdentity.id(cpu,"cpu",cpu.getBlockPos()));
+        if(cpuName.isEmpty())rows.section("components");
+        else rows.row("components",Tone.SECTION,tr("named_components",cpuName));
         rows.value("processors",result.processors());
         rows.value("parallel",result.parallelUnits());
         rows.value("conductors",info.conductors());
@@ -151,11 +152,11 @@ final class CpuInspection {
             rows.section("liquid");
             rows.value("circuits",cpu.formation()!=null ? loop.circuits() : tr("unassessed"));
             if (live) {
-                rows.value("active",tr("heat",decimal(loop.transferred())));
+                rows.value("active",ThermalReadouts.heat(loop.transferred()));
                 rows.value("circulation",tr(loop.flow()>0 ? "flowing":"stopped",loop.flow()));
                 if (loop.flow()>0) {
-                    rows.value("inlet",decimal(loop.inlet())+" °C");
-                    rows.value("outlet",decimal(loop.outlet())+" °C");
+                    rows.value("inlet",ThermalReadouts.temperature(loop.inlet()));
+                    rows.value("outlet",ThermalReadouts.temperature(loop.outlet()));
                 }
             }
         }
@@ -172,25 +173,21 @@ final class CpuInspection {
             if (boardConflict) reason=tr("board_conflict_offline");
             else if (info.motherboard()==null) reason=tr("board_offline");
             else if (!formed) reason=tr("cpu_offline");
-            else if (missingRam) reason=diagnostic(Status.RAM_REQUIRED,result.location());
-            else if (result.status()!=Status.FORMED) reason=diagnostic(result.status(),result.location());
+            else if (missingRam) reason=HardwareDiagnosis.text(Status.RAM_REQUIRED);
+            else if (result.status()!=Status.FORMED) reason=HardwareDiagnosis.text(result.status());
             else reason=powerReason;
             rows.detail(powerFault && formed ? tr("blocked_by",tr("power")) : tr("offline_reason",reason));
         }
         else {
-            rows.value("effective",tr("work",power.workLimit()));
             long usage = power.workLimit()>0 ? Math.round(100d*power.workDone()/power.workLimit()) : 0;
             rows.value("utilisation",tr("usage",usage,power.workDone(),power.workLimit()));
             rows.value("consumption",power.supplied()+" FE/t");
             rows.section("thermal");
             var heat = PowerSystem.temperatures(cpu);
-            rows.value("average",decimal(heat.average())+" °C");
-            double hottest = heat.hottest();
-            int limit = PowerSystem.THROTTLE_START;
-            Tone temperatureTone = hottest>limit ? Tone.ERROR : hottest>=limit*9/10 ? Tone.WARNING : Tone.READY;
-            rows.row("hottest",temperatureTone,Component.literal(decimal(hottest)+" °C"));
-            rows.value("throttling",Math.round(100d*(result.processing()-power.workLimit())/result.processing())+"%");
-            rows.value("passive",tr("heat",decimal(heat.passiveHeat())));
+            Tone temperatureTone = tone(HardwareDiagnosis.thermal(false,power.workLimit()<result.processing()));
+            long throttling = Math.round(100d*(result.processing()-power.workLimit())/result.processing());
+            for(var field:ThermalReadouts.assembly(heat.average(),heat.hottest(),throttling,heat.generatedHeat(),heat.passiveHeat()))
+                rows.row(field.key(),field.thermalSeverity()?temperatureTone:Tone.VALUE,Component.literal(field.value()));
 
         }
 
@@ -202,17 +199,19 @@ final class CpuInspection {
         }
         String blocker = boardConflict ? "board" : missingRam ? "ram" : !thermalStop && (result.status()==Status.FORMED || powerFault) ? "power" : "cpu";
         rows.row("boot",live ? Tone.READY : Tone.ERROR,live ? tr("post_ready") : missingRam && !boardConflict && formed ? tr("boot_memory") : tr("blocked_by",tr(blocker)));
-        if (boardConflict) rows.detail(fault(result.status(),result.location()));
+        if (boardConflict) rows.located(HardwareDiagnosis.text(result.status()),result.status(),result.location());
         rows.section("hardware");
         for (Category category : Category.values()) {
             String key = category.name().toLowerCase(Locale.ROOT);
-            var warning = info.warnings().get(category);
+            var warning = info.diagnostics().get(category);
             String displayFault = category == Category.GRAPHICS && live
                     ? net.sprocketgames.mainframe.hardware.display.DisplaySystem.connectionFault(cpu,player.getUUID()) : null;
             Tone tone;
-            if (category==Category.CPU) tone = !thermalStop && formed && (result.status()==Status.FORMED || powerFault || missingRam || boardConflict) ? Tone.READY : Tone.ERROR;
+            if (category==Category.CPU) tone = !thermalStop && formed && (result.status()==Status.FORMED || powerFault || missingRam || boardConflict)
+                    ? tone(HardwareDiagnosis.thermal(false,live && power.workLimit()<result.processing())) : Tone.ERROR;
             else if (category==Category.RAM && info.modulesInspected() && result.connectedBanks()==0) tone=Tone.ERROR;
-            else if (warning!=null || displayFault!=null) tone = Tone.WARNING;
+            else if (warning!=null) tone = tone(HardwareDiagnosis.severity(warning.reason()));
+            else if (displayFault!=null) tone = Tone.WARNING;
             else if (!info.modulesInspected() && category!=Category.COOLING) {
                 rows.row(key,Tone.DETAIL,tr("unchecked"));
                 continue;
@@ -229,14 +228,19 @@ final class CpuInspection {
                 default -> throw new IllegalStateException();
             };
             rows.row(key,tone,tr(tone.name().toLowerCase(Locale.ROOT)));
-            if (warning!=null) rows.detail(diagnostic(warning.reason(),warning.position()));
+            if (warning!=null) rows.located(HardwareDiagnosis.text(warning.reason()),warning.reason(),warning.position());
             else if (category==Category.CPU && tone==Tone.ERROR) {
                 var cpuFault = info.cpuFault();
-                rows.detail(thermalStop ? powerReason : cpuFault!=null ? diagnostic(cpuFault.reason(),cpuFault.position())
-                        : diagnostic(result.status(),result.location()));
+                if(thermalStop)rows.detail(powerReason);
+                else {
+                    var fault=cpuFault!=null?cpuFault:new Fault(result.status(),result.location());
+                    rows.located(HardwareDiagnosis.text(fault.reason()),fault.reason(),fault.position());
+                }
             }
-            else if (category==Category.RAM && tone==Tone.ERROR) rows.detail(diagnostic(Status.RAM_REQUIRED,result.location()));
-            else if (category==Category.POWER && tone==Tone.ERROR) rows.detail(powerReason);
+            else if (category==Category.RAM && tone==Tone.ERROR) rows.detail(HardwareDiagnosis.text(Status.RAM_REQUIRED));
+            else if (category==Category.POWER && tone==Tone.ERROR) {
+                if(powerFault)rows.located(powerReason,result.status(),result.location());else rows.detail(powerReason);
+            }
             else if (displayFault!=null) rows.detail(Component.translatable("mainframe.graphics."+displayFault));
             else if (category==Category.COOLING && tone==Tone.WARNING) rows.detail(tr("no_circuit"));
         }
@@ -244,8 +248,19 @@ final class CpuInspection {
     }
 
     private static Tone installed(int count) { return count>0 ? Tone.READY : Tone.ABSENT; }
+    private static Tone tone(HardwareDiagnosis.Severity severity){
+        return switch(severity){case NORMAL -> Tone.READY;case WARNING -> Tone.WARNING;case ERROR -> Tone.ERROR;};
+    }
     private static final class Rows {
         final List<Row> list = new ArrayList<>();
+        final ServerLevel world;
+        final UUID viewer;
+        Rows(ServerLevel world,UUID viewer){this.world=world;this.viewer=viewer;}
+        void located(Component message,Status reason,Pos where){
+            var p=where!=null && reason.hasFaultSite()?new BlockPos(where.x(),where.y(),where.z()):null;
+            if(p!=null && (!LoadedWorld.loaded(world,p) || !AccessPolicy.allowed(world,p,viewer)))p=null;
+            list.add(new Row(system,Tone.DETAIL,"",message,p));
+        }
         boolean system;
         void row(String key,Tone tone,Component value) { list.add(new Row(system,tone,key,value)); }
         void value(String key,Object value) { row(key,Tone.VALUE,value instanceof Component c ? c : Component.literal(value.toString())); }

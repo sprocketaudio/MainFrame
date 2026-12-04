@@ -3,7 +3,7 @@
   "textures": {
     "rail": "mainframe:block/chassis_rail",
     "dark": "mainframe:block/chassis_dark",
-    "steel": "mainframe:block/chassis_steel",
+    "steel": "mainframe:block/chassis_inlay",
     "chip": "mainframe:block/chassis_chip",
     "light": "mainframe:block/chassis_light",
     "contact": "mainframe:block/chassis_contact",

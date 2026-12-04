@@ -11,7 +11,7 @@
     "G": "minecraft:gold_ingot",
     "P": "mainframe:processor",
     "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone"
+    "R": "mainframe:circuit_board"
   },
   "result": {
     "id": "mainframe:communications_array",

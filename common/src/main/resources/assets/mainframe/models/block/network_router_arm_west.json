@@ -1,0 +1,198 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mainframe:block/chassis_rail",
+    "rail": "mainframe:block/chassis_rail",
+    "metal": "mainframe:block/chassis_steel",
+    "dark": "mainframe:block/chassis_dark",
+    "wire": "mainframe:block/network_cable",
+    "lamp": "mainframe:block/router_lamp"
+  },
+  "elements": [
+    {
+      "from": [
+        0.88,
+        4.06,
+        7.35
+      ],
+      "to": [
+        1.0,
+        4.94,
+        8.65
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "west": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        0.51,
+        4.15,
+        7.48
+      ],
+      "to": [
+        0.88,
+        4.85,
+        8.52
+      ],
+      "faces": {
+        "down": {
+          "texture": "#metal"
+        },
+        "up": {
+          "texture": "#metal"
+        },
+        "north": {
+          "texture": "#metal"
+        },
+        "south": {
+          "texture": "#metal"
+        },
+        "west": {
+          "texture": "#metal"
+        },
+        "east": {
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        0.25,
+        4.27,
+        7.72
+      ],
+      "to": [
+        0.51,
+        4.73,
+        8.28
+      ],
+      "faces": {
+        "down": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "north": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        0.03,
+        4.5,
+        7.78
+      ],
+      "to": [
+        0.47,
+        8,
+        8.22
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        7.78,
+        7.78
+      ],
+      "to": [
+        0.25,
+        8.22,
+        8.22
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    },
+    {
+      "from": [
+        0.96,
+        5.72,
+        5.07
+      ],
+      "to": [
+        0.96,
+        6.24,
+        6.029999999999999
+      ],
+      "faces": {
+        "west": {
+          "texture": "#lamp",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      },
+      "shade": false,
+      "light_emission": 8
+    }
+  ]
+}

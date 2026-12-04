@@ -5,9 +5,11 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
 
 final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     private final Button[] controls = new Button[9];
+    private Button saveRule;
     private net.sprocketgames.mainframe.client.PortPanel port;
 
     ComputerScreen(ComputerMenu menu, Inventory inv, Component title) { super(menu,inv,title,248,166); }
@@ -15,6 +17,9 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
 
     @Override protected void init() {
         super.init();
+        saveRule=addRenderableWidget(Button.builder(Component.translatable("gui.mainframe.save_rule"),
+                b->minecraft.gameMode.handleInventoryButtonClick(menu.containerId,9)).bounds(leftPos+imageWidth-138,topPos+3,65,16).build());
+        saveRule.visible=false;
         control(0,8,38,112);
         control(2,8,60,112);
         control(1,128,38,112);
@@ -39,6 +44,9 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     private void labels() {
         port.update();
         for (var control : controls) control.visible=!port.open();
+        var disk=ConfigurationFloppy.held(minecraft.player);
+        saveRule.visible=!port.open() && !disk.isEmpty();
+        saveRule.active=saveRule.visible && !ConfigurationFloppy.occupied(disk);
         controls[0].setMessage(endpoint("sensor",menu.data.get(0),menu.data.get(9)));
         controls[1].setMessage(endpoint("actuator",menu.data.get(1),menu.data.get(10)));
         controls[2].setMessage(label("input."+menu.data.get(2)));

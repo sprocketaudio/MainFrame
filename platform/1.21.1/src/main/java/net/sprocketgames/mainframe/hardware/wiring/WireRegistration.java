@@ -3,11 +3,9 @@ package net.sprocketgames.mainframe.hardware.wiring;
 import java.util.function.Function;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -27,8 +25,9 @@ public final class WireRegistration {
     static net.minecraft.world.item.ItemStack cable(CableRoutes.Domain domain) {
         return new net.minecraft.world.item.ItemStack((domain == CableRoutes.Domain.NETWORK ? CONCEALED_NETWORK : CONCEALED_DISPLAY).get());
     }
+    static ResourceLocation id(String name){return ResourceLocation.fromNamespaceAndPath("mainframe",name);}
     static <P extends CustomPacketPayload> CustomPacketPayload.Type<P> type(String name) {
-        return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("mainframe",name));
+        return new CustomPacketPayload.Type<>(id(name));
     }
 
     private WireRegistration() {}
@@ -39,14 +38,11 @@ public final class WireRegistration {
     }
     public static void install(IEventBus bus) {
         BLOCKS.register(bus);
+        ITEMS.addAlias(id("fibre_display_cable"),id("display_cable"));
         ITEMS.register(bus);
-        bus.addListener(WireRegistration::creative);
         Wiring.install();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e)->Wiring.observe(e));
         WireView.install(bus);
-    }
-    private static void creative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) ITEMS.getEntries().stream()
-                .filter(item->!item.getId().getPath().equals("display_socket")).forEach(item->event.accept(item.get()));
+        CancelCableDraft.install(bus);
     }
 }

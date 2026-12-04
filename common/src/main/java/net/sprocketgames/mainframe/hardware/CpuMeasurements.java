@@ -21,6 +21,12 @@ public final class CpuMeasurements {
     public static Reading read(ServerLevel level,BlockPos target,UUID actor,Input property) {
         var cpu=CpuLifecycle.attachedCpu(level,target,actor);
         if(cpu==null || !INPUTS.contains(property)) return Reading.missing();
+        return computer(cpu,actor,property);
+    }
+    public static Reading computer(CpuEntity cpu,UUID actor,Input property){
+        if(cpu.formation()==null || !INPUTS.contains(property))return Reading.missing();
+        if(property==Input.CPU_FREE_STORAGE && !cpu.formation().drives().isEmpty() && !cpu.storageAccessible(actor))return Reading.missing();
+        var level=cpu.getLevel();
         var power=PowerSystem.status(cpu);
         int total=switch(property){
             case CPU_WORK -> power.workLimit();

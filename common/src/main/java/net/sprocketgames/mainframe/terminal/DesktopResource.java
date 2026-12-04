@@ -3,9 +3,11 @@ package net.sprocketgames.mainframe.terminal;
 import net.minecraft.world.item.ItemStack;
 import net.sprocketgames.mainframe.core.StarterRule;
 
-public record DesktopResource(String family,String id,String name,ItemStack stack) {
+public record DesktopResource(String family,String id,String name,ItemStack stack,String caption) {
+    public DesktopResource(String family,String id,String name,ItemStack stack){this(family,id,name,stack,id);}
+    DesktopResource captioned(String text){return new DesktopResource(family,id,name,stack,text);}
     static String family(StarterRule.Input input){return input.chemical()?"chemical":input.fluid()?"fluid":"item";}
-    String label(){return name.equals(id)?id:name+" · "+id;}
+    String label(){return !caption.equals(id)?caption:name.equals(id)?id:name+" · "+id;}
     private static final java.util.LinkedHashMap<String,DesktopResource> cache=new java.util.LinkedHashMap<>(128,.75f,true);
     private static net.minecraft.locale.Language language;
     public static DesktopResource lookup(String family,String id){

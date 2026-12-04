@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
@@ -50,7 +49,9 @@ public final class HardwareBlocks {
     private static volatile Block terminalBlock;
     private static volatile Block networkController;
     static volatile Block driveBlock,platterBlock;
+    static Block quantumAntenna;
 
+    public static Class<? extends Block> driveBlockClass(){return DriveBlock.class;}
     public static Class<? extends net.minecraft.world.level.block.Block> coolantPipeClass(){return CpuParts.Pipe.class;}
     public static BlockState pipeWater(net.minecraft.world.level.BlockGetter world,net.minecraft.core.BlockPos pos,BlockState state,int mode,int inward,int outward){
         return state.getBlock() instanceof CpuParts.Pipe ? CpuParts.Pipe.water(world,pos,state,mode,inward,outward) : state;
@@ -62,10 +63,11 @@ public final class HardwareBlocks {
         Motherboard.install(bus);
         CpuInspection.install(bus);
         CpuLifecycle.install();
+        MiningCatalogue.install();
         NetworkHardware.register(registrar);
-        for(var id:java.util.List.of("compact_network_switch","network_switch","advanced_network_switch"))
+        for(var id:java.util.List.of("compact_network_switch","network_switch","advanced_network_switch","freestanding_network_switch"))
             registrar.accept(id,properties -> new net.sprocketgames.mainframe.hardware.wiring.NetworkSwitchBlock(properties,id));
-        registrar.accept("terminal", properties -> terminalBlock = identify(new CpuControlBlock.Terminal(properties), Part.DESK_TERMINAL));
+        registrar.accept("terminal", properties -> terminalBlock = identify(CpuPlatform.socketHousing(properties), Part.DESK_TERMINAL));
         for (Part part : Part.values()) {
             if (switch (part) {
                 case OTHER, INACCESSIBLE, DESK_TERMINAL, ADVANCED_POWER_CONTROLLER, POWER_CONTROLLER, POWER_INPUT, BACKUP_BATTERY, ADVANCED_BACKUP_BATTERY, COOLING_FIN,
@@ -77,8 +79,10 @@ public final class HardwareBlocks {
                     case CIRCUIT_TRACE, CONTACT_BRIDGE -> CpuPlatform.trace(properties.noOcclusion(),part == Part.CONTACT_BRIDGE);
                     case MOTHERBOARD_TILE -> Motherboard.tile(properties);
                     case ANTENNA_ELEMENT -> CpuPlatform.antenna(properties);
+                    case QUANTUM_ANTENNA -> quantumAntenna = CpuPlatform.quantumAntenna(properties);
                     case RAM, DENSE_RAM -> new CpuParts.Ram(properties);
                     case PROCESSOR, PARALLEL_UNIT -> new CpuParts.Compute(properties);
+                    case GRAPHICS_OUTPUT -> new net.sprocketgames.mainframe.hardware.display.GraphicsNode.Output(properties);
                     case GRAPHICS_PROCESSOR -> new HardwarePanels.Framed(properties);
                     case HARDWARE_CONNECTOR -> new net.sprocketgames.mainframe.hardware.power.SupplyBlock.Connector(properties);
                     case HARDWARE_CASING -> new HardwarePanels.Panel(properties);
@@ -97,7 +101,7 @@ public final class HardwareBlocks {
         }
         NeoForge.EVENT_BUS.addListener(HardwareBlocks::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,DriveTransfers::dropped);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,HardwareBlocks::inspectControl);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,HardwareBlocks::openHardware);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {TRACE_REFRESH.clear();});
     }
 
@@ -113,22 +117,49 @@ public final class HardwareBlocks {
     public static boolean isControl(Block block) { return block == controlBlock; }
     public static boolean isSwitch(Block block) { return block instanceof net.sprocketgames.mainframe.hardware.wiring.NetworkSwitchBlock; }
 
-    public static boolean holdingBlock(Player player) {
-        return player.getMainHandItem().getItem() instanceof BlockItem
-                || player.getOffhandItem().getItem() instanceof BlockItem;
+    public static boolean mainHandClick(PlayerInteractEvent.RightClickBlock event) {
+        return !event.isCanceled() && !event.getUseBlock().isFalse() &&
+                event.getHand()==InteractionHand.MAIN_HAND && !event.getEntity().isSpectator();
     }
 
-    private static void inspectControl(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer actor)
-                || holdingBlock(actor) || !(actor.level() instanceof ServerLevel level)) return;
-        var pos = event.getPos();
-        if (actor.isShiftKeyDown() && actor.getMainHandItem().isEmpty()) return;
-        if (!LoadedWorld.loaded(level,pos)) return;
-        var state = level.getBlockState(pos);
-        if (isControl(state.getBlock())) CpuInspection.open(actor, level, pos);
-        else if (!actor.getMainHandItem().isEmpty() || !HardwareReadout.inspect(level, pos, actor, part(state))) return;
+    public static boolean menuClick(PlayerInteractEvent.RightClickBlock event,BlockState state) {
+        return mainHandClick(event) && !event.getEntity().isShiftKeyDown() &&
+                !net.sprocketgames.mainframe.hardware.wiring.Wiring.isCableClick(event,state);
+    }
+
+    public static boolean bothHandsEmpty(Player player) {
+        return player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
+    }
+
+    public static boolean sensor(BlockState state){
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("mainframe:sensor");
+    }
+
+    public static boolean hasMachineMenu(BlockState state){
+        var block=state.getBlock();
+        return isControl(block) || isTerminal(block) || sensor(state) || NetworkHardware.kind(block)==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE || HardwareReadout.supports(part(state)) ||
+                block instanceof MachineMenu menu && menu.hasMachineMenu(state) ||
+                block instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock ||
+                net.sprocketgames.mainframe.hardware.display.DisplaySystem.isPanel(state);
+    }
+
+    public static void consumeClick(PlayerInteractEvent.RightClickBlock event){
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
+    }
+
+    private static void openHardware(PlayerInteractEvent.RightClickBlock event) {
+        var level=event.getLevel();var pos=event.getPos();
+        if(!mainHandClick(event) || !level.hasChunkAt(pos))return;
+        var state=level.getBlockState(pos);var block=state.getBlock();
+        var menu=block instanceof MachineMenu handler && handler.hasMachineMenu(state)?handler:null;
+        if((menu==null && !isControl(block) && !HardwareReadout.supports(part(state))) || !menuClick(event,state))return;
+        if(event.getEntity() instanceof ServerPlayer actor && level instanceof ServerLevel server){
+            if(menu!=null)menu.openMachineMenu(state,server,pos,actor);
+            else if(isControl(block))CpuInspection.open(actor,server,pos);
+            else HardwareReadout.inspect(server,pos,actor,part(state));
+        }
+        consumeClick(event);
     }
 
     static HardwareSurvey survey(ServerLevel level, BlockPos origin, Predicate<BlockPos> mayView) {
@@ -204,6 +235,8 @@ public final class HardwareBlocks {
                 BlockState connected;
                 if (state.getBlock() instanceof AntennaElement antenna) {
                     connected = antenna.refresh(state,level,scan);
+                    if(antenna instanceof QuantumAntenna && connected.getValue(BlockStateProperties.LIT) && !CpuLifecycle.quantumOnline(level,scan))
+                        connected=connected.setValue(BlockStateProperties.LIT,false);
                     // Saved light can still contain the shadow of the old solid antenna.
                     level.getChunkSource().getLightEngine().checkBlock(scan.immutable());
                 }
@@ -269,10 +302,7 @@ public final class HardwareBlocks {
         if (trace.getValue(BlockStateProperties.FACING).getAxis()==face.getAxis()) return false;
         if (other.getBlock() instanceof SurfaceTrace)
             return other.getValue(BlockStateProperties.FACING).getAxis()!=face.getAxis();
-        return switch (PARTS.getOrDefault(other.getBlock(),Part.OTHER)) {
-            case HARDWARE_CONNECTOR, RAM, DENSE_RAM, GRAPHICS_CONTROLLER -> true;
-            default -> false;
-        };
+        return part(other)==Part.HARDWARE_CONNECTOR;
     }
 
     static class SurfaceTrace extends Block {

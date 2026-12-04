@@ -41,7 +41,7 @@ public final class HardwarePanels {
 
     private static boolean packageFrame(Part part) {
         return part == Part.PROCESSOR || part == Part.PARALLEL_UNIT
-                || part == Part.GRAPHICS_PROCESSOR || part == Part.GRAPHICS_CONTROLLER;
+                || part == Part.GRAPHICS_OUTPUT || part == Part.GRAPHICS_PROCESSOR || part == Part.GRAPHICS_CONTROLLER;
     }
 
     public static final class Panel extends Block {

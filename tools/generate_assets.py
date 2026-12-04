@@ -22,6 +22,9 @@ GOLD = "#e1ae68"
 TEAL = "#6acfbd"
 GLASS = "#203c40"
 BOARD = "#395b51"
+GRAPHITE_SHADOW = "#292929"
+GRAPHITE_PANEL = "#383838"
+GRAPHITE_RAIL = "#454545"
 FACES = ("down", "up", "north", "south", "west", "east")
 HARDWARE = ("cpu_control", "processor", "parallel_unit", "hardware_casing", "hardware_connector",
             "circuit_trace", "contact_bridge", "ram", "dense_ram",
@@ -38,6 +41,14 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+def fibre_jacket():
+    def paint(d):
+        d.rectangle((0, 0, 15, 15), fill="#9d90af")
+        d.line((3, 0, 3, 15), fill="#b8abc8")
+        d.line((12, 0, 12, 15), fill="#887c9a")
+    texture("fibre_cable", paint)
+
+
 def texture(name, painter, base=STEEL):
     image = Image.new("RGB", (16, 16), base)
     painter(ImageDraw.Draw(image))
@@ -47,19 +58,19 @@ def texture(name, painter, base=STEEL):
 
 
 def frame(d):
-    d.rectangle((0, 0, 15, 15), fill=DARK)
-    d.rectangle((1, 1, 14, 14), fill=STEEL)
-    d.line((1, 13, 1, 1, 13, 1), fill=LIP)
+    d.rectangle((0, 0, 15, 15), fill=GRAPHITE_SHADOW)
+    d.rectangle((1, 1, 14, 14), fill=GRAPHITE_PANEL)
+    d.line((1, 13, 1, 1, 13, 1), fill=GRAPHITE_RAIL)
     for x, y in ((2, 2), (13, 13)):
         d.point((x, y), fill=INK)
 
 
 def case(d):
     frame(d)
-    d.rectangle((4, 5, 11, 9), fill=DARK)
+    d.rectangle((4, 5, 11, 9), fill=GRAPHITE_SHADOW)
     for y in (5, 7, 9):
         d.line((4, y, 11, y), fill=INK)
-    d.line((4, 10, 11, 10), fill=LIP)
+    d.line((4, 10, 11, 10), fill=GRAPHITE_RAIL)
 
 
 def computer(d):
@@ -75,8 +86,8 @@ def computer(d):
 def chip(d, kind):
     frame(d)
     if kind == "hardware_casing":
-        d.rectangle((3, 3, 12, 12), outline=DARK)
-        d.line((4, 11, 4, 4, 11, 4), fill=LIP)
+        d.rectangle((3, 3, 12, 12), outline=GRAPHITE_SHADOW)
+        d.line((4, 11, 4, 4, 11, 4), fill=GRAPHITE_RAIL)
     elif kind == "hardware_connector":
         socket(d, GOLD)
     elif kind == "cpu_control":
@@ -160,10 +171,6 @@ def module_face(d, kind):
             d.rectangle((x, 3, x+3, 11), fill=INK)
             d.line((x+1, 4, x+1, 8), fill=TEAL)
         d.line((4, 12, 12, 12), fill=LIP)
-    elif kind == "quantum_antenna":
-        for x in (4, 7, 10):
-            d.line((x, 4, x, 12), fill=TEAL)
-        d.line((3, 10, 12, 5), fill=WHITE)
     elif kind == "display_panel":
         d.rectangle((1, 1, 14, 14), fill=GLASS)
         d.line((2, 12, 2, 2, 12, 2), fill=DARK)
@@ -227,7 +234,9 @@ def blockbench_model(name, textures, elements):
               "north": [16-xx, 16-yy, 16-x, 16-y], "south": [x, 16-yy, xx, 16-y],
               "east": [16-zz, 16-yy, 16-z, 16-y], "west": [z, 16-yy, zz, 16-y]}
         cubes.append({"name": name + "_" + str(index + 1), "from": shape["from"], "to": shape["to"],
-                      "origin": [8, 8, 8], "box_uv": False,
+                      "origin": shape.get("rotation", {}).get("origin", [8, 8, 8]), "box_uv": False,
+                      **({"rotation": [shape["rotation"]["angle"] if axis == shape["rotation"]["axis"] else 0
+                                       for axis in ("x", "y", "z")]} if "rotation" in shape else {}),
                       "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, "mainframe:" + name + "/" + str(index))),
                       "faces": {side: {"uv": face.get("uv", uv[side]), "texture": names.index(textures[face["texture"][1:]]),
                                        **({"rotation": face["rotation"]} if "rotation" in face else {})}
@@ -285,10 +294,12 @@ def desktop_icons():
         image.save(folder / (name + ".png"))
 
 
-def port_arms():
+def port_arms(only=None, seated_plug=None):
     dimensions = json.loads((ASSETS / "construction/ports.json").read_text())
     directions = {"west":(0,-1),"east":(0,1),"down":(1,-1),"up":(1,1),"north":(2,-1),"south":(2,1)}
     for name, (depth, inset) in dimensions.items():
+        if only is not None and name not in only:
+            continue
         target = ASSETS / "blockstates" / (name+".json")
         states = json.loads(target.read_text())
         if "variants" in states:
@@ -299,6 +310,10 @@ def port_arms():
         for facing, (axis, sign) in directions.items():
             for face, (side, step) in directions.items():
                 if name.endswith("socket") and facing!=face:
+                    continue
+                if name == "display_panel" and side == axis:
+                    continue
+                if name in ("sensor", "actuator") and axis == side and sign != step:
                     continue
                 centre=[8,8,8]
                 centre[axis]=depth/2 if sign==1 else 16-depth/2
@@ -323,7 +338,13 @@ def port_arms():
                     continue
                 stem="port_"+name+"_"+facing+"_"+face
                 wire=ref("display_cable" if name.startswith("display") else "network_cable")
-                model(stem,{"textures":{"particle":wire,"wire":wire},"elements":parts})
+                materials = {"particle":wire,"wire":wire}
+                if seated_plug:
+                    parts = seated_plug(tip, face)
+                    if not parts:
+                        continue
+                    materials.update(rail=ref("chassis_rail"), metal=ref("chassis_steel"), dark=ref("chassis_dark"))
+                model(stem,{"textures":materials,"elements":parts})
                 multipart.append({"when":{"facing":facing,face:"true"},"apply":{"model":ref(stem)}})
         write_json(target,{"multipart":multipart})
 
@@ -405,33 +426,13 @@ def trace_item_model(name, bridge):
 
 def generate():
     desktop_icons()
-    disk = Image.new("RGBA", (16, 16))
-    d = ImageDraw.Draw(disk)
-    d.polygon(((2, 1), (11, 1), (14, 4), (14, 14), (2, 14)), fill=INK)
-    d.polygon(((3, 2), (10, 2), (13, 5), (13, 13), (3, 13)), fill=DARK)
-    d.rectangle((5, 2, 10, 6), fill=LIP)
-    d.rectangle((8, 2, 9, 5), fill=INK)
-    d.rectangle((4, 9, 12, 13), fill=WHITE)
-    d.line((5, 10, 11, 10), fill=TEAL)
-    d.point((3, 12), fill=GOLD)
-    item_dir = ASSETS / "textures/item"
-    item_dir.mkdir(parents=True, exist_ok=True)
-    disk.save(item_dir / "configuration_floppy.png")
-    write_json(ASSETS / "models/item/configuration_floppy.json", {"parent": "minecraft:item/generated",
-               "textures": {"layer0": "mainframe:item/configuration_floppy"}})
-    write_json(MODERN / "items/configuration_floppy.json",
-               {"model": {"type": "minecraft:model", "model": "mainframe:item/configuration_floppy"}})
-    tablet = Image.new("RGBA", (16, 16))
-    d = ImageDraw.Draw(tablet)
-    d.rectangle((2, 1, 13, 14), fill=INK)
-    d.rectangle((3, 2, 12, 13), fill=LIP)
-    d.rectangle((4, 3, 11, 11), fill=GLASS)
-    d.line((5, 9, 7, 9, 7, 6, 10, 6), fill=TEAL)
-    d.line((7, 12, 8, 12), fill=INK)
-    tablet.save(item_dir / "tablet.png")
-    write_json(ASSETS / "models/item/tablet.json", {"parent": "minecraft:item/generated",
-               "textures": {"layer0": "mainframe:item/tablet"}})
-    write_json(MODERN / "items/tablet.json", {"model": {"type": "minecraft:model", "model": "mainframe:item/tablet"}})
+    from generate_item_sprites import ART, generate as item_sprites
+    item_sprites()
+    for name in ART:
+        write_json(ASSETS / "models/item" / (name + ".json"), {
+            "parent": "minecraft:item/generated", "textures": {"layer0": "mainframe:item/" + name}})
+        write_json(MODERN / "items" / (name + ".json"), {
+            "model": {"type": "minecraft:model", "model": "mainframe:item/" + name}})
     texture("case", case)
     texture("basic_computer", computer)
     texture("resource_interface", interface)
@@ -440,30 +441,6 @@ def generate():
         socket(d, TEAL)
         d.point((3, 2), fill=GOLD)
     texture("network_switch", switch_face)
-    for name in ("wiring_tool", "patch_lead", "display_patch_lead", "concealed_network_cable", "concealed_display_cable"):
-        sprite = Image.new("RGBA", (16, 16))
-        pen = ImageDraw.Draw(sprite)
-        if name == "wiring_tool":
-            pen.line((3, 12, 10, 5), fill=INK, width=4)
-            pen.line((3, 12, 9, 6), fill=COPPER, width=2)
-            pen.line((8, 5, 10, 2, 11, 4, 14, 3, 12, 7, 9, 7), fill=LIP, width=2)
-        elif name.startswith("concealed"):
-            accent = TEAL if name == "concealed_display_cable" else COPPER
-            pen.line((7, 4, 13, 4, 14, 3), fill=accent, width=2)
-            pen.ellipse((1, 3, 13, 14), fill=INK)
-            pen.ellipse((2, 4, 12, 13), outline=accent, width=2)
-            pen.ellipse((4, 5, 10, 11), outline=STEEL)
-            pen.ellipse((6, 7, 8, 9), fill=LIP)
-        else:
-            pen.line((3, 4, 3, 10, 6, 13, 10, 13, 13, 10, 13, 5), fill=INK, width=3)
-            pen.line((3, 4, 3, 10, 6, 12, 10, 12, 13, 9, 13, 5), fill=TEAL if name.startswith("display") else COPPER)
-            for x in (2, 12):
-                pen.rectangle((x, 2, x+2, 5), fill=STEEL, outline=LIP)
-                pen.point((x+1, 2), fill=GOLD)
-        sprite.save(item_dir / (name + ".png"))
-        write_json(ASSETS / "models/item" / (name + ".json"), {"parent": "minecraft:item/generated",
-                   "textures": {"layer0": "mainframe:item/" + name}})
-        write_json(MODERN / "items" / (name + ".json"), {"model": {"type": "minecraft:model", "model": "mainframe:item/" + name}})
     for kind in RADIO:
         def radio_face(d, role=kind):
             frame(d)
@@ -492,10 +469,9 @@ def generate():
             d.point((4, 10), fill=WHITE)
         texture(name + "_active", active_face)
     for name in HARDWARE:
-        if name in ("network_controller", "drive_controller", "drive_platter", "communications_array", "antenna_element"):
+        if name in ("network_controller", "drive_controller", "drive_platter", "communications_array", "antenna_element", "quantum_antenna"):
             continue
-        if name in ("graphics_controller", "graphics_capacity", "display_cable", "display_bus", "display_panel",
-                    "quantum_antenna"):
+        if name in ("graphics_controller", "graphics_capacity", "display_cable", "display_bus", "display_panel"):
             texture(name, lambda d, kind=name: module_face(d, kind))
             cube(name, name)
             continue
@@ -536,11 +512,7 @@ def generate():
     custom("display_cable_core", display_wire, [center])
     custom("display_cable_arm", display_wire, [connector])
     custom("display_cable", display_wire, [center, connector, element([6, 6, 11], [10, 10, 16], "wire")])
-    def fibre(d):
-        d.rectangle((0, 0, 15, 15), fill="#302a40")
-        d.line((5, 0, 5, 15), fill="#c899d5")
-        d.line((7, 0, 7, 15), fill=WHITE)
-    texture("fibre_cable", fibre)
+    fibre_jacket()
     fibre_wire = {"wire": ref("fibre_cable"), "particle": ref("fibre_cable")}
     custom("fibre_cable_core", fibre_wire, [center])
     custom("fibre_cable_arm", fibre_wire, [connector])
@@ -565,6 +537,8 @@ def generate():
         else:
             state = {"variants": {"": {"model": ref(name)}}}
         write_json(ASSETS / "blockstates" / (name + ".json"), state)
+        if name in ("wireless_access_point", "quantum_bridge"):
+            continue
         write_json(ASSETS / "models/item" / (name + ".json"), {"parent": ref(name)})
         write_json(MODERN / "items" / (name + ".json"),
                    {"model": {"type": "minecraft:model", "model": "mainframe:item/" + name}})
@@ -605,28 +579,29 @@ def display_bus_side_arms(name, inset_x, inset_y, depth):
     return parts
 
 
+def switch_socket(d, rim=COPPER, contacts=GOLD):
+    d.rectangle((0, 0, 15, 15), fill=INK)
+    d.rectangle((1, 1, 14, 14), fill=rim)
+    d.line((2, 13, 2, 2, 13, 2), fill=contacts)
+    d.polygon(((3, 4), (12, 4), (12, 10), (10, 10), (10, 12), (5, 12), (5, 10), (3, 10)), fill="#111819")
+    for x in (5, 8, 11):
+        d.line((x, 5, x, 7), fill=contacts)
+
+
 def switch_assets():
     def faceplate(d, reverse=False, accent=COPPER):
         frame(d)
-        d.rectangle((2, 2, 13, 13), fill=DARK)
+        d.rectangle((2, 2, 13, 13), fill=GRAPHITE_SHADOW)
         if reverse:
             d.line((5, 5, 10, 5, 10, 10, 5, 10, 5, 5), fill=accent)
             d.line((3, 12, 12, 12), fill=accent)
 
-    def jack(d, rim=COPPER, contacts=GOLD):
-        d.rectangle((0, 0, 15, 15), fill=INK)
-        d.rectangle((1, 1, 14, 14), fill=rim)
-        d.line((2, 13, 2, 2, 13, 2), fill=contacts)
-        d.polygon(((3, 4), (12, 4), (12, 10), (10, 10), (10, 12), (5, 12), (5, 10), (3, 10)), fill="#111819")
-        for x in (5, 8, 11):
-            d.line((x, 5, x, 7), fill=contacts)
-
     texture("switch_plate", faceplate)
     texture("switch_reverse_plate", lambda d: faceplate(d, True))
-    texture("switch_jack", jack)
+    texture("switch_jack", switch_socket)
     texture("display_jack_plate", faceplate)
     texture("display_reverse_plate", lambda d: faceplate(d, True, "#418aa4"))
-    texture("display_jack", lambda d: jack(d, "#336d83", "#87c9d4"))
+    texture("display_jack", lambda d: switch_socket(d, "#336d83", "#87c9d4"))
     layouts = json.loads((ASSETS / "construction/switch_ports.json").read_text(encoding="utf-8"))
     layouts.update({display: layouts[network] for display, network in (
         ("compact_display_bus", "compact_network_switch"),
@@ -634,6 +609,8 @@ def switch_assets():
         ("advanced_display_bus", "advanced_network_switch"),
     )})
     for name, layout in layouts.items():
+        if layout.get("freestanding"):
+            continue
         display = name.endswith("display_bus")
         cable = "display_cable" if display else "network_cable"
         jack_texture = "display_jack" if display else "switch_jack"
@@ -694,3 +671,9 @@ if __name__ == "__main__":
     peripheral_models()
     from generate_antenna import antenna_models
     antenna_models()
+    from generate_manufacturing import production_models
+    production_models()
+    from generate_compact_networking import generate_networking
+    generate_networking()
+    from generate_legacy_hardware import hardware_models as legacy_hardware_models
+    legacy_hardware_models()

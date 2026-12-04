@@ -8,10 +8,10 @@
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "Q": "minecraft:quartz",
+    "Q": "mainframe:integrated_circuit",
     "R": "minecraft:redstone",
     "H": "minecraft:hopper",
-    "C": "minecraft:copper_ingot"
+    "C": "mainframe:circuit_board"
   },
   "result": {
     "id": "mainframe:drive_controller",

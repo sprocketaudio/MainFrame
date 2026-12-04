@@ -11,13 +11,13 @@
       "item": "minecraft:glass"
     },
     "Q": {
-      "item": "minecraft:quartz"
+      "item": "mainframe:silicon_wafer"
     },
     "R": {
       "item": "minecraft:redstone"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:integrated_circuit"
     }
   },
   "result": {

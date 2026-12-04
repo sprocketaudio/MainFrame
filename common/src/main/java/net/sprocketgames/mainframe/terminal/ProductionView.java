@@ -1,0 +1,38 @@
+package net.sprocketgames.mainframe.terminal;
+
+import java.util.List;
+import java.util.UUID;
+
+/** Bounded production pages carried in an authorised station session. */
+public record ProductionView(Mining mining, List<Platter> platters, MachineDirectory machines, MachineDetail detail,
+                             Choices miningChoices, Choices recipeChoices, boolean local) {
+    public record Target(String id, boolean enabled, int priority, long progress, long goal, int vramMb,
+                         int signatureMb, long stored, double rate, String status, String card, String cardName, int cap, int additionalVramMb) {}
+    public record Platter(UUID id, String name, long pos, boolean mining, int used, int capacity) {}
+    public record Mining(List<Target> jobs, int start, int total, int cards, int rated, int available, int allocated, int paid, int reserved, int vram,
+                         int used, int capacity, long requiredVramMb, long additionalVramMb, int unplacedTargets) {}
+    public record Choice(String id, String item, String input) {}
+    public record Choices(String query,int start,int total,List<Choice> rows){
+        public static final int LIMIT=64;
+    }
+    public record Machine(UUID id, String name, String type, long pos, String dimension, String status, String operation) {}
+    public record MachineDirectory(String query,int start,int total,List<Machine> rows) {
+        public static MachineDirectory page(String query,int offset,List<Machine> machines) {
+            String term=query.toLowerCase(java.util.Locale.ROOT);
+            var matches=machines.stream().filter(m->m.name().toLowerCase(java.util.Locale.ROOT).contains(term))
+                    .sorted(java.util.Comparator.comparing(Machine::name,String.CASE_INSENSITIVE_ORDER)
+                            .thenComparing(Machine::id)).toList();
+            int start=Math.min(offset,Math.max(0,matches.size()-1));
+            return new MachineDirectory(query,start,matches.size(),
+                    matches.subList(start,Math.min(start+Choices.LIMIT,matches.size())));
+        }
+    }
+    public record Job(String id, String item, String input, boolean enabled, int priority, long progress, long goal,
+                      int inputCount, int outputCount, long batch, long completed, String status) {}
+    public record Face(String name, String mode, boolean accessChanged, List<String> filters) {
+        public static final int MAX_FILTER_ITEMS=9;
+        public boolean configured(){return accessChanged || !filters.isEmpty();}
+    }
+    public record MachineDetail(Machine machine, List<Job> jobs, List<Face> faces, boolean cpuLimited, int cpuPercent, int effectiveCpu, boolean autoExport) {}
+    record Command(String section,String action,String id,String value) {}
+}

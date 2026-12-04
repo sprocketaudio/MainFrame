@@ -226,6 +226,21 @@ public final class HistoryLog implements RecordingStore {
         }
         return StarterRule.Reading.missing();
     }
+    /** Only logging policy belongs to a computer backup. Samples and due times stay local. */
+    public HistoryLog settingsCopy(java.util.function.UnaryOperator<UUID> binding,long nextRevision) {
+        if(!writable)throw new IllegalArgumentException("Unreadable logging policy");
+        var copy=new HistoryLog();
+        intervals.forEach((key,ticks)->{
+            var mapped=new Channel(binding.apply(key.device()),key.input(),key.resource());
+            copy.configure(mapped,ticks);
+            copy.pause(mapped,paused(key));
+            copy.retention(mapped,retention(key));
+            copy.sourceName(mapped,sourceName(key));
+        });
+        copy.revision=nextRevision;
+        return copy;
+    }
+
     public byte[] bytes() {
         try {
             var bytes=new ByteArrayOutputStream();

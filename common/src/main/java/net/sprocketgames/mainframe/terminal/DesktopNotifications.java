@@ -6,6 +6,8 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.sprocketgames.mainframe.client.DiagnosticIcon;
+import net.sprocketgames.mainframe.hardware.HardwareDiagnosis.Severity;
 
 /** Transient feedback belongs to the desktop, independently of its open windows. */
 final class DesktopNotifications {
@@ -65,17 +67,19 @@ final class DesktopNotifications {
             entry.y=bottom-entry.height;
             bottom=entry.y-5;
             int x=entry.x,y=entry.y;
-            int accent=switch(entry.notice.type){
-                case INFORMATION -> theme.accent;
-                case WARNING -> 0xffffc27a;
-                case ERROR -> 0xffef8f80;
+            var severity=switch(entry.notice.type){
+                case INFORMATION -> Severity.NORMAL;
+                case WARNING -> Severity.WARNING;
+                case ERROR -> Severity.ERROR;
             };
+            int accent=severity.colourOr(theme.accent);
             p.rect(x+2,y+2,width,entry.height,0x55000000);
             p.rect(x,y,width,entry.height,theme.accent);
             p.rect(x+1,y+1,width-2,entry.height-2,DesktopPalette.PANEL);
             p.rect(x+1,y+1,2,entry.height-2,accent);
             if(entry.notice.app!=null)p.icon(entry.notice.app,x+9,y+7,11);
-            else p.text(entry.notice.type==Type.INFORMATION?"i":"!",x+12,y+9,accent);
+            else if(severity==Severity.NORMAL)p.text("i",x+12,y+9,accent);
+            else DiagnosticIcon.paint(p,x+9,y+8,severity);
             if(!entry.heading.isEmpty())p.nodeText(entry.heading.getFirst(),x+26,y+9,DesktopPalette.TEXT);
             boolean hover=dismissBounds(entry,mouseX,mouseY);
             if(hover)p.rect(x+width-20,y+5,15,15,DesktopPalette.CONTROL);

@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
+import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.Identifier;
@@ -98,6 +99,14 @@ public final class ComputerMenu extends AbstractContainerMenu {
         super.broadcastChanges();
     }
     @Override public boolean clickMenuButton(Player player,int button) {
+        if(button==9 && device!=null && player instanceof net.minecraft.server.level.ServerPlayer actor && stillValid(actor)){
+            var disk=ConfigurationFloppy.held(player);
+            if(disk.isEmpty() || ConfigurationFloppy.occupied(disk))return false;
+            ConfigurationFloppy.saveBasic(disk,device.controller);
+            actor.inventoryMenu.broadcastChanges();
+            PlayerFeedback.actionBar(actor,"gui.mainframe.rule_saved");
+            return true;
+        }
         if (PortMenuData.validButton(button) && device!=null && stillValid(player)) {
             if (device.lastEdit==device.getLevel().getGameTime()) return false;
             device.lastEdit=device.getLevel().getGameTime();

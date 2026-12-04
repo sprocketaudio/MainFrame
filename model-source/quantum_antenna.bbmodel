@@ -1,0 +1,2101 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "quantum_antenna",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "quantum_antenna_1",
+      "from": [
+        2.5,
+        7.25,
+        2.5
+      ],
+      "to": [
+        13.5,
+        8.75,
+        4.0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "824e191c-df13-5298-a0ba-86bc9118aae9",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_2",
+      "from": [
+        2.5,
+        7.25,
+        4
+      ],
+      "to": [
+        4.0,
+        8.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "73387c7a-d863-5b8e-9b30-d0b061c01c53",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_3",
+      "from": [
+        2.5,
+        7.25,
+        12
+      ],
+      "to": [
+        13.5,
+        8.75,
+        13.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ff976082-9207-5dd2-bd19-411226d49adc",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1.5
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            11.0
+          ],
+          "texture": 3,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_4",
+      "from": [
+        12,
+        7.25,
+        4
+      ],
+      "to": [
+        13.5,
+        8.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7f41b0f6-e87f-55df-9a9c-14ce7f392891",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            8
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_5",
+      "from": [
+        2.75,
+        13.25,
+        7
+      ],
+      "to": [
+        13.25,
+        14.5,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b705d5b0-1177-5c6c-859a-440342892ffa",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_6",
+      "from": [
+        7,
+        1.5,
+        2.75
+      ],
+      "to": [
+        9,
+        2.75,
+        13.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "54d7c823-f5b2-531e-8a50-5a6ac261621d",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            8,
+            10.5
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_7",
+      "from": [
+        3,
+        8.75,
+        7.25
+      ],
+      "to": [
+        4.25,
+        13.25,
+        8.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "29cbb54a-a381-5747-b851-db5fd0c595b4",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_8",
+      "from": [
+        7.25,
+        2.75,
+        3
+      ],
+      "to": [
+        8.75,
+        7.25,
+        4.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d7204fad-872f-585f-9877-83b4ce64e7df",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_9",
+      "from": [
+        11.75,
+        8.75,
+        7.25
+      ],
+      "to": [
+        13.0,
+        13.25,
+        8.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "722fdfec-6e90-5344-b97e-8ced72dc17e9",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_10",
+      "from": [
+        7.25,
+        2.75,
+        11.75
+      ],
+      "to": [
+        8.75,
+        7.25,
+        13.0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0b9049aa-5ad9-5af2-898a-de50a7de4f23",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            8,
+            4.5
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_11",
+      "from": [
+        7,
+        14.5,
+        7
+      ],
+      "to": [
+        9,
+        15,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "dc3ef1ef-2c2f-530d-b937-9c4c0587da5d",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_12",
+      "from": [
+        7,
+        12.5,
+        7
+      ],
+      "to": [
+        9,
+        13.25,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "61933400-a481-5401-a380-5a59b157c8c4",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_13",
+      "from": [
+        7,
+        12,
+        7
+      ],
+      "to": [
+        9,
+        12.5,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6a6f355b-3936-5495-ba63-1377cf6dcfdd",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_14",
+      "from": [
+        7,
+        1,
+        7
+      ],
+      "to": [
+        9,
+        1.5,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "22d53d58-40c7-5231-9996-c2afd7dbfb60",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            2
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_15",
+      "from": [
+        7,
+        2.75,
+        7
+      ],
+      "to": [
+        9,
+        3.5,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a0e59a65-2532-5984-88f0-9d417a2e87fb",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_16",
+      "from": [
+        7,
+        3.5,
+        7
+      ],
+      "to": [
+        9,
+        4,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "21bfd869-1b31-51eb-a5ba-e582bbe235e4",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            16,
+            2
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_17",
+      "from": [
+        6.75,
+        7,
+        2
+      ],
+      "to": [
+        9.25,
+        9,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d22fa316-63e5-5c9f-a24d-dca704fabb5d",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_18",
+      "from": [
+        2,
+        7,
+        6.75
+      ],
+      "to": [
+        2.5,
+        9,
+        9.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "71f45809-69a6-5ce0-83a2-e7a52b000b78",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_19",
+      "from": [
+        6.75,
+        7,
+        13.5
+      ],
+      "to": [
+        9.25,
+        9,
+        14.0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d73b3535-2bf6-5b8b-b0b8-f3704f72fb11",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_20",
+      "from": [
+        13.5,
+        7,
+        6.75
+      ],
+      "to": [
+        14.0,
+        9,
+        9.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c936b917-2d68-51bd-ba27-d9c17dc4b28e",
+      "faces": {
+        "west": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3,
+          "rotation": 90
+        },
+        "north": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            12,
+            2
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            12,
+            2.5
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_21",
+      "from": [
+        6.75,
+        7,
+        1.99
+      ],
+      "to": [
+        9.25,
+        9,
+        1.99
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9732fe3b-425d-5a54-acff-5f12fb5441da",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_22",
+      "from": [
+        6.75,
+        7,
+        14.01
+      ],
+      "to": [
+        9.25,
+        9,
+        14.01
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c5bf1889-1a0d-54cd-9c60-5725e73ee4ec",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_23",
+      "from": [
+        1.99,
+        7,
+        6.75
+      ],
+      "to": [
+        1.99,
+        9,
+        9.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b050c860-6ff4-54ed-86a7-b712edf907a1",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_24",
+      "from": [
+        14.01,
+        7,
+        6.75
+      ],
+      "to": [
+        14.01,
+        9,
+        9.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "de24d3e1-5683-5165-832d-c641aa93f89c",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_25",
+      "from": [
+        7,
+        4.01,
+        7
+      ],
+      "to": [
+        9,
+        4.01,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "58ac1b2a-4f21-5c3d-96a3-ed35d400d49c",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_26",
+      "from": [
+        7,
+        11.99,
+        7
+      ],
+      "to": [
+        9,
+        11.99,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ee0c0464-fa1a-5b23-b38e-daa9f0da15bd",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_27",
+      "from": [
+        5.8,
+        6.65,
+        5.8
+      ],
+      "to": [
+        10.2,
+        9.35,
+        10.2
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fa029eb2-cbde-5468-a7ae-cd4ce82db06e",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_28",
+      "from": [
+        5.8,
+        9.35,
+        5.8
+      ],
+      "to": [
+        10.2,
+        12.46126983722081,
+        5.8
+      ],
+      "origin": [
+        8,
+        9.35,
+        5.8
+      ],
+      "box_uv": false,
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "uuid": "91c3f67c-7608-55d0-95f6-7e6c83b9d201",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_29",
+      "from": [
+        5.8,
+        3.5387301627791907,
+        5.8
+      ],
+      "to": [
+        10.2,
+        6.65,
+        5.8
+      ],
+      "origin": [
+        8,
+        6.65,
+        5.8
+      ],
+      "box_uv": false,
+      "rotation": [
+        -45,
+        0,
+        0
+      ],
+      "uuid": "5828625c-14c5-57e0-9d6f-5c2ffd4ad81d",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_30",
+      "from": [
+        5.8,
+        9.35,
+        10.2
+      ],
+      "to": [
+        10.2,
+        12.46126983722081,
+        10.2
+      ],
+      "origin": [
+        8,
+        9.35,
+        10.2
+      ],
+      "box_uv": false,
+      "rotation": [
+        -45,
+        0,
+        0
+      ],
+      "uuid": "5cedbf23-cc82-5f9e-b83e-98fb00fa898b",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_31",
+      "from": [
+        5.8,
+        3.5387301627791907,
+        10.2
+      ],
+      "to": [
+        10.2,
+        6.65,
+        10.2
+      ],
+      "origin": [
+        8,
+        6.65,
+        10.2
+      ],
+      "box_uv": false,
+      "rotation": [
+        45,
+        0,
+        0
+      ],
+      "uuid": "b95c716d-dadc-5f62-b9a1-5165aa355aad",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_32",
+      "from": [
+        5.8,
+        9.35,
+        5.8
+      ],
+      "to": [
+        5.8,
+        12.46126983722081,
+        10.2
+      ],
+      "origin": [
+        5.8,
+        9.35,
+        8
+      ],
+      "box_uv": false,
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "uuid": "23f4be63-2c0b-5fb9-8954-23a690098faf",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_33",
+      "from": [
+        5.8,
+        3.5387301627791907,
+        5.8
+      ],
+      "to": [
+        5.8,
+        6.65,
+        10.2
+      ],
+      "origin": [
+        5.8,
+        6.65,
+        8
+      ],
+      "box_uv": false,
+      "rotation": [
+        0,
+        0,
+        45
+      ],
+      "uuid": "cfcffb46-91b8-564e-98a0-9adcde1cbac1",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_34",
+      "from": [
+        10.2,
+        9.35,
+        5.8
+      ],
+      "to": [
+        10.2,
+        12.46126983722081,
+        10.2
+      ],
+      "origin": [
+        10.2,
+        9.35,
+        8
+      ],
+      "box_uv": false,
+      "rotation": [
+        0,
+        0,
+        45
+      ],
+      "uuid": "ebc4e5e1-4d05-55c0-a6c4-3cc18c3a1156",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "quantum_antenna_35",
+      "from": [
+        10.2,
+        3.5387301627791907,
+        5.8
+      ],
+      "to": [
+        10.2,
+        6.65,
+        10.2
+      ],
+      "origin": [
+        10.2,
+        6.65,
+        8
+      ],
+      "box_uv": false,
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "uuid": "e013263a-ea13-5460-bea6-eb2e5f622298",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            16,
+            16,
+            0
+          ],
+          "texture": 2
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "824e191c-df13-5298-a0ba-86bc9118aae9",
+    "73387c7a-d863-5b8e-9b30-d0b061c01c53",
+    "ff976082-9207-5dd2-bd19-411226d49adc",
+    "7f41b0f6-e87f-55df-9a9c-14ce7f392891",
+    "b705d5b0-1177-5c6c-859a-440342892ffa",
+    "54d7c823-f5b2-531e-8a50-5a6ac261621d",
+    "29cbb54a-a381-5747-b851-db5fd0c595b4",
+    "d7204fad-872f-585f-9877-83b4ce64e7df",
+    "722fdfec-6e90-5344-b97e-8ced72dc17e9",
+    "0b9049aa-5ad9-5af2-898a-de50a7de4f23",
+    "dc3ef1ef-2c2f-530d-b937-9c4c0587da5d",
+    "61933400-a481-5401-a380-5a59b157c8c4",
+    "6a6f355b-3936-5495-ba63-1377cf6dcfdd",
+    "22d53d58-40c7-5231-9996-c2afd7dbfb60",
+    "a0e59a65-2532-5984-88f0-9d417a2e87fb",
+    "21bfd869-1b31-51eb-a5ba-e582bbe235e4",
+    "d22fa316-63e5-5c9f-a24d-dca704fabb5d",
+    "71f45809-69a6-5ce0-83a2-e7a52b000b78",
+    "d73b3535-2bf6-5b8b-b0b8-f3704f72fb11",
+    "c936b917-2d68-51bd-ba27-d9c17dc4b28e",
+    "9732fe3b-425d-5a54-acff-5f12fb5441da",
+    "c5bf1889-1a0d-54cd-9c60-5725e73ee4ec",
+    "b050c860-6ff4-54ed-86a7-b712edf907a1",
+    "de24d3e1-5683-5165-832d-c641aa93f89c",
+    "58ac1b2a-4f21-5c3d-96a3-ed35d400d49c",
+    "ee0c0464-fa1a-5b23-b38e-daa9f0da15bd",
+    "fa029eb2-cbde-5468-a7ae-cd4ce82db06e",
+    "91c3f67c-7608-55d0-95f6-7e6c83b9d201",
+    "5828625c-14c5-57e0-9d6f-5c2ffd4ad81d",
+    "5cedbf23-cc82-5f9e-b83e-98fb00fa898b",
+    "b95c716d-dadc-5f62-b9a1-5165aa355aad",
+    "23f4be63-2c0b-5fb9-8954-23a690098faf",
+    "cfcffb46-91b8-564e-98a0-9adcde1cbac1",
+    "ebc4e5e1-4d05-55c0-a6c4-3cc18c3a1156",
+    "e013263a-ea13-5460-bea6-eb2e5f622298"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "quantum_crystal.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAv0lEQVR4nGOUtLJjQAXKdoZoIgwMDE/O3oYwmDDl8KhmwNSAbLyyEYidEOiDrACnDcpGhjYaMgwMDC01/YQ1QFQfufEEYgkyIOCHg7NX4dMA9wDEeKxGMGEKwZ2BaTwDVg14jGdA1gB3D0Q1VuMZGBhY4CxTUyMI493f/5e27SNgQ0Rx8oHNew9s3gtXLSgtglUDIyQtSagpYMq9f/oGuw1YVWNawiHIySHIyYRLNRrgEOSEMBCexmXJ929fkUUA+OY4TcCZfTIAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "0b0133fe-8117-5db2-b846-8ed14b92f879",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "quantum_crystal_tip.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABK0lEQVR4nGNgoADYVOT/B2FKzGBiGGDARK5GZJ9TEgpMDAMMmMjRhM3H8asW/B+SIcBIqe+VjQwh4hoyYDpVz4Vx+IaADZLv0X1+5MYTuLqFYQmMQyYEmIhVSGxePzh7FYOCq9f/IRMCLOT6HlvcIwNQKDzYvY1x6IeADY58jy3uyQkFJobBHAKSVnYkxz2pocDEMMCAkdR8j54GsMU9NoArFJgYBmMakLSy+29qaoRVw7u/kIC5tG0fSRbhSgtMDAMMGNEFCtcuBHvxwOa9KOJ6Xk54ff7+6RuiLEQPBSaGAQaM6HEvoaZAlkHEhgB6KDAxDDBghDEME+Io6uEQGxIcgpxg+saqtYyDIgSYqOl7Qj6H+R4ENMKC/w+KEGCkle+/f/tKlLoBDwEAoKtu9pWlPFAAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "069615bf-995a-5a31-981f-246e04978d1a",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "quantum_antenna.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAUUlEQVR4nGM0NjYVExP78ePH169fFRQUtLS03rx58/bt232nTssqKX758PHrl6/MksIWIV4Pr9x8/+gZEwOJgGlUAxGAiRhFyGBUAzGA5FACAE3gG91DjG4GAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "eb8c09d5-5dee-5f0a-b834-3692f66d5c54",
+      "internal": true
+    },
+    {
+      "id": "4",
+      "name": "quantum_emitter.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAvElEQVR4nGNMKSxlIAWwMDAwyEoJr163jaDS0CCvx8/egjSsXrdNVFSIoIbV67ZZWJiDNEDArRu3Iv1skFUs33QEzlbTUEM4CRk8YueHs61DvRkYGI6u3oruBwiAG3/pwAm4oJ6DBZqJLGgOgJjKIyLAwMDw5c0HTJ8wEfIq/TWwYBVFdn0kODDO3nqFUwNmyCzfdARnPEBCHS0GsTsJbgayAzClQBpCg7xIS3yPn721sDAnqOHxs7cMDAwA44U9DDl/PocAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "f4d2555b-4dd2-5a1e-b474-a037ee57dedc",
+      "internal": true
+    }
+  ]
+}

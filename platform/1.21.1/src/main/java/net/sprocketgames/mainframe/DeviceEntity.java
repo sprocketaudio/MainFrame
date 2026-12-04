@@ -37,6 +37,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     final net.sprocketgames.mainframe.core.PortLimits limits = new net.sprocketgames.mainframe.core.PortLimits();
     @Override public net.sprocketgames.mainframe.core.PortLimits limits() { return limits; }
     @Override public boolean isResourcePort() { return role()==DeviceBlock.Role.INTERFACE; }
+    private final net.sprocketgames.mainframe.runtime.ResourcePortName portName = new net.sprocketgames.mainframe.runtime.ResourcePortName();
+    @Override public net.sprocketgames.mainframe.runtime.ResourcePortName portName() { return portName; }
     @Override public void takeControl() { controlled = true; setChanged(); }
     @Override public boolean permitsDestination(UUID actor) { return isResourcePort() && permits(actor); }
     @Override public boolean supportsChemicals() {
@@ -185,6 +187,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     void placed(@Nullable UUID placer) {
         id = UUID.randomUUID();
         owner = placer;
+        if (isResourcePort() && level instanceof ServerLevel world) portName.ensureNumber(world, this::setChanged);
         rule.enabled=false; rule.fault(0); rule.sensor=null; rule.actuator=null;
         addresses.restore("");
         peers.clear();
@@ -204,6 +207,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     @Override public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel server) {
+            if (isResourcePort()) portName.ensureNumber(server, this::setChanged);
             if (writeMigratedCharge) { setChanged(); writeMigratedCharge=false; }
             if (role() == DeviceBlock.Role.COMPUTER) { NetworkRuntime.add(this); AdvancedNetwork.watchStarter(this); }
             if (role() == DeviceBlock.Role.ACTUATOR) server.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
@@ -256,7 +260,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     void runRule() {
         if (!rule.enabled) { NetworkRuntime.unwatch(this); closeLast(); return; }
         if (!spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { rule.fault(6); NetworkRuntime.unwatch(this); closeLast(); return; }
-        if (!refresh()) { rule.fault(4); closeLast(); return; }
+        if (!refresh()) { rule.fault(network!=null && network.status()==WiredNetwork.Status.BRANCHED?7:4); closeLast(); return; }
         var sensor = network.endpoint(rule.sensor,true,owner);
         var actuator = network.endpoint(rule.actuator,false,owner);
         if (sensor == null || actuator == null) { rule.fault(3); closeLast(); return; }
@@ -352,6 +356,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
                     net.sprocketgames.mainframe.hardware.CpuMeasurements.read(server,target,actor,input);
             case CREATE_RPM, MEKANISM_CHEMICAL, MEKANISM_JOULES, CHEMICAL_CAPACITY, CHEMICAL_PERCENT -> MachineMeasurements.read(server,target,facing(),actor,input,resource);
             case ITEM_FLOW, FLUID_FLOW, ENERGY_FLOW, MEKANISM_CHEMICAL_FLOW -> PortProbe.read(server,target,actor,input);
+            default -> StarterRule.Reading.missing();
             case AE2_MONITOR_ITEMS -> AeStock.read(server, target, facing(), actor, now);
             case PLAYER_NEARBY -> StarterRule.Reading.of(server.getEntitiesOfClass(ServerPlayer.class,
                     new AABB(worldPosition).inflate(6), p -> !p.isSpectator()).size(), now);
@@ -438,7 +443,11 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         n.putInt("Format", 1); n.putUUID("Device", id);
         if (owner != null) n.putUUID("Owner", owner);
         n.putBoolean("Controlled", controlled);
-        if (role() == DeviceBlock.Role.INTERFACE) n.putString("Limits",limits.encode());
+        if (isResourcePort()) {
+            n.putString("Limits",limits.encode());
+            n.putInt("PortNumber",portName.number());
+            n.putString("PortName",portName.custom());
+        }
         if (role() != DeviceBlock.Role.COMPUTER) return;
         n.putInt("mainframe_starter_fe",power.stored());
         n.putByteArray("addresses", addresses.encode().getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -458,7 +467,10 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (n.hasUUID("Device")) id = n.getUUID("Device");
         owner = n.hasUUID("Owner") ? n.getUUID("Owner") : null;
         controlled = n.getBoolean("Controlled");
-        if (role() == DeviceBlock.Role.INTERFACE) limits.restore(n.getString("Limits"));
+        if (isResourcePort()) {
+            limits.restore(n.getString("Limits"));
+            portName.restore(n.getInt("PortNumber"),n.getString("PortName"));
+        }
         if (role() != DeviceBlock.Role.COMPUTER) return;
         writeMigratedCharge=!n.contains("mainframe_starter_fe") && n.getInt("Format")==1 && n.hasUUID("Device");
         power.restore(writeMigratedCharge ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : n.getInt("mainframe_starter_fe"));

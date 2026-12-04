@@ -24,12 +24,14 @@ public final class CableRoutes {
             var data=NativeWireData.at(world);
             if(status!=WiredNetwork.Status.READY || !permitted(world,start,actor) || !permitted(world,destination,actor))return false;
             if(color<0) {
-                if(!LoadedWorld.loaded(world,start) || !LoadedWorld.loaded(world,destination)
-                        || data.changedSince(start,revision) || data.changedSince(destination,revision))return false;
-                var lead=data.at(new WireMap.Port(start,departurePort));
-                if(lead==null || !AccessPolicy.teammate(lead.owner(),actor)
-                        || !endpoint(world.getBlockState(start),domain) || !endpoint(world.getBlockState(destination),domain))return false;
-                for(var p:path)if(!AccessPolicy.allowed(world,p,actor))return false;
+                if(!LoadedWorld.loaded(world,start) || !LoadedWorld.loaded(world,destination))return false;
+                var port=new WireMap.Port(start,departurePort);
+                var lead=data.at(port);
+                if(lead==null || data.installedAt(lead)!=revision || lead.domain()!=domain
+                        || !lead.other(port).equals(new WireMap.Port(destination,arrivalPort)) || !AccessPolicy.teammate(lead.owner(),actor)
+                        || !endpoint(world.getBlockState(start),domain) || !endpoint(world.getBlockState(destination),domain)
+                        || !machinePort(world.getBlockState(start),departurePort) || !machinePort(world.getBlockState(destination),arrivalPort))return false;
+                for(var p:path)if(!AccessPolicy.passiveRouteAllowed(world,p,actor))return false;
                 return PatchShape.clear(world,lead);
             }
             boolean witnessed=data.proofs.covers(this);
@@ -61,17 +63,43 @@ public final class CableRoutes {
     }
     public static boolean networkCable(BlockState state){return fibre(state);}
     static boolean rigidNetwork(BlockState state){return id(state).equals("mainframe:network_cable") || fibre(state);}
+    static boolean rigidBranch(ServerLevel world, WireMap data, BlockPos pos, BlockState cable) {
+        int connections = 0;
+        for (var direction : Direction.values()) {
+            var adjacent = pos.relative(direction);
+            boolean connected;
+            if (!LoadedWorld.loaded(world, adjacent)) {
+                connected = cable.getValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(direction));
+            } else {
+                var target = world.getBlockState(adjacent);
+                connected = rigidConnection(data, cable, direction, adjacent, target);
+            }
+            if (connected && ++connections > 2) return true;
+        }
+        return false;
+    }
+    static boolean rigidConnection(WireMap data,BlockState cable,Direction side,BlockPos pos,BlockState target){
+        if(!rigidNetwork(target) && !endpoint(target,Domain.NETWORK))return false;
+        var port=adjacentPort(cable,side,pos,target,Domain.NETWORK);
+        return port!=null && direct(data,port,target,Domain.NETWORK);
+    }
     static Domain rigidDomain(BlockState state){
         if(rigidNetwork(state))return Domain.NETWORK;
         return id(state).equals("mainframe:display_cable")?Domain.DISPLAY:null;
     }
     static boolean displayPhysical(BlockState state,Direction face){
+        if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.freestanding())
+            return fixture.domain==Domain.DISPLAY && PortGeometry.allows(state,face);
         return (rigidDomain(state)==Domain.DISPLAY || endpoint(state,Domain.DISPLAY))
-                && (!displaySocket(state) || face==back(state).getOpposite());
+                && PortGeometry.allows(state,face,Domain.DISPLAY);
     }
     public static boolean displaySocket(BlockState state){return state.is(WireRegistration.DISPLAY_SOCKET.get());}
     public static boolean fibre(BlockState state){return state.is(WireRegistration.FIBRE.get());}
-    static boolean socket(BlockState s,Domain d){return d==Domain.DISPLAY && displaySocket(s);}
+    static boolean machine(BlockState s){return s.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock;}
+    private static boolean machinePort(BlockState state,int index){
+        return !machine(state) || index==back(state).ordinal();
+    }
+    static boolean socket(BlockState s,Domain d){return d==Domain.DISPLAY && displaySocket(s) || d==Domain.NETWORK && machine(s);}
     static boolean distributor(BlockState s,Domain d){
         return s.getBlock() instanceof JackFixtureBlock fixture?fixture.domain==d:
                 d==Domain.DISPLAY && id(s).equals("mainframe:display_bus");
@@ -84,13 +112,13 @@ public final class CableRoutes {
             default -> false;
         };
     }
-    static Direction back(BlockState s){return s.hasProperty(BlockStateProperties.FACING)
+    static Direction back(BlockState s){if(machine(s))return s.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();return s.hasProperty(BlockStateProperties.FACING)
             ?s.getValue(BlockStateProperties.FACING).getOpposite():Direction.DOWN;}
     static boolean endpoint(BlockState s,Domain domain) {
         var name=id(s);
         if(domain==Domain.DISPLAY) return socket(s,domain) || distributor(s,domain) || HardwareBlocks.isTerminal(s.getBlock())
-                || name.equals("mainframe:graphics_controller") || name.equals("mainframe:display_panel");
-        return HardwareBlocks.isSwitch(s.getBlock()) || HardwareBlocks.isTerminal(s.getBlock())
+                || name.equals("mainframe:graphics_output") || name.equals("mainframe:display_panel");
+        return machine(s) || HardwareBlocks.isSwitch(s.getBlock())
                 || HardwareBlocks.isNetworkController(s.getBlock()) || net.sprocketgames.mainframe.hardware.NetworkHardware.kind(s.getBlock())!=WiredNetwork.Node.EMPTY || switch(name) {
                     case "mainframe:basic_computer","mainframe:sensor","mainframe:actuator" -> true;
                     default -> false;
@@ -111,25 +139,39 @@ public final class CableRoutes {
         if(s.getBlock() instanceof JackFixtureBlock fixture){
             if(d!=fixture.domain || data.at(p)!=null)return false;
             if(p.jack())return fixture.hasJack(s,p.jackIndex());
-            return d==Domain.DISPLAY && p.physical() && p.face()!=JackFixtureBlock.front(s);
+            if(fixture.freestanding())return p.physical() && p.face()==back(s);
+            return p.physical() && (d==Domain.DISPLAY ? p.face()!=JackFixtureBlock.front(s) : p.face()==back(s));
         }
         if(!p.physical() || data.at(p)!=null || lane(data,p,s,d)>=0)return false;
-        return !socket(s,d)||p.face()==back(s).getOpposite();
+        if(!LegacySockets.allows(s,p.face(),d))return false;
+        if(LegacySockets.single(s) && data.attachedLead(p.pos(),d)!=null)return false;
+        return machine(s)?d==Domain.NETWORK && p.face()==back(s):!socket(s,d)||p.face()==back(s).getOpposite();
     }
     static WireMap.Port adjacentPort(BlockState source,Direction face,BlockPos pos,BlockState target,Domain domain){
         Direction opposite=face.getOpposite();
         if(target.getBlock() instanceof JackFixtureBlock fixture){
             if(fixture.domain!=domain)return null;
-            if(domain==Domain.NETWORK)
-                return rigidNetwork(source) && JackFixtureBlock.front(target)==opposite?WireMap.Port.jack(pos,0):null;
+            if(fixture.freestanding() && !PortGeometry.allows(target,opposite))return null;
+            if(domain==Domain.NETWORK){
+                if(!rigidNetwork(source))return null;
+                if(opposite==JackFixtureBlock.front(target))return WireMap.Port.jack(pos,0);
+                return opposite==back(target)?new WireMap.Port(pos,opposite):null;
+            }
             if(!displayPhysical(source,face))return null;
             return JackFixtureBlock.front(target)==opposite?WireMap.Port.jack(pos,0):new WireMap.Port(pos,opposite);
         }
         // A rigid cable bridges the space between a recessed plate and the block boundary.
         if(domain==Domain.NETWORK && !rigidNetwork(source) && !rigidNetwork(target)
                 && endpoint(source,domain) && endpoint(target,domain)
-                && (!PortGeometry.flush(source,face) || !PortGeometry.flush(target,opposite)))return null;
+                && (!directContact(source,face) || !directContact(target,opposite)))return null;
         return new WireMap.Port(pos,opposite);
+    }
+    private static boolean directContact(BlockState state,Direction face) {
+        // The starter's built-in contacts also serve adjoining machines without a cable run.
+        String host=id(state);
+        return host.equals("mainframe:basic_computer")
+                || host.equals("mainframe:network_router") && face.getAxis().isHorizontal()
+                || PortGeometry.flush(state,face);
     }
     static boolean rigidAttached(ServerLevel level,BlockPos pos,BlockState state){
         var front=JackFixtureBlock.front(state);
@@ -137,6 +179,10 @@ public final class CableRoutes {
         if(!LoadedWorld.loaded(level,adjacent))return state.getValue(JackFixtureBlock.RIGID);
         var target=level.getBlockState(adjacent);
         return state.getBlock() instanceof DisplayJunctionBlock?displayPhysical(target,front.getOpposite()):rigidNetwork(target);
+    }
+    private static boolean rigidBehind(ServerLevel level,BlockPos pos,BlockState state){
+        var rear=pos.relative(back(state));
+        return LoadedWorld.loaded(level,rear)?rigidNetwork(level.getBlockState(rear)):state.getValue(NetworkSwitchBlock.REAR_RIGID);
     }
     static boolean fixtureWired(ServerLevel level,BlockPos pos,BlockState state){
         if(state.getBlock() instanceof DisplayJunctionBlock){
@@ -146,10 +192,14 @@ public final class CableRoutes {
             }
             return false;
         }
-        return !LoadedWorld.loaded(level,pos.relative(JackFixtureBlock.front(state))) || rigidAttached(level,pos,state);
+        return !LoadedWorld.loaded(level,pos.relative(JackFixtureBlock.front(state))) || rigidAttached(level,pos,state)
+                || rigidBehind(level,pos,state);
     }
     public static Link link(ServerLevel level,BlockPos source,Direction face,UUID actor,Domain domain) {
         return link(level,source,face,actor,domain,p->{});
+    }
+    public static Link hubOutput(ServerLevel level,BlockPos source,int output,UUID actor) {
+        return link(level,source,WireMap.Port.jack(source,output).index(),actor,Domain.NETWORK,p->{});
     }
     public static Link link(ServerLevel level,BlockPos source,Direction face,UUID actor,Domain domain,java.util.function.Consumer<BlockPos> observer) {
         var state=LoadedWorld.loaded(level,source)?level.getBlockState(source):null;
@@ -170,9 +220,11 @@ public final class CableRoutes {
         if(lead!=null) {
             if(lead.domain()!=domain)return null;
             var far=lead.other(port);
+            if (retiredSocket(state,port,lead) || LoadedWorld.loaded(level,far.pos())
+                    && retiredSocket(level.getBlockState(far.pos()),far,lead)) return null;
             var path=List.copyOf(PatchShape.cells(lead));
-            var found=new Link(far.pos(),far.index(),Math.max(1,(int)Math.ceil(lead.from().distanceTo(lead.to())))*8,
-                    WiredNetwork.Status.READY,path,domain,-1,data.revision,source,index);
+            var found=new Link(far.pos(),far.index(),lead.networkCost(),
+                    WiredNetwork.Status.READY,path,domain,-1,data.installedAt(lead),source,index);
             return found.valid(level,actor) ? found : fault(source,index,domain,WiredNetwork.Status.INCOMPLETE);
         }
         int color=lane(data,port,state,domain);
@@ -185,6 +237,8 @@ public final class CableRoutes {
             return concealed(level,data,port,source.relative(back(state)),domain,color,actor,observer);
         }
         if(!direct(data,port,state,domain))return null;
+        if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.domain==Domain.NETWORK
+                && port.physical() && !rigidBehind(level,source,state))return null;
         var face=port.jack()?JackFixtureBlock.front(state):port.face();
         var p=source.relative(face);
         if(state.getBlock() instanceof DisplayJunctionBlock && (!port.jack() || port.jackIndex()==0)){
@@ -199,6 +253,14 @@ public final class CableRoutes {
             if(arrival==null || !direct(data,arrival,next,domain))return null;
         }
         return new Link(p,arrival.index(),0,WiredNetwork.Status.READY,List.of(),domain,-1,0,source,index);
+    }
+    private static boolean retiredSocket(BlockState state,WireMap.Port port,WireMap.Lead lead) {
+        if (HardwareBlocks.isTerminal(state.getBlock())) return lead.domain()==Domain.NETWORK;
+        if (id(state).equals("mainframe:network_router"))
+            return !port.physical() || !LegacySockets.routerSocket(port.face(),lead.domain());
+        if (!(state.getBlock() instanceof BroadcastHubBlock) || !port.physical()) return false;
+        int saved=port.equals(lead.start())?lead.startAnchor():lead.endAnchor();
+        return !BroadcastHubBlock.isInput(state,port.index()) || !PortGeometry.installedAnchor(state,port,saved);
     }
     private static Link fault(BlockPos p,int index,Domain domain,WiredNetwork.Status status) {
         return new Link(p,index,0,status,List.of(),domain,-1,0,p,index);

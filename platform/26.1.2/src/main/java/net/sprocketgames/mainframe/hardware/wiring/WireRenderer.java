@@ -25,8 +25,9 @@ public final class WireRenderer {
     private static final RenderType OVERLAY=RenderType.create("mainframe_concealed_wires",RenderSetup.builder(PIPE).createRenderSetup());
     @SubscribeEvent static void pipelines(RegisterRenderPipelinesEvent event){event.registerPipeline(PIPE);}
     @SubscribeEvent static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
-        if(cycle(event.getScrollDeltaY(),net.minecraft.client.Minecraft.getInstance().hasControlDown()))event.setCanceled(true);
+        if(cycle(event.getScrollDeltaY(),controlDown()))event.setCanceled(true);
     }
+    static boolean controlDown(){return net.minecraft.client.Minecraft.getInstance().hasControlDown();}
     static boolean cycle(double delta,boolean control){
         var mc=net.minecraft.client.Minecraft.getInstance();
         if(mc.screen!=null || mc.player==null || mc.level==null || mc.player.isSpectator()
@@ -65,7 +66,7 @@ public final class WireRenderer {
         g.fill(x-14,y-3,x+mc.font.width(label)+4,y+11,0xdc162327);
         g.fill(x-11,y,x-3,y+8,0xff000000|dye.getTextureDiffuseColor());
         g.text(mc.font,label,x,y,0xffffffff,false);
-        var reason=WirePicture.confirmed(target.pos());
+        var reason=WirePicture.hudFault(target.pos());
         if(reason!=null && !reason.isEmpty()){
             String message=net.minecraft.network.chat.Component.translatable("mainframe.wire."+reason).getString();
             g.text(mc.font,message,(mc.getWindow().getGuiScaledWidth()-mc.font.width(message))/2,y-13,0xffffc3ad,true);
@@ -74,10 +75,10 @@ public final class WireRenderer {
     }
     @SubscribeEvent static void draw(SubmitCustomGeometryEvent event) {
         var camera=event.getLevelRenderState().cameraRenderState.pos;
-        var plugs=WirePicture.visiblePlugs();
-        if(!plugs.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),RenderTypes.debugQuads(),
+        var meshes=WirePicture.surfaces(camera);
+        if(!meshes.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),RenderTypes.debugQuads(),
                 (pose,buffer)->{
-                    for(var face:plugs){
+                    for(var mesh:meshes)for(var face:mesh){
                         plugVertex(pose,buffer,face.a().subtract(camera),face.color());
                         plugVertex(pose,buffer,face.b().subtract(camera),face.color());
                         plugVertex(pose,buffer,face.c().subtract(camera),face.color());
@@ -89,6 +90,7 @@ public final class WireRenderer {
             var lines=new java.util.ArrayList<>(WirePicture.visible(hidden));
             if(hidden){
                 lines.addAll(WirePicture.targetOutline());
+                lines.addAll(WirePicture.obstruction());
                 lines.addAll(DeviceMarker.lines());
                 for(var edge:net.sprocketgames.mainframe.hardware.BoardOverlay.lines())lines.add(new WirePicture.Segment(edge.start(),edge.end(),edge.color()));
             }else lines.addAll(WirePicture.jackOutline());

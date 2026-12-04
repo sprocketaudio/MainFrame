@@ -1,3 +1,6 @@
 {
-  "parent": "mainframe:block/fibre_cable"
+  "parent": "mainframe:item/cable_coil",
+  "textures": {
+    "jacket": "mainframe:block/fibre_cable"
+  }
 }

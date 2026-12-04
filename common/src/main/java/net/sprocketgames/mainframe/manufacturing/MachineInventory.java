@@ -1,0 +1,82 @@
+package net.sprocketgames.mainframe.manufacturing;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.sprocketgames.mainframe.terminal.StationPacket.InventoryAction;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/** Uses vanilla slot transactions within the physical machine's station session. */
+public final class MachineInventory extends FlyoverMenu {
+    public record Buffer(int slot,ItemStack stack) {}
+    public record Row(String job,Buffer input,Buffer output) {}
+    private final MachineEntity machine;
+    private int machineSlot=-1;
+
+    MachineInventory(MachineEntity machine,ServerPlayer player){
+        super(player);
+        this.machine=machine;
+        attach(new Slot(new SimpleContainer(1),0,0,0){
+            @Override public ItemStack getItem(){return machine.stack(machineSlot);}
+            @Override public boolean mayPlace(ItemStack stack){return machine.acceptsManual(machineSlot,stack);}
+            @Override public void set(ItemStack stack){machine.set(machineSlot,stack);setChanged();}
+            @Override public ItemStack remove(int count){
+                var stack=getItem();
+                var removed=stack.split(count);
+                if(!removed.isEmpty())setChanged();
+                return removed;
+            }
+            @Override public void setChanged(){machine.setChanged();}
+        });
+    }
+
+    public UUID machineId(){return machine.deviceId();}
+    @Override public boolean stillValid(Player viewer){
+        return !machine.isRemoved() && viewer==player && viewer.isAlive() && !viewer.isSpectator() && viewer.containerMenu==viewer.inventoryMenu &&
+                viewer.level()==machine.getLevel() && viewer.distanceToSqr(machine.getBlockPos().getCenter())<=64 &&
+                machine.allowed(viewer.getUUID());
+    }
+
+    static List<Row> contents(MachineEntity machine,List<String> jobs){
+        if(machine.furnace)machine.prepareFurnace((ServerLevel)machine.getLevel());
+        var rows=new ArrayList<Row>(jobs.size());
+        var buffers=new java.util.HashMap<String,int[]>();
+        for(int i=0;i<machine.size();i++){
+            var job=machine.at(i);
+            int kind=i&1;
+            if(job==null || !machine.furnace && kind==0)continue;
+            var pair=buffers.computeIfAbsent(job.selection(),ignored->new int[]{-1,-1});
+            if(machine.stack(pair[kind]).isEmpty() && (job.primary==null || !machine.stack(i).isEmpty()))pair[kind]=i;
+        }
+        for(String job:jobs){
+            var pair=buffers.get(job);
+            int in=pair==null?-1:pair[0],out=pair==null?-1:pair[1];
+            rows.add(new Row(job,new Buffer(in,machine.stack(in).copy()),new Buffer(out,machine.stack(out).copy())));
+        }
+        return List.copyOf(rows);
+    }
+    private static int visibleSlot(MachineEntity machine,String key,int kind){
+        if(!machine.furnace && kind==0)return -1;
+        int primary=-1;
+        for(int i=kind;i<machine.size();i+=2){
+            var job=machine.at(i);
+            if(job==null || !job.selection().equals(key))continue;
+            if(!machine.stack(i).isEmpty())return i;
+            if(job.primary==null)primary=i;
+        }
+        return primary;
+    }
+
+    public void interact(String job,int buffer,InventoryAction action,int button,List<Integer> targets){
+        if(!stillValid(player) || buffer<0 || job.isEmpty())return;
+        if(machine.furnace)machine.prepareFurnace((ServerLevel)machine.getLevel());
+        if(visibleSlot(machine,job,buffer&1)!=buffer)return;
+        machineSlot=buffer;
+        gesture(action,button,targets);
+    }
+}

@@ -9,7 +9,7 @@
   "key": {
     "A": "minecraft:amethyst_shard",
     "C": "minecraft:copper_ingot",
-    "W": "mainframe:wireless_access_point",
+    "W": "mainframe:network_switch",
     "G": "minecraft:gold_ingot"
   },
   "result": {

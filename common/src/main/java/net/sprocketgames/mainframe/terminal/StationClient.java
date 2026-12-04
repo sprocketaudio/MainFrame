@@ -14,6 +14,26 @@ final class StationClient {
     private StationClient() {}
     static void closed(UUID session) { lastClosed=session; }
     static void receive(String json) {
+        receive(new StationPacket.View(json));
+    }
+    static void production(StationPacket.Production packet) {
+        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+            screen.refreshProduction(StationRoom.JSON.fromJson(packet.json(),ProductionView.class));
+    }
+    static void floppySlots(StationPacket.FloppySlots packet){
+        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+            screen.refreshFloppySlots(packet);
+    }
+    static void loggerSources(StationPacket.LoggerSources packet){
+        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+            screen.loggerSources(packet.reset(),packet.done(),packet.sources());
+    }
+    static void machineSlots(StationPacket.MachineSlots packet){
+        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+            screen.refreshMachineSlots(packet);
+    }
+    static void receive(StationPacket.View packet) {
+        String json=packet.json();
         var game = Minecraft.getInstance();
         if (json.isEmpty()) {
             if (game.screen instanceof StationScreen) game.setScreen(null);
@@ -21,7 +41,7 @@ final class StationClient {
         }
         var view = StationRoom.JSON.fromJson(json,StationView.class);
         if (view.session().equals(lastClosed)) return;
-        if (game.screen instanceof StationScreen screen && screen.session().equals(view.session())) screen.refresh(view);
+        if (game.screen instanceof StationScreen screen && screen.session().equals(view.session())) screen.refresh(view,packet.windowRequest());
         else if(suspended!=null && suspendedLevel.get()==game.level && suspended.canResumeDisplay(view)){
             var screen=suspended;
             suspended=null;suspendedLevel=null;

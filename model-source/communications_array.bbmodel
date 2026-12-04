@@ -11516,12 +11516,12 @@
       "name": "communications_array_372",
       "from": [
         7,
-        14.5,
+        16.0,
         7
       ],
       "to": [
         9,
-        14.5,
+        16.0,
         9
       ],
       "origin": [
@@ -12167,12 +12167,12 @@
       "name": "communications_array_393",
       "from": [
         7,
-        14.5,
+        15.5,
         7
       ],
       "to": [
         7,
-        15.5,
+        16.0,
         9
       ],
       "origin": [
@@ -12183,12 +12183,12 @@
       "box_uv": false,
       "uuid": "1f577237-79cf-55aa-8c5f-c6bcf04e4941",
       "faces": {
-        "east": {
+        "west": {
           "uv": [
             7,
-            0.5,
+            0.0,
             9,
-            1.5
+            0.5
           ],
           "texture": 2
         }
@@ -12198,12 +12198,12 @@
       "name": "communications_array_394",
       "from": [
         9,
-        14.5,
+        15.5,
         7
       ],
       "to": [
         9,
-        15.5,
+        16.0,
         9
       ],
       "origin": [
@@ -12214,12 +12214,12 @@
       "box_uv": false,
       "uuid": "750110d0-8557-5f96-984f-c5e991899dc2",
       "faces": {
-        "west": {
+        "east": {
           "uv": [
             7,
-            0.5,
+            0.0,
             9,
-            1.5
+            0.5
           ],
           "texture": 2
         }
@@ -12849,12 +12849,12 @@
       "name": "communications_array_415",
       "from": [
         7,
-        14.5,
+        15.5,
         7
       ],
       "to": [
         9,
-        15.5,
+        16.0,
         7
       ],
       "origin": [
@@ -12865,12 +12865,12 @@
       "box_uv": false,
       "uuid": "a53dec23-397c-5607-99c0-dfb9a15111a8",
       "faces": {
-        "south": {
+        "north": {
           "uv": [
             7,
-            0.5,
+            0.0,
             9,
-            1.5
+            0.5
           ],
           "texture": 2
         }
@@ -12880,12 +12880,12 @@
       "name": "communications_array_416",
       "from": [
         7,
-        14.5,
+        15.5,
         9
       ],
       "to": [
         9,
-        15.5,
+        16.0,
         9
       ],
       "origin": [
@@ -12896,12 +12896,12 @@
       "box_uv": false,
       "uuid": "85264d33-df37-500c-9802-efd9282973ed",
       "faces": {
-        "north": {
+        "south": {
           "uv": [
             7,
-            0.5,
+            0.0,
             9,
-            1.5
+            0.5
           ],
           "texture": 2
         }
@@ -13810,12 +13810,12 @@
       "name": "communications_array_446",
       "from": [
         7,
-        1.5,
+        0.0,
         7
       ],
       "to": [
         9,
-        1.5,
+        0.0,
         9
       ],
       "origin": [
@@ -14461,12 +14461,12 @@
       "name": "communications_array_467",
       "from": [
         7,
-        0.5,
+        0.0,
         7
       ],
       "to": [
         7,
-        1.5,
+        0.5,
         9
       ],
       "origin": [
@@ -14477,12 +14477,12 @@
       "box_uv": false,
       "uuid": "d4361ec6-e647-53de-8bba-dd62aac8b0bb",
       "faces": {
-        "east": {
+        "west": {
           "uv": [
             7,
-            14.5,
+            15.5,
             9,
-            15.5
+            16.0
           ],
           "texture": 2
         }
@@ -14492,12 +14492,12 @@
       "name": "communications_array_468",
       "from": [
         9,
-        0.5,
+        0.0,
         7
       ],
       "to": [
         9,
-        1.5,
+        0.5,
         9
       ],
       "origin": [
@@ -14508,12 +14508,12 @@
       "box_uv": false,
       "uuid": "63f71719-8ed7-51b0-96af-223cb5329b8a",
       "faces": {
-        "west": {
+        "east": {
           "uv": [
             7,
-            14.5,
+            15.5,
             9,
-            15.5
+            16.0
           ],
           "texture": 2
         }
@@ -15143,12 +15143,12 @@
       "name": "communications_array_489",
       "from": [
         7,
-        0.5,
+        0.0,
         9
       ],
       "to": [
         9,
-        1.5,
+        0.5,
         9
       ],
       "origin": [
@@ -15159,12 +15159,12 @@
       "box_uv": false,
       "uuid": "9006f80f-ca8d-5536-8c3d-54f53a67a6f7",
       "faces": {
-        "north": {
+        "south": {
           "uv": [
             7,
-            14.5,
+            15.5,
             9,
-            15.5
+            16.0
           ],
           "texture": 2
         }
@@ -15174,12 +15174,12 @@
       "name": "communications_array_490",
       "from": [
         7,
-        0.5,
+        0.0,
         7
       ],
       "to": [
         9,
-        1.5,
+        0.5,
         7
       ],
       "origin": [
@@ -15190,12 +15190,12 @@
       "box_uv": false,
       "uuid": "ec442596-b005-58a3-ba16-15a3726f997c",
       "faces": {
-        "south": {
+        "north": {
           "uv": [
             7,
-            14.5,
+            15.5,
             9,
-            15.5
+            16.0
           ],
           "texture": 2
         }
@@ -16018,7 +16018,7 @@
     {
       "id": "0",
       "name": "communications_array.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAgCAIAAACU62+bAAAA3ElEQVR4nGP0iEtiIAWw/PjxgzQNDGDw9fN3gkq5eTkZGBiY4Hx7c+O3L59C0GJvMTj77cun9ubGcGUIDQwMDAsnFGIlkQGjQ1gUxEnIxmCCgyfPQpzEgiwEYcQEucIFl6zbjaYT4SR5BXl5BXkIe/+hk/sPncQUZ0DzAzGABauoo505Lg2McE+THA/vnz6oMeJAJhkYGB4/uOWdEvX4wS0S/DCjpoEiJ7Egc4gBLN+/EzYbGbAICgoykAJYRvMDGIzmhweg/JBUlQEJD5xZFBlA8oOsghqEOwjzAwDqZ6Rpi/lXNAAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAgCAIAAACU62+bAAAA10lEQVR4nGP09PRkIAWw/PnzhzQNDGDwgYWHoFKBP18YGBiY4HwPE523L59C0GJvMTj77cunHiY6cGUIDQwMDAsnFGIlkQGjq6srxEnIxmCCHWeuQJzEgiwEYcQEgYyAgCXrdqPpRDhJXkFeXkEewt5/6OT+QycxxRnQ/EAMYMEq6mhnjksDI9zTJMfD+6cPaow4kEkGBobHD255p0Q9fnCLBD/MqGmgyEksyBzapFYODg7SNPwZzQ8gMJofHoDyQ1JVBjg4QAB7FkUGkPwgq6AG4Q7C/AAA3imnTdn3/McAAAAASUVORK5CYII=",
       "width": 16,
       "height": 16,
       "uuid": "915469fc-bed0-514a-92f7-7db5d18a7fbe",
@@ -16027,7 +16027,7 @@
     {
       "id": "1",
       "name": "antenna_flange.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAu0lEQVR4nGP0iEtiIAWw/PjxgzQNDGDw/dNngko5+XgZGBiY4PyclBgbC3NMdTmo4lAbGBgYLly5zcDA4OPhgqbhAlgci4YjJ076eLhcu3ELTYOWhtqWHXuwaICDuDAPOHvRqh1osgg/IIOiqvaiqnasUkwMJAIWrKJ9bZUkaFiE4W4GrBpyUmIuXLmtpaGGpkJBRsLGwvzIiZPoGiDhjRyCEIAWm4wOYVEkJQ2oDRAOMYDl+/fvRCqFAABi9zY3RZ029AAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAt0lEQVR4nGP09PRkIAWw/PnzhzQNDGDwiZmDoFK+vz8YGBiY4PxoL1cnQx1MddGo4lAbGBgYnj9/zsDA4GdrgabhOVgci4Z956/42Vo8fPgQTYO8vPymwyewaICDwAhfOHv9is1osgg/IINFs5ctmr0MqxQTA4mABatoXGoUCRrWY7ibAauGaC/X58+fy8vLo6ng5eV1MtTZd/4KugZIeCOHIASgxSajq6srSUkDagOEQwwgObUCADu8OAv+PWurAAAAAElFTkSuQmCC",
       "width": 16,
       "height": 16,
       "uuid": "9b4f20e4-5c9f-5211-8245-4e7e127e3a7e",
@@ -16036,7 +16036,7 @@
     {
       "id": "2",
       "name": "chassis_dark.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGPUtXNkIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAAA7Ww+orP3+gQAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
@@ -16045,7 +16045,7 @@
     {
       "id": "3",
       "name": "chassis_rail.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGP0iEtiIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAABUbBAElzhoaAAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",

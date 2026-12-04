@@ -8,7 +8,7 @@
   ],
   "key": {
     "E": "minecraft:ender_pearl",
-    "G": "minecraft:glass",
+    "G": "mainframe:integrated_circuit",
     "R": "minecraft:redstone",
     "A": "mainframe:ram"
   },

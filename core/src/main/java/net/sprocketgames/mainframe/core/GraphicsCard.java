@@ -8,15 +8,16 @@ import net.sprocketgames.mainframe.core.HardwareSurvey.*;
 
 /** Physical graphics resources, independent of the display connections a card serves. */
 public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts, int processors, int memory,
-                           Fault fault, CpuThermals.Layout layout, java.util.List<Pos> ports) {
+                           Fault fault, CpuThermals.Layout layout, java.util.List<Pos> ports, Map<Pos,Integer> displayOutputs) {
     public static final int PROCESSOR_CAPACITY=16;
     public static final int MEMORY_CAPACITY=ComputingResources.GRAPHICS_MEMORY_MB;
+    public static final int DISPLAY_SLOTS_PER_MEMORY=2;
     public int rated(){return processors*PROCESSOR_CAPACITY;}
     public int vram(){return memory*MEMORY_CAPACITY;}
-    public int displaySlots(){return memory*2;}
+    public int displaySlots(){return memory*DISPLAY_SLOTS_PER_MEMORY;}
     public boolean valid(){return fault==null;}
     public static boolean electronic(Part kind){
-        return kind==Part.GRAPHICS_CONTROLLER || kind==Part.GRAPHICS_CAPACITY || kind==Part.GRAPHICS_PROCESSOR;
+        return kind==Part.GRAPHICS_OUTPUT || kind==Part.GRAPHICS_CONTROLLER || kind==Part.GRAPHICS_CAPACITY || kind==Part.GRAPHICS_PROCESSOR;
     }
     static boolean material(Part kind){
         return electronic(kind) || PowerAssembly.shared(kind) || kind==Part.COOLANT_PIPE
@@ -29,7 +30,7 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
         var region=regions.get(root);
         if(region==null) return new GraphicsCard(root,root,root,Map.of(),0,0,
                 new Fault(surveyed.containsKey(root) && surveyed.get(root).fault()==PowerAssembly.Fault.SURVEY_LIMIT
-                        ? Status.SAFETY_LIMIT : Status.GRAPHICS_SHAPE,root),null,java.util.List.of());
+                        ? Status.SAFETY_LIMIT : Status.GRAPHICS_SHAPE,root),null,java.util.List.of(),Map.of());
         return inspect(root,region,reader);
     }
 
@@ -53,6 +54,7 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
         else if(PowerAssembly.exteriorFaces(root,min,max)==0)fault=new Fault(Status.GRAPHICS_CONTROLLER_INSIDE,root);
         else if(memory==0)fault=new Fault(Status.GRAPHICS_MEMORY_MISSING,root);
         else if((long)(1+x1-x0)*(1+y1-y0)*(1+z1-z0)>16384)fault=new Fault(Status.SAFETY_LIMIT,root);
+        var outputs=new HashMap<Pos,Integer>();
         var fins=new HashMap<Pos,Integer>();
         var ports=new HashMap<Pos,Integer>();
         if(fault==null){
@@ -62,6 +64,10 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
                 if(kind==null && reader.read(p).part()==Part.COOLANT_PIPE){kind=Part.COOLANT_PIPE;parts.put(p,kind);}
                 if(kind==null || !material(kind)){fault=new Fault(Status.GRAPHICS_GAP,p);break scan;}
                 int mask=PowerAssembly.exteriorFaces(p,min,max);
+                if(kind==Part.GRAPHICS_OUTPUT){
+                    if(mask==0){fault=new Fault(Status.GRAPHICS_OUTPUT_INSIDE,p);break scan;}
+                    outputs.put(p,mask);
+                }
                 if(kind==Part.HARDWARE_CONNECTOR && mask==0){fault=new Fault(Status.GRAPHICS_CONNECTOR,p);break scan;}
                 if(kind==Part.COOLANT_PORT){
                     int side=reader.read(p).facing();
@@ -94,6 +100,6 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
         CpuThermals.Layout layout=fault==null && processors>0 ? new CpuThermals.Layout(parts,fins,ports,p->{
             Cell cell=reader.read(p);return cell.part()==Part.OTHER && cell.usable();
         }):null;
-        return new GraphicsCard(root,min,max,Map.copyOf(parts),processors,memory,fault,layout,java.util.List.copyOf(ports.keySet()));
+        return new GraphicsCard(root,min,max,Map.copyOf(parts),processors,memory,fault,layout,java.util.List.copyOf(ports.keySet()),Map.copyOf(outputs));
     }
 }

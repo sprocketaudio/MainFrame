@@ -1,0 +1,197 @@
+package net.sprocketgames.mainframe.terminal;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.sprocketgames.mainframe.core.*;
+import net.sprocketgames.mainframe.core.HardwareSurvey.*;
+import net.sprocketgames.mainframe.hardware.*;
+import net.sprocketgames.mainframe.hardware.display.DisplaySystem;
+import net.sprocketgames.mainframe.hardware.display.GraphicsNode;
+import net.sprocketgames.mainframe.hardware.HardwareDiagnosis.Severity;
+import net.sprocketgames.mainframe.hardware.power.*;
+import net.sprocketgames.mainframe.runtime.*;
+import static net.sprocketgames.mainframe.core.ComputingResources.*;
+
+/** Details for the selected Hardware category, projected from the current authorised formation. */
+final class HardwareAssemblies {
+    record Metric(String label,String value,Severity severity) {}
+    record MetricGroup(String name,List<Metric> metrics) {}
+    record Section(String kind,Pos anchor,String summary,String status,List<Metric> metrics,String name,Severity severity,Fault unformed,List<MetricGroup> groups) {
+        Section { if(groups==null)groups=List.of(); }
+        Section(String kind,Pos anchor,String summary,String status,List<Metric> metrics){this(kind,anchor,summary,status,metrics,"",Severity.NORMAL,null,List.of());}
+        Section named(CpuEntity cpu){return new Section(kind,anchor,summary,status,metrics,AssemblyIdentity.name(cpu,kind,block(anchor)),severity,unformed,groups);}
+        Section severity(Severity value){return new Section(kind,anchor,summary,status,metrics,name,value,unformed,groups);}
+        Section withGroups(List<MetricGroup> value){return new Section(kind,anchor,summary,status,metrics,name,severity,unformed,value);}
+        Section withFault(Fault fault,boolean installed){
+            var severity=HardwareDiagnosis.severity(fault.reason());
+            var updated=new ArrayList<>(metrics);
+            updated.addFirst(m("fault",HardwareDiagnosis.text(fault.reason()).getString(),severity));
+            String status=installed?this.status:severity==Severity.ERROR?"invalid":"limited";
+            return new Section(kind,anchor,summary,status,List.copyOf(updated),name,this.severity.highest(severity),installed?null:fault,groups);
+        }
+    }
+    record Page(String dimension,Category category,List<Section> sections,Fault warning) {}
+    private static Pos pos(BlockPos p){return new Pos(p.getX(),p.getY(),p.getZ());}
+    private static BlockPos block(Pos p){return new BlockPos(p.x(),p.y(),p.z());}
+    private static String dims(int w,int h,int d){return w+" × "+h+" × "+d;}
+    private static String decimal(double v,String unit){return String.format(Locale.ROOT,"%.1f %s",v,unit);}
+    private static Metric m(String label,Object value){return m(label,value,Severity.NORMAL);}
+    private static Metric m(String label,Object value,Severity severity){return new Metric(label,String.valueOf(value),severity);}
+    private static void addThermalMetrics(List<Metric> metrics, List<ThermalReadouts.Field> readings, Severity severity){
+        for(var field:readings)metrics.add(m(field.key(),field.value(),field.thermalSeverity()?severity:Severity.NORMAL));
+    }
+    private static Section section(String kind,Pos p,String summary,String status,Metric... metrics){
+        return new Section(kind,p,summary,status,List.of(metrics));
+    }
+    static Page read(CpuEntity cpu,UUID actor,int selection,List<GraphicsNode.Reading> cards,HardwareAlerts alerts,PowerSystem.Status power,
+                     ReservoirNetwork.Installation cooling){
+        if(selection<1 || selection>Category.values().length || !CpuLifecycle.structureAllowed(cpu,actor))return null;
+        var category=Category.values()[selection-1];
+        var f=cpu.formation();
+        var info=f.inspection();
+        var world=(ServerLevel)cpu.getLevel();
+        var sections=new ArrayList<Section>();
+        switch(category){
+            case CPU -> {
+                var heat=alerts.severity(HardwareAlerts.Reading.CPU_TEMPERATURE);
+                var metrics=new ArrayList<>(List.of(m("dimensions",dims(f.width(),info.height(),info.depth())),m("processors",f.processors()),
+                    m("parallel",f.parallelUnits()),m("connectors",f.terminals()),m("conductors",info.conductors()),m("pipes",info.pipes()),
+                    m("fins",f.coolingFins().size())));
+                var temperature=PowerSystem.temperatures(cpu);
+                if(temperature!=null && f.processing()>0){
+                    int base=CpuThermals.baseCapacity(f.processors());
+                    var loop=ReservoirNetwork.circulation(cpu);
+                    metrics.add(m("base_capacity",base+" MIPS"));
+                    metrics.add(m("parallel_bonus",(f.processing()-base)+" MIPS"));
+                    metrics.add(m("power_draw",power.supplied()+" FE/t"));
+                    long throttling=Math.round(100d*(f.processing()-power.workLimit())/f.processing());
+                    addThermalMetrics(metrics,ThermalReadouts.assembly(temperature.average(),temperature.hottest(),throttling,
+                            temperature.generatedHeat(),temperature.passiveHeat()),heat);
+                    if(loop.circuits()>0)metrics.add(m("active",ThermalReadouts.heat(loop.transferred())));
+                }
+                String status=heat==Severity.ERROR?"thermal_trip":heat==Severity.WARNING?"throttled":"online";
+                sections.add(new Section("cpu",pos(cpu.getBlockPos()),f.processing()+" MIPS",status,metrics).severity(heat));
+            }
+            case RAM -> f.bankMemoryMb().forEach((p,capacity)->{
+                int modules=info.bankModules().get(p);
+                sections.add(section("ram",p,memory(capacity),"connected",m("modules",modules),m("module_capacity",memory(capacity/modules))));
+            });
+            case POWER -> {
+                for(var p:f.powerControllers()){
+                    if(!(LoadedWorld.blockEntity(world,block(p)) instanceof PowerNode node))continue;
+                    var data=node.inspection(actor);
+                    if(data.length!=13)continue;
+                    boolean valid=data[0]==PowerAssembly.Fault.NONE.ordinal();
+                    var metrics=new ArrayList<>(List.of(
+                            m("dimensions",dims(data[6],data[7],data[8])),m("inputs",data[12]),m("batteries",data[2]),
+                            m("charge",data[4]+" / "+data[5]+" FE")));
+                    var reserve=valid?PowerSystem.cabinetReserve(node,actor):null;
+                    var severity=valid?Severity.NORMAL:Severity.ERROR;
+                    if(reserve!=null && reserve.capacity()>0){
+                        if(alerts.severity(HardwareAlerts.Reading.POWER_RESERVE)==Severity.WARNING && HardwareAlerts.lowReserve(reserve.stored(),reserve.capacity()))
+                            severity=Severity.WARNING;
+                        metrics.add(m("backup",reserve.stored()+" / "+reserve.capacity()+" FE",severity));
+                    }
+                    String status=valid?(severity==Severity.WARNING?"low_reserve":"formed"):"invalid";
+                    sections.add(new Section("power",p,data[3]+" FE/t",status,metrics).severity(severity));
+                }
+            }
+            case STORAGE -> {
+                var disks=new HashMap<Pos,DriveEntity>();
+                for(var disk:cpu.mountedPlatters(actor))disks.put(pos(disk.getBlockPos()),disk);
+                info.driveBanks().forEach((p,bank)->{
+                    int used=0,mining=0,mounted=0;
+                    for(var member:bank){
+                        var disk=disks.get(member);
+                        if(disk!=null){mounted++;used+=disk.usedMb();if(disk.mining())mining++;}
+                    }
+                    var severity=mounted==bank.size()?Severity.NORMAL:Severity.WARNING;
+                    sections.add(section("storage",p,memory((long)bank.size()*SignaturePlatter.CAPACITY),mounted==bank.size()?"connected":mounted==0?"unavailable":"limited",
+                            m("available_platters",mounted+" / "+bank.size(),severity),m("occupied",memory(used)),
+                            m("mining_disks",mining),m("recording_disks",mounted-mining)).severity(severity));
+                });
+            }
+            case GRAPHICS -> {
+                for(var c:cards){
+                    var p=new Pos(c.x(),c.y(),c.z());
+                    var shape=info.cards().get(p);
+                    var heat=HardwareAlerts.graphicsThermal(c);
+                    var metrics=new ArrayList<>(List.of(m("dimensions",dims(c.width(),c.height(),c.depth())),m("processors",c.processors()),
+                            m("vram_modules",c.memory()),m("effective",gpu(c.effective()),heat),m("work",gpu(c.used())),
+                            m("vram",memory(c.reservedMb())+" / "+memory(c.vram())),m("power_draw",c.used()+" FE/t")));
+                    if(c.processors()>0 && c.online()){
+                        long throttling=Math.round(100d*(c.rated()-c.effective())/c.rated());
+                        addThermalMetrics(metrics,ThermalReadouts.assembly(c.average(),c.hottest(),throttling,c.generated(),c.passive()),heat);
+                        if(c.circuits()>0)metrics.add(m("active",ThermalReadouts.heat(c.active())));
+                    }
+                    if(shape!=null){metrics.add(m("outputs",shape.displayOutputs().size()));metrics.add(m("display_capacity",shape.displaySlots()));}
+                    var displays=DisplaySystem.cardDisplays(cpu,block(p),actor);
+                    boolean displayWarning=displays.fault()!=null || displays.waiting()>0;
+                    if(displays.waiting()>0)metrics.add(m("waiting_displays",displays.waiting(),Severity.WARNING));
+                    if(displays.fault()!=null)metrics.addFirst(m("fault",net.minecraft.network.chat.Component.translatable("mainframe.graphics."+displays.fault()).getString(),Severity.WARNING));
+                    String status=c.trip()?"thermal_trip":heat==Severity.WARNING?"throttled":
+                            displayWarning?"limited":c.online()?"online":"unavailable";
+                    sections.add(new Section("graphics",p,gpu(c.rated())+" · "+memory(c.vram()),status,metrics)
+                            .severity(displayWarning?heat.highest(Severity.WARNING):heat));
+                }
+            }
+            case NETWORKING -> f.networkControllers().forEach(p->sections.add(section("networking",p,
+                    String.valueOf(HardwareSurvey.ADDRESSES_PER_CONTROLLER),"connected")));
+            case COMMUNICATIONS -> f.communications().forEach((p,count)->sections.add(section("communications",p,
+                    String.valueOf(AdvancedNetwork.tabletRange(count)),"connected",m("antennas",count))));
+            case COOLING -> {
+                for(var v:cooling.vessels()){
+                    var flow=v.flow()==0?Severity.WARNING:Severity.NORMAL;
+                    var metrics=new ArrayList<>(List.of(m("volume",v.volume()+" / "+v.capacity()+" mB",v.volume()==0?flow:Severity.NORMAL),
+                            m("circulation",v.flow()+" mB/t",flow),m("blocks",v.blocks())));
+                    metrics.add(m("temperature",v.volume()>0?decimal(v.temperature(),"°C"):"—"));
+                    sections.add(new Section("reservoir",pos(v.anchor()),v.capacity()+" mB",v.flow()>0?"circulating":"no_flow",metrics).severity(flow));
+                }
+                for(var c:cooling.circuits()){
+                    var flow=c.flow()==0?Severity.WARNING:Severity.NORMAL;
+                    var metrics=new ArrayList<>(List.of(m("segments",c.segments()),m("circulation",c.flow()+" mB/t",flow)));
+                    metrics.add(m("inlet",c.flow()>0?decimal(c.supply(),"°C"):"—"));
+                    metrics.add(m("outlet",c.flow()>0?decimal(c.returned(),"°C"):"—"));
+                    var groups=c.devices().stream()
+                            .sorted(Comparator.comparing(ReservoirNetwork.DeviceCooling::card,
+                                    Comparator.nullsFirst(Comparator.comparing(HardwareAssemblies::block))))
+                            .map(device->{
+                                var card=device.card();
+                                String name=card==null?AssemblyIdentity.name(cpu,"cpu",cpu.getBlockPos()):
+                                        AssemblyIdentity.name(cpu,"graphics",block(card));
+                                return new MetricGroup(name,List.of(
+                                        m("coolant_inlet",ThermalReadouts.temperature(device.inlet())),m("coolant_outlet",ThermalReadouts.temperature(device.outlet())),
+                                        m("active",ThermalReadouts.heat(device.transferred())),m("circulation",decimal(device.flow(),"mB/t")),
+                                        m("cooling_circuits",device.circuits())));
+                            }).toList();
+                    sections.add(new Section("circuit",pos(c.source()),c.flow()+" mB/t",c.flow()>0?"circulating":"no_flow",metrics)
+                            .severity(flow).withGroups(groups));
+                }
+            }
+        }
+        info.assemblyFaults().forEach((key,issue)->{
+            if(key.category()!=category || !AccessPolicy.allowed(world,block(key.anchor()),actor))return;
+            if(category==Category.GRAPHICS){
+                var node=GraphicsNode.at(world,key.anchor());
+                if(node!=null && !node.permitted(actor))return;
+            }
+            var site=issue.position();
+            var fault=site!=null && !AccessPolicy.allowed(world,block(site),actor)?new Fault(issue.reason(),null):issue;
+            for(int i=0;i<sections.size();i++){
+                var section=sections.get(i);
+                if(section.anchor().equals(key.anchor())){
+                    sections.set(i,section.withFault(fault,true));
+                    return;
+                }
+            }
+            String kind=category.name().toLowerCase(Locale.ROOT);
+            sections.add(section(kind,key.anchor(),"","").withFault(fault,false));
+        });
+        sections.sort(Comparator.comparing(Section::kind).thenComparing(s->block(s.anchor())));
+        var warning=info.diagnostics().get(category);
+        if(warning!=null && warning.position()!=null && !AccessPolicy.allowed(world,block(warning.position()),actor))
+            warning=new Fault(warning.reason(),null);
+        return new Page(StationPlatform.dimension(world),category,sections.stream().map(s->s.named(cpu)).toList(),warning);
+    }
+}

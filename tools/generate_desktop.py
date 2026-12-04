@@ -19,8 +19,9 @@ def bevel(name, size, light, dark):
     (DEST / (name + ".png.mcmeta")).write_text(json.dumps({"gui":{"scaling":scaling}}, indent=2)+"\n")
 
 
-def glyph(name, rows):
-    palette = {"#":"#dceade", "+":"#83b5ab", "*":"#edb06a", ".":"#24383d","!":"#d95938","o":"#aa672e"}
+def glyph(name, rows, palette=None):
+    if palette is None:
+        palette = {"#":"#dceade", "+":"#83b5ab", "*":"#edb06a", ".":"#24383d","!":"#d95938","o":"#aa672e"}
     image = Image.new("RGBA", (len(rows[0]), len(rows)))
     for y, row in enumerate(rows):
         for x, char in enumerate(row):
@@ -45,6 +46,19 @@ glyph("actuator", ["   **    ","  **     "," ******  ","    **   ","   **    "])
 glyph("group", ["   +++   ","    +    "," +++++++ "," +  +  + "," #  #  # "])
 glyph("heat_warm", ["          ","          ","          ","     o    ","    o*    ","   o**o   ","   ***o   ","    oo    ","          ","          "])
 glyph("heat_hot", ["     !    ","    !!    ","  ! !! !  ","  !!!!!!! "," !!!!!*!! "," !!!***!! ","  !****!  ","  !!**!!  ","   !!!!   ","          "])
+diagnostic_triangle = [
+    "     #     ",
+    "    ###    ",
+    "    #.#    ",
+    "   ##.##   ",
+    "   ##.##   ",
+    "  #######  ",
+    "  ###.###  ",
+    " ######### ",
+    "###########",
+]
+glyph("diagnostic_warning", diagnostic_triangle, {"#": "#ffc774", ".": "#223136"})
+glyph("diagnostic_error", diagnostic_triangle, {"#": "#ff9990", ".": "#223136"})
 glyph("thermometer", ["   ++    ","   #+    ","   #+    ","   #+    ","  +##+   ","  +##+   ","   ++    "])
 glyph("work", [" + + + + ","+#######+"," #+++++# ","+#+   +#+"," #+++++# ","+#######+"," + + + + "])
 glyph("ram", ["+++++++++","+#.#.#.#+","+#.#.#.#+","+++++++++"," * * * * "])
@@ -55,6 +69,11 @@ glyph("disk_save", [
     "    +#+     ", "     +      ", "  +++++++   ", "  +.....+   ",
     "  +...#.+   ", "  +++++++   ", "            ", "            ",
 ])
+glyph("log_out", [
+    "            ", " ++++++     ", " +    +     ", " +      #   ",
+    " +       #  ", " +   ###### ", " +       #  ", " +      #   ",
+    " +    +     ", " ++++++     ", "            ", "            ",
+])
 glyph("disk_load", [
     "            ", "     +      ", "    +#+     ", "   + # +    ",
     "     #      ", "     #      ", "  +++++++   ", "  +.....+   ",
@@ -62,6 +81,21 @@ glyph("disk_load", [
 ])
 
 glyph("processes", ["            "," .++++++++. "," +........+ "," +.**.###.+ "," +........+ "," +.++.##..+ "," +........+ "," +.++.###.+ "," +........+ "," .++++++++. ","            ","            "])
+glyph("mining", ["            ","   + + +    "," .+++++++.  "," +#+...+#+  ","  +.##..+   "," +#+.#*.#+  ","  +..o*.+   "," .++++*++.  ","   + + *    ","        *   ","            ","            "])
+
+tile = Image.new("RGBA", (16, 16), "#274044")
+pen = ImageDraw.Draw(tile)
+pen.rectangle((1, 1, 14, 14), fill="#334f52", outline="#4d6e6e")
+for x, y, dx, dy in ((0, 0, 1, 1), (15, 0, -1, 1), (0, 15, 1, -1), (15, 15, -1, -1)):
+    pen.line((x + 2*dx, y, x, y, x, y + 2*dy), fill="#8abbb1")
+tile.save(DEST / "signature_tile.png")
+grid = Image.new("RGBA", (16, 16))
+pen = ImageDraw.Draw(grid)
+for y in (4, 8, 12):
+    pen.line((2, y, 13, y), fill=(157, 220, 204, 39))
+pen.point((13, 2), fill=(180, 232, 215, 165))
+grid.save(DEST / "signature_grid.png")
+glyph("manufacturing", ["            ","  +++   ++  ","  +.++  +#  ","  +..++ +#  ","  +...+++#+ ","  +.......+ ","  +.*.*.*.+ ","  +.......+ ","  +#######+ ","  .+++++++. ","            ","            "])
 glyph("table_open", ["       ","       "," +++++ ","  +++  ","   +   ","       ","       "])
 glyph("table_closed", ["       ","  +    ","  ++   ","  +++  ","  ++   ","  +    ","       "])
 

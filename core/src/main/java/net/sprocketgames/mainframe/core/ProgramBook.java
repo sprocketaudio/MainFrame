@@ -90,9 +90,12 @@ public final class ProgramBook {
     public boolean rename(UUID device, String label) {
         return renameResult(device,label) == EditResult.APPLIED;
     }
+    public static boolean validDeviceName(String value) {
+        return value.length() <= 48 && value.chars().noneMatch(Character::isISOControl);
+    }
     public EditResult renameResult(UUID device, String label) {
         String value = label.strip();
-        if (value.length() > 48 || value.chars().anyMatch(Character::isISOControl)) return EditResult.INVALID_DEVICE_NAME;
+        if (!validDeviceName(value)) return EditResult.INVALID_DEVICE_NAME;
         if (!value.isEmpty() && !names.containsKey(device) && names.size() >= AddressBook.MAXIMUM) return EditResult.DEVICE_NAME_LIMIT;
         if (value.isEmpty()) names.remove(device); else names.put(device,value);
         revision++;
@@ -160,6 +163,28 @@ public final class ProgramBook {
             book.revision = 0;
             return book;
         } catch (IOException | IndexOutOfBoundsException e) { throw new IllegalArgumentException("Invalid configuration",e); }
+    }
+
+    public java.util.Set<UUID> configuredDevices(){
+        var ids=new java.util.HashSet<>(names.keySet());
+        ids.addAll(polling.keySet());
+        for(var program:programs.values())for(var node:program.nodes())if(node.device()!=null)ids.add(node.device());
+        return ids;
+    }
+
+    /** Prepare imported bindings and invalidate outstanding edits before publishing this book. */
+    public ProgramBook rebound(java.util.function.UnaryOperator<UUID> binding,long nextRevision) {
+        var result=new ProgramBook();
+        names.forEach((key,name)->result.names.put(binding.apply(key),name));
+        polling.forEach((key,interval)->result.polling.put(binding.apply(key),interval));
+        for(var graph:programs.values()){
+            var nodes=graph.nodes().stream().map(n->n.device()==null?n:new LogicProgram.Node(
+                    n.id(),n.kind(),n.x(),n.y(),n.sources(),binding.apply(n.device()),n.input(),n.comparison(),
+                    n.value(),n.band(),n.bindingName(),n.resource(),n.delayOff(),n.onProfile(),n.offProfile())).toList();
+            result.programs.put(graph.id(),new LogicProgram(graph.id(),graph.name(),graph.folder(),graph.priority(),graph.enabled(),nodes));
+        }
+        result.revision=nextRevision;
+        return result;
     }
 
     public boolean importPrograms(ProgramBook disk) {

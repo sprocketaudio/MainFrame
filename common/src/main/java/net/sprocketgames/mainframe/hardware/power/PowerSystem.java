@@ -135,6 +135,17 @@ public final class PowerSystem {
                 live.waterUsed(),live.temperature(),live.deliveryLimit());
     }
     public record Reserve(boolean complete,int count,long stored,long capacity,int charged) {}
+    public record CabinetReserve(long stored,long capacity) {}
+    public static CabinetReserve cabinetReserve(PowerNode controller,java.util.UUID viewer){
+        var cabinet=SupplyNetwork.group(controller);
+        if(!cabinet.permits(viewer))return null;
+        long stored=0,capacity=0;
+        for(var battery:cabinet.batteries){
+            stored+=battery.stored();
+            capacity+=battery.capacity();
+        }
+        return new CabinetReserve(stored,capacity);
+    }
     public static Reserve reserve(CpuEntity cpu,java.util.UUID viewer){
         var cycle=active.get(cpu);
         if(cycle==null || !cycle.current())return new Reserve(false,0,0,0,0);
@@ -154,11 +165,10 @@ public final class PowerSystem {
     }
     public static int controllerRate(){return net.sprocketgames.mainframe.core.PowerAssembly.STANDARD_RATE;}
 
-    public record ThermalReading(double average, double hottest, double passiveHeat) {}
-    public static ThermalReading temperatures(CpuEntity cpu) {
+    public static CpuThermals.Reading temperatures(CpuEntity cpu) {
         var cycle = active.get(cpu);
         if (cycle == null || !cycle.current()) return null;
-        return new ThermalReading(cycle.thermal.averageTemperature(), cycle.thermal.hottestComponent(), cycle.thermal.passiveHeat());
+        return cycle.thermal.reading();
     }
 
     private static final class Cycle implements GpuSupply {
@@ -177,11 +187,18 @@ public final class PowerSystem {
         double heat;
         final CpuThermals thermal;
         final List<HardwareSurvey.Pos> computeLights;
+        java.util.Set<HardwareSurvey.Pos> antennaLights = java.util.Set.of();
         boolean recentActivity;
         Boolean lastControl,lastCompute;
 
         void lights(boolean control,boolean compute){
-            if(lastControl==null || lastControl!=control)setLamp(cpu.getBlockPos(),control);
+            var antennas=cpu.formation()==null ? java.util.Set.<HardwareSurvey.Pos>of() : cpu.formation().quantumAntennas();
+            if(lastControl==null || lastControl!=control || !antennaLights.equals(antennas)){
+                setLamp(cpu.getBlockPos(),control);
+                for(var p:antennaLights)if(!antennas.contains(p))setLamp(pos(p),false);
+                for(var p:antennas)setLamp(pos(p),control);
+                antennaLights=antennas;
+            }
             if(lastCompute==null || lastCompute!=compute)for(var p:computeLights)setLamp(pos(p),compute);
             lastControl=control;lastCompute=compute;
         }
@@ -189,7 +206,7 @@ public final class PowerSystem {
             if(!LoadedWorld.loaded(world,pos) || !AccessPolicy.allowed(world,pos,cpu.ownerId()))return;
             var state=world.getBlockState(pos);
             Part part = net.sprocketgames.mainframe.hardware.HardwareBlocks.part(state);
-            if ((part==Part.CPU_CONTROL || part==Part.PROCESSOR || part==Part.PARALLEL_UNIT) && state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)!=value)
+            if ((part==Part.CPU_CONTROL || part==Part.PROCESSOR || part==Part.PARALLEL_UNIT || part==Part.QUANTUM_ANTENNA) && state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)!=value)
                 world.setBlock(pos,state.setValue(BlockStateProperties.LIT,value),2);
         }
 

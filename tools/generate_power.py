@@ -2,7 +2,7 @@
 from copy import deepcopy
 from generate_assets import ASSETS, MODERN, custom, element, model, ref, texture, write_json
 from generate_cpu import cabinet_face as panel, chassis_rails
-from generate_panels import formed_panels, frame_parts
+from generate_panels import CABINET_RECESS, backing_faces, formed_panels, frame_parts
 
 FACES = ("north", "south", "west", "east", "down", "up")
 
@@ -31,13 +31,6 @@ def power_models():
         custom(name, standard, elements)
         model("advanced_" + name, {"parent": ref(name), "textures": advanced})
 
-    def skin(side, depth, material):
-        # A full-width inset surface. Edge faces here would overlap the exterior rails.
-        part = panel(side, 0, 0, 16, 16, depth, 16 - depth, material)
-        face = FACES[side]
-        part["faces"] = {face: part["faces"][face]}
-        return part
-
     def battery_face(side, details):
         # The complete bays remain visible through inspection glass. Opaque neighbours cull them.
         face = FACES[side]
@@ -50,25 +43,24 @@ def power_models():
     for name in ("power_controller", "backup_battery"):
         battery = name == "backup_battery"
         pieces = [*chassis_rails(), element([1, 1, 1], [15, 15, 15], "dark")]
-        # A recessed lid with two copper lugs on the battery or service rails on the controller.
-        pieces.append(element([2, 15, 3], [14, 15.3, 13], "chip"))
         if battery:
-            pieces.append(element([5,15.3,4],[11,15.55,5.5],"accent"))
-        for x in (3, 11):
-            pieces.append(element([x, 15.3, 5], [x+2, 15.8, 11], "contact" if battery else "steel"))
-        if battery:
-            battery_face(5, pieces[-4:])
+            for face in ("up", "down"):
+                pieces[-1]["faces"][face]["texture"] = "#plate"
+        else:
+            pieces.append(element([2, 15, 3], [14, 15.3, 13], "chip"))
+            for x in (3, 11):
+                pieces.append(element([x, 15.3, 5], [x+2, 15.8, 11], "steel"))
         lamps = []
         for side in range(4):
             first=len(pieces)
-            def add(u, y, u2, y2, depth, key):
-                pieces.append(panel(side, u, y, u2, y2, depth, 1.1, key))
+            def add(u, y, u2, y2, depth, key, back=1.1):
+                pieces.append(panel(side, u, y, u2, y2, depth, back, key))
             if battery:
                 for u in (3, 9):
                     add(u, 4, u+4, 12, .65, "accent")
-                    add(u+1, 5, u+3, 11, .42, "chip")
+                    add(u+1, 5, u+3, 11, .42, "chip", .65)
                     for y in (6, 9):
-                        add(u+1, y, u+3, y+1, .28, "contact")
+                        add(u+1, y, u+3, y+1, .28, "contact", .42)
             else:
                 add(3, 4, 13, 12, .65, "steel")
                 add(4, 5, 12, 11, .42, "chip")
@@ -94,19 +86,13 @@ def power_models():
 
     # The painted collar stands proud of the dark socket well. Show fittings only on exterior faces.
     housing = [*chassis_rails(), element([1, 1, 1], [15, 15, 15], "dark")]
-    # Inset sheets span the full width at seams. Recesses remain visible at grazing
-    # angles even beside an opaque neighbour, so these six quads must survive face culling.
-    custom("power_module_core", materials, [skin(side, 1, "dark") for side in range(6)])
-    custom("battery_housing", materials, [
-        skin(side, .5 if face == "down" else 1, "plate" if face == "down" else "dark")
-        for side, face in enumerate(FACES)
-    ])
     item = list(housing)
-    sockets = [{"apply":{"model":ref("power_module_core")}}]
     directions = ("down", "up", "north", "south", "west", "east")
-    sockets.extend(frame_parts(lambda required: {
-        directions[side]: "joined" if joined else "socket|closed" for side, joined in required.items()
-    }))
+    def socket_condition(required):
+        return {directions[side]: "joined" if joined else "socket|closed" for side, joined in required.items()}
+
+    sockets = backing_faces("power_module_core", "chassis_dark", CABINET_RECESS, condition=socket_condition)
+    sockets.extend(frame_parts(socket_condition))
     for side, face in enumerate(FACES):
         fitting = [panel(side,3,3,13,13,.84,1.08,"plate"),
                    panel(side,4,4,12,5,.32,.86,"paint"), panel(side,4,11,12,12,.32,.86,"paint"),

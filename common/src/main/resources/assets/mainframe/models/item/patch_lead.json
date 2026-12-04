@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "mainframe:item/patch_lead_coil",
   "textures": {
-    "layer0": "mainframe:item/patch_lead"
+    "jacket": "minecraft:block/cut_copper"
   }
 }

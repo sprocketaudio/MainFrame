@@ -13,10 +13,28 @@ import net.sprocketgames.mainframe.core.HistoryLog;
 import net.sprocketgames.mainframe.core.DeviceLinks;
 import net.sprocketgames.mainframe.runtime.WiredDevice;
 
-public abstract class CpuEntity extends BlockEntity implements net.sprocketgames.mainframe.runtime.ControlEndpoint {
+public abstract class CpuEntity extends BlockEntity implements net.sprocketgames.mainframe.runtime.ControlEndpoint, net.sprocketgames.mainframe.runtime.WiredDevice {
     public final ControlRoomLibrary controlRoom=new ControlRoomLibrary();
     private UUID id = UUID.randomUUID();
     private UUID owner;
+    private int bridgeFrequency, bridgeNumber;
+    private String bridgeLabel="";
+    public final int bridgeFrequency(){return bridgeFrequency;}
+    public final String bridgeLabel(){return bridgeLabel;}
+    public final int bridgeNumber(){return bridgeNumber;}
+    public final void bridgeSettings(String label,int frequency){bridgeLabel=label;bridgeFrequency=frequency;setChanged();}
+    protected final void restoreBridge(String label,int frequency,int number){
+        bridgeLabel=label;bridgeFrequency=Math.max(0,frequency);bridgeNumber=Math.max(0,number);
+    }
+    private void loadBridge(){
+        if(level instanceof ServerLevel world && owner!=null && net.sprocketgames.mainframe.runtime.WirelessBridges.isBridge(this)){
+            if(bridgeNumber==0){
+                bridgeNumber=net.sprocketgames.mainframe.runtime.NativeDeviceNumbers.next(world,"wireless_bridge");
+                setChanged();
+            }
+            net.sprocketgames.mainframe.runtime.WirelessBridges.loaded(this);
+        }
+    }
     int guideLayout = BoardLayout.COMPACT.ordinal();
     int guideOrientation = net.minecraft.core.Direction.SOUTH.ordinal();
 
@@ -26,14 +44,40 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     }
 
     private HardwareSurvey.Result formation;
+    final net.minecraft.nbt.CompoundTag hardwareNumbers = new net.minecraft.nbt.CompoundTag();
+    abstract int hardwareNumber(String key);
     private final AddressBook addresses = new AddressBook();
     private final DeviceLinks links=new DeviceLinks();
     private ProgramBook programs = new ProgramBook();
     private byte[] unrecognized;
     private static final HistoryLog NO_DRIVE=HistoryLog.unavailable();
-    private final DriveMounts mounts=new DriveMounts(this);
+    MiningService mining=new MiningService();
+    protected final byte[] miningBytes(){return mining.save();}
+    protected final void restoreMining(byte[] bytes){mining.load(bytes);}
+    final DriveMounts mounts=new DriveMounts(this);
 
     protected CpuEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+    // Virtual endpoint keys must also resolve after restoring onto another CPU, even while unplugged.
+    final java.util.Set<String> bindingPaths=new java.util.LinkedHashSet<>();
+    public final UUID bindingId(String path) {
+        if(bindingPaths.add(path))setChanged();
+        return ComputerConfiguration.bindingId(id,path);
+    }
+    protected final byte[] bindingPathsData(){
+        return String.join("\n",bindingPaths).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+    protected final void loadBindingPaths(byte[] bytes){
+        String data=new String(bytes,java.nio.charset.StandardCharsets.UTF_8);
+        bindingPaths.clear();
+        if(!data.isEmpty())java.util.Collections.addAll(bindingPaths,data.split("\n"));
+    }
+    void installConfiguration(ProgramBook book,ControlRoomLibrary library,HistoryLog schedule,MiningService settings,
+                              int layout,int orientation,java.util.Set<String> paths) {
+        programs=book;unrecognized=null;controlRoom.replaceWith(library);mining=settings;
+        mounts.installSchedule(schedule);restoreGuide(layout,orientation);
+        bindingPaths.addAll(paths);
+        setChanged();
+    }
     public final UUID computerId() { return id; }
     @Override public final UUID deviceId() { return id; }
     @Override public final AddressBook addressBook() { return addresses; }
@@ -66,6 +110,8 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     public final net.sprocketgames.mainframe.core.RecordingPool recordingPool(UUID actor){return mounts.pool(actor);}
     public final net.sprocketgames.mainframe.core.RecordingStore history(){return history(owner);}
     public final net.sprocketgames.mainframe.core.RecordingStore history(UUID actor){var pool=mounts.pool(actor);return pool==null?NO_DRIVE:pool;}
+    public final boolean storageAccessible(UUID actor){return mounts.online(actor);}
+    public final java.util.List<DriveEntity> mountedPlatters(UUID actor){return mounts.mounted(actor);}
     public final int storageCapacity(){return storageCapacity(owner);}
     public final int storageCapacity(UUID actor){var pool=mounts.pool(actor);return pool==null?0:pool.capacity();}
     protected final byte[] recordingSchedule(){return mounts.scheduleBytes();}
@@ -89,10 +135,13 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
         owner = savedOwner;
     }
 
-    final void placed(UUID placer) {
+    public final void placed(UUID placer) {
         if(level instanceof ServerLevel)CpuLifecycle.remove(this);
         id = UUID.randomUUID();
+        net.sprocketgames.mainframe.runtime.WirelessBridges.unloaded(this);
         owner = placer;
+        restoreBridge("",0,0);
+        loadBridge();
         programs=new ProgramBook(); unrecognized=null; addressBook().restore(""); links.clear(); restoreDrives(new byte[0]);restoreSchedule(new byte[0]);
         getPersistentData().remove("temperature");
         getPersistentData().remove("thermalCells");
@@ -100,9 +149,10 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
         if (level instanceof ServerLevel && HardwareBlocks.isControl(getBlockState().getBlock())) CpuLifecycle.queue(this);
     }
 
-    final void setFormation(HardwareSurvey.Result result) { formation = result; mounts.formation(result); }
+    final void setFormation(HardwareSurvey.Result result) { formation = result; mounts.formation(result); AssemblyIdentity.discover(this,result); }
     @Override public void onLoad() {
         super.onLoad();
+        loadBridge();
         if(level instanceof ServerLevel && (NetworkHardware.kind(getBlockState().getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.ROUTER
                 || NetworkHardware.kind(getBlockState().getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE))
             net.sprocketgames.mainframe.runtime.AdvancedNetwork.seenRadio();
@@ -111,11 +161,13 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     @Override public void setRemoved() {
         net.sprocketgames.mainframe.runtime.HubMembers.unload(this);
         if (level instanceof ServerLevel) CpuLifecycle.remove(this);
+        net.sprocketgames.mainframe.runtime.WirelessBridges.unloaded(this);
         super.setRemoved();
     }
     @Override public void onChunkUnloaded() {
         net.sprocketgames.mainframe.runtime.HubMembers.unload(this);
         if (level instanceof ServerLevel) CpuLifecycle.remove(this);
+        net.sprocketgames.mainframe.runtime.WirelessBridges.unloaded(this);
         super.onChunkUnloaded();
     }
 }

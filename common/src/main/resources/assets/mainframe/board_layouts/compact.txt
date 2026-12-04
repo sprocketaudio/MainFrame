@@ -7,21 +7,29 @@
  4 2  3  CPU              processor
  3 2  4  CPU              hardware_casing
  4 2  4  CPU              hardware_casing
- 6 1  3  GRAPHICS         graphics_capacity
+ 6 1  3  GRAPHICS         hardware_casing
+ 6 1  4  GRAPHICS         hardware_connector
+ 6 1  5  GRAPHICS         hardware_casing
  5 1  4  GRAPHICS         circuit_trace facing=up,u_minus=2,u_plus=2,v_minus=0,v_plus=0
- 6 1  4  GRAPHICS         graphics_controller
- 7 1  4  GRAPHICS         display_cable down=false,east=false,north=false,south=false,up=false,west=true
+ 7 1  3  GRAPHICS         graphics_capacity
+ 7 1  4  GRAPHICS         graphics_controller
+ 7 1  5  GRAPHICS         graphics_output
+ 8 1  4  GRAPHICS         display_cable down=false,east=false,north=false,south=true,up=false,west=false
+ 8 1  5  GRAPHICS         display_cable down=false,east=false,north=true,south=false,up=false,west=true
+ 0 1  2  MEMORY           hardware_connector
+ 1 1  2  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=0,v_minus=0,v_plus=1
+ 1 1  3  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
  0 1  3  MEMORY           ram
  0 1  4  MEMORY           ram
- 1 1  4  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=1,v_minus=0,v_plus=0
+ 1 1  4  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=1,v_plus=0
  2 1  4  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
  0 1  5  MEMORY           ram
  0 1  6  MEMORY           ram
  4 1  5  NETWORK          circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=2
  4 1  6  NETWORK          hardware_connector
  5 1  6  NETWORK          network_controller
- 6 1  6  NETWORK          network_cable down=false,east=true,north=false,south=false,up=false,west=true
- 7 1  6  NETWORK          network_cable down=false,east=false,north=false,south=false,up=false,west=true
+ 6 1  6  NETWORK          network_cable down=false,east=true,north=true,south=false,up=false,west=false
+ 7 1  6  NETWORK          network_cable down=false,east=false,north=true,south=false,up=false,west=false
  3 1  0  POWER            hardware_connector
  4 1  0  POWER            power_controller
  5 1  0  POWER            hardware_connector

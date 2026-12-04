@@ -27,13 +27,13 @@ final class FibreCable extends PipeBlock {
         var state = defaultBlockState();
         for (var side : Direction.values()) {
             var pos = ctx.getClickedPos().relative(side);
-            state = state.setValue(PROPERTY_BY_DIRECTION.get(side), ctx.getLevel().hasChunkAt(pos) && connects(ctx.getLevel().getBlockState(pos)) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(ctx.getLevel().getBlockState(pos),side.getOpposite()));
+            state = state.setValue(PROPERTY_BY_DIRECTION.get(side), ctx.getLevel().hasChunkAt(pos) && connects(ctx.getLevel().getBlockState(pos)) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(ctx.getLevel().getBlockState(pos),side.getOpposite(),net.sprocketgames.mainframe.hardware.wiring.CableRoutes.Domain.NETWORK));
         }
         return state;
     }
     @Override protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
             Direction side, BlockPos neighbor, BlockState neighborState, RandomSource random) {
-        boolean connected = connects(neighborState) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(neighborState,side.getOpposite());
+        boolean connected = connects(neighborState) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(neighborState,side.getOpposite(),net.sprocketgames.mainframe.hardware.wiring.CableRoutes.Domain.NETWORK);
         return state.setValue(PROPERTY_BY_DIRECTION.get(side), connected);
     }
 }

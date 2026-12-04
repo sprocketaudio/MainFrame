@@ -8,9 +8,9 @@
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "R": "minecraft:redstone_block",
+    "R": "mainframe:battery_cell",
     "G": "minecraft:gold_ingot",
-    "Q": "minecraft:quartz",
+    "Q": "mainframe:integrated_circuit",
     "C": "minecraft:copper_block"
   },
   "result": {

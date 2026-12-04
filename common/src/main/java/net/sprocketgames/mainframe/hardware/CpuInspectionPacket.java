@@ -13,7 +13,9 @@ import net.sprocketgames.mainframe.terminal.StationPlatform;
 record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) implements CustomPacketPayload {
     enum Action { OPEN, UPDATE, CLOSE }
     enum Tone { SECTION, VALUE, READY, ABSENT, WARNING, ERROR, DETAIL }
-    record Row(boolean system, Tone tone, String label, Component value) {}
+    record Row(boolean system, Tone tone, String label, Component value, BlockPos target) {
+        Row(boolean system,Tone tone,String label,Component value){this(system,tone,label,value,null);}
+    }
     static final Type<CpuInspectionPacket> TYPE = StationPlatform.type("cpu_inspection");
     static final StreamCodec<RegistryFriendlyByteBuf,CpuInspectionPacket> CODEC = StreamCodec.of((b,p) -> {
         b.writeBlockPos(p.control);
@@ -24,6 +26,8 @@ record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) impl
             b.writeEnum(row.tone);
             b.writeUtf(row.label, 64);
             ComponentSerialization.STREAM_CODEC.encode(b, row.value);
+            b.writeBoolean(row.target!=null);
+            if(row.target!=null)b.writeBlockPos(row.target);
         }
     }, b -> {
         var pos = b.readBlockPos();
@@ -32,10 +36,19 @@ record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) impl
         if (count < 0 || count > 64) throw new IllegalArgumentException("Invalid CPU inspection row count");
         var rows = new ArrayList<Row>(count);
         for (int i = 0; i < count; i++) rows.add(new Row(b.readBoolean(), b.readEnum(Tone.class),
-                b.readUtf(64), ComponentSerialization.STREAM_CODEC.decode(b)));
+                b.readUtf(64), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean()?b.readBlockPos():null));
         return new CpuInspectionPacket(pos, action, List.copyOf(rows));
     });
     public Type<CpuInspectionPacket> type() { return TYPE; }
+
+    record Locate(BlockPos control, BlockPos fault) implements CustomPacketPayload {
+        static final Type<Locate> TYPE = StationPlatform.type("locate_cpu_inspection");
+        static final StreamCodec<RegistryFriendlyByteBuf,Locate> CODEC = StreamCodec.of((b,p) -> {
+            b.writeBlockPos(p.control);
+            b.writeBlockPos(p.fault);
+        }, b -> new Locate(b.readBlockPos(), b.readBlockPos()));
+        public Type<Locate> type() { return TYPE; }
+    }
 
     record Close(BlockPos control) implements CustomPacketPayload {
         static final Type<Close> TYPE = StationPlatform.type("close_cpu_inspection");

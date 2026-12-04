@@ -14,7 +14,7 @@
       "item": "minecraft:redstone"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:silicon_wafer"
     }
   },
   "result": {

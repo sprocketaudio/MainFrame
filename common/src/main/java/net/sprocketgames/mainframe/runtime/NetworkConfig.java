@@ -9,6 +9,7 @@ import net.sprocketgames.mainframe.core.CoolantReservoir;
 
 public final class NetworkConfig {
     private static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.IntValue MACHINE_RECIPES;
     static final ModConfigSpec.IntValue ADDRESSES;
     private static final ControlRoomLimits.Settings CONTROL_ROOM;
     private static final ModConfigSpec.DoubleValue ambient, idleHeat, workHeat, natural, fin, contact, contactLimit, fluidFilm, processorMass, parallelMass, conductorMass, pipeMass, ordinaryContact, ordinaryLimit, structureMass, waterHeat, waterFilm, waterInlet;
@@ -17,6 +18,7 @@ public final class NetworkConfig {
         var builder = new ModConfigSpec.Builder();
         ADDRESSES = builder.comment("Maximum number of devices a computer can have on its network.")
                 .defineInRange("networkAddresses", 128, 1, AddressBook.MAXIMUM);
+        MACHINE_RECIPES = builder.comment("Maximum configured recipes per manufacturing peripheral.").defineInRange("manufacturingRecipes",64,1,256);
         CONTROL_ROOM = new ControlRoomLimits.Settings(builder);
         builder.comment("Provisional thermal coefficients in gameplay heat units per tick.").push("cooling");
         var defaults=ThermalBalance.DEFAULT;

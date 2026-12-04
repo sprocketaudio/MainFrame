@@ -1,0 +1,74 @@
+{
+  "resources": [
+    {
+      "item": "minecraft:raw_copper",
+      "mining_difficulty": 144,
+      "vram_mb": 256,
+      "signature_size_mb": 1,
+      "synthesis_difficulty": 75
+    },
+    {
+      "item": "minecraft:raw_iron",
+      "mining_difficulty": 216,
+      "vram_mb": 256,
+      "signature_size_mb": 2,
+      "synthesis_difficulty": 100
+    },
+    {
+      "item": "minecraft:raw_gold",
+      "mining_difficulty": 172,
+      "vram_mb": 512,
+      "signature_size_mb": 4,
+      "synthesis_difficulty": 200
+    },
+    {
+      "item": "minecraft:coal",
+      "mining_difficulty": 115,
+      "vram_mb": 256,
+      "signature_size_mb": 1,
+      "synthesis_difficulty": 60
+    },
+    {
+      "item": "minecraft:redstone",
+      "mining_difficulty": 172,
+      "vram_mb": 512,
+      "signature_size_mb": 1,
+      "synthesis_difficulty": 80
+    },
+    {
+      "item": "minecraft:lapis_lazuli",
+      "mining_difficulty": 260,
+      "vram_mb": 512,
+      "signature_size_mb": 2,
+      "synthesis_difficulty": 100
+    },
+    {
+      "item": "minecraft:quartz",
+      "mining_difficulty": 576,
+      "vram_mb": 1024,
+      "signature_size_mb": 2,
+      "synthesis_difficulty": 120
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "mining_difficulty": 172,
+      "vram_mb": 512,
+      "signature_size_mb": 2,
+      "synthesis_difficulty": 120
+    },
+    {
+      "item": "minecraft:emerald",
+      "mining_difficulty": 864,
+      "vram_mb": 1024,
+      "signature_size_mb": 8,
+      "synthesis_difficulty": 300
+    },
+    {
+      "item": "minecraft:diamond",
+      "mining_difficulty": 2880,
+      "vram_mb": 2048,
+      "signature_size_mb": 16,
+      "synthesis_difficulty": 500
+    }
+  ]
+}

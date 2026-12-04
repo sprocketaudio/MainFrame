@@ -72,8 +72,8 @@ public final class Motherboard {
     private static void use(PlayerInteractEvent.RightClickBlock e) {
         if(e.isCanceled() || e.getHand()!=InteractionHand.MAIN_HAND || e.getEntity().isSpectator() || e.getFace()==null)return;
         var p=e.getEntity(); var pos=e.getPos(); var state=e.getLevel().getBlockState(pos);
-        boolean open=HardwareBlocks.isControl(state.getBlock()) && p.isShiftKeyDown() && p.getMainHandItem().isEmpty();
-        boolean corner=p.isShiftKeyDown()&&p.getMainHandItem().is(tile.asItem());
+        boolean open=HardwareBlocks.isControl(state.getBlock()) && p.isShiftKeyDown() && HardwareBlocks.bothHandsEmpty(p);
+        boolean corner=p.isShiftKeyDown() && p.getMainHandItem().is(tile.asItem()) && !HardwareBlocks.hasMachineMenu(state);
         if(!open && !corner)return;
         e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
         if(!(p instanceof ServerPlayer actor) || !(actor.level() instanceof ServerLevel world))return;

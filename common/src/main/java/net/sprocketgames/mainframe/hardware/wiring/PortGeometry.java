@@ -31,8 +31,19 @@ public final class PortGeometry {
     }
     private PortGeometry(){}
     static int anchor(BlockState state,Direction face) {
-        int[] min={0,0,0},max={32,32,32};
+        var socket=LegacySockets.housingSocket(state,face);
+        if(socket!=null)return faceAnchor(socket);
+        if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.freestanding() && face==JackFixtureBlock.front(state).getOpposite()){
+            return faceAnchor(fixture.rearCenter(state));
+        }
         int[] size=DIMENSIONS.get(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
+        return centredAnchor(state,face,size);
+    }
+    static int faceAnchor(Vec3 p) {
+        return (int)Math.round(p.x*32) | (int)Math.round(p.y*32)<<6 | (int)Math.round(p.z*32)<<12;
+    }
+    private static int centredAnchor(BlockState state,Direction face,int[] size) {
+        int[] min={0,0,0},max={32,32,32};
         if(size!=null && state.hasProperty(BlockStateProperties.FACING)){
             var normal=state.getValue(BlockStateProperties.FACING);
             for(var axis:Direction.Axis.values()){
@@ -65,14 +76,19 @@ public final class PortGeometry {
                 ?fixture.anchor(state,port.jackIndex()):-1;
         return port.physical()?anchor(state,port.face()):-1;
     }
-    static boolean sensor(BlockState state){
-        return CableRoutes.id(state).equals("mainframe:sensor");
-    }
-    static Direction sensorExit(BlockState state){
-        return state.getValue(BlockStateProperties.FACING);
-    }
-    static WireMap.Port patchPort(BlockState state,WireMap.Port port){
-        return sensor(state)?new WireMap.Port(port.pos(),sensorExit(state)):port;
+    static boolean installedAnchor(BlockState state, WireMap.Port port, int saved) {
+        if(anchor(state,port)==saved)return true;
+        if(state.getBlock() instanceof BroadcastHubBlock)
+            return saved>=0 && BroadcastHubBlock.previousAnchor(JackFixtureBlock.front(state),port.index())==saved;
+        if(!port.physical())return false;
+        // Existing worlds store the approved endpoint on the previous housing.
+        return switch(CableRoutes.id(state)){
+            case "mainframe:sensor","mainframe:actuator" -> saved==centredAnchor(state,port.face(),new int[]{3,1});
+            case "mainframe:network_router" -> port.face().getAxis().isHorizontal() && saved==centredAnchor(state,port.face(),null);
+            case "mainframe:basic_computer","mainframe:terminal","mainframe:wireless_bridge" ->
+                    saved==centredAnchor(state,port.face(),null);
+            default -> false;
+        };
     }
     static boolean validAnchor(WireMap.Port port,int anchor){
         if(port.jack())return isJackAnchor(anchor) && (anchor>>>21&7)<Direction.values().length
@@ -129,23 +145,31 @@ public final class PortGeometry {
         return state;
     }
     public static boolean allows(BlockState state,Direction face){
-        String id=CableRoutes.id(state);
-        return !(state.getBlock() instanceof NetworkSwitchBlock || id.equals("mainframe:display_socket"))
+        if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.freestanding())return face.getAxis()==JackFixtureBlock.front(state).getAxis();
+        if(CableRoutes.machine(state))return face==CableRoutes.back(state);
+        if(state.getBlock() instanceof NetworkSwitchBlock)return face.getAxis()==JackFixtureBlock.front(state).getAxis();
+        return !CableRoutes.displaySocket(state)
                 || state.getValue(BlockStateProperties.FACING)==face;
+    }
+    public static boolean allows(BlockState state,Direction face,CableRoutes.Domain domain){
+        return allows(state,face) && LegacySockets.allows(state,face,domain);
     }
     public static BlockState arm(BlockState state,Direction face,BlockState next) {
         if(state.getBlock() instanceof JackFixtureBlock fixture){
-            if(fixture.domain==CableRoutes.Domain.NETWORK)
-                return JackFixtureBlock.front(state)==face?state.setValue(JackFixtureBlock.RIGID,CableRoutes.rigidNetwork(next)):state;
+            if(fixture.freestanding() && !allows(state,face))return state;
+            if(fixture.domain==CableRoutes.Domain.NETWORK){
+                var front=JackFixtureBlock.front(state);
+                if(face==front)return state.setValue(JackFixtureBlock.RIGID,CableRoutes.rigidNetwork(next));
+                if(face==front.getOpposite())return state.setValue(NetworkSwitchBlock.REAR_RIGID,CableRoutes.rigidNetwork(next));
+                return state;
+            }
             boolean connected=CableRoutes.displayPhysical(next,face.getOpposite());
             return JackFixtureBlock.front(state)==face?state.setValue(JackFixtureBlock.RIGID,connected):
                     state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(face),connected);
         }
-        String id=CableRoutes.id(state),wire=CableRoutes.id(next);
-        boolean display=id.contains("display_");
-        boolean match=display?wire.equals("mainframe:display_cable"):
-                wire.equals("mainframe:network_cable")||wire.equals("mainframe:fibre_cable");
-        return state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(face),match && allows(state,face));
+        var domain=CableRoutes.rigidDomain(next);
+        return state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(face),domain!=null
+                && CableRoutes.endpoint(state,domain) && allows(state,face,domain));
     }
     public static BlockState place(BlockState state,BlockPlaceContext context){
         for(var side:Direction.values()){

@@ -10,12 +10,16 @@
     "I": "minecraft:iron_ingot",
     "G": "minecraft:glass",
     "R": "minecraft:redstone",
-    "C": "minecraft:copper_ingot",
+    "C": "mainframe:circuit_board",
     "S": "minecraft:smooth_stone"
   },
   "result": {
     "id": "mainframe:basic_computer",
-    "components": {"minecraft:custom_data":{"mainframe_starter_fe":64000}},
+    "components": {
+      "minecraft:custom_data": {
+        "mainframe_starter_fe": 64000
+      }
+    },
     "count": 1
   }
 }

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WG",
+    "BT"
+  ],
+  "key": {
+    "W": {
+      "item": "mainframe:silicon_wafer"
+    },
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "B": {
+      "item": "mainframe:circuit_board"
+    },
+    "T": {
+      "item": "mainframe:circuit_trace"
+    }
+  },
+  "result": {
+    "id": "mainframe:integrated_circuit",
+    "count": 2
+  }
+}

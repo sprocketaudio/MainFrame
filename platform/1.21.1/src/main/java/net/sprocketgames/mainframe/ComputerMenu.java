@@ -5,6 +5,7 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.runtime.*;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +35,14 @@ public final class ComputerMenu extends AbstractContainerMenu {
     @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
 
     @Override public boolean clickMenuButton(Player player, int button) {
+        if(button==9 && computer!=null && player instanceof net.minecraft.server.level.ServerPlayer actor && stillValid(actor)){
+            var disk=ConfigurationFloppy.held(player);
+            if(disk.isEmpty() || ConfigurationFloppy.occupied(disk))return false;
+            ConfigurationFloppy.saveBasic(disk,computer.rule);
+            actor.inventoryMenu.broadcastChanges();
+            PlayerFeedback.actionBar(actor,"gui.mainframe.rule_saved");
+            return true;
+        }
         if (!(player instanceof ServerPlayer actor) || computer == null || !computer.canUse(actor)
                 || actor.level().getGameTime() == lastEdit || button < 0 || button > 8 && !PortMenuData.validButton(button)) return false;
         lastEdit = actor.level().getGameTime();

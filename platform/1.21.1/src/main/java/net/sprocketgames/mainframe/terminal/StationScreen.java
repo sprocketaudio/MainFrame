@@ -30,10 +30,10 @@ final class StationScreen extends StationScreenBase {
     }
     StationScreen(StationView view) { super(view); }
     @Override public boolean mouseClicked(double x,double y,int button) {
-        return pointerDown(x,y,button) || super.mouseClicked(x,y,button);
+        return pointerDown(x,y,button,hasShiftDown()) || super.mouseClicked(x,y,button);
     }
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy) {
-        return pointerDrag(dx,dy) || super.mouseDragged(x,y,button,dx,dy);
+        return pointerDrag(x,y,dx,dy) || super.mouseDragged(x,y,button,dx,dy);
     }
     @Override public boolean mouseReleased(double x,double y,int button) {
         return pointerUp() || super.mouseReleased(x,y,button);
@@ -47,6 +47,9 @@ final class StationScreen extends StationScreenBase {
     @Override long worldTime() { return minecraft.level.getDayTime(); }
     @Override void transmit(StationPacket.Edit edit) {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(edit);
+    }
+    @Override void transmitInventory(StationPacket.InventoryClick click){
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(click);
     }
     @Override public void renderBackground(GuiGraphics graphics,int mouseX,int mouseY,float partial) {
         paint(new Paint() {
@@ -62,6 +65,11 @@ final class StationScreen extends StationScreenBase {
                 widget.render(graphics,interactive?mouseX:-1,interactive?mouseY:-1,partial);
             }
             public void resource(DesktopResource resource,int x,int y){NativeResources.draw(graphics,resource,x,y);}
+            public void itemStack(net.minecraft.world.item.ItemStack stack,int x,int y){
+                graphics.renderItem(stack,x,y);
+                graphics.renderItemDecorations(font,stack,x,y);
+            }
+            public void itemTooltip(net.minecraft.world.item.ItemStack stack,int x,int y){graphics.renderTooltip(font,stack,x,y);}
             public void rect(int x,int y,int w,int h,int color) { graphics.fill(x,y,x+w,y+h,color); }
             public void text(String value,int x,int y,int color) { graphics.drawString(font,value,x,y,color,false); }
             public void transform(int x,int y,float sx,float sy){graphics.pose().pushPose();graphics.pose().translate(x,y,0);graphics.pose().scale(sx,sy,1);}

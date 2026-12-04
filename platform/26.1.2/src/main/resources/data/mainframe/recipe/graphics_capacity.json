@@ -8,9 +8,9 @@
   ],
   "key": {
     "R": "minecraft:redstone",
-    "Q": "minecraft:quartz",
+    "Q": "mainframe:silicon_wafer",
     "G": "minecraft:glass",
-    "C": "minecraft:copper_ingot"
+    "C": "mainframe:circuit_board"
   },
   "result": {
     "id": "mainframe:graphics_capacity",

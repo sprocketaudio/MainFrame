@@ -1,0 +1,188 @@
+package net.sprocketgames.mainframe.runtime;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.sprocketgames.mainframe.core.*;
+import net.sprocketgames.mainframe.core.HardwareSurvey.Pos;
+import net.sprocketgames.mainframe.core.StarterRule.Input;
+import net.sprocketgames.mainframe.core.StarterRule.Reading;
+import net.sprocketgames.mainframe.hardware.*;
+import net.sprocketgames.mainframe.hardware.display.GraphicsNode;
+import net.sprocketgames.mainframe.hardware.power.*;
+import net.sprocketgames.mainframe.terminal.StationPlatform;
+import static net.sprocketgames.mainframe.core.StarterRule.Input.*;
+
+/** Read-only channels scoped to one computer. Their identities never enter the network address book. */
+public final class SystemTelemetry {
+    private static final Set<Input> GRAPHICS=EnumSet.of(GPU_WORK,GPU_CAPACITY,GPU_UTILISATION,VRAM_USED,VRAM_CAPACITY,GPU_TEMPERATURE,GPU_THROTTLING);
+    private static final Set<Input> PRODUCTION=EnumSet.of(MANUFACTURING_WORKING,MANUFACTURING_INPUT,MANUFACTURING_OUTPUT);
+    private static final Set<Input> STORAGE=EnumSet.of(STORAGE_USED,STORAGE_CAPACITY);
+    private static final Set<Input> BATTERY=EnumSet.of(STORED_FE,FE_CAPACITY,FE_PERCENT);
+    private static final Set<Input> COOLING=EnumSet.of(COOLANT_CIRCULATION,COOLANT_TEMPERATURE,COOLANT_HEAT);
+    private static final Set<Input> CARD_CHANNELS=EnumSet.copyOf(GRAPHICS);
+    private static final Set<Input> CPU_CHANNELS=EnumSet.of(CPU_WORK,CPU_UTILISATION,CPU_TEMPERATURE,COOLANT_CIRCULATION,COOLANT_TEMPERATURE,COOLANT_HEAT);
+    private static final Set<Input> TOTALS=EnumSet.range(CPU_UTILISATION,MANUFACTURING_OUTPUT);
+    private static final Set<Input> OTHER=EnumSet.of(RAM_USED,CPU_FREE_RULES,CPU_SUPPLY,CPU_BACKUP_DRAW,CPU_FREE_STORAGE,
+            CPU_FREE_ADDRESSES,MINING_WORK,MINING_STORAGE);
+    static { CARD_CHANNELS.addAll(COOLING);TOTALS.addAll(EnumSet.range(CPU_TEMPERATURE,CPU_FREE_ADDRESSES));TOTALS.addAll(BATTERY);TOTALS.addAll(COOLING); }
+    enum Kind { SYSTEM, CPU, CARD, BANK, DISK, POWER, MACHINE, OTHER }
+    private final AdvancedNetwork network;
+    private final CpuEntity cpu;
+    private final Map<UUID,Source> sources=new LinkedHashMap<>();
+    private HardwareSurvey.Result formation;
+    private List<UUID> machines;
+
+    SystemTelemetry(AdvancedNetwork network,CpuEntity cpu){this.network=network;this.cpu=cpu;}
+    private void refresh(){
+        if(formation==cpu.formation() && machines==network.machineIds())return;
+        formation=cpu.formation();machines=network.machineIds();sources.clear();
+        if(formation==null)return;
+        add(Kind.SYSTEM,cpu.getBlockPos(),null);
+        add(Kind.CPU,cpu.getBlockPos(),null);
+        formation.graphicsControllers().keySet().forEach(p->add(Kind.CARD,block(p),null));
+        formation.bankMemoryMb().keySet().forEach(p->add(Kind.BANK,block(p),null));
+        formation.powerControllers().forEach(p->add(Kind.POWER,block(p),null));
+        formation.platters().forEach(p->add(Kind.DISK,block(p),null));
+        machines.forEach(id->add(Kind.MACHINE,null,id));
+        add(Kind.OTHER,cpu.getBlockPos(),null);
+    }
+    private static BlockPos block(Pos p){return new BlockPos(p.x(),p.y(),p.z());}
+    private static Pos point(BlockPos p){return new Pos(p.getX(),p.getY(),p.getZ());}
+    private void add(Kind kind,BlockPos pos,UUID machine){
+        UUID id=cpu.bindingId(kind+"/"+(machine==null?pos.asLong():machine));
+        sources.put(id,new Source(id,kind,pos,machine));
+    }
+    Source find(UUID id,UUID actor){
+        if(id==null || id.version()!=3)return null;
+        refresh();
+        var source=sources.get(id);
+        return source!=null && source.visible(actor)?source:null;
+    }
+    List<AdvancedNetwork.Entry> entries(UUID actor,List<AdvancedNetwork.Entry> devices){
+        refresh();
+        var result=new ArrayList<AdvancedNetwork.Entry>();
+        if(!network.permits(actor) || !CpuLifecycle.structureAllowed(cpu,actor) || formation==null)return devices;
+        for(var source:sources.values()){
+            // Already-saved channels resolve SYSTEM by ID. New selections use the specific source.
+            if(source.kind==Kind.SYSTEM)continue;
+            if(source.kind==Kind.OTHER)result.addAll(devices);
+            if(!source.hardwareVisible(actor))continue;
+            var machine=source.kind==Kind.MACHINE?network.machine(source.machineId,actor):null;
+            result.add(new AdvancedNetwork.Entry(source.id,"system",machine==null?source.pos:machine.getBlockPos(),
+                    StationPlatform.dimension(machine==null?world():(ServerLevel)machine.getLevel()),0,false));
+        }
+        return result;
+    }
+    private ServerLevel world(){return (ServerLevel)cpu.getLevel();}
+    public final class Source implements ControlEndpoint {
+        private final UUID id,machineId;
+        private final Kind kind;
+        private final BlockPos pos;
+        private Source(UUID id,Kind kind,BlockPos pos,UUID machine){this.id=id;this.kind=kind;this.pos=pos;machineId=machine;}
+        boolean visible(UUID actor){
+            if(!network.permits(actor) || !CpuLifecycle.structureAllowed(cpu,actor))return false;
+            return hardwareVisible(actor);
+        }
+        boolean hardwareVisible(UUID actor){
+            if(kind==Kind.MACHINE)return network.machine(machineId,actor)!=null;
+            if(kind==Kind.CARD){var card=GraphicsNode.at(world(),point(pos));return card!=null && card.shape()!=null && card.shape().valid() && card.permitted(actor);}
+            return kind==Kind.SYSTEM || LoadedWorld.loaded(world(),pos) && AccessPolicy.allowed(world(),pos,actor);
+        }
+        public String name(UUID actor){
+            if(kind==Kind.SYSTEM)return "System";
+            if(kind==Kind.OTHER)return net.minecraft.network.chat.Component.translatable("mainframe.station.telemetry_other").getString();
+            if(kind==Kind.MACHINE){
+                var machine=network.machine(machineId,actor);
+                return machine==null?"":"System · "+machine.displayName(cpu);
+            }
+            if(kind==Kind.DISK){
+                return LoadedWorld.blockEntity(world(),pos) instanceof DriveEntity drive && drive.allows(actor)?"System · "+drive.displayName(cpu):"";
+            }
+            String type=switch(kind){case CPU->"cpu";case CARD->"graphics";case BANK->"ram";case POWER->"power";default->throw new IllegalStateException();};
+            return "System · "+AssemblyIdentity.name(cpu,type,pos);
+        }
+        @Override public UUID deviceId(){return id;}
+        @Override public UUID ownerId(){return cpu.ownerId();}
+        @Override public boolean canAct(UUID actor){return false;}
+        @Override public boolean controlOutput(UUID actor,UUID host,boolean on){return false;}
+        @Override public void releaseOutput(UUID host){}
+        @Override public Set<Input> measurements(UUID actor){
+            return switch(kind){
+                case SYSTEM->TOTALS;case OTHER->OTHER;case CPU->CPU_CHANNELS;case CARD->CARD_CHANNELS;case BANK->Set.of(RAM_CAPACITY);
+                case DISK->STORAGE;case POWER->BATTERY;case MACHINE->PRODUCTION;
+            };
+        }
+        @Override public Reading readMeasurement(UUID actor,Input input){
+            if(!visible(actor) || !measurements(actor).contains(input))return Reading.missing();
+            long now=world().getGameTime();
+            if(kind==Kind.BANK)return Reading.of(formation.bankMemoryMb().get(point(pos)),now);
+            if(kind==Kind.POWER)return LoadedWorld.blockEntity(world(),pos) instanceof PowerNode node?node.readStorage(actor,input,now):Reading.missing();
+            if(PRODUCTION.contains(input)){
+                if(kind==Kind.MACHINE)return Reading.of(network.machine(machineId,actor).productionReading(input),now);
+                long total=0;
+                for(var id:machines){var m=network.machine(id,actor);if(m!=null)total+=m.productionReading(input);}
+                return Reading.of(total,now);
+            }
+            if(input==MINING_WORK)return Reading.of(MiningService.performed(cpu,now),now);
+            if(GRAPHICS.contains(input)){
+                long used=0,capacity=0,rated=0,vram=0,reserved=0;double peak=Double.NaN;
+                var cards=kind==Kind.CARD?Set.of(point(pos)):formation.graphicsControllers().keySet();
+                for(var at:cards){
+                    var card=GraphicsNode.at(world(),at);
+                    if(card==null || card.shape()==null || !card.shape().valid() || !card.permitted(actor))return Reading.missing();
+                    var value=card.reading(cpu);
+                    used+=value.used();capacity+=value.effective();rated+=value.rated();vram+=value.vram();reserved+=value.reservedMb();
+                    if(value.processors()>0)peak=Double.isNaN(peak)?value.hottest():Math.max(peak,value.hottest());
+                }
+                return switch(input){
+                    case GPU_WORK->Reading.of(used,now);case GPU_CAPACITY->Reading.of(capacity,now);
+                    case GPU_UTILISATION->Reading.storage(input,used,capacity,now);
+                    case VRAM_USED->Reading.of(reserved,now);case VRAM_CAPACITY->Reading.of(vram,now);
+                    case GPU_THROTTLING->Reading.storage(input,rated-capacity,rated,now);
+                    default->Double.isNaN(peak)?Reading.missing():Reading.of(Math.round(peak),now);
+                };
+            }
+            if(STORAGE.contains(input) || input==MINING_STORAGE){
+                var disks=cpu.mountedPlatters(actor);
+                if(disks.isEmpty() && !formation.platters().isEmpty())return Reading.missing();
+                long total=0;boolean found=false;
+                for(var disk:disks){
+                    if(kind==Kind.DISK && !disk.getBlockPos().equals(pos))continue;
+                    found=true;
+                    total+=input==STORAGE_CAPACITY?SignaturePlatter.CAPACITY:input==MINING_STORAGE && !disk.mining()?0:disk.usedMb();
+                }
+                return kind==Kind.DISK && !found?Reading.missing():Reading.of(total,now);
+            }
+            if(BATTERY.contains(input)){
+                long stored=0,max=0;
+                for(var at:formation.powerControllers()){
+                    if(!(LoadedWorld.blockEntity(world(),block(at)) instanceof PowerNode node))return Reading.missing();
+                    var sample=node.readStorage(actor,FE_PERCENT,now);
+                    if(!sample.available())return Reading.missing();
+                    stored+=sample.stored();max+=sample.capacity();
+                }
+                return Reading.storage(input,stored,max,now);
+            }
+            if(COOLING.contains(input)){
+                var cooling=switch(kind){
+                    case CPU -> ReservoirNetwork.circulation(cpu);
+                    case CARD -> ReservoirNetwork.circulation(cpu,point(pos));
+                    default -> ReservoirNetwork.systemCirculation(cpu);
+                };
+                return switch(input){
+                    case COOLANT_CIRCULATION->Reading.of(cooling.flow(),now);
+                    case COOLANT_HEAT->Reading.of(Math.round(1000*cooling.transferred()),now);
+                    default->cooling.flow()>0?Reading.of(Math.round(cooling.outlet()),now):Reading.missing();
+                };
+            }
+            return switch(input){
+                case RAM_CAPACITY->Reading.of(formation.memoryMb(),now);
+                case RAM_USED->Reading.of(AdvancedNetwork.usedMemoryMb(cpu),now);
+                case CPU_SUPPLY->Reading.of(PowerSystem.displayStatus(cpu).supplied(),now);
+                case CPU_UTILISATION->{var p=PowerSystem.displayStatus(cpu);yield Reading.storage(input,p.workDone(),p.workLimit(),now);}
+                default->CpuMeasurements.computer(cpu,actor,input);
+            };
+        }
+    }
+}

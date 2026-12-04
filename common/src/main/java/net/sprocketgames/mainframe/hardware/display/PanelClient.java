@@ -8,11 +8,22 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.sprocketgames.mainframe.client.ScreenFrame;
 
 final class PanelClient {
     private static long token;
     private PanelClient() {}
     static void enlarge(BlockPos pos){Minecraft.getInstance().setScreen(new PanelScreen(pos));}
+    static long openReading(BlockPos pos){
+        var level=Minecraft.getInstance().level;
+        if(level==null || !(level.getBlockEntity(pos) instanceof PanelEntity panel))return Long.MAX_VALUE;
+        request(panel,level.getGameTime());
+        return panel.requestToken;
+    }
+    private static void request(PanelEntity panel,long now){
+        panel.requestedAt=now;panel.requestToken=++token;
+        PanelRenderer.watch(new DisplayPacket.Watch(panel.getBlockPos(),panel.requestToken));
+    }
     static void click(PanelEntity panel){
         var picture=panel.dashboardPicture;
         PanelRenderer.touch(new DisplayPacket.Touch(panel.getBlockPos(),picture==null?new java.util.UUID(0,0):picture.board().id(),
@@ -23,10 +34,9 @@ final class PanelClient {
         if (level == null) return null;
         long now=level.getGameTime();
         boolean grouped = panel.picture != null && !panel.picture.anchor().equals(panel.getBlockPos());
-        long interval = grouped && !fullscreen ? 75 : 20;
+        long interval = fullscreen ? 10 : grouped ? 75 : 20;
         if (panel.requestedAt == Long.MIN_VALUE || now < panel.requestedAt || now-panel.requestedAt >= interval && Math.floorMod(now + panel.getBlockPos().hashCode(),5) == 0) {
-            panel.requestedAt=now; panel.requestToken=++token;
-            PanelRenderer.watch(new DisplayPacket.Watch(panel.getBlockPos(),panel.requestToken));
+            request(panel,now);
         }
         return panel.picture != null && now < panel.expires && (fullscreen || panel.getBlockPos().equals(panel.picture.anchor())) ? panel.picture : null;
     }
@@ -69,6 +79,21 @@ final class PanelClient {
     }
     static DisplayProfile.Mapping map(DisplayPacket.Reading reading,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Picture picture){
         return picture.profile().mapping(reading.width()-.19,reading.height()-.12,picture.board().width(),picture.board().height());
+    }
+    record Preview(int left,int top,int width,int height,DisplayProfile.Mapping map){
+        boolean contains(double x,double y){return x>=left && x<left+width && y>=top && y<top+height;}
+        double boardX(double x){return (x-left-map.x())/map.sx();}
+        double boardY(double y){return (y-top-map.y())/map.sy();}
+    }
+    static Preview preview(DisplayPacket.Reading reading,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Picture picture,int screenWidth,int screenHeight){
+        int bodyTop=ScreenFrame.BODY_TOP,bodyHeight=screenHeight-bodyTop-6;
+        int bodyWidth=screenWidth-12;
+        if(bodyHeight<=0 || bodyWidth<=0)return null;
+        double panelWidth=reading.width()-.19,panelHeight=reading.height()-.12;
+        double scale=Math.min(bodyWidth/panelWidth,bodyHeight/panelHeight);
+        int width=Math.max(1,(int)(panelWidth*scale)),height=Math.max(1,(int)(panelHeight*scale));
+        var map=picture.profile().mapping(width,height,picture.board().width(),picture.board().height());
+        return new Preview((screenWidth-width)/2,bodyTop+(bodyHeight-height)/2,width,height,map);
     }
     private static float scale(DisplayPacket.Reading reading) {
         var font = Minecraft.getInstance().font;

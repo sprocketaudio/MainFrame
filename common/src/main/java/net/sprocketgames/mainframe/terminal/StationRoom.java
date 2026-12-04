@@ -1,7 +1,10 @@
 package net.sprocketgames.mainframe.terminal;
 
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
+import net.sprocketgames.mainframe.runtime.WirelessBridges;
 import com.google.gson.Gson;
+import net.sprocketgames.mainframe.hardware.AssemblyIdentity;
+import net.sprocketgames.mainframe.hardware.AssemblyLocation;
 import net.sprocketgames.mainframe.runtime.NetworkConfig;
 import net.sprocketgames.mainframe.hardware.ControlRoomLibrary.SaveResult;
 import net.sprocketgames.mainframe.hardware.ControlRoomLibrary;
@@ -13,6 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.sprocketgames.mainframe.manufacturing.ManufacturingService;
+import net.sprocketgames.mainframe.manufacturing.MachineBlock;
+import net.sprocketgames.mainframe.manufacturing.MachineInventory;
+import net.sprocketgames.mainframe.hardware.MiningService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +57,9 @@ public final class StationRoom {
     private static final int LOG_PAGE=64, DISPLAY_PAGE=16;
     private static final Map<UUID,Session> OPEN = new HashMap<>();
     private static final Map<UUID,String> TABLET_STATE = new HashMap<>();
-    private record Located(Session session,ServerLevel world,UUID device,boolean sensor,BlockPos pos,long expires) {}
+    private record Located(Session session,ServerLevel world,UUID device,boolean sensor,boolean platter,BlockPos pos,long expires) {}
+    private record AssemblyMarker(ServerLevel world,List<BlockPos> chunks,long expires,Session session){}
+    private static final Map<UUID,AssemblyMarker> ASSEMBLY_MARKERS=new HashMap<>();
     private static final Map<UUID,Located> LOCATED=new HashMap<>();
     private static final class Session {
         final UUID ticket = UUID.randomUUID(),previewTicket=UUID.randomUUID();
@@ -60,10 +69,19 @@ public final class StationRoom {
         final ServerLevel level;
         final BlockPos terminal;
         final UUID computer;
-        boolean remote,panelSession;
-        UUID localSensor;
-        int devicePage, programPage;
+        boolean remote,panelSession,localMachine;
+        final ProductionSession industry=new ProductionSession();
+        MachineInventory inventory;
+        FloppyInventory floppy;
+        StationPacket.MachineSlots lastMachineSlots;
+        long inventoryTick=-1;
+        int inventoryClicks;
+        UUID localSensor,inspectedBridge;
+        boolean localBridge;
+        int nextDevice, programPage;
+        List<AdvancedNetwork.Entry> deviceSources=List.of();
         int loggingPage,displayPage;
+        LoggerDirectory loggerDirectory;
         String displaySort="name";
         boolean displayDescending;
         String previewBoard="";
@@ -87,7 +105,8 @@ public final class StationRoom {
         boolean inspectingSensor;
         StarterRule.Input preview;
         String previewResource="";
-        long lastEdit = -1, expires;
+        long lastEdit = -1, lastProduction = -10, expires;
+        int windowRequest, lastUnavailableRequest;
         String notice = "";
         String folder="";
         HistoryLog.Channel channel,datasetAfter,lastDataset,searchCursor;
@@ -95,6 +114,7 @@ public final class StationRoom {
         net.sprocketgames.mainframe.core.RecordingPool searchedPool;
         final List<HistoryLog.Channel> foundDatasets=new ArrayList<>();
         boolean searchFinished,searchingChartSources;
+        HistoryLog.Channel chartAfter;
         long fillSampleAt=-1,fillTicks;
         int fillCount,fillCapacity;
         void resetArchive(HistoryLog.Channel after){
@@ -116,8 +136,18 @@ public final class StationRoom {
                     if (ctx.player() instanceof ServerPlayer player) handle(player,p);
                 })
                 .playToClient(StationPacket.Marker.ID,StationPacket.Marker.CODEC,(p,ctx)->
-                        net.sprocketgames.mainframe.hardware.wiring.DeviceMarker.receive(p.visible(),p.dimension(),p.position(),p.width(),p.height()))
-                .playToClient(StationPacket.View.ID,StationPacket.View.CODEC,(p,ctx) -> StationClient.receive(p.json())));
+                        {
+                    if(!p.boxes().isEmpty())net.sprocketgames.mainframe.hardware.wiring.DeviceMarker.showAssembly(p.dimension(),p.boxes());
+                    else net.sprocketgames.mainframe.hardware.wiring.DeviceMarker.receive(p.visible(),p.dimension(),p.position(),p.width(),p.height());
+                })
+                .playToClient(StationPacket.View.ID,StationPacket.View.CODEC,(p,ctx) -> StationClient.receive(p))
+                .playToClient(StationPacket.Production.ID,StationPacket.Production.CODEC,(p,ctx) -> StationClient.production(p))
+                .playToClient(StationPacket.LoggerSources.ID,StationPacket.LoggerSources.CODEC,(p,ctx)->StationClient.loggerSources(p))
+                .playToClient(StationPacket.FloppySlots.ID,StationPacket.FloppySlots.CODEC,(p,ctx)->StationClient.floppySlots(p))
+                .playToClient(StationPacket.MachineSlots.ID,StationPacket.MachineSlots.CODEC,(p,ctx) -> StationClient.machineSlots(p))
+                .playToServer(StationPacket.InventoryClick.ID,StationPacket.InventoryClick.CODEC,(p,ctx)->{
+                    if(ctx.player() instanceof ServerPlayer player)inventoryClick(player,p);
+                }));
         NeoForge.EVENT_BUS.addListener(StationRoom::pairTablet);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,StationRoom::open);
         NeoForge.EVENT_BUS.addListener(StationRoom::tablet);
@@ -127,21 +157,44 @@ public final class StationRoom {
             checkMarker(player);
             var s=OPEN.get(player.getUUID()); if(s==null || s.remote)return;
             if(player.level()!=s.level || player.distanceToSqr(s.terminal.getCenter())>64){close(player);return;}
+            if(s.localBridge){
+                if(localBridge(player,s)==null)close(player);
+                return;
+            }
+            if(s.localMachine){
+                if(!s.inventory.stillValid(player))close(player);
+                return;
+            }
             var network=localSession(s,player.getUUID());
             if(network==null)networkUnavailable(player,s);
             else if(!network.cpu().computerId().equals(s.computer))close(player);
             else if(s.rechecking){s.rechecking=false;send(player,s,network);}
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
-            replaceSession(e.getEntity().getUUID(),null); LOCATED.remove(e.getEntity().getUUID()); TABLET_STATE.remove(e.getEntity().getUUID());
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{
+            if(e.getEntity() instanceof ServerPlayer player)FloppyInventory.recover(player);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> { OPEN.clear(); LOCATED.clear(); TABLET_STATE.clear(); });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e)->{
+            if(e.getEntity() instanceof ServerPlayer player){
+                var session=OPEN.get(player.getUUID());
+                if(session!=null && session.floppy!=null)replaceSession(player.getUUID(),null);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            replaceSession(e.getEntity().getUUID(),null); LOCATED.remove(e.getEntity().getUUID()); ASSEMBLY_MARKERS.remove(e.getEntity().getUUID()); TABLET_STATE.remove(e.getEntity().getUUID());
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e)->
+                e.getServer().getPlayerList().getPlayers().forEach(player->replaceSession(player.getUUID(),null)));
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> { OPEN.clear(); LOCATED.clear(); ASSEMBLY_MARKERS.clear(); TABLET_STATE.clear(); });
     }
     private static BlockPos location(ServerPlayer player,Session s,AdvancedNetwork network,UUID id,boolean sensor){
         var endpoint=network.endpoint(id,sensor,player.getUUID());
         if(endpoint instanceof net.minecraft.world.level.block.entity.BlockEntity entity){
             return entity.getLevel()==player.level() && LoadedWorld.loaded((ServerLevel)player.level(),entity.getBlockPos())
                     && endpoint.inspectionVisible(player.getUUID())?entity.getBlockPos():null;
+        }
+        if(!sensor){
+            var machine=network.machine(id,player.getUUID());
+            if(machine!=null && machine.getLevel()==player.level())return machine.getBlockPos();
         }
         var known=s.known.get((sensor?"sensor":"actuator")+id);
         return known!=null && known.dimension().equals(StationPlatform.dimension((ServerLevel)player.level()))
@@ -151,15 +204,51 @@ public final class StationRoom {
         showMarker(player,s,id,sensor,pos,0,0);
     }
     private static void showMarker(ServerPlayer player,Session s,UUID id,boolean sensor,BlockPos pos,int width,int height){
+        showMarker(player,s,id,sensor,pos,width,height,false);
+    }
+    private static void showMarker(ServerPlayer player,Session s,UUID id,boolean sensor,BlockPos pos,int width,int height,boolean platter){
         var world=(ServerLevel)player.level();
-        LOCATED.put(player.getUUID(),new Located(s,world,id,sensor,pos,world.getGameTime()+600));
+        ASSEMBLY_MARKERS.remove(player.getUUID());
+        LOCATED.put(player.getUUID(),new Located(s,world,id,sensor,platter,pos,world.getGameTime()+600));
         PacketDistributor.sendToPlayer(player,new StationPacket.Marker(true,StationPlatform.dimension(world),pos.asLong(),width,height));
+    }
+    /** Send only server-resolved outlines after authorizing the current viewer and dimension. */
+    public static void sendAssemblyMarker(ServerPlayer player,List<AssemblyLocation.Box> boxes){
+        sendAssemblyMarker(player,boxes,null);
+    }
+    private static boolean sendAssemblyMarker(ServerPlayer player,List<AssemblyLocation.Box> boxes,Session session){
+        var world=(ServerLevel)player.level();
+        var chunks=new java.util.HashMap<net.minecraft.world.level.ChunkPos,BlockPos>();
+        for(var box:boxes){
+            var min=BlockPos.of(box.min());var max=BlockPos.of(box.max());
+            for(int x=min.getX()>>4;x<=max.getX()>>4;x++)for(int z=min.getZ()>>4;z<=max.getZ()>>4;z++){
+                var p=new BlockPos(Math.max(min.getX(),x<<4),min.getY(),Math.max(min.getZ(),z<<4));
+                chunks.putIfAbsent(new net.minecraft.world.level.ChunkPos(x,z),p);
+            }
+        }
+        if(boxes.isEmpty() || chunks.values().stream().anyMatch(p->!AccessPolicy.allowed(world,p,player.getUUID()))){
+            clearMarker(player);return false;
+        }
+        LOCATED.remove(player.getUUID());
+        ASSEMBLY_MARKERS.put(player.getUUID(),new AssemblyMarker(world,List.copyOf(chunks.values()),world.getGameTime()+600,session));
+        PacketDistributor.sendToPlayer(player,new StationPacket.Marker(true,StationPlatform.dimension(world),boxes.getFirst().min(),0,0,boxes));
+        return true;
     }
     private static void clearMarker(ServerPlayer player){
         LOCATED.remove(player.getUUID());
+        ASSEMBLY_MARKERS.remove(player.getUUID());
         PacketDistributor.sendToPlayer(player,new StationPacket.Marker(false,"",0,0,0));
     }
     private static void checkMarker(ServerPlayer player){
+        var assembly=ASSEMBLY_MARKERS.get(player.getUUID());
+        if(assembly!=null){
+            var world=assembly.world();
+            var session=assembly.session();
+            if(player.level()!=world || world.getGameTime()>=assembly.expires()
+                    || assembly.chunks().stream().anyMatch(p->!AccessPolicy.allowed(world,p,player.getUUID()))
+                    || session!=null && assemblyNetworkUnavailable(player,session))clearMarker(player);
+            return;
+        }
         var marker=LOCATED.get(player.getUUID());
         if(marker==null)return;
         var s=marker.session();
@@ -171,6 +260,8 @@ public final class StationRoom {
         }else network=localSession(s,player.getUUID());
         if(network==null || !network.cpu().computerId().equals(s.computer)){
             clearMarker(player);
+        }else if(marker.platter()){
+            if(!marker.pos().equals(MiningService.locate(network.cpu(),player.getUUID(),marker.device())))clearMarker(player);
         }else if(marker.device()==null){
             if(DisplaySystem.panelNetwork(marker.world(),marker.pos(),player.getUUID())!=network
                     || !marker.pos().equals(DisplaySystem.anchor(marker.world(),marker.pos(),player.getUUID())))clearMarker(player);
@@ -178,18 +269,25 @@ public final class StationRoom {
             clearMarker(player);
         }
     }
+    private static boolean assemblyNetworkUnavailable(ServerPlayer player,Session session){
+        var cpu=session.remote?paired(player,heldTablet(player)):null;
+        var network=session.remote?(cpu==null?null:AdvancedNetwork.remote(cpu,player)):localSession(session,player.getUUID());
+        return network==null || !network.cpu().computerId().equals(session.computer)
+                || !CpuLifecycle.structureAllowed(network.cpu(),player.getUUID());
+    }
     private static void pairTablet(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getHand() != InteractionHand.MAIN_HAND || !event.getItemStack().is(StationPlatform.TABLET.get())
-                || !(event.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)
-                || !LoadedWorld.loaded(level,event.getPos())
-                || !HardwareBlocks.isControl(level.getBlockState(event.getPos()).getBlock())) return;
-        if (level.getBlockEntity(event.getPos()) instanceof CpuEntity cpu && AccessPolicy.teammate(cpu.ownerId(),player.getUUID())
-                && AccessPolicy.allowed(level,event.getPos(),player.getUUID())) {
+        var level=event.getLevel();
+        if(!HardwareBlocks.mainHandClick(event) || !event.getEntity().isShiftKeyDown()
+                || !event.getEntity().getOffhandItem().isEmpty() || !event.getItemStack().is(StationPlatform.TABLET.get())
+                || !level.hasChunkAt(event.getPos()) || !HardwareBlocks.isControl(level.getBlockState(event.getPos()).getBlock()))return;
+        if(event.getEntity() instanceof ServerPlayer player && level instanceof ServerLevel server
+                && level.getBlockEntity(event.getPos()) instanceof CpuEntity cpu && AccessPolicy.teammate(cpu.ownerId(),player.getUUID())
+                && AccessPolicy.allowed(server,event.getPos(),player.getUUID())){
             String pair=pairing(cpu);
-            CustomData.update(DataComponents.CUSTOM_DATA,event.getItemStack(),t -> t.putString("mainframe_pair",pair));
+            CustomData.update(DataComponents.CUSTOM_DATA,event.getItemStack(),t->t.putString("mainframe_pair",pair));
             PlayerFeedback.actionBar(player,"mainframe.station.paired");
         }
-        event.setCancellationResult(InteractionResult.SUCCESS); event.setCanceled(true);
+        HardwareBlocks.consumeClick(event);
     }
 
     public static void openPanel(ServerPlayer player,BlockPos pos){
@@ -202,32 +300,51 @@ public final class StationRoom {
         return s.localSensor!=null?AdvancedNetwork.atSensor(s.level,s.terminal,actor):s.panelSession?DisplaySystem.panelNetwork(s.level,s.terminal,actor):AdvancedNetwork.atTerminal(s.level,s.terminal,actor);
     }
     private static void open(PlayerInteractEvent.RightClickBlock event) {
-        if(event.getHand()==InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player &&
-                player.level() instanceof ServerLevel world && world.hasChunkAt(event.getPos()) && !HardwareBlocks.holdingBlock(player) &&
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(world.getBlockState(event.getPos()).getBlock()).toString().equals("mainframe:sensor") &&
-                (player.getMainHandItem().isEmpty() || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).getNamespace().equals("mainframe"))){
-            var network=AdvancedNetwork.atSensor(world,event.getPos(),player.getUUID());
-            if(network==null)return;
-            var endpoint=(ControlEndpoint)world.getBlockEntity(event.getPos());
-            if(!endpoint.inspectionVisible(player.getUUID()))return;
-            var session=new Session(world,event.getPos(),network.cpu().computerId());session.localSensor=endpoint.deviceId();
+        var level=event.getLevel();var pos=event.getPos();
+        if(!HardwareBlocks.mainHandClick(event) || !level.hasChunkAt(pos))return;
+        var state=level.getBlockState(pos);
+        boolean bridge=net.sprocketgames.mainframe.hardware.NetworkHardware.kind(state.getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE;
+        boolean machine=state.getBlock() instanceof MachineBlock;
+        boolean sensor=HardwareBlocks.sensor(state);
+        if((!bridge && !machine && !sensor && !HardwareBlocks.isTerminal(state.getBlock())) || !HardwareBlocks.menuClick(event,state))return;
+        HardwareBlocks.consumeClick(event);
+        if(!(event.getEntity() instanceof ServerPlayer player) || !(level instanceof ServerLevel world))return;
+        if(bridge){
+            if(world.getBlockEntity(pos) instanceof CpuEntity endpoint && WirelessBridges.accessible(endpoint,player.getUUID())){
+                var session=new Session(world,pos,endpoint.deviceId());
+                session.localBridge=true;session.inspectedBridge=endpoint.deviceId();
+                replaceSession(player.getUUID(),session);sendStandalone(player,session,endpoint);
+            }
+            return;
+        }
+        if(machine){
+            if(world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity endpoint && !endpoint.readable()){
+                PlayerFeedback.actionBar(player,"mainframe.machine.unreadable");
+                return;
+            }
+            var inventory=ManufacturingService.inventory(player,pos);
+            if(inventory==null || !inventory.stillValid(player))return;
+            var id=inventory.machineId();
+            var session=new Session(world,pos,id);
+            session.localMachine=true;session.views=4096;session.industry.machine=id;session.inventory=inventory;
+            replaceSession(player.getUUID(),session);sendLocalMachine(player,session);
+            return;
+        }
+        if(sensor){
+            var network=AdvancedNetwork.atSensor(world,pos,player.getUUID());
+            if(network==null || !(world.getBlockEntity(pos) instanceof ControlEndpoint endpoint) ||
+                    !endpoint.inspectionVisible(player.getUUID()))return;
+            var session=new Session(world,pos,network.cpu().computerId());session.localSensor=endpoint.deviceId();
             session.inspected=session.localSensor;session.inspectingSensor=true;
             replaceSession(player.getUUID(),session);send(player,session,network);
-            event.setCancellationResult(InteractionResult.SUCCESS);event.setCanceled(true);return;
+            return;
         }
-        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
-                || HardwareBlocks.holdingBlock(player) || !(player.level() instanceof ServerLevel level)
-                || !LoadedWorld.loaded(level,event.getPos())
-                || !HardwareBlocks.isTerminal(level.getBlockState(event.getPos()).getBlock())) return;
-        var network = AdvancedNetwork.atTerminal(level,event.getPos(),player.getUUID());
-        if (network == null) {
-            reportTerminalFailure(player,level,event.getPos());
-        } else {
-            Session session = new Session(level,event.getPos(),network.cpu().computerId());
-            replaceSession(player.getUUID(),session);
-            send(player,session,network);
+        var network=AdvancedNetwork.atTerminal(world,pos,player.getUUID());
+        if(network==null)reportTerminalFailure(player,world,pos);
+        else{
+            var session=new Session(world,pos,network.cpu().computerId());
+            replaceSession(player.getUUID(),session);send(player,session,network);
         }
-        event.setCancellationResult(InteractionResult.SUCCESS); event.setCanceled(true);
     }
     private static void reportTerminalFailure(ServerPlayer player, ServerLevel level, BlockPos pos) {
         var actor = player.getUUID();
@@ -300,7 +417,10 @@ public final class StationRoom {
         if (now > s.expires || !s.remote && (s.level != player.level() || player.distanceToSqr(s.terminal.getCenter()) > 64)) {
             close(player); return;
         }
-        boolean read=p.action()==StationPacket.Action.REFRESH || p.action()==StationPacket.Action.DIRECTORY || p.action()==StationPacket.Action.INSPECT;
+        boolean productionLive=p.action()==StationPacket.Action.PRODUCTION_LIVE;
+        if(productionLive && now-s.lastProduction<3)return;
+        if(productionLive)s.lastProduction=now;
+        boolean read=productionLive || p.action()==StationPacket.Action.REFRESH || p.action()==StationPacket.Action.DIRECTORY || p.action()==StationPacket.Action.INSPECT;
         if(read){
             if(s.lastRead==now)return;
             s.lastRead=now;
@@ -308,8 +428,28 @@ public final class StationRoom {
             if(s.lastEdit==now)return;
             s.lastEdit=now;
         }
+        if(s.localBridge){
+            var bridge=localBridge(player,s);
+            if(bridge==null){close(player);return;}
+            s.notice="";
+            if(p.action()==StationPacket.Action.BRIDGE_CONFIG && bridge.deviceId().equals(p.target()))
+                s.notice=WirelessBridges.configure(bridge,player.getUUID(),p.page(),p.text())?"bridge_saved":"invalid";
+            else if(p.action()!=StationPacket.Action.REFRESH && p.action()!=StationPacket.Action.INSPECT)return;
+            s.windowRequest=p.windowRequest();
+            sendStandalone(player,s,bridge);return;
+        }
+        if(s.localMachine){
+            if(!s.inventory.stillValid(player)){close(player);return;}
+            if(productionLive){sendProduction(player,s,null,4096);return;}
+            s.notice="";
+            if(p.action()==StationPacket.Action.PRODUCTION)s.notice=s.industry.handle(null,player,s.terminal,p);
+            else if(p.action()!=StationPacket.Action.REFRESH)return;
+            s.windowRequest=p.windowRequest();
+            sendLocalMachine(player,s);return;
+        }
         if(s.localSensor!=null){
-            if(p.action()!=StationPacket.Action.REFRESH && (p.action()!=StationPacket.Action.INSPECT && p.action()!=StationPacket.Action.RENAME &&
+            boolean renamePort=p.action()==StationPacket.Action.PORT_RENAME && s.localSensor.equals(s.inspected);
+            if(!renamePort && p.action()!=StationPacket.Action.REFRESH && (p.action()!=StationPacket.Action.INSPECT && p.action()!=StationPacket.Action.RENAME &&
                     p.action()!=StationPacket.Action.POLL || !s.localSensor.equals(p.target())))return;
             s.views=0;
         }else if(s.panelSession){
@@ -319,24 +459,70 @@ public final class StationRoom {
                     p.action()!=StationPacket.Action.DISPLAY_ASSIGN && p.action()!=StationPacket.Action.DISPLAY_LOCATE && p.action()!=StationPacket.Action.DISPLAY_SELECT ||
                     p.target().getLeastSignificantBits()!=anchor.asLong()))return;
             s.views=64;
-        }else{
-            s.views=p.views() & 2047;
+        }else if(!productionLive){
+            s.views=p.views() & (0x3ffff|StationPacket.FLOPPY_VIEW|StationPacket.LOGGER_VIEW);
             if(p.action()==StationPacket.Action.REFRESH && (s.views&32)!=0 && !p.text().isEmpty())
                 s.processQuery=ProcessReport.Query.parse(p.text());
         }
         if((s.views&128)==0)s.draftPreview=null;
+        if((s.views&StationPacket.LOGGER_VIEW)==0)s.loggerDirectory=null;
         AdvancedNetwork network;
         if(s.remote) {
             var tablet=heldTablet(player);var cpu=tablet.isEmpty()?null:paired(player,tablet);
             network=cpu==null?null:AdvancedNetwork.remote(cpu,player);
         } else network=localSession(s,player.getUUID());
+        if(!productionLive)s.windowRequest=p.windowRequest();
         if(network==null){networkUnavailable(player,s);return;}
         if(!network.cpu().computerId().equals(s.computer)){close(player);return;}
+        if(productionLive){
+            var cpu=network.cpu();
+            if(!CpuLifecycle.structureAllowed(cpu,player.getUUID()) || !AccessPolicy.teammate(cpu.ownerId(),player.getUUID())){
+                close(player);return;
+            }
+            sendProduction(player,s,cpu,s.views & p.views() & (2048|4096|8192));
+            return;
+        }
         s.rechecking=false;
         var book = network.cpu().programs();
         boolean changed = false;
         s.notice = "";
         switch (p.action()) {
+            case BRIDGE_CONFIG -> {
+                var bridge=network.wirelessBridges(player.getUUID()).get(p.target());
+                s.notice=bridge!=null && p.target().equals(s.inspectedBridge) && WirelessBridges.configure(bridge,player.getUUID(),p.page(),p.text())?"bridge_saved":"device_inaccessible";
+            }
+            case LOGGER_OPEN -> s.loggerDirectory=null;
+            case SAVE_CONFIGURATION,RESTORE_CONFIGURATION -> {
+                if(!canUseFloppy(player,s,network) || s.floppy==null || !s.floppy.stillValid(player)
+                        || !s.floppy.token().equals(p.target()) || p.revision()!=book.revision()){
+                    s.notice="backup_changed";break;
+                }
+                ItemStack disk=s.floppy.disk();
+                boolean restoring=p.action()==StationPacket.Action.RESTORE_CONFIGURATION;
+                if(!ConfigurationFloppy.isFloppy(disk) || restoring && !ConfigurationFloppy.isBackup(disk)
+                        || (restoring || ConfigurationFloppy.occupied(disk)) && p.page()!=1){
+                    s.notice="backup_changed";break;
+                }
+                try{
+                    if(restoring){
+                        ConfigurationFloppy.restore(disk,network.cpu(),player.getUUID());
+                        refreshRestoredComputer(s,network);
+                    }else ConfigurationFloppy.save(disk,network.cpu());
+                    s.floppy.changed();
+                    sendFloppy(player,s);
+                    s.notice=restoring?"configuration_restored":"configuration_saved";
+                }catch(IllegalArgumentException invalid){
+                    s.notice=restoring?"restore_refused":"backup_refused";
+                }
+            }
+            case PRODUCTION -> {
+                s.notice=s.industry.handle(network.cpu(),player,null,p);
+                if(s.notice.equals("platter_locate")){
+                    var pos=MiningService.locate(network.cpu(),player.getUUID(),p.target());
+                    if(pos==null || player.level()!=network.cpu().getLevel()){clearMarker(player);s.notice="production_refused";}
+                    else{showMarker(player,s,p.target(),false,pos,0,0,true);s.notice="platter_located";}
+                }
+            }
             case RESTORE -> {
                 s.selected=book.get(p.target())==null?null:p.target();
                 try{
@@ -345,7 +531,7 @@ public final class StationRoom {
                 }catch(IllegalArgumentException invalid){s.selectedPort=null;}
             }
             case SELECT -> s.selected = book.get(p.target()) == null ? null : p.target();
-            case DEVICES -> s.devicePage = Math.clamp(p.page(),0,512);
+            case DEVICES -> {}
             case PROGRAMS -> s.programPage = Math.clamp(p.page(),0,16);
             case FOLDER -> {
                 if(p.text().isEmpty() || book.programs().stream().anyMatch(graph->graph.folder().equals(p.text()))) {
@@ -360,10 +546,14 @@ public final class StationRoom {
                     s.matches.clear();s.scan=0;s.searchText=p.text();
                 }
                 s.directoryPage=Math.clamp(p.page(),0,512);
-                s.inspected=null;s.preview=null;s.previewResource="";
+                s.inspected=null;s.inspectedBridge=null;s.preview=null;s.previewResource="";
             }
             case INSPECT -> {
-                s.inspected=null;s.preview=null;s.previewResource="";
+                s.inspected=null;s.inspectedBridge=null;s.preview=null;s.previewResource="";
+                if(p.page()==-2){
+                    if(network.wirelessBridges(player.getUUID()).containsKey(p.target()))s.inspectedBridge=p.target();
+                    break;
+                }
                 if(!StationPacket.EMPTY.equals(p.target())){
                     boolean sensor=p.page()>=0;
                     var endpoint=network.endpoint(p.target(),sensor,player.getUUID());
@@ -393,6 +583,16 @@ public final class StationRoom {
                     }catch(RuntimeException invalid){s.draftPreview=null;}
                 }
             }
+            case ASSEMBLY_LOCATE -> {
+                var cpu=network.cpu();
+                var pos=BlockPos.of(p.target().getLeastSignificantBits());
+                var kind=AssemblyIdentity.targetKind(p.target());
+                List<AssemblyLocation.Box> boxes=List.of();
+                if(player.level()==cpu.getLevel())boxes=p.text().equals("fault")
+                        ?AssemblyLocation.fault(cpu,p.page(),pos,player.getUUID())
+                        :AssemblyLocation.boxes(cpu,kind,pos,player.getUUID());
+                s.notice=sendAssemblyMarker(player,boxes,s)?"assembly_located":"assembly_locate_unavailable";
+            }
             case LOCATE -> {
                 boolean sensor=p.page()==0;
                 var pos=location(player,s,network,p.target(),sensor);
@@ -421,6 +621,29 @@ public final class StationRoom {
                 var sensor=network.endpoint(p.target(),true,player.getUUID());
                 if (p.page() >= 0 && p.page()<inputs.length && sensor!=null
                         && StationPlatform.resourceExists(inputs[p.page()],p.text()) && sensor.measurements(player.getUUID()).contains(inputs[p.page()])) {s.channel=new HistoryLog.Channel(p.target(),inputs[p.page()],p.text());s.historic=false;}
+            }
+            case LOG_CREATE -> {
+                int inputIndex=p.page() & 255;
+                int interval=p.page() >>> 8;
+                var inputs=StarterRule.Input.values();
+                var actor=player.getUUID();
+                var sensor=network.endpoint(p.target(),true,actor);
+                if(interval<20 || interval>72000 || inputIndex>=inputs.length || sensor==null || !sensor.inspectionVisible(actor)
+                        || !sensor.measurements(actor).contains(inputs[inputIndex]) || !StationPlatform.resourceExists(inputs[inputIndex],p.text())){
+                    s.notice="logger_unavailable";break;
+                }
+                if(network.cpu().storageCapacity(actor)==0){s.notice="install_storage";break;}
+                var channel=new HistoryLog.Channel(p.target(),inputs[inputIndex],p.text());
+                var settings=network.cpu().loggingSettings();
+                if(settings.interval(channel)>0)s.notice="logger_exists";
+                else if(settings.scheduleCount()>=NetworkConfig.controlRoom().logs())s.notice="logging_limit";
+                else if(!settings.configure(channel,interval))s.notice="logger_unavailable";
+                else{
+                    s.channel=channel;s.historic=false;s.loggingSearch="";
+                    // Reveal the new schedule in the list even when other loggers fill earlier pages.
+                    int preceding=(int)settings.channels().stream().filter(key->HistoryLog.CHANNEL_ORDER.compare(key,channel)<0).count();
+                    s.loggingPage=preceding/LOG_PAGE;s.notice="logger_started";
+                }
             }
             case HISTORY_RECORD -> {
                 if(s.channel==null || !p.target().equals(s.channel.device()) || (p.page()!=0 && !canReadSeries(network,s.channel,player.getUUID()))){
@@ -553,7 +776,7 @@ public final class StationRoom {
                 if(!network.clearArchive(s.channel,player.getUUID(),s.level.getGameTime()-age+1))s.notice="archive_busy";
             }
             case PROCESS_GROUP -> {s.processQuery=ProcessReport.Query.parse(p.text());}
-            case ARCHIVE_FIRST -> {s.archiveQuery=p.text().strip().toLowerCase(java.util.Locale.ROOT);s.resetArchive(null);}
+            case ARCHIVE_FIRST -> {s.chartAfter=null;s.archiveQuery=p.text().strip().toLowerCase(java.util.Locale.ROOT);s.resetArchive(null);}
             case ARCHIVE_NEXT -> s.resetArchive(s.lastDataset);
             case ARCHIVE_SELECT -> {
                 var pool=network.cpu().recordingPool(player.getUUID());
@@ -624,6 +847,29 @@ public final class StationRoom {
                             s.notice = "deleted";
                             changed = true;
                         }
+                        case ASSEMBLY_RENAME -> {
+                            var cpu=network.cpu();
+                            var kind=AssemblyIdentity.targetKind(p.target());
+                            var pos=BlockPos.of(p.target().getLeastSignificantBits());
+                            if(!cpu.readable() || AssemblyLocation.boxes(cpu,kind,pos,player.getUUID()).isEmpty())s.notice="device_inaccessible";
+                            else result=book.renameResult(AssemblyIdentity.id(cpu,kind,pos),p.text());
+                        }
+                        case PORT_RENAME -> {
+                            var actor=player.getUUID();
+                            var endpoint=s.inspected==null?null:network.endpoint(s.inspected,s.inspectingSensor,actor);
+                            if(endpoint instanceof CpuEntity || !(endpoint instanceof net.minecraft.world.level.block.entity.BlockEntity device)
+                                    || !endpoint.inspectionVisible(actor) || !(device.getLevel() instanceof ServerLevel world)){
+                                s.notice="device_inaccessible";break;
+                            }
+                            var facing=net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+                            if(!device.getBlockState().hasProperty(facing)){s.notice="device_inaccessible";break;}
+                            var pos=device.getBlockPos().relative(device.getBlockState().getValue(facing).getOpposite());
+                            var gate=world.hasChunkAt(pos)?net.sprocketgames.mainframe.runtime.PortProbe.at(world,pos,actor):null;
+                            if(!(gate instanceof net.minecraft.world.level.block.entity.BlockEntity block) || !gate.deviceId().equals(p.target())){
+                                s.notice="device_inaccessible";break;
+                            }
+                            if(!gate.portName().rename(p.text(),block::setChanged))s.notice="invalid_device_name";
+                        }
                         case RENAME -> {
                             var endpoint = network.endpoint(p.target(),true,player.getUUID());
                             if (endpoint == null) endpoint = network.endpoint(p.target(),false,player.getUUID());
@@ -636,12 +882,14 @@ public final class StationRoom {
                             else s.notice = "device_inaccessible";
                         }
                         case EXPORT, IMPORT -> {
-                            ItemStack disk = disk(player);
+                            ItemStack disk = ConfigurationFloppy.held(player);
                             if (disk.isEmpty()) { s.notice = "disk"; break; }
                             if (p.action() == StationPacket.Action.EXPORT) {
-                                StationPlatform.writeDisk(disk,book.bytes(true)); s.notice = "exported";
+                                if(ConfigurationFloppy.occupied(disk)){s.notice="blank_disk_required";break;}
+                                ConfigurationFloppy.exportPrograms(disk,network.cpu()); s.notice = "exported";
                             } else {
-                                result = book.importResult(ProgramBook.decode(StationPlatform.diskData(disk),true));
+                                if(ConfigurationFloppy.isBackup(disk)){s.notice="automation_disk_required";break;}
+                                result = ConfigurationFloppy.importPrograms(disk,book);
                                 if (result == ProgramBook.EditResult.APPLIED) s.notice = "imported";
                             }
                         }
@@ -668,8 +916,7 @@ public final class StationRoom {
         return rows;
     }
     private static String displayName(DisplayRow entry){
-        String name=entry.panel().profile().name();
-        return name.isBlank()?net.minecraft.network.chat.Component.translatable("mainframe.station.display_default",entry.number()).getString():name;
+        return entry.panel().name();
     }
     private static java.util.Comparator<DisplayRow> displayOrder(Session session,CpuEntity cpu){
         var name=java.util.Comparator.comparing(StationRoom::displayName,String.CASE_INSENSITIVE_ORDER);
@@ -720,18 +967,21 @@ public final class StationRoom {
                 || !net.sprocketgames.mainframe.hardware.CpuLifecycle.structureAllowed(cpu,player.getUUID())){
             close(player);return;
         }
-        if(s.rechecking)return;
+        if(s.rechecking && s.lastUnavailableRequest==s.windowRequest)return;
         s.rechecking=true;
+        s.deviceSources=List.of();
+        s.nextDevice=0;
+        s.lastUnavailableRequest=s.windowRequest;
         var selected=new ProgramBook();
         var book=cpu.programs();
         if(s.selected!=null && book.get(s.selected)!=null)selected.save(book.get(s.selected),Integer.MAX_VALUE);
         var power=PowerSystem.status(cpu);
         var empty=new StationView(s.ticket,DesktopWorld.id(s.level.getServer()),s.computer,book.revision(),"network_rechecking",
-                List.of(),List.of(),0,1,0,1,selected.encode(false),cpu.formation().memoryMb(),AdvancedNetwork.usedMemoryMb(cpu),0,0,
+                List.of(),List.of(),true,true,0,1,selected.encode(false),cpu.formation().memoryMb(),AdvancedNetwork.usedMemoryMb(cpu),0,0,
                 power.online(),PowerSystem.observed(cpu)?power.temperature():-1,power.workDone(),power.workLimit(),
                 0,0,null,null,"",0,false,List.of(),0,List.of(),List.of(),java.util.Map.of(),java.util.Map.of(),
-                List.of(),"",List.of(),0,providers(),null,s.directoryOpen,List.of(),0,1,null,null,null,List.of(),List.of(),null,List.of(),java.util.Map.of(),null,null,null,0,NetworkConfig.controlRoom(),0,1,0,1,null,0,false);
-        PacketDistributor.sendToPlayer(player,new StationPacket.View(JSON.toJson(empty)));
+                List.of(),"",List.of(),0,providers(),null,s.directoryOpen,List.of(),0,1,null,null,null,List.of(),List.of(),null,List.of(),java.util.Map.of(),null,null,null,0,NetworkConfig.controlRoom(),0,1,0,1,null,0,false,null,null,false);
+        PacketDistributor.sendToPlayer(player,new StationPacket.View(JSON.toJson(empty),s.windowRequest));
     }
     private static StationView.Plot plotView(Session s,CpuEntity cpu,AdvancedNetwork network,UUID actor){
         if(s.chart==null && !cpu.controlRoom.charts().isEmpty())s.chart=cpu.controlRoom.charts().getFirst().id();
@@ -783,6 +1033,8 @@ public final class StationRoom {
         var pool=cpu.recordingPool(actor);
         var settings=cpu.loggingSettings();
         boolean chartSources=(session.views&512)!=0;
+        boolean resetChart=chartSources!=session.searchingChartSources || pool!=session.searchedPool;
+        if(resetChart)session.chartAfter=null;
         if(chartSources!=session.searchingChartSources){session.searchingChartSources=chartSources;session.resetArchive(null);}
         if(pool!=session.searchedPool){session.searchedPool=pool;session.resetArchive(null);session.fillSampleAt=-1;}
         boolean estimate=pool!=null && pool.count()<pool.capacity() && !settings.channels().isEmpty()
@@ -799,38 +1051,49 @@ public final class StationRoom {
             }
         }
         List<HistoryLog.Channel> keys;
-        if(pool==null)keys=List.of();
-        else if(session.archiveQuery.isEmpty())keys=sourcePage(pool,loggers,session.datasetAfter,13);
+        int pageSize=chartSources?31:12;
+        var batch=StationView.ChartBatch.NONE;
+        if(chartSources){
+            batch=resetChart?StationView.ChartBatch.RESET:session.chartAfter==null?StationView.ChartBatch.FIRST:StationView.ChartBatch.CONTINUATION;
+            keys=pool==null?List.of():sourcePage(pool,loggers,session.chartAfter,pageSize+1);
+            session.chartAfter=keys.size()>pageSize?keys.get(pageSize-1):null;
+        }
+        else if(pool==null)keys=List.of();
+        else if(session.archiveQuery.isEmpty())keys=pool.datasets(session.datasetAfter,13);
         else{
             if(!session.searchFinished && session.foundDatasets.size()<13){
-                var batch=sourcePage(pool,loggers,session.searchCursor,32);
-                for(var key:batch){
+                var matches=pool.datasets(session.searchCursor,32);
+                for(var key:matches){
                     session.searchCursor=key;
-                    String searchable=cpu.programs().name(key.device())+" "+pool.sourceName(key)+" "+key.device()+" "+key.resource()+" "+
+                    String searchable=network.sourceName(key.device(),actor)+" "+pool.sourceName(key)+" "+key.device()+" "+key.resource()+" "+
                             net.minecraft.network.chat.Component.translatable("gui.mainframe.input."+key.input().ordinal()).getString();
                     if(searchable.toLowerCase(java.util.Locale.ROOT).contains(session.archiveQuery))session.foundDatasets.add(key);
                     if(session.foundDatasets.size()==13)break;
                 }
-                session.searchFinished=batch.size()<32 && session.foundDatasets.size()<13;
+                session.searchFinished=matches.size()<32 && session.foundDatasets.size()<13;
             }
             keys=session.foundDatasets;
         }
         var datasets=new ArrayList<StationView.Dataset>();
-        for(var key:keys.stream().limit(12).toList()){
-            var name=cpu.programs().name(key.device());var span=pool.span(key);
+        for(var key:keys.stream().limit(pageSize).toList()){
+            var name=network.sourceName(key.device(),actor);var span=pool.span(key);
             if(span.count()>0 || chartSources && settings.interval(key)>0)datasets.add(new StationView.Dataset(key,name.isBlank()?pool.sourceName(key):name,span,settings.interval(key),settings.paused(key)));
         }
         session.lastDataset=datasets.isEmpty()?null:datasets.getLast().key();
         var key=session.channel;
-        return new StationView.Archive(datasets,keys.size()>12,key==null?0:cpu.programs().pollTicks(key.device()),
-                key==null?0:network.effectivePoll(key.device()),key!=null && settings.paused(key),key==null?HistoryLog.Retention.ALL:settings.retention(key),session.fillTicks,key!=null && pool!=null && pool.span(key).count()>0);
+        return new StationView.Archive(datasets,keys.size()>pageSize,key==null?0:cpu.programs().pollTicks(key.device()),
+                key==null?0:network.effectivePoll(key.device()),key!=null && settings.paused(key),key==null?HistoryLog.Retention.ALL:settings.retention(key),session.fillTicks,key!=null && pool!=null && pool.span(key).count()>0,batch);
     }
     private static List<String> providers(){
         return List.of("ae2","mekanism","create").stream().filter(StationPlatform::provider).toList();
     }
     private static void replaceSession(UUID player,Session session){
         var old=session==null?OPEN.remove(player):OPEN.put(player,session);
-        if(old!=null && old!=session)old.unsubscribe();
+        if(old!=null && old!=session){
+            old.unsubscribe();
+            if(old.inventory!=null)old.inventory.close();
+            ejectFloppy(old);
+        }
     }
     private static void close(ServerPlayer player) {
         replaceSession(player.getUUID(),null);
@@ -839,13 +1102,6 @@ public final class StationRoom {
     private static boolean canReadSeries(AdvancedNetwork network,HistoryLog.Channel c,UUID actor) {
         ControlEndpoint sensor=network.endpoint(c.device(),true,actor);
         return sensor!=null && sensor.measurements(actor).contains(c.input());
-    }
-    private static ItemStack disk(ServerPlayer player) {
-        for (InteractionHand hand : InteractionHand.values()) {
-            ItemStack stack = player.getItemInHand(hand);
-            if (stack.is(StationPlatform.DISK.get())) return stack;
-        }
-        return ItemStack.EMPTY;
     }
     public static LogicProgram template(String name) {
         var source = node(0,LogicProgram.Kind.SENSOR,4,8,List.of());
@@ -860,19 +1116,20 @@ public final class StationRoom {
     private static StationView.Device describe(ServerPlayer player,AdvancedNetwork network,AdvancedNetwork.Entry entry){
         var book=network.cpu().programs();
         UUID id = entry.id();
-        boolean sensor = entry.role().equals("sensor");
+        boolean sensor = entry.role().equals("sensor") || entry.role().equals("system");
         var endpoint = network.endpoint(id,sensor,player.getUUID());
         if(endpoint==null || !endpoint.inspectionVisible(player.getUUID()))return null;
         var pos = entry.pos();
         var inputs = sensor ? endpoint.measurements(player.getUUID()).stream().sorted().toList() : List.<StarterRule.Input>of();
         boolean usable=sensor?!inputs.isEmpty():endpoint.canAct(player.getUUID());
         boolean group=endpoint instanceof CpuEntity;
-        String block="",blockName="",face="";
+        String block="",blockName="",face="",targetName="";
+        UUID targetPort=null;
         if(group && endpoint instanceof CpuEntity hub){
             var blockType=hub.getBlockState().getBlock();
             block=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(blockType).toString();blockName=blockType.getDescriptionId();
         }
-        if(usable && !group && endpoint instanceof net.minecraft.world.level.block.entity.BlockEntity be &&
+        if(!group && endpoint instanceof net.minecraft.world.level.block.entity.BlockEntity be &&
                 be.getLevel() instanceof ServerLevel world && be.getBlockState().hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)){
             var side=be.getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
             var target=pos.relative(side.getOpposite());
@@ -880,12 +1137,22 @@ public final class StationRoom {
                 var state=world.getBlockState(target);
                 block=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
                 blockName=state.getBlock().getDescriptionId();face=side.getSerializedName();
+                var attached=world.getBlockEntity(target);
+                if(attached instanceof net.sprocketgames.mainframe.runtime.ConfiguredPort gate && gate.isResourcePort()){
+                    gate.portName().ensureNumber(world,attached::setChanged);
+                    targetName=gate.portName().displayName();
+                    if(net.sprocketgames.mainframe.runtime.PortProbe.at(world,target,player.getUUID())==gate)targetPort=gate.deviceId();
+                }else if(attached instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity machine && machine.allowed(player.getUUID())){
+                    targetName=machine.displayName(null);
+                }else if(attached instanceof net.minecraft.world.Nameable named && named.hasCustomName()){
+                    targetName=named.getName().getString();
+                }
             }
         }
-        return new StationView.Device(id,entry.role(),entry.address(),book.name(id),
+        return new StationView.Device(id,entry.role(),entry.address(),network.deviceName(endpoint,player.getUUID()),
                 pos.getX(),pos.getY(),pos.getZ(),inputs,0,false,entry.routed(),entry.dimension(),
                 book.pollTicks(id),sensor?"":RoutedControl.authority(network,id,player.getUUID()),
-                !sensor && network.port(id,player.getUUID())!=null,sensor?0:endpoint.profileSupport(player.getUUID()),block,blockName,face,group,usable);
+                !sensor && network.port(id,player.getUUID())!=null,sensor?0:endpoint.profileSupport(player.getUUID()),block,blockName,face,group,usable,targetName,targetPort);
     }
     private static StationView.Inspection inspect(ServerPlayer player,AdvancedNetwork network,Session s,StationView.Device row){
         var book=network.cpu().programs();
@@ -899,7 +1166,7 @@ public final class StationRoom {
             var gate=!sensor && usable?network.port(id,player.getUUID()):null;
             var profile=gate==null?null:gate.limits().command();
             var members=group?net.sprocketgames.mainframe.runtime.HubMembers.inspectedMembers((CpuEntity)endpoint,player.getUUID(),sensor)
-                    .stream().map(member->member.toString()).toList():List.<String>of();
+                    .stream().map(member->network.deviceName(member,player.getUUID())).toList():List.<String>of();
             var bindings=book.programs().stream().filter(graph->graph.nodes().stream().anyMatch(n->id.equals(n.device())))
                     .map(LogicProgram::name).toList();
             return new StationView.Inspection(id,row.role(),row.block(),row.blockName(),row.face(),group,members,bindings,
@@ -915,20 +1182,146 @@ public final class StationRoom {
             if(!(LoadedWorld.blockEntity(world,e.pos()) instanceof ControlEndpoint endpoint) || !e.id().equals(endpoint.deviceId())
                     || !AccessPolicy.teammate(endpoint.ownerId(),actor) || !endpoint.inspectionVisible(actor))return null;
             var pos=e.pos();
-            return new StationView.Device(e.id(),e.role(),e.address(),network.cpu().programs().name(e.id()),
-                    pos.getX(),pos.getY(),pos.getZ(),List.of(),0,false,false,e.dimension(),0,"",false,0,"","","",endpoint instanceof CpuEntity,false);
+            return new StationView.Device(e.id(),e.role(),e.address(),network.deviceName(endpoint,actor),
+                    pos.getX(),pos.getY(),pos.getZ(),List.of(),0,false,false,e.dimension(),0,"",false,0,"","","",endpoint instanceof CpuEntity,false,"",null);
         }
         return null;
     }
     private static boolean matches(StationView.Device d,String query){
         if(query.isBlank())return true;
-        String content=d.name()+" "+d.role()+" "+d.block()+" "+Component.translatable(d.blockName()).getString()+
-                " "+(d.group()?"group hub ":"")+(d.connected()?"connected ":"unavailable ")+
+        String content=d.name()+" "+d.role()+" "+d.block()+" "+d.targetName()+" "+Component.translatable(d.blockName()).getString()+
+                " "+(d.group()?"broadcast hub ":"")+(d.connected()?"connected ":"unavailable ")+
                 (d.role().equals("actuator") && d.connected()?(d.hasPort()?"gate resource interface transfer":"redstone output"):"");
         for(var input:d.inputs())content+=" "+input.name()+" "+Component.translatable("gui.mainframe.input."+input.ordinal()).getString();
         String lower=content.toLowerCase(java.util.Locale.ROOT);
         for(String word:query.toLowerCase(java.util.Locale.ROOT).strip().split("\\s+"))if(!lower.contains(word))return false;
         return true;
+    }
+    private static CpuEntity localBridge(ServerPlayer player,Session s){
+        return LoadedWorld.blockEntity(s.level,s.terminal) instanceof CpuEntity bridge && bridge.deviceId().equals(s.computer)
+                && WirelessBridges.accessible(bridge,player.getUUID())?bridge:null;
+    }
+    private static StationView.Device bridgeRow(CpuEntity bridge){
+        var p=bridge.getBlockPos();var block=bridge.getBlockState().getBlock();
+        return new StationView.Device(bridge.deviceId(),"bridge",0,WirelessBridges.name(bridge),p.getX(),p.getY(),p.getZ(),
+                List.of(),0,false,false,StationPlatform.dimension((ServerLevel)bridge.getLevel()),0,"",false,0,
+                "mainframe:wireless_bridge",block.getDescriptionId(),"",false,true,"",null);
+    }
+    private static void sendLocalMachine(ServerPlayer player,Session s){sendStandalone(player,s,null);}
+    private static void sendStandalone(ServerPlayer player,Session s,CpuEntity bridge){
+        var production=bridge==null?s.industry.view(null,player,s.terminal,4096):null;
+        if(bridge==null && production.detail()==null){close(player);return;}
+        s.expires=s.level.getGameTime()+2400;
+        var view=new StationView(s.ticket,DesktopWorld.id(s.level.getServer()),s.computer,0,s.notice,
+                List.of(),List.of(),true,true,0,1,new ProgramBook().encode(false),0,0,0,0,false,-1,0,0,
+                0,0,null,null,"",0,false,List.of(),0,List.of(),List.of(),java.util.Map.of(),java.util.Map.of(),
+                List.of(),"",List.of(),0,providers(),null,false,List.of(),0,1,bridge==null?null:bridgeRow(bridge),null,null,List.of(),List.of(),
+                null,List.of(),java.util.Map.of(),null,null,null,0,NetworkConfig.controlRoom(),0,1,0,1,null,0,false,production,bridge==null?null:WirelessBridges.view(bridge,player.getUUID()),bridge!=null);
+        PacketDistributor.sendToPlayer(player,new StationPacket.View(snapshotJson(view),s.windowRequest));
+        if(production!=null)sendMachineSlots(player,s,null,production.detail());
+    }
+    private static void sendProduction(ServerPlayer player, Session s, CpuEntity cpu, int flags){
+        var live=s.industry.view(cpu,player,s.localMachine?s.terminal:null,flags,false);
+        if(live!=null){
+            PacketDistributor.sendToPlayer(player,new StationPacket.Production(s.ticket,JSON.toJson(live)));
+            sendMachineSlots(player,s,cpu,live.detail());
+        }
+    }
+    private static boolean canUseFloppy(ServerPlayer player,Session s,AdvancedNetwork network){
+        return network!=null && s.localSensor==null && !s.localMachine && !s.panelSession && (s.views&StationPacket.FLOPPY_VIEW)!=0
+                && network.cpu().computerId().equals(s.computer) && network.cpu().readable()
+                && network.cpu().getLevel() instanceof ServerLevel world && PowerSystem.canRun(world,network.cpu().getBlockPos())
+                && CpuLifecycle.structureAllowed(network.cpu(),player.getUUID()) && AccessPolicy.teammate(network.cpu().ownerId(),player.getUUID());
+    }
+
+    private static AdvancedNetwork desktopNetwork(ServerPlayer player,Session s){
+        if(!s.remote)return localSession(s,player.getUUID());
+        var tablet=heldTablet(player);
+        var cpu=tablet.isEmpty()?null:paired(player,tablet);
+        return cpu==null?null:AdvancedNetwork.remote(cpu,player);
+    }
+
+    private static void refreshRestoredComputer(Session current,AdvancedNetwork network){
+        for(var entry:List.copyOf(OPEN.entrySet())){
+            var other=entry.getValue();
+            if(other.localMachine || !other.computer.equals(current.computer))continue;
+            other.selected=null;other.dashboard=null;other.chart=null;other.channel=null;other.selectedPort=null;
+            other.previousPlot=null;other.draftPreview=null;other.resetArchive(null);other.known.clear();other.matches.clear();other.scan=0;
+            other.unsubscribe();
+            if(other==current)continue;
+            var viewer=current.level.getServer().getPlayerList().getPlayer(entry.getKey());
+            if(viewer==null)continue;
+            if(!other.remote && (viewer.level()!=other.level || viewer.distanceToSqr(other.terminal.getCenter())>64)
+                    || desktopNetwork(viewer,other)!=network){close(viewer);continue;}
+            if(other.floppy!=null){other.floppy.changed();sendFloppy(viewer,other);}
+            other.notice="configuration_restored";
+            send(viewer,other,network);
+        }
+    }
+
+    private static void sendFloppy(ServerPlayer player,Session s){
+        var menu=s.floppy;
+        menu.checkpoint();
+        PacketDistributor.sendToPlayer(player,new StationPacket.FloppySlots(s.ticket,menu.token(),
+                ConfigurationFloppy.preview(menu.disk()),ConfigurationFloppy.preview(menu.getCarried())));
+    }
+
+    private static void ejectFloppy(Session s){
+        if(s.floppy!=null){s.floppy.eject();s.floppy=null;}
+    }
+
+    private static void inventoryClick(ServerPlayer player,StationPacket.InventoryClick click){
+        var s=OPEN.get(player.getUUID());
+        if(s==null || !s.ticket.equals(click.session()) || !s.computer.equals(click.machine()))return;
+        if(StationPacket.FLOPPY_SLOT.equals(click.job()) && !s.localMachine){
+            if(s.floppy==null)return;
+            if(click.action()==StationPacket.InventoryAction.EJECT){ejectFloppy(s);return;}
+            if(click.action()==StationPacket.InventoryAction.CLOSE){s.floppy.close();sendFloppy(player,s);return;}
+            long now=s.level.getGameTime();
+            if(now>s.expires || !s.remote && (player.level()!=s.level || player.distanceToSqr(s.terminal.getCenter())>64)
+                    || !s.floppy.stillValid(player) || !canUseFloppy(player,s,desktopNetwork(player,s))){close(player);return;}
+            if(s.inventoryTick!=now){s.inventoryTick=now;s.inventoryClicks=0;}
+            if(s.inventoryClicks++>=8 || click.buffer()!=0)return;
+            s.floppy.gesture(click.action(),click.button(),click.slots());
+            sendFloppy(player,s);
+            return;
+        }
+        if(s.inventory==null)return;
+        long tick=s.level.getGameTime();
+        if(tick>s.expires || !s.inventory.stillValid(player)){close(player);return;}
+        if(click.action()==StationPacket.InventoryAction.CLOSE){
+            s.inventory.close();
+            sendProduction(player,s,null,4096);
+            return;
+        }
+        if(s.inventoryTick!=tick){s.inventoryTick=tick;s.inventoryClicks=0;}
+        if(s.inventoryClicks>=8)return;
+        s.inventoryClicks++;
+        if(s.lastMachineSlots==null || s.lastMachineSlots.rows().stream().noneMatch(row->
+                row.job().equals(click.job()) && (row.input().slot()==click.buffer() || row.output().slot()==click.buffer())))return;
+        s.inventory.interact(click.job(),click.buffer(),click.action(),click.button(),click.slots());
+        sendProduction(player,s,null,4096);
+    }
+    private static void sendMachineSlots(ServerPlayer player,Session s,CpuEntity cpu,ProductionView.MachineDetail detail){
+        if(detail==null){s.lastMachineSlots=null;return;}
+        var rows=ManufacturingService.buffers(cpu,player,s.localMachine?s.terminal:null,detail);
+        var snapshot=new StationPacket.MachineSlots(s.ticket,detail.machine().id(),rows,
+                s.inventory==null?ItemStack.EMPTY:s.inventory.getCarried().copy(),true);
+        var previous=s.lastMachineSlots;
+        boolean reset=previous==null || !snapshot.machine().equals(previous.machine()) || rows.size()!=previous.rows().size();
+        for(int i=0;!reset && i<rows.size();i++)reset=!rows.get(i).job().equals(previous.rows().get(i).job());
+        var updates=new java.util.ArrayList<net.sprocketgames.mainframe.manufacturing.MachineInventory.Row>();
+        for(int i=0;i<rows.size();i++){
+            if(reset || !StationPacket.MachineSlots.sameRow(rows.get(i),previous.rows().get(i)))updates.add(rows.get(i));
+        }
+        if(!reset && updates.isEmpty() && ItemStack.matches(snapshot.carried(),previous.carried()))return;
+        s.lastMachineSlots=snapshot;
+        // Only changed rows cross the wire. Keep item component payloads in small batches.
+        for(int start=0;start==0 || start<updates.size();start+=StationPacket.MachineSlots.BATCH){
+            var batch=updates.subList(start,Math.min(start+StationPacket.MachineSlots.BATCH,updates.size()));
+            PacketDistributor.sendToPlayer(player,new StationPacket.MachineSlots(s.ticket,snapshot.machine(),batch,
+                    snapshot.carried(),reset && start==0));
+        }
     }
     private static String snapshotJson(StationView result){
         String json=JSON.toJson(result);
@@ -968,16 +1361,24 @@ public final class StationRoom {
         var ids = network.devices(player.getUUID());
         ids.sort(Comparator.comparing(AdvancedNetwork.Entry::routed).thenComparingInt(AdvancedNetwork.Entry::address)
                 .thenComparing(AdvancedNetwork.Entry::id).thenComparing(AdvancedNetwork.Entry::role));
-        int devicePages = Math.max(1,Math.ceilDiv(ids.size(),PAGE));
-        s.devicePage = Math.min(s.devicePage,devicePages-1);
+        var sources=network.measurementSources(player.getUUID(),ids);
+        boolean resetDevices=!s.deviceSources.equals(sources);
+        if(resetDevices){
+            s.deviceSources=List.copyOf(sources);
+            s.nextDevice=0;
+        }
+        int deviceEnd=Math.min(sources.size(),s.nextDevice+32);
+        boolean devicesComplete=deviceEnd==sources.size();
         var seen=new HashMap<AdvancedNetwork.Entry,StationView.Device>();
-        for(var entry:ids.subList(s.devicePage*PAGE,Math.min(ids.size(),(s.devicePage+1)*PAGE))){
+        for(var entry:sources.subList(s.nextDevice,deviceEnd)){
             var row=describe(player,network,entry);seen.put(entry,row);
             if(row!=null)devices.add(row);
         }
+        s.nextDevice=devicesComplete?0:deviceEnd;
         List<StationView.Device> directory=new ArrayList<>();
         int resultPages=1;
         boolean directoryPending=false;
+        var wireless=s.directoryOpen || s.inspectedBridge!=null?network.wirelessBridges(player.getUUID()):Map.<UUID,CpuEntity>of();
         if(s.directoryOpen){
             var live=new java.util.HashSet<>(ids);
             for(var entry:ids){
@@ -987,8 +1388,10 @@ public final class StationRoom {
                 }
             }
             var candidates=new ArrayList<>(ids);
+            for(var bridge:wireless.values())candidates.add(new AdvancedNetwork.Entry(bridge.deviceId(),"bridge",bridge.getBlockPos(),
+                    StationPlatform.dimension((ServerLevel)bridge.getLevel()),0,false));
             for(var entry:s.known.values())if(!live.contains(entry))candidates.add(entry);
-            java.util.function.Function<AdvancedNetwork.Entry,StationView.Device> resolve=e->live.contains(e)
+            java.util.function.Function<AdvancedNetwork.Entry,StationView.Device> resolve=e->e.role().equals("bridge")?bridgeRow(wireless.get(e.id())):live.contains(e)
                     ?describe(player,network,e):disconnected(player,s,network,e);
             s.matches.retainAll(new java.util.HashSet<>(candidates));
             boolean filtered=!s.searchText.isBlank() || !s.directoryFilter.equals(DeviceCapability.ALL);
@@ -1007,6 +1410,8 @@ public final class StationRoom {
                 if(row!=null && s.directoryFilter.matches(row) && matches(row,s.searchText))directory.add(row);
             }
         }
+        var inspectedWireless=wireless.get(s.inspectedBridge==null?StationPacket.EMPTY:s.inspectedBridge);
+        if(inspectedWireless!=null)inspectedDevice=bridgeRow(inspectedWireless);
         if(s.inspected!=null){
             var entry=ids.stream().filter(e->e.id().equals(s.inspected) && e.role().equals(s.inspectingSensor?"sensor":"actuator")).findFirst();
             var row=entry.map(e->seen.computeIfAbsent(e,k->describe(player,network,k))).orElse(null);
@@ -1042,7 +1447,7 @@ public final class StationRoom {
         var logRows=(s.views&16)==0?List.<java.util.Map.Entry<HistoryLog.Channel,Integer>>of():schedules.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey(HistoryLog.CHANNEL_ORDER))
                 .filter(entry->{
                     var key=entry.getKey();
-                    return (s.views&512)!=0 || s.loggingSearch.isEmpty() || (book.name(key.device())+" "+key.device()+" "+key.resource()+" "+
+                    return (s.views&512)!=0 || s.loggingSearch.isEmpty() || (network.sourceName(key.device(),player.getUUID())+" "+key.device()+" "+key.resource()+" "+
                             net.minecraft.network.chat.Component.translatable("gui.mainframe.input."+key.input().ordinal()).getString())
                             .toLowerCase(java.util.Locale.ROOT).contains(s.loggingSearch);
                 })
@@ -1051,10 +1456,10 @@ public final class StationRoom {
         s.loggingPage=Math.min(s.loggingPage,loggingPages-1);
         var pool=logRows.isEmpty()?null:cpu.recordingPool(player.getUUID());
         var connectedSensors=new java.util.HashSet<UUID>();
-        if(!logRows.isEmpty())for(var device:ids)if(device.role().equals("sensor"))connectedSensors.add(device.id());
+        if(!logRows.isEmpty())for(var device:sources)if(device.role().equals("sensor") || device.role().equals("system"))connectedSensors.add(device.id());
         var recordings=logRows.stream().skip((long)s.loggingPage*LOG_PAGE).limit(LOG_PAGE).map(entry->{
             var key=entry.getKey();
-            String name=book.name(key.device());
+            String name=network.sourceName(key.device(),player.getUUID());
             if(name.isBlank() && pool!=null)name=pool.sourceName(key);
             var waiting=network.recordingWait(key);
             String status=switch(waiting){
@@ -1086,9 +1491,9 @@ public final class StationRoom {
         var selectedBoard=preview==null?null:cpu.controlRoom.get(previewBoard(s,preview.panel()));
         var graphics=(s.views&64)==0?null:DisplaySystem.usage(cpu,player.getUUID());
         network.subscribe(s.previewTicket,selectedBoard==null?null:selectedBoard.id());
-        var hardware=(s.views&36)==0?null:HardwareDetails.read(cpu,player.getUUID(),power);
+        var hardware=(s.views&36)==0?null:HardwareDetails.read(cpu,player.getUUID(),power,(s.views >>> 14)&15);
         var result = new StationView(s.ticket,DesktopWorld.id(s.level.getServer()),s.computer,book.revision(),s.notice,
-                devices,entries,s.devicePage,devicePages,
+                devices,entries,resetDevices,devicesComplete,
                 s.programPage,programPages,single.encode(false),cpu.formation().memoryMb(),AdvancedNetwork.usedMemoryMb(cpu),
                 network.waiting(),network.programsWaitingForWork(),power.online(),PowerSystem.observed(cpu)?power.temperature():-1,power.workDone(),power.workLimit(),
                 capacity,capacity==0?0:archive.count(),channel==null?null:channel.device(),
@@ -1107,7 +1512,17 @@ public final class StationRoom {
                 (s.views&193)==0?List.of():cpu.controlRoom.list(),(s.views&193)==0?null:board,
                 !monitorLive || board==null?List.of():network.dashboardValues(monitorWork,player.getUUID()),!monitorLive?java.util.Map.of():network.chartWidgets(board,player.getUUID(),monitorWork),(s.views&2)!=0?plotView(s,cpu,network,player.getUUID()):(s.views&641)!=0?new StationView.Plot(cpu.controlRoom.charts(),(s.views&512)!=0?cpu.controlRoom.chart(s.chart):null,0,0,List.of()):null,s.panelSession && s.previewPanel!=null?s.previewPanel.asLong():null,s.localSensor,s.inspected==null?0:network.effectivePoll(s.inspected),
                 NetworkConfig.controlRoom(),s.loggingPage,loggingPages,s.displayPage,displayPages,graphics,
-                graphics==null?0:cpu.formation().graphicsControllers().values().stream().mapToInt(Integer::intValue).sum(),directoryPending);
-        PacketDistributor.sendToPlayer(player,new StationPacket.View(snapshotJson(result)));
+                graphics==null?0:cpu.formation().graphicsControllers().values().stream().mapToInt(Integer::intValue).sum(),directoryPending,s.industry.view(cpu,player,null,s.views),
+                inspectedWireless==null?null:WirelessBridges.view(inspectedWireless,player.getUUID()),false);
+        PacketDistributor.sendToPlayer(player,new StationPacket.View(snapshotJson(result),s.windowRequest));
+        if((s.views&StationPacket.LOGGER_VIEW)!=0){
+            if(s.loggerDirectory==null)s.loggerDirectory=new LoggerDirectory();
+            s.loggerDirectory.update(player,s.ticket,network,sources,s.level.getGameTime());
+        }
+        if(canUseFloppy(player,s,network) && s.floppy==null && FloppyInventory.recover(player)){
+            s.floppy=new FloppyInventory(player);
+            sendFloppy(player,s);
+        }
+        sendMachineSlots(player,s,cpu,result.production()==null?null:result.production().detail());
     }
 }

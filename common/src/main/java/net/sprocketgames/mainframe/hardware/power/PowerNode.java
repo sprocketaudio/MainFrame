@@ -1,8 +1,14 @@
 package net.sprocketgames.mainframe.hardware.power;
 
 import net.sprocketgames.mainframe.hardware.HardwareReadout;
+import net.sprocketgames.mainframe.hardware.HardwareDiagnosis;
+import net.sprocketgames.mainframe.hardware.AssemblyLocation;
+import net.sprocketgames.mainframe.hardware.CpuLifecycle;
+import net.sprocketgames.mainframe.hardware.InspectionLocation;
+import net.sprocketgames.mainframe.core.HardwareSurvey.Status;
 import net.minecraft.ChatFormatting;
 import java.util.UUID;
+import java.util.List;
 import java.util.function.Consumer;
 import net.sprocketgames.mainframe.core.PowerAssembly;
 import net.minecraft.network.chat.Component;
@@ -126,9 +132,22 @@ public abstract class PowerNode extends BlockEntity {
     }
 
     public static void describe(int[] data, Consumer<Component> line) {
+        describe(data,line,false);
+    }
+    static void describe(int[] data, Consumer<Component> line,boolean brief) {
         if (data.length != 13 || data[0] < 0 || data[0] >= PowerAssembly.Fault.values().length) return;
         var fault = PowerAssembly.Fault.values()[data[0]];
-        line.accept(HardwareReadout.status("mainframe.power." + fault.name().toLowerCase(java.util.Locale.ROOT),
+        Status reason=brief?switch(fault){
+            case POLES -> Status.POWER_CONTACT;
+            case GAP -> Status.POWER_GAP;
+            case EXTRA_CONNECTOR -> Status.POWER_EXTRA_CONNECTOR;
+            case INTERIOR_INPUT -> Status.POWER_INPUT_INTERIOR;
+            case STANDARD_BATTERY_REQUIRED -> Status.POWER_STANDARD_BATTERY_REQUIRED;
+            case ADVANCED_BATTERY_REQUIRED -> Status.POWER_ADVANCED_BATTERY_REQUIRED;
+            default -> null;
+        }:null;
+        if(reason!=null)line.accept(HardwareDiagnosis.text(reason).copy().withStyle(ChatFormatting.RED));
+        else line.accept(HardwareReadout.status("mainframe.power." + fault.name().toLowerCase(java.util.Locale.ROOT),
                 fault == PowerAssembly.Fault.NONE ? ChatFormatting.GREEN : ChatFormatting.RED, data[9], data[10], data[11]));
         if (fault == PowerAssembly.Fault.TOO_LARGE || fault == PowerAssembly.Fault.SURVEY_LIMIT || fault == PowerAssembly.Fault.UNAVAILABLE) return;
         line.accept(HardwareReadout.detail("mainframe.power.dimensions", data[6], data[7], data[8]));
@@ -137,6 +156,29 @@ public abstract class PowerNode extends BlockEntity {
         line.accept(HardwareReadout.detail(pair ? "mainframe.power.pair" : "mainframe.power.unpaired", Integer.bitCount(data[1])));
         line.accept(HardwareReadout.detail("mainframe.power.storage", data[2], data[4], data[5]));
         if (data[3] > 0) line.accept(HardwareReadout.detail("mainframe.power.rates", data[3], data[3]));
+    }
+
+    public InspectionLocation readoutLocation(UUID actor) {
+        if (!(level instanceof ServerLevel world) || !permits(actor)) return null;
+        var group=SupplyNetwork.group(this);
+        var shape=group.shape;
+        var core=shape.controller();
+        if (core==null || group.controller==null || !group.controller.permits(actor)
+                || group.batteries.stream().anyMatch(node->!node.permits(actor))
+                || group.inputs.stream().anyMatch(node->!node.permits(actor))
+                || shape.members().stream().anyMatch(member->!AccessPolicy.allowed(world,InspectionLocation.block(member),actor))) return null;
+        var anchor=group.controller.getBlockPos();
+        var host=CpuLifecycle.peripheralHost(world,core,group.controller.role(),actor);
+        if (shape.formed()) {
+            if (!group.permits(actor))return null;
+            return new InspectionLocation(host,"power",anchor,anchor,false,()->List.of(
+                    new AssemblyLocation.Box(InspectionLocation.block(shape.minimum()),InspectionLocation.block(shape.maximum()))));
+        }
+        return switch(shape.fault()) {
+            case POLES,SHARED,GAP,EXTRA_CONNECTOR,INTERIOR_INPUT,STANDARD_BATTERY_REQUIRED,ADVANCED_BATTERY_REQUIRED ->
+                    InspectionLocation.fault(host,"power",anchor,InspectionLocation.block(shape.problem()));
+            default -> null;
+        };
     }
 
     public boolean reportsStorage(UUID actor) {

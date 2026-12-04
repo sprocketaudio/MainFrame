@@ -3,12 +3,10 @@ package net.sprocketgames.mainframe.terminal;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredItem;
 
@@ -42,17 +40,9 @@ public final class StationPlatform {
         return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mainframe",name));
     }
     public static void install(IEventBus bus) {
+        ConfigurationFloppy.install(bus);
         ITEMS.register(bus);
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) {e.accept(DISK.get()); e.accept(TABLET.get());}
-        });
         StationRoom.install(bus);
         net.sprocketgames.mainframe.runtime.RadioLinks.install();
-    }
-    static byte[] diskData(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getByteArray("mainframe_programs").orElseGet(() -> new byte[0]);
-    }
-    static void writeDisk(ItemStack stack, byte[] data) {
-        CustomData.update(DataComponents.CUSTOM_DATA,stack,t -> t.putByteArray("mainframe_programs",data));
     }
 }

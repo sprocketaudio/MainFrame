@@ -166,6 +166,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (getBlockState().is(Mainframe.COMPUTER.get())) net.sprocketgames.mainframe.runtime.AdvancedNetwork.forgetStarter(this);
         identity = UUID.randomUUID();
         owner = placer;
+        if (isResourcePort() && level instanceof ServerLevel world) portName.ensureNumber(world, this::setChanged);
         controller.sensor = null;
         controller.actuator = null;
         controller.enabled = false;
@@ -199,6 +200,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     }
     @Override public net.sprocketgames.mainframe.core.PortLimits limits() { return limits; }
     @Override public boolean isResourcePort() { return getBlockState().is(Mainframe.INTERFACE.get()); }
+    private final net.sprocketgames.mainframe.runtime.ResourcePortName portName = new net.sprocketgames.mainframe.runtime.ResourcePortName();
+    @Override public net.sprocketgames.mainframe.runtime.ResourcePortName portName() { return portName; }
     @Override public void takeControl() { controlled=true; setChanged(); }
     @Override public void clearControl() {
         if (!getBlockState().is(Mainframe.INTERFACE.get())) return;
@@ -278,6 +281,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         super.onLoad();
         unloading=false;
         if (level instanceof ServerLevel server && LoadedWorld.active(server)) {
+            if (isResourcePort()) portName.ensureNumber(server, this::setChanged);
             if (getBlockState().is(Mainframe.COMPUTER.get())) {
                 if (migratePower) { migratePower=false; setChanged(); }
                 net.sprocketgames.mainframe.runtime.AdvancedNetwork.watchStarter(this);
@@ -330,7 +334,10 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         } catch (IllegalArgumentException malformed) { supportedFormat = false; }
         controller.enabled = supportedFormat && input.getBooleanOr("enabled",false);
         controlled = !supportedFormat || input.getBooleanOr("controlled",false);
-        if (getBlockState().is(Mainframe.INTERFACE.get())) limits.restore(input.getStringOr("portLimits",""));
+        if (isResourcePort()) {
+            limits.restore(input.getStringOr("portLimits",""));
+            portName.restore(input.getIntOr("portNumber",0),input.getStringOr("portName",""));
+        }
         powered = false;
         commandSource = null;
         expires = 0;
@@ -353,7 +360,11 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         output.putInt("hysteresis",controller.settings.hysteresis());
         output.putBoolean("enabled",controller.enabled);
         output.putBoolean("controlled",controlled);
-        if (getBlockState().is(Mainframe.INTERFACE.get())) output.putString("portLimits",limits.encode());
+        if (isResourcePort()) {
+            output.putString("portLimits",limits.encode());
+            output.putInt("portNumber",portName.number());
+            output.putString("portName",portName.custom());
+        }
     }
     @Override public Component getDisplayName() { return Component.translatable("block.mainframe.basic_computer"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) {

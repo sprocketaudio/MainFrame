@@ -1,0 +1,236 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "wire": "mainframe:block/production_lead",
+    "sleeve": "mainframe:block/chassis_dark",
+    "shell": "mainframe:block/chassis_steel",
+    "latch": "mainframe:block/chassis_contact",
+    "particle": "mainframe:block/network_cable"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        12.06,
+        11.85
+      ],
+      "to": [
+        0.11999999999999922,
+        12.94,
+        13.15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#sleeve"
+        },
+        "up": {
+          "texture": "#sleeve"
+        },
+        "north": {
+          "texture": "#sleeve"
+        },
+        "south": {
+          "texture": "#sleeve"
+        },
+        "west": {
+          "texture": "#sleeve"
+        },
+        "east": {
+          "texture": "#sleeve"
+        }
+      }
+    },
+    {
+      "from": [
+        0.11999999999999922,
+        12.15,
+        11.98
+      ],
+      "to": [
+        0.4900000000000002,
+        12.85,
+        13.02
+      ],
+      "faces": {
+        "down": {
+          "texture": "#shell"
+        },
+        "up": {
+          "texture": "#shell"
+        },
+        "north": {
+          "texture": "#shell"
+        },
+        "south": {
+          "texture": "#shell"
+        },
+        "west": {
+          "texture": "#shell"
+        },
+        "east": {
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        0.11999999999999922,
+        12.04,
+        12.22
+      ],
+      "to": [
+        0.5399999999999991,
+        12.18,
+        12.78
+      ],
+      "faces": {
+        "down": {
+          "texture": "#latch"
+        },
+        "up": {
+          "texture": "#latch"
+        },
+        "north": {
+          "texture": "#latch"
+        },
+        "south": {
+          "texture": "#latch"
+        },
+        "west": {
+          "texture": "#latch"
+        },
+        "east": {
+          "texture": "#latch"
+        }
+      }
+    },
+    {
+      "from": [
+        0.4900000000000002,
+        12.27,
+        12.22
+      ],
+      "to": [
+        0.75,
+        12.73,
+        12.78
+      ],
+      "faces": {
+        "down": {
+          "texture": "#sleeve"
+        },
+        "up": {
+          "texture": "#sleeve"
+        },
+        "north": {
+          "texture": "#sleeve"
+        },
+        "south": {
+          "texture": "#sleeve"
+        },
+        "west": {
+          "texture": "#sleeve"
+        },
+        "east": {
+          "texture": "#sleeve"
+        }
+      }
+    },
+    {
+      "from": [
+        0.75,
+        12.26,
+        12.26
+      ],
+      "to": [
+        7.75,
+        12.74,
+        12.74
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    },
+    {
+      "from": [
+        7.75,
+        12.26,
+        8.26
+      ],
+      "to": [
+        8.23,
+        12.74,
+        12.74
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    },
+    {
+      "from": [
+        7.75,
+        11,
+        8.26
+      ],
+      "to": [
+        8.23,
+        12.26,
+        8.74
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wire"
+        },
+        "up": {
+          "texture": "#wire"
+        },
+        "north": {
+          "texture": "#wire"
+        },
+        "south": {
+          "texture": "#wire"
+        },
+        "west": {
+          "texture": "#wire"
+        },
+        "east": {
+          "texture": "#wire"
+        }
+      }
+    }
+  ]
+}

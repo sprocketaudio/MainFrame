@@ -9,7 +9,7 @@ import net.sprocketgames.mainframe.hardware.CpuEntity;
 import net.sprocketgames.mainframe.hardware.NetworkHardware;
 import net.sprocketgames.mainframe.hardware.wiring.CableRoutes;
 
-/** The top connection serves the network. Each other face can reach one member without another junction. */
+/** The rear connection serves the network. Each front socket can reach one member. */
 public final class HubMembers {
     private record Group(List<ControlEndpoint> sensors,List<ControlEndpoint> actuators,boolean complete) {}
     private record Held(UUID controller, List<ControlEndpoint> outputs) {}
@@ -21,10 +21,9 @@ public final class HubMembers {
                 || !AccessPolicy.teammate(hub.ownerId(),actor) || !AccessPolicy.allowed(level,hub.getBlockPos(),actor))
             return new Group(sensors,actuators,false);
         Set<BlockPos> used=new HashSet<>();
-        for(Direction direction:Direction.values()) {
-            if(direction==Direction.UP)continue;
+        for(int output=0;output<4;output++) {
             int distance=0;
-            var link=CableRoutes.link(level,hub.getBlockPos(),direction,actor,CableRoutes.Domain.NETWORK);
+            var link=CableRoutes.hubOutput(level,hub.getBlockPos(),output,actor);
             while(link!=null) {
                 var pos=link.destination();
                 distance+=link.copperUnits();
@@ -34,8 +33,7 @@ public final class HubMembers {
                 if(node==WiredNetwork.Node.EMPTY)break;
                 if(!used.add(pos) || !AccessPolicy.allowed(level,pos,actor))return new Group(sensors,actuators,false);
                 if(node==WiredNetwork.Node.SENSOR || node==WiredNetwork.Node.ACTUATOR) {
-                    if(!(level.getBlockEntity(pos) instanceof ControlEndpoint endpoint) || !AccessPolicy.teammate(endpoint.ownerId(),actor)
-                            || endpoint.links().pairedRadio())return new Group(sensors,actuators,false);
+                    if(!(level.getBlockEntity(pos) instanceof ControlEndpoint endpoint) || !AccessPolicy.teammate(endpoint.ownerId(),actor))return new Group(sensors,actuators,false);
                     (node==WiredNetwork.Node.SENSOR?sensors:actuators).add(endpoint);break;
                 }
                 if(node!=WiredNetwork.Node.CABLE)return new Group(sensors,actuators,false);
@@ -56,10 +54,10 @@ public final class HubMembers {
         }
         return new Group(sensors,actuators,true);
     }
-    public static List<UUID> inspectedMembers(CpuEntity hub,UUID actor,boolean sensors){
+    public static List<ControlEndpoint> inspectedMembers(CpuEntity hub,UUID actor,boolean sensors){
         var group=collect(hub,actor);
         if(!group.complete)return List.of();
-        return (sensors?group.sensors:group.actuators).stream().map(ControlEndpoint::deviceId).toList();
+        return (sensors?group.sensors:group.actuators).stream().filter(member->member.inspectionVisible(actor)).toList();
     }
     public static Set<StarterRule.Input> inputs(CpuEntity hub,UUID actor) {
         var group=collect(hub,actor);

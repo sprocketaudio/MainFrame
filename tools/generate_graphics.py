@@ -1,7 +1,7 @@
 """Electronic packages, controller faceplates and connected VRAM trays."""
 from generate_assets import ASSETS, MODERN, custom, element, ref, texture, write_json
 from generate_cpu import cabinet_face, chassis_rails
-from generate_panels import frame_parts, masks
+from generate_panels import backing_faces, frame_parts, masks
 
 
 def electronics():
@@ -67,7 +67,8 @@ def electronics():
     faces = ("north", "south", "west", "east", "down", "up")
     face_bits = (2, 3, 4, 5, 0, 1)
     rails = frame_parts()
-    for name in ("processor", "parallel_unit", "graphics_processor", "graphics_controller"):
+    backing = backing_faces("package_wall", "chassis_dark", 2)
+    for name in ("processor", "parallel_unit", "graphics_processor", "graphics_controller", "graphics_output"):
         cpu = name in ("processor", "parallel_unit")
         package = chassis_rails()
         lights = []
@@ -77,19 +78,33 @@ def electronics():
         else:
             parts = [{"when": {"joins": "0"}, "apply": {"model": ref(name)}}]
         parts.extend(rails)
+        parts.extend(backing)
         for side, face in enumerate(faces):
             visible = masks(lambda m: not m & (1 << face_bits[side]))
-            # Recessed full-width skins meet across joined rails and support the layers above.
+            # The standalone mesh has a fixed frame. Formed backings follow their neighbours.
             skin = cabinet_face(side, 0, 0, 16, 16, 2, 14, "dark")
             skin["faces"] = {face: skin["faces"][face]}
-            detail = [skin]
+            detail = []
 
             def layer(u, v, u2, v2, front, back, material):
                 piece = cabinet_face(side, u, v, u2, v2, front, back, material)
                 piece["faces"][face]["uv"] = [0, 0, 16, 16]
                 detail.append(piece)
 
-            if name == "graphics_controller":
+            if name == "graphics_output":
+                # The faceplate is open in the centre. A 4 x 4 cable lands on the
+                # exposed contact tongue between the two stepped shoulders.
+                layer(2, 3, 14, 13, 1.76, 2, "graphics_carrier")
+                layer(2.4, 4.7, 13.6, 5.8, .16, 1.76, "steel")
+                layer(2.4, 5.8, 3.4, 10.35, .16, 1.76, "steel")
+                layer(3.4, 9.75, 4.25, 10.35, .16, 1.76, "steel")
+                layer(3.4, 10.35, 13.6, 11.3, .16, 1.76, "steel")
+                layer(12.6, 5.8, 13.6, 10.35, .16, 1.76, "steel")
+                layer(4.25, 5.8, 12.6, 10.35, 1.55, 1.76, "chip")
+                layer(4.3, 6.5, 11.7, 7.5, .10, 1.55, "dark")
+                for u in (4.75, 6.25, 7.75, 9.25, 10.75):
+                    layer(u, 6.7, u+.55, 7.4, .035, .10, "contact")
+            elif name == "graphics_controller":
                 layer(2.3, 2.3, 13.7, 13.7, 1.45, 2, "rail")
                 layer(3.1, 5.0, 12.9, 12.7, .80, 1.45, "steel")
                 layer(3.6, 5.5, 12.4, 12.2, .55, .80, "controller_display")
@@ -103,17 +118,25 @@ def electronics():
                     dies = ((4, 4, 12, 12),)
                 else:
                     dies = ((3.25, 4.4, 12.75, 11.6),)
-                for u, v, u2, v2 in dies:
-                    layer(u-.7, v-.7, u2+.7, v2+.7, 1.05, 1.5, "pins")
+                for index, (u, v, u2, v2) in enumerate(dies):
+                    left, right = u-.7, u2+.7
+                    if name == "parallel_unit":
+                        # The two pin carriers meet at the centre of the board.
+                        if index == 0:
+                            right = 8
+                        else:
+                            left = 8
+                    layer(left, v-.7, right, v2+.7, 1.05, 1.5, "pins")
+                    if name == "parallel_unit":
+                        inner_faces = (("east","west"), ("west","east"), ("north","south"),
+                                       ("south","north"), ("east","west"), ("east","west"))
+                        del detail[-1]["faces"][inner_faces[side][index]]
                     layer(u, v, u2, v2, .62, 1.05, "chip")
                     layer(u+.55, v+.6, u2-.55, v2-.6, .28, .62, "spreader")
 
             face_model = name + "_face_" + face
             custom(face_model, package_materials, detail)
-            if name == "processor":
-                custom("package_wall_" + face, package_materials, [skin])
-            joined = masks(lambda m: m & (1 << face_bits[side]))
-            parts.append({"when": {"joins": joined}, "apply": {"model": ref("package_wall_" + face)}})
+            package.append(skin)
             package.extend(detail)
             parts.append({"when": {"joins": visible}, "apply": {"model": ref(face_model)}})
             if cpu:
@@ -136,8 +159,9 @@ def electronics():
                 boards.append(element([x,y+1,z],[x+5,y+2.45,z+4.5],"chip"))
                 boards.append(element([x+.5,y+2.45,z+.5],[x+2,y+2.55,z+1],"steel"))
     name="graphics_capacity"
-    custom(name,materials,boards+chassis_rails())
-    custom(name+"_boards",materials,boards)
+    memory_materials = {**materials, "steel": ref("chassis_inlay")}
+    custom(name,memory_materials,boards+chassis_rails())
+    custom(name+"_boards",memory_materials,boards)
     state(name,{"multipart":[{"when":{"joins":"0"},"apply":{"model":ref(name)}},
                              {"when":{"joins":"|".join(str(i) for i in range(1,65))},"apply":{"model":ref(name+"_boards")}},
                              *rails]})

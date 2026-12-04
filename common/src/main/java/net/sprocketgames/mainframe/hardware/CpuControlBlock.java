@@ -21,20 +21,28 @@ public class CpuControlBlock extends Block implements EntityBlock {
             builder.add(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
         }
     }
-    static final class Terminal extends CpuControlBlock {
+    static class Terminal extends CpuControlBlock {
         Terminal(Properties properties) {
-            super(properties);
-            registerDefaultState(defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
-                    net.minecraft.core.Direction.NORTH));
+            super(properties.noOcclusion());
+            registerDefaultState(net.sprocketgames.mainframe.hardware.wiring.PortGeometry.defaults(defaultBlockState().setValue(
+                    net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,net.minecraft.core.Direction.NORTH)));
         }
 
         @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
             builder.add(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+            net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(p->builder.add(p));
         }
 
         @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-            return defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
-                    context.getHorizontalDirection().getOpposite());
+            return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(
+                    net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,context.getHorizontalDirection().getOpposite()),context);
+        }
+        @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,net.minecraft.world.level.BlockGetter level,
+                BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context) {
+            if(NetworkHardware.kind(this)==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.ROUTER)
+                return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.ROUTER;
+            return HardwareBlocks.isTerminal(this) ? net.sprocketgames.mainframe.hardware.wiring.LegacySockets.TERMINAL
+                    : net.sprocketgames.mainframe.hardware.wiring.LegacySockets.BRIDGE;
         }
     }
 

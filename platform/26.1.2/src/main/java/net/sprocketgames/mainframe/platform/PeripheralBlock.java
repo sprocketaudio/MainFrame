@@ -27,10 +27,13 @@ public final class PeripheralBlock extends DeviceBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) { builder.add(FACING,BlockStateProperties.LIT);
             net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(p->builder.add(p)); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        var support=ctx.getClickedPos().relative(ctx.getClickedFace().getOpposite());
+        if(this!=Mainframe.INTERFACE.get() && !net.sprocketgames.mainframe.hardware.wiring.LegacySockets.mountable(
+                ctx.getLevel().getBlockState(support),ctx.getClickedFace()))return null;
         return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(FACING, ctx.getClickedFace()),ctx);
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (state.is(Mainframe.INTERFACE.get())) return super.getShape(state, level, pos, context);
+        if (state.is(Mainframe.INTERFACE.get())) return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.transferShape(state);
         return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.plate(state);
     }
     @Override protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {

@@ -1,0 +1,64 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "sight": "mainframe:block/coolant_pipe_glass",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        5.2,
+        5.2,
+        2
+      ],
+      "to": [
+        10.8,
+        10.8,
+        5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#sight",
+          "uv": [
+            0,
+            0,
+            6,
+            3
+          ],
+          "rotation": 0
+        },
+        "down": {
+          "texture": "#sight",
+          "uv": [
+            0,
+            0,
+            6,
+            3
+          ],
+          "rotation": 180
+        },
+        "east": {
+          "texture": "#sight",
+          "uv": [
+            0,
+            0,
+            6,
+            3
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#sight",
+          "uv": [
+            0,
+            0,
+            6,
+            3
+          ],
+          "rotation": 270
+        }
+      }
+    }
+  ]
+}

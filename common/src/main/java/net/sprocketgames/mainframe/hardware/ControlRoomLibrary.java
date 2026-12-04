@@ -175,7 +175,8 @@ public final class ControlRoomLibrary {
         public Axis {if(label==null)label="";if(label.length()>40)throw new IllegalArgumentException("Reference label too long");if(!automatic && low>=high)throw new IllegalArgumentException("Invalid axis");}
         public static final Axis AUTO=new Axis(true,0,100,null);
     }
-    public record Series(Channel key,boolean right,int color){
+    public record Series(Channel key,boolean right,int color,boolean showMinMax){
+        public Series(Channel key,boolean right,int color){this(key,right,color,false);}
         public Series {Objects.requireNonNull(key);color|=0xff000000;}
     }
     public static String units(Channel key){
@@ -187,6 +188,9 @@ public final class ControlRoomLibrary {
             case ITEM_COUNT,AE2_MONITOR_ITEMS->"items";case ITEM_FLOW->"items/20t";
             case COOLANT_VOLUME,COOLANT_CAPACITY->"mB";case COOLANT_CIRCULATION->"mB/t";case COOLANT_HEAT->"mHU/t";case CPU_TEMPERATURE,COOLANT_TEMPERATURE->"°C";case CREATE_RPM->"RPM";case MEKANISM_JOULES->"J";
             case PLAYER_NEARBY->"players";case REDSTONE_INPUT->"signal";case CPU_WORK->"MIPS";
+            case RAM_USED,RAM_CAPACITY,VRAM_USED,VRAM_CAPACITY,STORAGE_USED,STORAGE_CAPACITY,MINING_STORAGE->"MB";
+            case GPU_WORK,GPU_CAPACITY,MINING_WORK->"GFLOPS";case GPU_TEMPERATURE->"°C";
+            case MANUFACTURING_WORKING->"jobs";case MANUFACTURING_INPUT,MANUFACTURING_OUTPUT->"items";
             case CPU_FREE_RULES->"GB";case CPU_FREE_STORAGE->"MB";case CPU_FREE_ADDRESSES->"addresses";
             default->input.name();
         };
@@ -204,7 +208,7 @@ public final class ControlRoomLibrary {
             }
         }
     }
-    private final Map<UUID,Chart> charts=new LinkedHashMap<>();
+    private Map<UUID,Chart> charts=new LinkedHashMap<>();
     private List<Summary> chartSummaries;
     public Chart chart(UUID id){return charts.get(id);}
     public List<Summary> charts(){
@@ -220,6 +224,48 @@ public final class ControlRoomLibrary {
         chartSummaries=null;return SaveResult.SAVED;
     }
     public boolean deleteChart(UUID id,long revision){var c=charts.get(id);if(c==null || c.revision!=revision)return false;charts.remove(id);chartSummaries=null;return true;}
+    void replaceWith(ControlRoomLibrary prepared){
+        boards=prepared.boards;charts=prepared.charts;
+        boardSummaries=null;chartSummaries=null;
+    }
+    void collectBindings(Set<UUID> ids){
+        for(var board:boards.values())for(var widget:board.widgets()){
+            if(widget.source()!=null)ids.add(widget.source().device());
+            if(widget.control() && widget.output()!=null)ids.add(widget.output());
+        }
+        for(var chart:charts.values())for(var series:chart.series())ids.add(series.key().device());
+    }
+
+    /** Parse both libraries into a detached instance before replacing a computer's configuration. */
+    static ControlRoomLibrary fromBackup(String boardsText,String chartsText,ControlRoomLibrary current,
+                                         java.util.function.UnaryOperator<UUID> binding){
+        if(boardsText.length()>LIBRARY_BYTES || chartsText.length()>LIBRARY_BYTES)throw new IllegalArgumentException("Library too large");
+        var savedBoards=Objects.requireNonNull(JSON.fromJson(boardsText,Board[].class));
+        var savedCharts=Objects.requireNonNull(JSON.fromJson(chartsText,Chart[].class));
+        if(savedBoards.length>LIBRARY_MAX || savedCharts.length>LIBRARY_MAX)throw new IllegalArgumentException("Too many dashboards or charts");
+        var result=new ControlRoomLibrary();
+        for(var board:savedBoards){
+            if(board.revision()<1 || JSON.toJson(board).getBytes(UTF_8).length>BOARD_BYTES)
+                throw new IllegalArgumentException("Invalid dashboard");
+            var old=current.get(board.id());
+            var widgets=board.widgets().stream().map(widget->widget.bind(remap(widget.source(),binding),
+                    widget.kind()==Kind.CHART?widget.output():binding.apply(widget.output()))).toList();
+            var loaded=new Board(board.id(),old==null?1:old.revision()+1,board.name(),board.width(),board.height(),
+                    board.background(),board.accent(),widgets,board.skin(),board.snapToGrid());
+            if(result.boards.putIfAbsent(loaded.id(),loaded)!=null)throw new IllegalArgumentException("Repeated dashboard");
+        }
+        for(var chart:savedCharts){
+            if(chart.revision()<1)throw new IllegalArgumentException("Invalid chart");
+            var old=current.chart(chart.id());
+            var series=chart.series().stream().map(s->new Series(remap(s.key(),binding),s.right(),s.color(),s.showMinMax())).toList();
+            var loaded=new Chart(chart.id(),old==null?1:old.revision()+1,chart.name(),chart.style(),series,chart.ticks(),chart.left(),chart.right());
+            if(result.charts.putIfAbsent(loaded.id(),loaded)!=null)throw new IllegalArgumentException("Repeated chart");
+        }
+        return result;
+    }
+    private static Channel remap(Channel key,java.util.function.UnaryOperator<UUID> binding){
+        return key==null?null:new Channel(binding.apply(key.device()),key.input(),key.resource());
+    }
     public String encodeCharts(){return JSON.toJson(charts.values());}
     public void restoreCharts(String data){
         charts.clear();chartSummaries=null;if(data.isEmpty() || data.length()>LIBRARY_BYTES)return;
@@ -262,7 +308,7 @@ public final class ControlRoomLibrary {
     }
     public static Picture picture(String data){return JSON.fromJson(data,Picture.class);}
     public record Summary(UUID id,String name,long revision){}
-    private final Map<UUID,Board> boards=new LinkedHashMap<>();
+    private Map<UUID,Board> boards=new LinkedHashMap<>();
     private List<Summary> boardSummaries;
     private static final Gson JSON=new Gson();
     public List<Summary> list(){

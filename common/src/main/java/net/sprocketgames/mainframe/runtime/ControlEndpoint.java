@@ -4,7 +4,9 @@ import java.util.Set;
 import java.util.UUID;
 import net.sprocketgames.mainframe.core.StarterRule;
 
-public interface ControlEndpoint extends WiredDevice {
+public interface ControlEndpoint {
+    UUID deviceId();
+    UUID ownerId();
     default boolean inspectionVisible(UUID actor){return true;}
     default int inspectionSignal(){return -1;}
     Set<StarterRule.Input> measurements(UUID actor);

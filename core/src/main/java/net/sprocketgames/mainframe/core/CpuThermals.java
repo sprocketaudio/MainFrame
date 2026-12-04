@@ -76,7 +76,9 @@ public final class CpuThermals {
     private final ThermalBalance balance;
     private final double[] temperature, delta, mass, ambientContact, contactScale;
     private final double[] conductance, transferLimit;
-    private double hottest, passiveHeat;
+    private double hottest, passiveHeat, generatedHeat;
+    public record Reading(double average, double hottest, double passiveHeat, double generatedHeat) {}
+    public Reading reading() { return new Reading(averageTemperature(),hottestComponent(),passiveHeat,generatedHeat); }
     public double passiveHeat() { return passiveHeat; }
     public double averageTemperature() { return Arrays.stream(temperature).average().orElse(Double.NaN); }
     public double hottestComponent() { return Arrays.stream(temperature).max().orElse(Double.NaN); }
@@ -182,7 +184,8 @@ public final class CpuThermals {
     public double temperature(Pos p){return temperature[layout.index.get(p)];}
 
     public void tick(int idlePower,int paidWork){
-        double heat=(idlePower*balance.idleHeat() + paidWork*balance.workHeat())/Math.max(1,layout.totalShare);
+        generatedHeat=idlePower*balance.idleHeat() + paidWork*balance.workHeat();
+        double heat=generatedHeat/Math.max(1,layout.totalShare);
         passiveHeat = 0;
         for (int i=0;i<temperature.length;i++) {
             double toAmbient = (temperature[i]-balance.ambient())*ambientContact[i]*contactScale[i];

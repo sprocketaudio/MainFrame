@@ -62,7 +62,7 @@ final class ComputerService {
     }
 
     static WiredNetwork.Node classify(BlockState state) {
-        if (HardwareBlocks.isTerminal(state.getBlock())) return WiredNetwork.Node.TERMINAL;
+        if(state.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock)return WiredNetwork.Node.MACHINE;
         if (HardwareBlocks.isNetworkController(state.getBlock())) return WiredNetwork.Node.COMPUTER;
         if (HardwareBlocks.isSwitch(state.getBlock())) return WiredNetwork.Node.SWITCH;
         if (state.is(Mainframe.CABLE.get()) || net.sprocketgames.mainframe.hardware.wiring.CableRoutes.networkCable(state))
@@ -102,7 +102,7 @@ final class ComputerService {
         if (!cpu.permits(actor)) { fail(cpu,5); return; }
         if (!cpu.spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { fail(cpu,6); return; }
         var network = route(cpu);
-        if (network.status() != WiredNetwork.Status.READY) { fail(cpu,4); return; }
+        if (network.status() != WiredNetwork.Status.READY) { fail(cpu,network.status()==WiredNetwork.Status.BRANCHED?7:4); return; }
         var sensor=network.endpoint(cpu.controller.sensor,true,actor);
         var actuator=network.endpoint(cpu.controller.actuator,false,actor);
         if (sensor==null || actuator==null) { fail(cpu,3); return; }

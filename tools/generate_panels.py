@@ -1,10 +1,11 @@
 """Cached multipart shells. Rails occupy only the perimeter of a connected material."""
 from PIL import Image, ImageDraw
-from generate_assets import ASSETS, custom, element, model, ref, rotations, write_json
+from generate_assets import ASSETS, GRAPHITE_PANEL, custom, element, model, ref, rotations, write_json
 
 FACES = {"north": (2,5,4,1,0), "south": (3,4,5,1,0), "east": (5,3,2,1,0),
          "west": (4,2,3,1,0), "up": (1,5,4,3,2), "down": (0,5,4,2,3)}
 AXES = ((4,5),(0,1),(2,3))
+CABINET_RECESS = 1
 
 
 def masks(where):
@@ -21,6 +22,25 @@ def panel_face(name, image, depth, cutout=False):
 
 def join_condition(required):
     return {"joins": masks(lambda mask: all(bool(mask & (1 << side)) == joined for side, joined in required.items()))}
+
+
+def backing_faces(name, texture, depth, faces=FACES, condition=join_condition):
+    """Extend a recessed face to a block boundary only along a joined edge."""
+    parts = []
+    for edges in range(16):
+        joined = [bool(edges & (1 << bit)) for bit in range(4)]
+        x0, x1 = (0 if joined[0] else depth), (16 if joined[1] else 16-depth)
+        y0, y1 = (0 if joined[2] else depth), (16 if joined[3] else 16-depth)
+        key = name if edges == 15 else f"{name}_{edges}"
+        model(key, {"parent": "minecraft:block/block", "textures": {"face": ref(texture), "particle": ref(texture)},
+                    "elements": [{"from": [x0,y0,depth], "to": [x1,y1,depth],
+                                  "faces": {"north": {"uv": [16-x1,16-y1,16-x0,16-y0], "texture": "#face"}}}]})
+        facing = rotations(key)
+        for face in faces:
+            _, x_high, x_low, y_high, y_low = FACES[face]
+            required = dict(zip((x_low, x_high, y_low, y_high), joined))
+            parts.append({"when": condition(required), "apply": facing["facing=" + face]})
+    return parts
 
 
 def frame_parts(condition=join_condition):
@@ -53,10 +73,17 @@ def formed_panels():
     glass=Image.new("RGBA",(16,16))
     draw=ImageDraw.Draw(glass)
     draw.line((4,8,7,5),fill="#657e80");draw.point((9,4),fill="#51686b")
-    panel_face("panel_window",glass,1.05,True)
-    metal=Image.new("RGBA",(16,16),"#44565b")
-    draw=ImageDraw.Draw(metal);draw.line((4,7,6,7),fill="#495b60");draw.point((12,12),fill="#405257")
-    panel_face("panel_metal",metal,.85)
+    panel_face("panel_window",glass,CABINET_RECESS,True)
+    metal = Image.new("RGBA", (16, 16), GRAPHITE_PANEL)
+    draw = ImageDraw.Draw(metal)
+    draw.line((4, 7, 6, 7), fill="#3c3c3c")
+    draw.point((12, 12), fill="#343434")
+    metal.save(ASSETS/"textures/block/panel_metal.png")
+    # Casing, windows, batteries and inputs can share one exterior surface.
+    metal_backing = backing_faces("panel_metal", "panel_metal", CABINET_RECESS)
+    battery_backing = [
+        *backing_faces("power_module_core", "chassis_dark", CABINET_RECESS, ("north","east","south","west")),
+        *backing_faces("battery_housing", "chassis_plate", CABINET_RECESS, ("down","up"))]
     for family,colour in ((1,"#74838a"),(2,"#8b7ca8"),(3,"#bbae55"),(4,"#a14e48")):
         for edge in range(4):
             stripe=Image.new("RGBA",(16,16))
@@ -77,15 +104,18 @@ def formed_panels():
         parts.extend(rails)
         formed = masks(lambda _: True)
         if is_battery:
-            parts.append({"when":{"joins":formed}, "apply":{"model":ref("battery_housing")}})
+            parts.extend(battery_backing)
+        elif material == "metal":
+            parts.extend(metal_backing)
         for face,(normal,*tangents) in FACES.items():
             visible=masks(lambda m:not m&(1<<normal))
             if is_battery:
-                if face != "down":
+                if face not in ("up", "down"):
                     parts.append({"when":{"joins":formed},"apply":{"model":ref(material+"_face_"+face)}})
                 if normal>=2:parts.append({"when":{"joins":formed,"lit":"true"},"apply":{"model":ref(material+"_lamp_"+face)}})
                 continue
-            parts.append({"when":{"joins":visible if material=="window" else formed},"apply":rotations("panel_"+material)["facing="+face]})
+            if material == "window":
+                parts.append({"when":{"joins":visible},"apply":rotations("panel_window")["facing="+face]})
             for edge,side in enumerate(tangents):
                 edge_masks=masks(lambda m:not m&((1<<normal)|(1<<side)))
                 for family in (1,2,3,4):

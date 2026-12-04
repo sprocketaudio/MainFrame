@@ -4,6 +4,7 @@ import net.sprocketgames.mainframe.core.PortLimits;
 
 public interface ConfiguredPort extends WiredDevice {
     boolean isResourcePort();
+    ResourcePortName portName();
     PortLimits limits();
     boolean inspectionOpen();
     void takeControl();

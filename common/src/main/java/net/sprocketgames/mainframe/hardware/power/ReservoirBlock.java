@@ -3,8 +3,8 @@ package net.sprocketgames.mainframe.hardware.power;
 import net.minecraft.core.*;
 import net.minecraft.ChatFormatting;
 import net.sprocketgames.mainframe.hardware.HardwareReadout;
+import net.sprocketgames.mainframe.hardware.MachineMenu;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -14,11 +14,11 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 
-public class ReservoirBlock extends net.sprocketgames.mainframe.hardware.ConnectedPart implements EntityBlock {
+public class ReservoirBlock extends net.sprocketgames.mainframe.hardware.ConnectedPart implements EntityBlock,MachineMenu {
     enum Role { SECTION, GLASS, INPUT, SUPPLY, RETURN, OUTPUT }
     final Role role;
     ReservoirBlock(Properties properties,Role role){
@@ -54,13 +54,11 @@ public class ReservoirBlock extends net.sprocketgames.mainframe.hardware.Connect
             node.owner=player.getUUID();node.setChanged();ReservoirNetwork.ownerAssigned(node);
         }
     }
-    @Override protected InteractionResult useWithoutItem(BlockState state,Level level,BlockPos pos,Player player,BlockHitResult hit){
-        if(net.sprocketgames.mainframe.hardware.HardwareBlocks.holdingBlock(player))return InteractionResult.PASS;
-        if (player instanceof net.minecraft.server.level.ServerPlayer sender && level instanceof ServerLevel world
-                && level.getBlockEntity(pos) instanceof ReservoirNode node && AccessPolicy.teammate(node.owner, sender.getUUID())
+    @Override public void openMachineMenu(BlockState state,ServerLevel world,BlockPos pos,ServerPlayer sender){
+        if (world.getBlockEntity(pos) instanceof ReservoirNode node && AccessPolicy.teammate(node.owner, sender.getUUID())
                 && AccessPolicy.allowed(world, pos, sender.getUUID())) {
             var data = ReservoirNetwork.inspect(world, pos, sender.getUUID());
-            var report = new HardwareReadout(Component.translatable("block.mainframe.coolant_reservoir"));
+            var report = HardwareReadout.at(world,pos,sender,Component.translatable("block.mainframe.coolant_reservoir"));
             if (data.length != 7) {
                 report.line(HardwareReadout.status("mainframe.cooling.status.0", ChatFormatting.YELLOW));
                 report.line(HardwareReadout.detail("mainframe.reservoir.incomplete"));
@@ -76,6 +74,5 @@ public class ReservoirBlock extends net.sprocketgames.mainframe.hardware.Connect
             }
             report.send(sender);
         }
-        return InteractionResult.SUCCESS;
     }
 }

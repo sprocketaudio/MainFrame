@@ -8,9 +8,9 @@
   ],
   "key": {
     "G": "minecraft:glass",
-    "Q": "minecraft:quartz",
+    "Q": "mainframe:silicon_wafer",
     "R": "minecraft:redstone",
-    "C": "minecraft:copper_ingot"
+    "C": "mainframe:integrated_circuit"
   },
   "result": {
     "id": "mainframe:processor",

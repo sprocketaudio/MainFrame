@@ -77,7 +77,7 @@ public final class CpuLifecycle {
         }
         return null;
     }
-    static CpuEntity peripheralHost(ServerLevel level, HardwareSurvey.Pos point, Part part, java.util.UUID actor) {
+    public static CpuEntity peripheralHost(ServerLevel level, HardwareSurvey.Pos point, Part part, java.util.UUID actor) {
         var candidates = BY_CHUNK.get(new Chunk(level, new BlockPos(point.x(), point.y(), point.z())));
         if (candidates == null) return null;
         CpuEntity match = null;
@@ -87,6 +87,7 @@ public final class CpuLifecycle {
                 case DRIVE_CONTROLLER -> result.drives().containsKey(point);
                 case NETWORK_CONTROLLER -> result.networkControllers().contains(point);
                 case COMMUNICATIONS_ARRAY -> result.communications().containsKey(point);
+                case POWER_CONTROLLER,ADVANCED_POWER_CONTROLLER -> result.powerControllers().contains(point);
                 default -> false;
             }) continue;
             if (match != null || report(cpu, actor) == null) return null;
@@ -95,6 +96,15 @@ public final class CpuLifecycle {
         return match;
     }
 
+    // Physical inspection can still identify a card when its computer failed POST.
+    static CpuEntity graphicsInspectionHost(ServerLevel level,HardwareSurvey.Pos point){
+        var candidates=BY_CHUNK.get(new Chunk(level,new BlockPos(point.x(),point.y(),point.z())));
+        if(candidates!=null)for(var cpu:candidates){
+            var track=TRACKED.get(cpu);
+            if(track!=null && track.report!=null && track.report.inspection().cards().containsKey(point))return cpu;
+        }
+        return null;
+    }
     public static CpuEntity graphicsHost(ServerLevel level,HardwareSurvey.Pos point,java.util.UUID actor) {
         var pos=new BlockPos(point.x(),point.y(),point.z());
         var candidates=BY_CHUNK.get(new Chunk(level,pos));
@@ -103,6 +113,13 @@ public final class CpuLifecycle {
                     && AccessPolicy.teammate(cpu.ownerId(),actor) && structureAllowed(cpu,actor))return cpu;
         }
         return null;
+    }
+    static boolean quantumOnline(ServerLevel level, BlockPos pos) {
+        var candidates=BY_CHUNK.get(new Chunk(level,pos));
+        if(candidates==null)return false;
+        var point=new HardwareSurvey.Pos(pos.getX(),pos.getY(),pos.getZ());
+        return candidates.stream().anyMatch(cpu->cpu.formation()!=null && cpu.formation().quantumAntennas().contains(point)
+                && net.sprocketgames.mainframe.hardware.power.PowerSystem.status(cpu).online());
     }
     static void install() {
         NeoForge.EVENT_BUS.addListener(CpuLifecycle::tick);
@@ -119,7 +136,7 @@ public final class CpuLifecycle {
         if (old.getBlock()==state.getBlock() && (old.hasProperty(HardwarePanels.JOINS) || before.powerController() || before==Part.POWER_INPUT || before.battery() || net.sprocketgames.mainframe.core.PowerAssembly.shared(before))) return;
         if (old.getBlock()==state.getBlock() && (old.hasProperty(BlockStateProperties.LIT)
                 && (before==Part.PROCESSOR || before==Part.PARALLEL_UNIT || before==Part.CPU_CONTROL)
-                || before==Part.ANTENNA_ELEMENT || before==Part.COOLANT_PIPE
+                || before==Part.ANTENNA_ELEMENT || before==Part.QUANTUM_ANTENNA || before==Part.COOLANT_PIPE
                 || (before==Part.RAM || before==Part.DENSE_RAM) && old.getValue(CpuParts.Ram.ALONG_X)==state.getValue(CpuParts.Ram.ALONG_X))) return;
         // Exterior air supplies passive cooling. Mounted traces also depend on face support.
         if(before==Part.OTHER && after==Part.OTHER){
@@ -129,7 +146,7 @@ public final class CpuLifecycle {
                 if(!level.hasChunkAt(beside))continue;
                 var mount=level.getBlockState(beside);
                 if(old.isAir()!=state.isAir() && switch(HardwareBlocks.part(mount)){
-                    case GRAPHICS_PROCESSOR, GRAPHICS_CAPACITY, GRAPHICS_CONTROLLER, COOLING_FIN, CPU_CONTROL, PROCESSOR, PARALLEL_UNIT, HARDWARE_CASING, HARDWARE_INSPECTION_CASING, HARDWARE_CONNECTOR,
+                    case GRAPHICS_OUTPUT, GRAPHICS_PROCESSOR, GRAPHICS_CAPACITY, GRAPHICS_CONTROLLER, COOLING_FIN, CPU_CONTROL, PROCESSOR, PARALLEL_UNIT, HARDWARE_CASING, HARDWARE_INSPECTION_CASING, HARDWARE_CONNECTOR,
                             THERMAL_CONDUCTOR, COOLANT_PORT, COOLANT_PIPE -> true;
                     default -> false;
                 }){supportChanged=true;break;}

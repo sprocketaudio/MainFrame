@@ -17,7 +17,7 @@
       "item": "minecraft:redstone"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:circuit_board"
     },
     "S": {
       "item": "minecraft:smooth_stone"
@@ -25,7 +25,11 @@
   },
   "result": {
     "id": "mainframe:basic_computer",
-    "components": {"minecraft:custom_data":{"mainframe_starter_fe":64000}},
+    "components": {
+      "minecraft:custom_data": {
+        "mainframe_starter_fe": 64000
+      }
+    },
     "count": 1
   }
 }

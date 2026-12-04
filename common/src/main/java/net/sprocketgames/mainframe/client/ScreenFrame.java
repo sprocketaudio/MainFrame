@@ -27,6 +27,9 @@ public final class ScreenFrame {
         button(s,font,b,mouseX,mouseY,tone,selected,popup,0);
     }
     public static void button(Surface s,Font font,Button b,int mouseX,int mouseY,ActionTone tone,boolean selected,boolean popup,int accent){
+        button(s,font,b,mouseX,mouseY,tone,selected,popup,accent,0);
+    }
+    public static void button(Surface s,Font font,Button b,int mouseX,int mouseY,ActionTone tone,boolean selected,boolean popup,int accent,int leading){
         int x=b.getX(),y=b.getY(),width=b.getWidth(),height=b.getHeight();
         boolean hot=b.active && (b.isMouseOver(mouseX,mouseY)||b.isFocused());
         int edge=b.active?(hot?ACCENT:0xff6b8989):LINE;
@@ -35,8 +38,8 @@ public final class ScreenFrame {
         s.rect(x,y,width,height,b.active && accent!=0 ? accent : edge);
         s.rect(x+1,y+1,width-2,height-2,background);
         String label=b.getMessage().getString();
-        int room=Math.max(0,width-8);
+        int room=Math.max(0,width-8-leading);
         if(font.width(label)>room)label=font.plainSubstrByWidth(label,Math.max(0,room-font.width("…")))+"…";
-        s.text(label,popup?x+5:x+(width-font.width(label))/2,y+(height-font.lineHeight)/2+1,b.active && accent!=0 ? accent : b.active?TEXT:MUTED);
+        s.text(label,popup?x+5+leading:x+(width-font.width(label)+leading)/2,y+(height-font.lineHeight)/2+1,b.active && accent!=0 ? accent : b.active?TEXT:MUTED);
     }
 }

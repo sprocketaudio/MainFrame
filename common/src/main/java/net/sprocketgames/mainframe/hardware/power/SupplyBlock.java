@@ -5,6 +5,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -24,8 +25,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
 import net.sprocketgames.mainframe.hardware.HardwareBlocks;
+import net.sprocketgames.mainframe.hardware.MachineMenu;
 
-public class SupplyBlock extends Block implements EntityBlock {
+public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
     final Part role;
 
     SupplyBlock(Properties properties, Part role) {
@@ -39,18 +41,15 @@ public class SupplyBlock extends Block implements EntityBlock {
         builder.add(BlockStateProperties.LIT);
     }
 
-    @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level,
-            BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
-        if (HardwareBlocks.holdingBlock(player)) return net.minecraft.world.InteractionResult.PASS;
-        if (player instanceof ServerPlayer sender && level.getBlockEntity(pos) instanceof PowerNode node) {
+    @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer sender) {
+        if (level.getBlockEntity(pos) instanceof PowerNode node) {
             var values = node.inspection(sender.getUUID());
             if (values.length > 0) {
-                var report = new net.sprocketgames.mainframe.hardware.HardwareReadout(state.getBlock().getName());
-                PowerNode.describe(values, report::line);
+                var report = net.sprocketgames.mainframe.hardware.HardwareReadout.at(level,pos,sender,state.getBlock().getName());
+                PowerNode.describe(values, report::line,true);
                 report.send(sender);
             }
         }
-        return net.minecraft.world.InteractionResult.SUCCESS;
     }
 
     public static final class Input extends SupplyBlock {

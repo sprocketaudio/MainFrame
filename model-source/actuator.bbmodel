@@ -14,13 +14,13 @@
     {
       "name": "actuator_1",
       "from": [
-        1,
-        1,
-        14
+        5,
+        5,
+        15.5
       ],
       "to": [
-        15,
-        15,
+        11,
+        11,
         16
       ],
       "origin": [
@@ -29,59 +29,59 @@
         8
       ],
       "box_uv": false,
-      "uuid": "836f2cce-80b3-59bb-9806-d292a75ad09b",
+      "uuid": "ebdc4fca-8891-5b01-bc65-fa0d3ff8290f",
       "faces": {
         "down": {
           "uv": [
-            1,
+            5,
             0,
-            15,
-            2
+            11,
+            0.5
           ],
           "texture": 1
         },
         "up": {
           "uv": [
-            1,
-            14,
-            15,
+            5,
+            15.5,
+            11,
             16
           ],
           "texture": 1
         },
         "north": {
           "uv": [
-            1,
-            1,
-            15,
-            15
+            5,
+            5,
+            11,
+            11
           ],
           "texture": 1
         },
         "south": {
           "uv": [
-            1,
-            1,
-            15,
-            15
+            5,
+            5,
+            11,
+            11
           ],
           "texture": 1
         },
         "west": {
           "uv": [
-            14,
-            1,
+            15.5,
+            5,
             16,
-            15
+            11
           ],
           "texture": 1
         },
         "east": {
           "uv": [
             0,
-            1,
-            2,
-            15
+            5,
+            0.5,
+            11
           ],
           "texture": 1
         }
@@ -90,14 +90,14 @@
     {
       "name": "actuator_2",
       "from": [
-        2,
-        2,
-        13
+        5,
+        5,
+        13.5
       ],
       "to": [
-        14,
-        14,
-        14
+        11,
+        11,
+        15.5
       ],
       "origin": [
         8,
@@ -105,86 +105,749 @@
         8
       ],
       "box_uv": false,
-      "uuid": "6d9a3eaa-05e6-5e04-bc3f-20eac2f59fff",
+      "uuid": "527623e1-69d9-535e-9198-0b80f5227bb2",
       "faces": {
         "down": {
           "uv": [
-            2,
-            2,
-            14,
+            5,
+            0.5,
+            11,
+            2.5
+          ],
+          "texture": 5
+        },
+        "up": {
+          "uv": [
+            5,
+            13.5,
+            11,
+            15.5
+          ],
+          "texture": 5
+        },
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": 5
+        },
+        "south": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": 5
+        },
+        "west": {
+          "uv": [
+            13.5,
+            5,
+            15.5,
+            11
+          ],
+          "texture": 5
+        },
+        "east": {
+          "uv": [
+            0.5,
+            5,
+            2.5,
+            11
+          ],
+          "texture": 5
+        }
+      }
+    },
+    {
+      "name": "actuator_3",
+      "from": [
+        5.25,
+        5.25,
+        13
+      ],
+      "to": [
+        10.75,
+        10.75,
+        13.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "604f2af5-a38b-5d10-aad1-b27de474cf27",
+      "faces": {
+        "down": {
+          "uv": [
+            5.25,
+            2.5,
+            10.75,
             3
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            5.25,
+            13,
+            10.75,
+            13.5
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        },
+        "south": {
+          "uv": [
+            5.25,
+            5.25,
+            10.75,
+            10.75
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            13,
+            5.25,
+            13.5,
+            10.75
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2.5,
+            5.25,
+            3,
+            10.75
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "actuator_4",
+      "from": [
+        5.55,
+        6.1,
+        12.55
+      ],
+      "to": [
+        6.1499999999999995,
+        6.6499999999999995,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2d97d249-c917-5168-912b-095edfb96c4b",
+      "faces": {
+        "down": {
+          "uv": [
+            5.55,
+            3,
+            6.1499999999999995,
+            3.4499999999999993
           ],
           "texture": 1
         },
         "up": {
           "uv": [
-            2,
-            13,
-            14,
-            14
-          ],
-          "texture": 1
-        },
-        "north": {
-          "uv": [
-            2,
-            2,
-            14,
-            14
-          ],
-          "texture": 0
-        },
-        "south": {
-          "uv": [
-            2,
-            2,
-            14,
-            14
+            5.55,
+            12.55,
+            6.1499999999999995,
+            13
           ],
           "texture": 1
         },
         "west": {
           "uv": [
+            12.55,
+            9.350000000000001,
             13,
-            2,
-            14,
-            14
+            9.9
           ],
           "texture": 1
         },
         "east": {
           "uv": [
-            2,
-            2,
             3,
-            14
+            9.350000000000001,
+            3.4499999999999993,
+            9.9
           ],
           "texture": 1
+        }
+      }
+    },
+    {
+      "name": "actuator_5",
+      "from": [
+        5.55,
+        9.1,
+        12.55
+      ],
+      "to": [
+        6.1499999999999995,
+        9.65,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "42f63880-ec8a-5f1d-92d2-466cfb47e414",
+      "faces": {
+        "down": {
+          "uv": [
+            5.55,
+            3,
+            6.1499999999999995,
+            3.4499999999999993
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            5.55,
+            12.55,
+            6.1499999999999995,
+            13
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            12.55,
+            6.35,
+            13,
+            6.9
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            3,
+            6.35,
+            3.4499999999999993,
+            6.9
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "actuator_6",
+      "from": [
+        5.55,
+        6.1,
+        12.1
+      ],
+      "to": [
+        6.1499999999999995,
+        9.65,
+        12.55
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d58bdcff-79d2-50de-bdc1-f5f53602af35",
+      "faces": {
+        "down": {
+          "uv": [
+            5.55,
+            3.4499999999999993,
+            6.1499999999999995,
+            3.9000000000000004
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            5.55,
+            12.1,
+            6.1499999999999995,
+            12.55
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            9.850000000000001,
+            6.35,
+            10.45,
+            9.9
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5.55,
+            6.35,
+            6.1499999999999995,
+            9.9
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            12.1,
+            6.35,
+            12.55,
+            9.9
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            3.4499999999999993,
+            6.35,
+            3.9000000000000004,
+            9.9
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "actuator_7",
+      "from": [
+        9.85,
+        6.1,
+        12.55
+      ],
+      "to": [
+        10.45,
+        6.6499999999999995,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "767bfe9a-cdc7-57ae-b182-e88d5f8ab2ac",
+      "faces": {
+        "down": {
+          "uv": [
+            9.85,
+            3,
+            10.45,
+            3.4499999999999993
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            9.85,
+            12.55,
+            10.45,
+            13
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            12.55,
+            9.350000000000001,
+            13,
+            9.9
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            3,
+            9.350000000000001,
+            3.4499999999999993,
+            9.9
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "actuator_8",
+      "from": [
+        9.85,
+        9.1,
+        12.55
+      ],
+      "to": [
+        10.45,
+        9.65,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4bf3ea17-7ddd-5bad-a4c8-d00f5e64b848",
+      "faces": {
+        "down": {
+          "uv": [
+            9.85,
+            3,
+            10.45,
+            3.4499999999999993
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            9.85,
+            12.55,
+            10.45,
+            13
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            12.55,
+            6.35,
+            13,
+            6.9
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            3,
+            6.35,
+            3.4499999999999993,
+            6.9
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "actuator_9",
+      "from": [
+        9.85,
+        6.1,
+        12.1
+      ],
+      "to": [
+        10.45,
+        9.65,
+        12.55
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b48462f9-7f9c-5eae-80bc-367419a498cd",
+      "faces": {
+        "down": {
+          "uv": [
+            9.85,
+            3.4499999999999993,
+            10.45,
+            3.9000000000000004
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            9.85,
+            12.1,
+            10.45,
+            12.55
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5.550000000000001,
+            6.35,
+            6.15,
+            9.9
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            9.85,
+            6.35,
+            10.45,
+            9.9
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            12.1,
+            6.35,
+            12.55,
+            9.9
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            3.4499999999999993,
+            6.35,
+            3.9000000000000004,
+            9.9
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "actuator_10",
+      "from": [
+        6.75,
+        6.75,
+        12.992
+      ],
+      "to": [
+        9.25,
+        9.25,
+        12.992
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a1a59931-35d4-5ba4-ae5b-5dce3e75115c",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "actuator_11",
+      "from": [
+        4.992,
+        6.75,
+        13.25
+      ],
+      "to": [
+        4.992,
+        9.25,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "39b76dfe-70e6-5113-8631-8996d9819de6",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "actuator_12",
+      "from": [
+        11.008,
+        6.75,
+        13.25
+      ],
+      "to": [
+        11.008,
+        9.25,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bc3a8f27-84d6-53b6-a08b-b5d48d9f8e1e",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "actuator_13",
+      "from": [
+        6.75,
+        4.992,
+        13.25
+      ],
+      "to": [
+        9.25,
+        4.992,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1ecd7ae4-a406-55b0-9584-7ff9667c711c",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "actuator_14",
+      "from": [
+        6.75,
+        11.008,
+        13.25
+      ],
+      "to": [
+        9.25,
+        11.008,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9a1aa867-07f3-5393-896f-af51e206a53e",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3
         }
       }
     }
   ],
   "outliner": [
-    "836f2cce-80b3-59bb-9806-d292a75ad09b",
-    "6d9a3eaa-05e6-5e04-bc3f-20eac2f59fff"
+    "ebdc4fca-8891-5b01-bc65-fa0d3ff8290f",
+    "527623e1-69d9-535e-9198-0b80f5227bb2",
+    "604f2af5-a38b-5d10-aad1-b27de474cf27",
+    "2d97d249-c917-5168-912b-095edfb96c4b",
+    "42f63880-ec8a-5f1d-92d2-466cfb47e414",
+    "d58bdcff-79d2-50de-bdc1-f5f53602af35",
+    "767bfe9a-cdc7-57ae-b182-e88d5f8ab2ac",
+    "4bf3ea17-7ddd-5bad-a4c8-d00f5e64b848",
+    "b48462f9-7f9c-5eae-80bc-367419a498cd",
+    "a1a59931-35d4-5ba4-ae5b-5dce3e75115c",
+    "39b76dfe-70e6-5113-8631-8996d9819de6",
+    "bc3a8f27-84d6-53b6-a08b-b5d48d9f8e1e",
+    "1ecd7ae4-a406-55b0-9584-7ff9667c711c",
+    "9a1aa867-07f3-5393-896f-af51e206a53e"
   ],
   "textures": [
     {
       "id": "0",
-      "name": "actuator.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAn0lEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szsTYwMDA4uTrv270XjzonmHFMuFSc6rTHKs6Ex1SseljwKzrVaW9WfpBYG7AawURQgxmqDSy4pCEGo6lmwG8DpmoGPBqwqkZxEmkxDQFxnA/h7EXf5ZGl9u3eCzGR0cjJXV1DlRizGRgYoInv5o3bRGpgYGAAANz9LEhXHW0TAAAAAElFTkSuQmCC",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
-      "uuid": "fa69007b-d490-5858-a675-839ba429f6b5",
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
       "internal": true
     },
     {
       "id": "1",
-      "name": "case.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhngGogHLMicfbv3YlXkhGQ/igZpWTnSbHj6+BFWReoaqgNlQ15eNlYNV67fwK4BWQIXIDkeiNUAjyKQBmJcAo87kB9u3rhNvJMAZsAigBYB+50AAAAASUVORK5CYII=",
+      "name": "chassis_steel.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAARUlEQVR4nGNsbW1lIAWwfPnyhSQNTCSpZqCHBhY4i4eHB87G4zEWYhQNck8zkaqBBb80PCTgYUhAA3JYk+kk0v1AamoFALyDEHM2qlXmAAAAAElFTkSuQmCC",
       "width": 16,
       "height": 16,
-      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "uuid": "a1135b61-4508-5029-b94b-d04c5493e549",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "chassis_dark.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "ebdf4e2e-cf95-515a-8149-83e9bb85c8c0",
+      "internal": true
+    },
+    {
+      "id": "4",
+      "name": "actuator.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAgElEQVR4nGPUMzVnIAUwkaSagYGBhYGBoThCgUjVvSsegDQwMDBcvvmCgYFh3eE3DAwMevp6cBWXLl5iYGAIshVBd5KZcyJ+s81gCqA2nNo7H81UNHAKpoBkTzMNHw1mRAcrVANysGIFcAWgeIBEM1qM4gIgDbvO/yCoDg5I9jQA1BYghT/rfmQAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "798627bd-82ac-5a10-9cde-b588a178cb75",
+      "internal": true
+    },
+    {
+      "id": "5",
+      "name": "actuator_housing.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAPElEQVR4nGNc2BvOQApgYWBguHzzBfEamEgyfs+FX6RpYCDVBoZRDUM2WFkg1J4Lv4jVAEmqLgZsRGoAAPaNDFlqU1OKAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "2a70fe97-c7fd-5374-b74e-0b27504330e1",
       "internal": true
     }
   ]

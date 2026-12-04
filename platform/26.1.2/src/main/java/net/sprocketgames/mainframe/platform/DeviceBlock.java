@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -13,10 +12,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
-import net.sprocketgames.mainframe.hardware.HardwareBlocks;
+import net.sprocketgames.mainframe.hardware.MachineMenu;
 
-public class DeviceBlock extends Block implements EntityBlock {
+public class DeviceBlock extends Block implements EntityBlock,MachineMenu {
     public DeviceBlock(Properties properties) { super(properties); }
 
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -37,11 +35,10 @@ public class DeviceBlock extends Block implements EntityBlock {
         }
     }
 
-    @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!state.is(Mainframe.COMPUTER.get()) || HardwareBlocks.holdingBlock(player)) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof DeviceEntity device
+    @Override public boolean hasMachineMenu(BlockState state){return state.is(Mainframe.COMPUTER.get());}
+    @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer server) {
+        if (level.getBlockEntity(pos) instanceof DeviceEntity device
                 && device.permits(server.getUUID())) server.openMenu(device);
-        return InteractionResult.SUCCESS;
     }
 
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {

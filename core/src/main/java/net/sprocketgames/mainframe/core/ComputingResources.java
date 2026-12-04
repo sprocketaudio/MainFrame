@@ -9,7 +9,7 @@ public final class ComputingResources {
     public static final int OS_MB = 128;
     public static final int LOGGER_MB = 16;
     public static final int SENSOR_MB = 4;
-    public static final int GRAPHICS_MEMORY_MB = 256;
+    public static final int GRAPHICS_MEMORY_MB = 512;
     public static final int RECORD_MB = 1;
     // A CPU step executes 50,000 simulated instructions. A GPU step executes 50 million operations.
     public static final int CPU_INSTRUCTIONS_PER_STEP = 50_000;

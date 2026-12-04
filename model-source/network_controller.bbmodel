@@ -12306,7 +12306,7 @@
     {
       "id": "0",
       "name": "chassis_rail.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGP0iEtiIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAABUbBAElzhoaAAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
@@ -12315,7 +12315,7 @@
     {
       "id": "1",
       "name": "chassis_dark.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGPUtXNkIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAAA7Ww+orP3+gQAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
@@ -12324,7 +12324,7 @@
     {
       "id": "2",
       "name": "network_controller.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAgCAIAAACU62+bAAABFUlEQVR4nGP0iEtiIAWw/PjxgzQNDGDw59drwkrZRBkYGJhIMp4BbkN6pzsDA8PM8p2ezm5oKrbv3cXAwGBhrXPm9EuEhsawxQwMDIkpMZs27kDT4Ofv8f7HsxNHr0CcBNUgoSgGV/Hw/kM4W15RnoGB4cTRK3ARqB903RVe3H+Fx+kW1jooGnbPOIVf9QmYJVANEopicFdNT3OAkxBwAtNJyKBj9315RXkIiekkFmSl2/fu8vP3QNO/fe8uiJOwR9zCecslxEWRSQZUJzE6hEUhJ41XD9+iGSEmLwx1DHI8QDgMDAxSqlAGLsDy/ft3/CrQAIugoCADKYBlND8Qnx/8s6xJyw8zS9fjV31iND8w0DI/AACxqqAdYxHbigAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAgCAIAAACU62+bAAABEklEQVR4nGP09PRkIAWw/PnzhzQNDGDwnZuwUs6vIJKJJOMZ4Dakd7ozMDDMLN/paeqApmL76QMMDAwW1joXd11hYGBgdHV1ZWBguP/qFQMDQ2JY2Kb9+9A0+Dk6vWd7c+LoFYiToDZIKIrBVTy8/xDOlleUZ2BgOHEUZDYEQP2g667w4j7IElzAwloHRcPuGafwqz4BswSqQUJRDO6q6WkOcBICTmA6CRl07L4vrygPITGdxIKsdPvpA36OTmj6t58+AHESJ1YbFq5ZK6EqjUwyoDoJGg/wpPHq4Vs0I8TkhSEMlHiAcEABLwKVRoCvFKZWDg4O0jT8Gc0PROcH/yxr0vLDzNL1+FWfGM0PDLTMDwCb/6PHKxN58QAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "bee4473f-4e2e-55bb-943f-1d88d30b4f05",

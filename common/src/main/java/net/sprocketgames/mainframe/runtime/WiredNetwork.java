@@ -10,7 +10,7 @@ import java.util.Set;
 
 /** Walks point-to-point runs between bidirectional switch ports and endpoints. */
 public final class WiredNetwork {
-    public enum Node { EMPTY, UNLOADED, DENIED, CABLE, SWITCH, COMPUTER, SENSOR, ACTUATOR, TERMINAL, HUB, ROUTER, WAP, BRIDGE }
+    public enum Node { EMPTY, UNLOADED, DENIED, CABLE, SWITCH, COMPUTER, SENSOR, ACTUATOR, TERMINAL, HUB, ROUTER, WAP, BRIDGE, MACHINE }
     public enum Status { READY, CONFLICT, BRANCHED, WRONG_PORT, INCOMPLETE, LIMIT, OUT_OF_RANGE }
     /** A physical port points to a position and the port on which the run arrives. */
     public record Hop(long destination, int arrivalFace, int copperUnits, Status status) {
@@ -21,6 +21,7 @@ public final class WiredNetwork {
         long neighbor(long position, int face);
         default Hop hop(long position, int face) { return new Hop(neighbor(position,face),face^1); }
         default int portCount(long position,Node node) { return 6; }
+        default boolean hubInput(long position,int port) { return false; }
         default int cableUnits(long position) { return 8; }
     }
     public record Result(Status status, List<Long> sensors, List<Long> actuators, List<Long> terminals,
@@ -119,8 +120,8 @@ public final class WiredNetwork {
         if (end == source) { status = Status.BRANCHED; return; }
         boolean toSwitch = target == Node.SWITCH;
         connected.add(new Port(end, endFace));
-        if (target == Node.HUB || target == Node.ROUTER || target == Node.WAP || target == Node.BRIDGE) {
-            if (target == Node.HUB && endFace != 1) { status=Status.WRONG_PORT; return; }
+        if (target == Node.MACHINE || target == Node.HUB || target == Node.ROUTER || target == Node.WAP || target == Node.BRIDGE) {
+            if (target == Node.HUB && !access.hubInput(end,endFace)) { status=Status.WRONG_PORT; return; }
             if (infrastructure.putIfAbsent(end,target)!=null) status=Status.BRANCHED;
             return;
         }

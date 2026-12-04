@@ -1,7 +1,7 @@
 """Bake the recessed routing panel, drive backplane and platter cartridges."""
 from PIL import Image, ImageDraw
 
-from generate_assets import ASSETS, FACES, ROOT, blockbench_model, model, ref, write_json
+from generate_assets import ASSETS, FACES, GRAPHITE_SHADOW, ROOT, blockbench_model, model, ref, write_json
 
 
 class Panel:
@@ -12,7 +12,7 @@ class Panel:
         self.draw = ImageDraw.Draw(self.art)
         self.depth = Image.new("F", (16, 16), 0)
         self.cut = ImageDraw.Draw(self.depth)
-        self.rect((2, 2, 13, 13), 1.75, "#2c383a")
+        self.rect((2, 2, 13, 13), 1.75, GRAPHITE_SHADOW)
 
     def rect(self, bounds, depth, colour):
         self.draw.rectangle(bounds, fill=colour)
@@ -23,8 +23,8 @@ def network():
     p = Panel()
     p.rect((2, 2, 13, 13), 1.75, "#3c5045")
     # A rigid cable has a four-pixel square cross-section. The jack lip meets it at the block edge.
-    p.rect((5, 4, 10, 11), 0, "#85938b")
-    p.rect((4, 5, 11, 10), 0, "#85938b")
+    p.rect((5, 4, 10, 11), 0, "#858585")
+    p.rect((4, 5, 11, 10), 0, "#858585")
     p.rect((5, 5, 10, 10), .55, "#374443")
     p.rect((6, 6, 9, 9), 2.5, "#182324")
     for x in (6, 8):
@@ -65,8 +65,8 @@ def cartridges():
     p = Panel()
     for y in (3, 8):
         p.rect((2, y, 13, y+4), 1.25, "#182629")
-        p.rect((3, y, 12, y+3), .85, "#74796e")
-        p.draw.line((3, y, 10, y), fill="#929587")
+        p.rect((3, y, 12, y+3), .85, "#757575")
+        p.draw.line((3, y, 10, y), fill="#898989")
         p.rect((4, y+1, 9, y+2), .35, "#b7b39f")
         p.draw.line((5, y+2, 8, y+2), fill="#686e64")
         p.rect((11, y+1, 12, y+2), .55, "#514c42")

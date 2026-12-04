@@ -25,6 +25,13 @@ import net.sprocketgames.mainframe.runtime.*;
 
 /** Controller-local heat and VRAM. Only topology changes enqueue a structure survey. */
 public class GraphicsNode extends BlockEntity {
+    public static final class Output extends HardwarePanels.Framed {
+        public Output(Properties properties){super(properties);}
+        public static Component description(BlockState state){
+            return Component.translatable(state.getValue(HardwarePanels.JOINS)==0
+                    ? "mainframe.gpu.output_unformed" : "mainframe.gpu.output_formed");
+        }
+    }
     public static final class Controller extends HardwarePanels.Framed implements EntityBlock {
         public Controller(Properties p){super(p);}
         @Override public BlockEntity newBlockEntity(BlockPos p,BlockState state){return new NativeGraphicsNode(p,state);}
@@ -39,7 +46,7 @@ public class GraphicsNode extends BlockEntity {
     private GraphicsCard card;
     private CpuThermals thermal;
     private boolean tripped,dirtyHeat;
-    private int used,reserved,previousWork;
+    private int used,reserved,dispatchCapacity,previousWork,previousCapacity,previousReserved;
     private long budgetTick=Long.MIN_VALUE;
     GraphicsNode(BlockPos p,BlockState state){super(DisplayRegistration.CARDS.get(),p,state);}
     private static BlockPos block(Pos p){return new BlockPos(p.x(),p.y(),p.z());}
@@ -60,7 +67,8 @@ public class GraphicsNode extends BlockEntity {
     private void invalidate(){
         if(thermal!=null && level instanceof ServerLevel world)ReservoirNetwork.graphicsChanged(world);
         if(thermal!=null && used>0){thermal.tick(0,used);used=0;dirtyHeat=true;}
-        saveHeat();thermalCards.remove(this);panels.clear();card=null;thermal=null;reserved=previousWork=0;
+        saveHeat();thermalCards.remove(this);panels.clear();card=null;thermal=null;
+        used=reserved=dispatchCapacity=previousWork=previousCapacity=previousReserved=0;
         budgetTick=Long.MIN_VALUE;
     }
     void saveHeat(){
@@ -93,6 +101,8 @@ public class GraphicsNode extends BlockEntity {
     private void step(long tick){
         if(budgetTick==tick)return;
         previousWork=used;
+        previousReserved=reserved;
+        previousCapacity=used>0?dispatchCapacity:effective();
         thermal.tick(0,used);
         double heat=thermal.hottest();
         tripped=tripped?heat>PowerSystem.RESTART_TEMPERATURE:heat>=PowerSystem.CRITICAL_TEMPERATURE;
@@ -115,38 +125,49 @@ public class GraphicsNode extends BlockEntity {
         if(thermal==null || demand<=0 || vram<0)return 0;
         step(tick);
         if(vram>card.vram()-reserved)return 0;
-        int wanted=Math.min(demand,effective()-used);
+        int capacity=effective();
+        int wanted=Math.min(demand,capacity-used);
         if(wanted<=0)return 0;
         int paid=supply.draw(wanted);
-        if(paid>0){used+=paid;reserved+=vram;dirtyHeat=true;setChanged();}
+        if(paid>0){dispatchCapacity=capacity;used+=paid;reserved+=vram;dirtyHeat=true;setChanged();}
         return paid;
     }
-    public record Reading(int x,int y,int z,int width,int height,int depth,int processors,int memory,int rated,int vram,
-                          int effective,int used,boolean online,boolean trip,double average,double hottest,double passive,
-                          int circuits,int flow,double active) {}
+    /** Records admitted mining contexts even on ticks without a whole step of GPU work. */
+    public void reserveMiningMemory(long tick,int amount){
+        step(tick);
+        reserved+=amount;
+    }
+    public record Reading(String name,int x,int y,int z,int width,int height,int depth,int processors,int memory,int rated,int vram,
+                          int effective,int used,int reservedMb,boolean online,boolean trip,double average,double hottest,double passive,
+                          int circuits,int flow,double active,double generated) {}
     public Reading reading(CpuEntity cpu){
         boolean online=cpu!=null && PowerSystem.canRun((ServerLevel)level,cpu.getBlockPos());
         var loop=cpu==null?null:ReservoirNetwork.circulation(cpu,root());
-        return new Reading(root().x(),root().y(),root().z(),card.max().x()-card.min().x()+1,
+        var heat=thermal==null?null:thermal.reading();
+        String name=cpu==null?"":net.sprocketgames.mainframe.hardware.AssemblyIdentity.name(cpu,"graphics",getBlockPos());
+        return new Reading(name,root().x(),root().y(),root().z(),card.max().x()-card.min().x()+1,
                 card.max().y()-card.min().y()+1,card.max().z()-card.min().z()+1,card.processors(),card.memory(),
-                card.rated(),card.vram(),online?effective():0,online?previousWork:0,online,tripped,
-                thermal==null?0:thermal.averageTemperature(),thermal==null?0:thermal.hottestComponent(),
-                thermal==null?0:thermal.passiveHeat(),loop==null?0:loop.circuits(),loop==null?0:loop.flow(),loop==null?0:loop.transferred());
+                card.rated(),card.vram(),online?previousCapacity:0,online?previousWork:0,online?previousReserved:0,online,tripped,
+                heat==null?0:heat.average(),heat==null?0:heat.hottest(),
+                heat==null?0:heat.passiveHeat(),loop==null?0:loop.circuits(),loop==null?0:loop.flow(),loop==null?0:loop.transferred(),
+                heat==null?0:heat.generatedHeat());
     }
     public int[] inspect(UUID actor){
         if(card==null || !permitted(actor))return new int[0];
         if(!card.valid()){var f=card.fault();return new int[]{f.reason().ordinal(),f.position().x(),f.position().y(),f.position().z()};}
         var r=reading(CpuLifecycle.graphicsHost((ServerLevel)level,root(),actor));
         return new int[]{r.width,r.height,r.depth,r.processors,r.memory,r.rated,r.vram,r.online?1:0,r.effective,r.used,
-                (int)Math.round(r.hottest*10),r.trip?1:0,r.flow,(int)Math.round(r.passive*10),(int)Math.round(r.active*10)};
+                (int)Math.round(r.hottest*10),r.trip?1:0,r.flow,(int)Math.round(r.passive*10),(int)Math.round(r.active*10),
+                card.displayOutputs().size(),card.displaySlots()};
     }
     public static void describe(int[] values,java.util.function.Consumer<Component> line){
         if(values.length==4){
             if(values[0]>=0 && values[0]<Status.values().length)line.accept(HardwareReadout.status("mainframe.hardware."+
                     Status.values()[values[0]].name().toLowerCase(Locale.ROOT),ChatFormatting.RED,values[1],values[2],values[3]));
-        }else if(values.length==15){
+        }else if(values.length==17){
             line.accept(HardwareReadout.detail("mainframe.gpu.shape",values[0],values[1],values[2],values[3],values[4]));
             line.accept(HardwareReadout.detail("mainframe.gpu.rated",gpu(values[5]),memory(values[6])));
+            line.accept(HardwareReadout.detail("mainframe.gpu.outputs",values[15],values[16]));
             if(values[3]>0){
                 if(values[7]==0)line.accept(HardwareReadout.status("mainframe.gpu.offline",ChatFormatting.YELLOW));
                 else line.accept(HardwareReadout.detail("mainframe.gpu.work",gpu(values[9]),gpu(values[8]),values[9]));

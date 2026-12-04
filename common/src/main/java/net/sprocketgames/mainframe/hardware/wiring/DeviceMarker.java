@@ -12,6 +12,32 @@ public final class DeviceMarker {
     private static List<WirePicture.Segment> outline=List.of();
     private static BlockPos position;
     private static long deadline;
+    public static void showFault(BlockPos target){
+        var world=Minecraft.getInstance().level;
+        if(world!=null)receive(true,WireRenderer.dimension(world),target.asLong(),0,0);
+    }
+    public static void showAssembly(String dimension,List<net.sprocketgames.mainframe.hardware.AssemblyLocation.Box> boxes){
+        var world=Minecraft.getInstance().level;
+        level=new WeakReference<>(world);
+        outline=List.of();
+        position=null;
+        if(!inDimension(dimension) || boxes.isEmpty())return;
+        var lines=new java.util.ArrayList<WirePicture.Segment>();
+        for(var box:boxes){
+            var first=BlockPos.of(box.min());
+            var last=BlockPos.of(box.max());
+            var bounds=new net.minecraft.world.phys.AABB(first.getX(),first.getY(),first.getZ(),
+                    last.getX()+1,last.getY()+1,last.getZ()+1);
+            lines.addAll(WirePicture.outlineBox(bounds.deflate(.035),0xff50ffdb));
+        }
+        position=BlockPos.of(boxes.getFirst().min());
+        outline=List.copyOf(lines);
+        deadline=System.nanoTime()/1_000_000L+30_000;
+    }
+    public static boolean inDimension(String dimension){
+        var world=Minecraft.getInstance().level;
+        return world!=null && WireRenderer.dimension(world).equals(dimension);
+    }
     public static void receive(boolean visible,String dimension,long packed,int width,int height){
         var world=Minecraft.getInstance().level;
         level=new WeakReference<>(world);

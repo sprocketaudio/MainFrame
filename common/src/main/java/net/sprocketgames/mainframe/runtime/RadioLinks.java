@@ -1,6 +1,5 @@
 package net.sprocketgames.mainframe.runtime;
 
-import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -16,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.sprocketgames.mainframe.core.DeviceLinks;
+import net.sprocketgames.mainframe.hardware.HardwareBlocks;
 import net.sprocketgames.mainframe.hardware.NetworkHardware;
 import net.sprocketgames.mainframe.terminal.StationPlatform;
 
@@ -23,7 +23,8 @@ public final class RadioLinks {
     public record Located(ServerLevel level,BlockPos pos,WiredDevice device) {}
     private static final String SELECTION="mainframe_link_start";
     private RadioLinks() {}
-    public static void install(){NeoForge.EVENT_BUS.addListener(RadioLinks::use);}
+    public static void install(){NeoForge.EVENT_BUS.addListener(RadioLinks::use);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event)->WirelessBridges.stop());}
     public static Located resolve(MinecraftServer server,DeviceLinks.Peer peer) {
         for(var level:server.getAllLevels()) if(StationPlatform.dimension(level).equals(peer.dimension())) {
             var pos=BlockPos.of(peer.pos());
@@ -34,8 +35,14 @@ public final class RadioLinks {
     }
     public static Located partner(ServerLevel level,BlockPos pos,WiredDevice device,DeviceLinks.Peer peer,UUID actor) {
         if(!AccessPolicy.allowed(level,pos,actor) || !AccessPolicy.teammate(device.ownerId(),actor)) return null;
+        if(peer.kind()==DeviceLinks.Kind.BRIDGE && device instanceof net.sprocketgames.mainframe.hardware.CpuEntity bridge){
+            var far=WirelessBridges.peer(bridge,actor);
+            return far!=null && far.deviceId().equals(peer.device()) && far.getBlockPos().asLong()==peer.pos()
+                    ?new Located(level,far.getBlockPos(),far):null;
+        }
+        if(peer.kind()!=DeviceLinks.Kind.ROUTER || NetworkHardware.kind(level.getBlockState(pos).getBlock())!=WiredNetwork.Node.ROUTER)return null;
         var far=resolve(level.getServer(),peer);
-        if(far==null || !AccessPolicy.allowed(far.level,far.pos,actor) || !AccessPolicy.teammate(far.device.ownerId(),actor)
+        if(far==null || kind(far)!=WiredNetwork.Node.ROUTER || !AccessPolicy.allowed(far.level,far.pos,actor) || !AccessPolicy.teammate(far.device.ownerId(),actor)
                 || !far.device.links().contains(device.deviceId())) return null;
         return far;
     }
@@ -43,28 +50,23 @@ public final class RadioLinks {
         return new DeviceLinks.Peer(StationPlatform.dimension(point.level),point.pos.asLong(),point.device.deviceId(),kind);
     }
     private static WiredNetwork.Node kind(Located p) {return NetworkHardware.kind(p.level.getBlockState(p.pos).getBlock());}
-    private static boolean peripheral(Located p) {
-        var key=BuiltInRegistries.BLOCK.getKey(p.level.getBlockState(p.pos).getBlock());
-        return key.getNamespace().equals("mainframe") && (key.getPath().equals("actuator") || key.getPath().equals("sensor"));
-    }
-    private static boolean management(WiredNetwork.Node kind) {
-        return kind==WiredNetwork.Node.ROUTER || kind==WiredNetwork.Node.BRIDGE || kind==WiredNetwork.Node.WAP;
-    }
     private static void use(PlayerInteractEvent.RightClickBlock e) {
         if(e.getHand()!=InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer player)
                 || !(player.level() instanceof ServerLevel level) || !LoadedWorld.loaded(level,e.getPos())
                 || !(level.getBlockEntity(e.getPos()) instanceof WiredDevice device)) return;
         var here=new Located(level,e.getPos(),device);var role=kind(here);
         if(!AccessPolicy.teammate(device.ownerId(),player.getUUID()) || !AccessPolicy.allowed(level,here.pos,player.getUUID()))return;
-        if(role==WiredNetwork.Node.ROUTER && e.getItemStack().isEmpty() && player.isShiftKeyDown()) {
+        if(role==WiredNetwork.Node.ROUTER && HardwareBlocks.bothHandsEmpty(player) && player.isShiftKeyDown()) {
             device.links().master(!device.links().master());
             ((BlockEntity)device).setChanged();finish(e,player,device.links().master()?"master":"local");return;
         }
         ItemStack tool=e.getItemStack();var key=BuiltInRegistries.ITEM.getKey(tool.getItem());
         if(!key.getNamespace().equals("mainframe") || !key.getPath().equals("wiring_tool")) return;
         String pending=StationPlatform.text(tool,SELECTION);
-        if(!management(role) && (pending.isEmpty() || !peripheral(here))) return;
+        if(role!=WiredNetwork.Node.ROUTER)return;
         if(player.isShiftKeyDown()) {
+            if(player.getOffhandItem().isEmpty() &&
+                    net.sprocketgames.mainframe.hardware.wiring.Wiring.aimsAtRouterLead(level,e.getHitVec()))return;
             for(var peer:device.links().all()) {
                 var far=partner(level,here.pos,device,peer,player.getUUID());
                 if(far!=null){far.device.links().remove(device.deviceId());((BlockEntity)far.device).setChanged();}
@@ -80,18 +82,13 @@ public final class RadioLinks {
         String[] fields=pending.split("\\|",-1);Located first=null;
         try {
             if(fields.length==3) first=resolve(level.getServer(), new DeviceLinks.Peer(fields[0],Long.parseLong(fields[1]),
-                    UUID.fromString(fields[2]),DeviceLinks.Kind.RADIO));
+                    UUID.fromString(fields[2]),DeviceLinks.Kind.ROUTER));
         } catch(IllegalArgumentException invalid){finish(e,player,"lost");return;}
         if(first==null || first.device.deviceId().equals(device.deviceId()) || !AccessPolicy.teammate(first.device.ownerId(),player.getUUID())
                 || !AccessPolicy.allowed(first.level,first.pos,player.getUUID())){finish(e,player,"lost");return;}
-        var type=kind(first);DeviceLinks.Kind link;
-        if(type==WiredNetwork.Node.WAP && peripheral(here) && first.level==level && first.pos.distSqr(here.pos)<=32*32) link=DeviceLinks.Kind.RADIO;
-        else if(type==WiredNetwork.Node.ROUTER && role==type && first.level==level) link=DeviceLinks.Kind.ROUTER;
-        else if(type==WiredNetwork.Node.BRIDGE && role==type && (first.level==level && first.pos.distSqr(here.pos)<=1024L*1024
-                || NetworkHardware.quantum(first.level.getBlockState(first.pos).getBlock()) && NetworkHardware.quantum(level.getBlockState(here.pos).getBlock()))) link=DeviceLinks.Kind.BRIDGE;
-        else {finish(e,player,"incompatible");return;}
-        int capacity=type==WiredNetwork.Node.WAP?8:type==WiredNetwork.Node.ROUTER?4:1;
-        int other=role==WiredNetwork.Node.ROUTER?4:1;
+        if(kind(first)!=WiredNetwork.Node.ROUTER || first.level!=level){finish(e,player,"incompatible");return;}
+        var link=DeviceLinks.Kind.ROUTER;
+        int capacity=4,other=4;
         if((!first.device.links().contains(device.deviceId()) && first.device.links().size()>=capacity)
                 || (!device.links().contains(first.device.deviceId()) && device.links().size()>=other)) {finish(e,player,"full");return;}
         first.device.links().put(ref(here,link),capacity);device.links().put(ref(first,link),other);

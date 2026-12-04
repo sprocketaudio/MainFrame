@@ -14,6 +14,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.util.FormattedCharSequence;
+import net.sprocketgames.mainframe.core.ComputingResources;
+import net.sprocketgames.mainframe.core.GraphicsCard;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -72,10 +74,29 @@ abstract class BoardGuide extends Screen {
     static void hints(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e){
         var id=BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());
         if(!id.getNamespace().equals("mainframe"))return;
+        if(id.getPath().equals("configuration_floppy")){
+            e.getToolTip().add(net.sprocketgames.mainframe.terminal.ConfigurationFloppy.description(e.getItemStack()).copy().withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        if(id.getPath().equals("drive_platter")){
+            String summary=net.sprocketgames.mainframe.terminal.StationPlatform.text(e.getItemStack(),"platterSummary");
+            if(!summary.isEmpty())e.getToolTip().add(Component.literal(summary));
+        }
         String key="mainframe.hint."+id.getPath();
         if (!net.minecraft.client.resources.language.I18n.exists(key)) return;
-        var hint = Component.translatable(key);
+        if(id.getPath().equals("graphics_capacity")){
+            e.getToolTip().add(Component.translatable("mainframe.hint.graphics_vram_contribution",
+                    ComputingResources.memory(GraphicsCard.MEMORY_CAPACITY)).withColor(ScreenFrame.ACCENT));
+            e.getToolTip().add(Component.translatable("mainframe.hint.graphics_display_contribution",
+                    GraphicsCard.DISPLAY_SLOTS_PER_MEMORY).withColor(ScreenFrame.ACCENT));
+            e.getToolTip().add(Component.empty());
+        }else if(id.getPath().equals("graphics_processor")){
+            e.getToolTip().add(Component.translatable("mainframe.hint.graphics_work_contribution",
+                    ComputingResources.gpu(GraphicsCard.PROCESSOR_CAPACITY)).withColor(ScreenFrame.ACCENT));
+            e.getToolTip().add(Component.empty());
+        }
         var client = Minecraft.getInstance();
+        var hint = Component.translatable(key,client.options.keyUse.getTranslatedKeyMessage());
         if (!client.isSameThread()) {
             // Background item indexing needs the text without baking font glyphs.
             e.getToolTip().add(hint.withColor(0x9dc6bb));
@@ -312,7 +333,8 @@ abstract class BoardGuide extends Screen {
         var key=selected==null?(stage==0?"overview_"+layout.key():BoardLayout.Stage.values()[stage-1].name().toLowerCase(Locale.ROOT)):selected.id();
         var title=selected==null?tr(layout==BoardLayout.CUSTOM?"custom_example":layout.key())
                 :Component.translatable("block.mainframe."+selected.id());
-        var body=layout==BoardLayout.CUSTOM && selected==null && stage==0?tr("custom_help"):Component.translatable("mainframe.hint."+key);
+        var body=layout==BoardLayout.CUSTOM && selected==null && stage==0?tr("custom_help"):
+                Component.translatable("mainframe.hint."+key,Minecraft.getInstance().options.keyUse.getTranslatedKeyMessage());
         int available=Math.max(1,right-left-4);
         footerTitle=font.split(selected==null?title:title.append("  +"+selected.pos().toShortString()),available);
         footerBody=font.split(body,available);

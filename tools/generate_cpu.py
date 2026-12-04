@@ -2,6 +2,7 @@
 import json
 
 from generate_assets import ASSETS, MODERN, SHARED, FACES, custom, element, model, ref, rotations, texture, write_json
+from generate_assets import GRAPHITE_PANEL, GRAPHITE_RAIL, GRAPHITE_SHADOW
 
 
 def cabinet_face(side, u, y, u2, y2, depth, end, key):
@@ -32,16 +33,20 @@ def chassis_rails():
 
 def hardware_models():
     palette = {
-        "rail": "#40565a", "steel": "#768781", "plate": "#50666a",
-        "dark": "#253639", "contact": "#ac7653", "pcb": "#306658",
+        "rail": GRAPHITE_RAIL, "steel": "#797979", "plate": GRAPHITE_PANEL,
+        "dark": GRAPHITE_SHADOW, "contact": "#ac7653", "pcb": "#306658",
         "chip": "#273032", "light": "#94d9c6", "tube": "#477d76",
     }
-    for name, colour in palette.items():
+    # The window inlay and VRAM package markings keep their original finish.
+    for name, colour in (palette | {"inlay": "#768781"}).items():
         def paint(draw, tone=colour):
             draw.rectangle((0, 0, 15, 15), fill=tone)
             rgb = tuple(bytes.fromhex(tone[1:]))
-            shade = tuple(max(0,c-9) for c in rgb)
-            gleam = tuple(min(255,c+8) for c in rgb)
+            structural = name in ("rail", "plate", "dark")
+            shade = tuple(max(0,c-(4 if structural else 9)) for c in rgb)
+            gleam = tuple(min(255,c+(4 if structural else 8)) for c in rgb)
+            if name == "steel":
+                shade, gleam = "#6d6d6d", "#858585"
             if name == "pcb":
                 for y in (3,9,13):
                     draw.line([(1,y),(5,y),(7,y-2),(13,y-2)],fill=gleam)
@@ -93,24 +98,21 @@ def hardware_models():
                 for high in (False,True):
                     base.append(face_plate(axis,high,[3,12],[6,13],0.25,"steel"))
         active = []
-        for axis in range(3):
-            for high in (False,True):
-                def panel(lo,hi,key,depth=0.75):
-                    base.append(face_plate(axis,high,lo,hi,depth,key))
-                if name=="thermal_conductor":
-                    for left in (3,7,11):
-                        panel([left,2],[left+2,14],"steel")
-                elif name=="cpu_control" and axis!=1:
-                    panel([3,5],[13,12],"chip",0.45)
-                    panel([4,3],[7,4],"contact")
-                    active.append(face_plate(axis,high,[4,8],[11,9],0.85,"light"))
+        for side in range(6):
+            if name == "thermal_conductor":
+                for left in (3, 7, 11):
+                    base.append(cabinet_face(side, left, 2, left+2, 14, .25, 1, "steel"))
+            elif name == "cpu_control" and side < 4:
+                base.append(cabinet_face(side, 3, 5, 13, 12, .55, 1, "chip"))
+                base.append(cabinet_face(side, 4, 3, 7, 4, .25, 1, "contact"))
+                active.append(cabinet_face(side, 4, 8, 11, 9, .15, 1, "light"))
         if name == "hardware_connector":
             for side in range(6):
                 for u in (3, 7, 11):
                     base.append(cabinet_face(side, u, 5, u + 2, 11, .25, 1, "contact"))
         if name=="hardware_inspection_casing":
             model(name, {"parent":"minecraft:block/block","render_type":"minecraft:cutout",
-                         "textures":materials,"elements":base})
+                         "textures":{**materials, "steel": ref("chassis_inlay")},"elements":base})
         else:
             mesh(name,base)
         if active:
@@ -178,10 +180,29 @@ def hardware_models():
     for x in (5,10):
         for y in (5,10):
             arm.append(box([x,y,2],[x+1,y+1,5],"rail"))
-    arm.append(box([5.1,5.1,2],[10.9,10.9,5],"glass"))
+    # Map the whole sight glass onto every exposed side. Automatic block-space UVs
+    # sampled an empty sliver of the large inspection-window texture on these short arms.
+    sight = Image.new("RGBA", (16, 16), (139, 173, 184, 40))
+    glints = ImageDraw.Draw(sight)
+    glints.line((0, 0, 5, 0), fill=(148, 181, 191, 68))
+    glints.point((2, 1), fill=(200, 224, 228, 160))
+    glints.point((3, 0), fill=(210, 231, 233, 155))
+    glints.line((4, 2, 5, 2), fill=(98, 139, 152, 75))
+    sight.save(ASSETS / "textures/block/coolant_pipe_glass.png")
+    glass = box([5.2, 5.2, 2], [10.8, 10.8, 5], "sight")
+    glass["faces"] = {
+        side: {"texture": "#sight", "uv": [0, 0, 6, 3], "rotation": angle}
+        for side, angle in (("up", 0), ("down", 180), ("east", 90), ("west", 270))
+    }
+    glazing = {"sight": ref("coolant_pipe_glass"), "particle": materials["rail"]}
+    def glazed_model(name, pieces, textures):
+        model(name, {"parent": "minecraft:block/block", "render_type": "minecraft:translucent",
+                     "textures": textures, "elements": pieces})
+
     saddle=[box([5,6,1],[7,10,5],"rail"),box([9,6,1],[11,10,5],"rail"),
             box([3,5,0],[13,11,1],"steel")]
-    mesh("coolant_pipe",hub+arm+[box([5,5,11],[11,11,16],"rail")])
+    glazed_model("coolant_pipe", hub+arm+[glass, box([5,5,11],[11,11,16],"rail")], materials | glazing)
+    glazed_model("coolant_pipe_glass", [glass], glazing)
     mesh("coolant_pipe_hub",hub)
     parts=[{"when":{"water":"0|1|2"},"apply":{"model":ref("coolant_pipe_hub")}}]
     for value,kind,geometry in ((1,"arm",arm),(2,"saddle",saddle)):
@@ -190,16 +211,20 @@ def hardware_models():
         oriented=rotations(name)
         for face in FACES:
             parts.append({"when":{face:str(value),"water":"0|1|2"},"apply":oriented["facing="+face]})
+    oriented = rotations("coolant_pipe_glass")
+    for face in FACES:
+        parts.append({"when": {face: "1", "water": "0|1|2"}, "apply": oriented["facing="+face]})
     for name,side,mode in (("water_still",1,"1|2"),("water_moving",1,"3"),("water_outgoing",2,"3")):
         moving = mode == "3"
-        water = liquid([5.4,5.4,1.99],[10.6,10.6,5],"water_moving" if moving else "water_still")
+        water = liquid([5.65,5.65,2],[10.35,10.35,5],"water_moving" if moving else "water_still")
+        # Both ends terminate against opaque fittings.
+        for end in ("north", "south"):
+            del water["faces"][end]
         if moving:
             # The vanilla sprite advances toward increasing V. Align V along the north arm
             # on each lengthwise face, then rotate the entire arm into its world position.
             for face,angle in (("up",0),("down",180),("east",90),("west",270)):
                 water["faces"][face]["rotation"] = (angle + (180 if side==2 else 0)) % 360
-            for face in ("north","south"):
-                water["faces"][face]["texture"] = "#water_still"
         key = "coolant_pipe_" + name
         model(key,{"parent":"minecraft:block/block","render_type":"minecraft:translucent","textures":materials,
                    "elements":[water]})

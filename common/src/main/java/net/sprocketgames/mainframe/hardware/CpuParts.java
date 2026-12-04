@@ -22,7 +22,15 @@ final class CpuParts {
         Port(Properties props) { super(props); registerDefaultState(defaultBlockState().setValue(BlockStateProperties.FACING,Direction.NORTH)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) { b.add(BlockStateProperties.FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-            return defaultBlockState().setValue(BlockStateProperties.FACING,ctx.getClickedFace());
+            var face=ctx.getClickedFace();
+            if(face==Direction.UP){
+                var look=ctx.getHorizontalDirection();
+                var hit=ctx.getClickLocation();
+                var centre=ctx.getClickedPos().getCenter();
+                double forward=(hit.x-centre.x)*look.getStepX()+(hit.z-centre.z)*look.getStepZ();
+                if(forward>0)face=look.getOpposite();
+            }
+            return defaultBlockState().setValue(BlockStateProperties.FACING,face);
         }
     }
 

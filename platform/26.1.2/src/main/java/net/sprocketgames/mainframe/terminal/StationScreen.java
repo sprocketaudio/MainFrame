@@ -9,10 +9,10 @@ final class StationScreen extends StationScreenBase {
     private static final java.util.Map<String,net.minecraft.resources.Identifier> SPRITES=new java.util.HashMap<>();
     StationScreen(StationView view) { super(view); }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick) {
-        return pointerDown(event.x(),event.y(),event.button()) || super.mouseClicked(event,doubleClick);
+        return pointerDown(event.x(),event.y(),event.button(),(event.modifiers()&1)!=0) || super.mouseClicked(event,doubleClick);
     }
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event,double dx,double dy) {
-        return pointerDrag(dx,dy) || super.mouseDragged(event,dx,dy);
+        return pointerDrag(event.x(),event.y(),dx,dy) || super.mouseDragged(event,dx,dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
         return pointerUp() || super.mouseReleased(event);
@@ -27,6 +27,9 @@ final class StationScreen extends StationScreenBase {
     @Override void transmit(StationPacket.Edit edit) {
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(edit);
     }
+    @Override void transmitInventory(StationPacket.InventoryClick click){
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(click);
+    }
     @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) { }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {
         paint(new Paint() {
@@ -37,6 +40,11 @@ final class StationScreen extends StationScreenBase {
                 widget.extractRenderState(graphics,interactive?mouseX:-1,interactive?mouseY:-1,partial);
             }
             public void resource(DesktopResource resource,int x,int y){NativeResources.draw(graphics,resource,x,y);}
+            public void itemStack(net.minecraft.world.item.ItemStack stack,int x,int y){
+                graphics.item(stack,x,y);
+                graphics.itemDecorations(font,stack,x,y);
+            }
+            public void itemTooltip(net.minecraft.world.item.ItemStack stack,int x,int y){graphics.setTooltipForNextFrame(font,stack,x,y);}
             public void rect(int x,int y,int w,int h,int color) { graphics.fill(x,y,x+w,y+h,color); }
             public void text(String value,int x,int y,int color) { graphics.text(font,value,x,y,color,false); }
             public void transform(int x,int y,float sx,float sy){graphics.pose().pushMatrix();graphics.pose().translate(x,y);graphics.pose().scale(sx,sy);}

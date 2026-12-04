@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
 import net.sprocketgames.mainframe.hardware.HardwareBlocks;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
@@ -26,7 +27,7 @@ final class DisplayScan {
     boolean valid = true, done;
     String status = "ready";
 
-    DisplayScan(DisplaySystem.Gpu gpu) { this.gpu=gpu; enqueue(gpu.pos,0); }
+    DisplayScan(DisplaySystem.Gpu gpu) { this.gpu=gpu; gpu.sockets.keySet().forEach(p -> enqueue(p,0)); }
     private void enqueue(BlockPos p,int distance) {
         if (visited.add(p)) { copperDistance.put(p,distance); wire.addLast(p); }
     }
@@ -71,12 +72,14 @@ final class DisplayScan {
                 panel = new Rectangle(p,s.getValue(BlockStateProperties.FACING));
             return;
         }
-        if (s.is(DisplayRegistration.GRAPHICS.get()) && !p.equals(gpu.pos)) { fail("conflict"); return; }
+        boolean socket = HardwareBlocks.part(s) == Part.GRAPHICS_OUTPUT;
+        if (socket && !gpu.sockets.containsKey(p)) { fail("conflict"); return; }
         boolean cable=s.is(DisplayRegistration.CABLE.get()) || CableRoutes.displaySocket(s);
         int distance=cable?copperDistance.get(p)+8:0;
         if(distance>1024){fail("range");return;}
         int links=0;
         for (int face=0;face<CableRoutes.portCount(s,CableRoutes.Domain.DISPLAY);face++) {
+            if (socket && (gpu.sockets.get(p) & (1 << face)) == 0) continue;
             var link=CableRoutes.link(gpu.level,p,face,gpu.cpu.ownerId(),CableRoutes.Domain.DISPLAY,gpu::observe);
             if(link==null)continue;
             if(link.status()!=net.sprocketgames.mainframe.runtime.WiredNetwork.Status.READY){
@@ -89,6 +92,7 @@ final class DisplayScan {
             var n=link.destination();
             var target=state(n);
             if (target == null || !DisplaySystem.connects(target)) continue;
+            if (socket && HardwareBlocks.part(target) == Part.GRAPHICS_OUTPUT && !link.special()) continue;
             links++;
             if(!visited.contains(n) && distance+link.copperUnits()>1024){fail("range");return;}
             enqueue(n,distance+link.copperUnits());

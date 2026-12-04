@@ -1,0 +1,1304 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "network_router",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "network_router_1",
+      "from": [
+        1,
+        1.2,
+        1
+      ],
+      "to": [
+        15,
+        8,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2a30bb04-1740-58de-ac68-1db611291d02",
+      "faces": {
+        "down": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": 3
+        },
+        "north": {
+          "uv": [
+            1,
+            8,
+            15,
+            14.8
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            1,
+            8,
+            15,
+            14.8
+          ],
+          "texture": 3
+        },
+        "west": {
+          "uv": [
+            1,
+            8,
+            15,
+            14.8
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            1,
+            8,
+            15,
+            14.8
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "network_router_2",
+      "from": [
+        1.25,
+        8,
+        1.25
+      ],
+      "to": [
+        14.75,
+        9,
+        14.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7e7dacae-3e25-58e3-9a97-7497de60af26",
+      "faces": {
+        "down": {
+          "uv": [
+            1.25,
+            1.25,
+            14.75,
+            14.75
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            1.25,
+            1.25,
+            14.75,
+            14.75
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            1.25,
+            7,
+            14.75,
+            8
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            1.25,
+            7,
+            14.75,
+            8
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            1.25,
+            7,
+            14.75,
+            8
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            1.25,
+            7,
+            14.75,
+            8
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "network_router_3",
+      "from": [
+        3,
+        9,
+        3
+      ],
+      "to": [
+        13,
+        9.015,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "12ef0669-faab-553f-8747-647cccf46702",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": 3
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 5
+        },
+        "north": {
+          "uv": [
+            3,
+            6.984999999999999,
+            13,
+            7
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            3,
+            6.984999999999999,
+            13,
+            7
+          ],
+          "texture": 3
+        },
+        "west": {
+          "uv": [
+            3,
+            6.984999999999999,
+            13,
+            7
+          ],
+          "texture": 3
+        },
+        "east": {
+          "uv": [
+            3,
+            6.984999999999999,
+            13,
+            7
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "network_router_4",
+      "from": [
+        0.75,
+        1.3,
+        0.75
+      ],
+      "to": [
+        2.25,
+        8.25,
+        2.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "edd46aa7-7914-57a4-b545-b2b658a82d23",
+      "faces": {
+        "down": {
+          "uv": [
+            0.75,
+            13.75,
+            2.25,
+            15.25
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0.75,
+            0.75,
+            2.25,
+            2.25
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "network_router_5",
+      "from": [
+        0.75,
+        1.3,
+        13.75
+      ],
+      "to": [
+        2.25,
+        8.25,
+        15.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9c42e6d5-ed0e-54bf-89b5-cdff0b367957",
+      "faces": {
+        "down": {
+          "uv": [
+            0.75,
+            0.75,
+            2.25,
+            2.25
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0.75,
+            13.75,
+            2.25,
+            15.25
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "network_router_6",
+      "from": [
+        13.75,
+        1.3,
+        0.75
+      ],
+      "to": [
+        15.25,
+        8.25,
+        2.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cf6e94ed-ec5e-5324-aa96-dd2104b4fe73",
+      "faces": {
+        "down": {
+          "uv": [
+            13.75,
+            13.75,
+            15.25,
+            15.25
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            13.75,
+            0.75,
+            15.25,
+            2.25
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "network_router_7",
+      "from": [
+        13.75,
+        1.3,
+        13.75
+      ],
+      "to": [
+        15.25,
+        8.25,
+        15.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "011ef441-3c1e-5ba5-b2c9-632d17c8c050",
+      "faces": {
+        "down": {
+          "uv": [
+            13.75,
+            0.75,
+            15.25,
+            2.25
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            13.75,
+            13.75,
+            15.25,
+            15.25
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            13.75,
+            7.75,
+            15.25,
+            14.7
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0.75,
+            7.75,
+            2.25,
+            14.7
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "network_router_8",
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        5,
+        1.2,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "668f1bc4-0445-5fbb-b0d0-828ef5a7281e",
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            11,
+            5,
+            14
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_router_9",
+      "from": [
+        2,
+        0,
+        11
+      ],
+      "to": [
+        5,
+        1.2,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e23b693f-868a-57e8-a64f-3be6e011c34a",
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            2,
+            5,
+            5
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            2,
+            11,
+            5,
+            14
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_router_10",
+      "from": [
+        11,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        1.2,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a1a8ef29-0cb1-5985-ae45-c3e2ef1ce6e5",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            11,
+            14,
+            14
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            11,
+            2,
+            14,
+            5
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_router_11",
+      "from": [
+        11,
+        0,
+        11
+      ],
+      "to": [
+        14,
+        1.2,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0ccc1114-a8c3-5267-bc6d-4f3f767474ef",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            2,
+            14,
+            5
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            11,
+            11,
+            14,
+            14
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            11,
+            14.8,
+            14,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            2,
+            14.8,
+            5,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_router_12",
+      "from": [
+        4.5,
+        2,
+        0.991
+      ],
+      "to": [
+        11.5,
+        7.5,
+        0.991
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f20b6f12-0248-5b3e-bc99-91a2362da76a",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "network_router_13",
+      "from": [
+        6.75,
+        3.25,
+        0.988
+      ],
+      "to": [
+        9.25,
+        5.75,
+        0.988
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "48a77e24-5d52-5234-ae4b-dbc69d94196e",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_router_14",
+      "from": [
+        9.97,
+        5.72,
+        0.98
+      ],
+      "to": [
+        10.93,
+        6.24,
+        0.98
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "668d2011-9c91-5327-a9a0-b08b067aa049",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_router_15",
+      "from": [
+        15.009,
+        2,
+        4.5
+      ],
+      "to": [
+        15.009,
+        7.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "77379832-2efd-56b3-9bb5-178d0274e4a2",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "network_router_16",
+      "from": [
+        15.011999999999999,
+        3.25,
+        6.75
+      ],
+      "to": [
+        15.011999999999999,
+        5.75,
+        9.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "aaaeebed-9981-5bb5-b0f4-8e29d0c6a90d",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_router_17",
+      "from": [
+        15.02,
+        5.72,
+        9.97
+      ],
+      "to": [
+        15.02,
+        6.24,
+        10.93
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "29d65456-4ebc-59d2-af64-cec94df5b8c8",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_router_18",
+      "from": [
+        4.5,
+        2,
+        15.009
+      ],
+      "to": [
+        11.5,
+        7.5,
+        15.009
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "35513f96-22bc-51df-9399-a486b54b4da1",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "network_router_19",
+      "from": [
+        6.75,
+        3.25,
+        15.011999999999999
+      ],
+      "to": [
+        9.25,
+        5.75,
+        15.011999999999999
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9efff75c-f196-58e4-a8d4-5c7a72644787",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_router_20",
+      "from": [
+        5.07,
+        5.72,
+        15.02
+      ],
+      "to": [
+        6.029999999999999,
+        6.24,
+        15.02
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7763f806-cda9-5245-85f1-4036d390764c",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_router_21",
+      "from": [
+        0.991,
+        2,
+        4.5
+      ],
+      "to": [
+        0.991,
+        7.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "10ed5c3d-ce13-54ca-8b89-9e760249cb83",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "network_router_22",
+      "from": [
+        0.988,
+        3.25,
+        6.75
+      ],
+      "to": [
+        0.988,
+        5.75,
+        9.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c8a05e33-820d-5800-bf06-d8f860ebdd80",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_router_23",
+      "from": [
+        0.98,
+        5.72,
+        5.07
+      ],
+      "to": [
+        0.98,
+        6.24,
+        6.029999999999999
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e037dbaf-12b0-571c-a911-79cf54f74a34",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "2a30bb04-1740-58de-ac68-1db611291d02",
+    "7e7dacae-3e25-58e3-9a97-7497de60af26",
+    "12ef0669-faab-553f-8747-647cccf46702",
+    "edd46aa7-7914-57a4-b545-b2b658a82d23",
+    "9c42e6d5-ed0e-54bf-89b5-cdff0b367957",
+    "cf6e94ed-ec5e-5324-aa96-dd2104b4fe73",
+    "011ef441-3c1e-5ba5-b2c9-632d17c8c050",
+    "668f1bc4-0445-5fbb-b0d0-828ef5a7281e",
+    "e23b693f-868a-57e8-a64f-3be6e011c34a",
+    "a1a8ef29-0cb1-5985-ae45-c3e2ef1ce6e5",
+    "0ccc1114-a8c3-5267-bc6d-4f3f767474ef",
+    "f20b6f12-0248-5b3e-bc99-91a2362da76a",
+    "48a77e24-5d52-5234-ae4b-dbc69d94196e",
+    "668d2011-9c91-5327-a9a0-b08b067aa049",
+    "77379832-2efd-56b3-9bb5-178d0274e4a2",
+    "aaaeebed-9981-5bb5-b0f4-8e29d0c6a90d",
+    "29d65456-4ebc-59d2-af64-cec94df5b8c8",
+    "35513f96-22bc-51df-9399-a486b54b4da1",
+    "9efff75c-f196-58e4-a8d4-5c7a72644787",
+    "7763f806-cda9-5245-85f1-4036d390764c",
+    "10ed5c3d-ce13-54ca-8b89-9e760249cb83",
+    "c8a05e33-820d-5800-bf06-d8f860ebdd80",
+    "e037dbaf-12b0-571c-a911-79cf54f74a34"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "chassis_dark.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "ebdf4e2e-cf95-515a-8149-83e9bb85c8c0",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeElEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGC49OCJojA/MdqYIBSRqhngGogHLMic+28/YlWkiGQ/igYhFhJtePcHuyJ+XBpob4OeAvYY/Pz5M3YNyBK4AMnxQKwGeBSBNBDjEnjcgfzw8SP2CMYKAAY9H7GcgQlYAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "4e59eea4-33d3-54af-a5f0-e577093118a0",
+      "internal": true
+    },
+    {
+      "id": "4",
+      "name": "network_router.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGNMLShmIAWwMDAw2FqaEKn68PEzLHAWQdV3bt9VUVVmgvPPnTmHS+k5JCmoDQwMDEYmRgwMDE+fPUNTLS0lBZGCAIQNRAKmUQ1EAKR40Nc+d/GqtJQUpiKIFISNFNMwIUyALAWyYf6ilcQ4BqFBRVWZeA0AKx4gV+NViAEAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "66efe576-1e0b-561b-a1a6-9bef8a77b626",
+      "internal": true
+    },
+    {
+      "id": "5",
+      "name": "router_vent.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAYUlEQVR4nGM0tXFgIAWwMDAwyCooEqn68YP7LHAWQdWfPn3i4+NjIsk9DAwMKBrevn2DiwEH6DaIiIvjYkAAZU4aDhqEhUVwMXDa8OblS1wMMp0ESktXL10kTQMfHx/xGgDh6h4daD8ILQAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "7ecf71d8-cc71-5a92-bb9e-63696e9c18b4",
+      "internal": true
+    }
+  ]
+}

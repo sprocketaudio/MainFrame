@@ -7,7 +7,7 @@
     " G "
   ],
   "key": {
-    "Q": "minecraft:quartz",
+    "Q": "mainframe:integrated_circuit",
     "R": "minecraft:redstone",
     "P": "mainframe:processor",
     "G": "minecraft:glass"

@@ -21,12 +21,12 @@ final class PatchShape {
         Vec3 to=lead.to().add(PortGeometry.normal(lead.endFace()).scale(.13));
         double t=(step-1)/(double)(SEGMENTS-2), slack=Math.min(0.55,from.distanceTo(to)*0.075);
         var hanging=from.lerp(to,t).add(0,-4*slack*t*(1-t),0);
-        hanging=clearVerticalPort(hanging,lead.start().pos(),lead.startFace(),lead.from(),from);
-        return clearVerticalPort(hanging,lead.end().pos(),lead.endFace(),lead.to(),to);
+        hanging=clearVerticalPort(hanging,lead.start().pos(),lead.startFace(),lead.from());
+        return clearVerticalPort(hanging,lead.end().pos(),lead.endFace(),lead.to());
     }
 
     // Keep a top or bottom lead outside its casing until the cable can pass the edge.
-    private static Vec3 clearVerticalPort(Vec3 point,BlockPos block,Direction face,Vec3 tip,Vec3 collar){
+    static Vec3 clearVerticalPort(Vec3 point,BlockPos block,Direction face,Vec3 tip){
         if(face.getAxis()!=Direction.Axis.Y)return point;
         double surface=tip.y;
         double dx=Math.max(block.getX()-point.x,point.x-(block.getX()+1));
@@ -36,6 +36,7 @@ final class PatchShape {
         return new Vec3(point.x,Mth.lerp(weight,point.y,boundary),point.z);
     }
     static Set<BlockPos> cells(WireMap.Lead lead) {
+        if(lead.path()!=null)return lead.path().cells;
         var touched=new LinkedHashSet<BlockPos>();
         touched.add(lead.start().pos()); touched.add(lead.end().pos());
         for(int i=0;i<SEGMENTS;i++) touched.addAll(between(point(lead,i),point(lead,i+1)));
@@ -49,13 +50,15 @@ final class PatchShape {
         return touched;
     }
     static boolean clear(ServerLevel level,WireMap.Lead lead) {
-        for(var pos:cells(lead)) if(!level.hasChunkAt(pos))return false;
-        if(PortGeometry.anchor(level.getBlockState(lead.start().pos()),lead.start())!=lead.startAnchor()
-                || PortGeometry.anchor(level.getBlockState(lead.end().pos()),lead.end())!=lead.endAnchor())return false;
+        if(!level.hasChunkAt(lead.start().pos()) || !level.hasChunkAt(lead.end().pos()))return false;
+        if(lead.path()==null)for(var pos:cells(lead))if(!level.hasChunkAt(pos))return false;
+        if(!PortGeometry.installedAnchor(level.getBlockState(lead.start().pos()),lead.start(),lead.startAnchor())
+                || !PortGeometry.installedAnchor(level.getBlockState(lead.end().pos()),lead.end(),lead.endAnchor()))return false;
         return obstruction(level,lead)==null;
     }
 
     static BlockPos obstruction(ServerLevel level,WireMap.Lead lead){
+        if(lead.path()!=null)return lead.path().blocked(level);
         for(int i=0;i<SEGMENTS;i++) {
             var a=point(lead,i); var b=point(lead,i+1);
             for(var pos:between(a,b)) {

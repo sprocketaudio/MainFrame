@@ -95,7 +95,7 @@
     {
       "id": "0",
       "name": "display_socket.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAkUlEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhkgToKAfbv34lHnBDMRoYGBgUFaVg6r6qePH6E7iXjARKkGi94yNJJSG1gwPYdJMuCxYW1YDhqJ0wZISOtoaqCpuHL9Bk4nYUrDwb7deyEmgpyESxEyQInpmzduE9QABwDeBDIEjU/Z7gAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAm0lEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGC49OCJojA/MdqYIBSRqhkgToKA+28/4lGnCDMRoYGBgUFaVg6r6qePH6E7iXjARKkGi94yNJJSG1gwPYdJMiABRk1NTRkZmc+fPxMTrIiYhgv5RsegKd28dAlOJ2FKw8H9tx8hJoI8/fnzZ7z+RNgPteHjR3yuRwMArW01yBPHJAoAAAAASUVORK5CYII=",
       "width": 16,
       "height": 16,
       "uuid": "00ba49f1-fc84-5a21-a7e3-ea403a43d641",
@@ -104,7 +104,7 @@
     {
       "id": "1",
       "name": "case.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeklEQVR4nGM0cnJnIAWwMDAwBAf6EqP0yvUbN2/cBmlgYGCYNGmqk6szMdqYIBSRqhngGogHLMicfbv3YlXkhGQ/igZpWTnSbHj6+BFWReoaqgNlQ15eNlYNV67fwK4BWQIXIDkeiNUAjyKQBmJcAo87kB9u3rhNvJMAZsAigBYB+50AAAAASUVORK5CYII=",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeElEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGC49OCJojA/MdqYIBSRqhngGogHLMic+28/YlWkiGQ/igYhFhJtePcHuyJ+XBpob4OeAvYY/Pz5M3YNyBK4AMnxQKwGeBSBNBDjEnjcgfzw8SP2CMYKAAY9H7GcgQlYAAAAAElFTkSuQmCC",
       "width": 16,
       "height": 16,
       "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",

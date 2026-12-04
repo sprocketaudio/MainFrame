@@ -30,12 +30,17 @@ import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
 import net.sprocketgames.mainframe.hardware.wiring.CableRoutes;
 import net.sprocketgames.mainframe.core.HistoryLog;
+import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
 import net.sprocketgames.mainframe.runtime.ControlEndpoint;
 
 /** Dedicated display links. A bus fans out physical links; a graphics module owns the screen slots. */
 public final class DisplaySystem {
     public enum Metric { POWER, TEMPERATURE, PROCESSING, RULE_CAPACITY, SENSOR, HISTORY, UNASSIGNED }
-    public record PanelInfo(BlockPos panel, int width, int height, Metric metric,UUID board,UUID primary,DisplayProfile profile,int displayNumber) {}
+    public record PanelInfo(BlockPos panel, int width, int height, Metric metric,UUID board,UUID primary,DisplayProfile profile,int displayNumber) {
+        public String name(){
+            return profile.name().isBlank()?net.minecraft.network.chat.Component.translatable("mainframe.station.display_default",displayNumber).getString():profile.name();
+        }
+    }
     record Device(BlockPos anchor, int width, int height, List<BlockPos> members) {
         boolean terminal() { return width == 0; }
     }
@@ -54,7 +59,7 @@ public final class DisplaySystem {
         CpuLifecycle.listen(DisplaySystem::formed, DisplaySystem::remove);
         AdvancedNetwork.displayRoute(DisplaySystem::atTerminal);
         NeoForge.EVENT_BUS.addListener(DisplaySystem::tick);
-        NeoForge.EVENT_BUS.addListener(DisplaySystem::usePanel);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,DisplaySystem::usePanel);
         NeoForge.EVENT_BUS.addListener((BlockEvent.NeighborNotifyEvent e) -> changed(e));
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> changed(e));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e) -> chunk(e));
@@ -70,7 +75,7 @@ public final class DisplaySystem {
     }
     static boolean connects(BlockState state) {
         var b = state.getBlock();
-        return b == DisplayRegistration.GRAPHICS.get() || b == DisplayRegistration.BUS.get()
+        return HardwareBlocks.part(state) == Part.GRAPHICS_OUTPUT || b == DisplayRegistration.BUS.get()
                 || b instanceof net.sprocketgames.mainframe.hardware.wiring.DisplayJunctionBlock
                 || b == DisplayRegistration.CABLE.get() || b == DisplayRegistration.PANEL.get() || HardwareBlocks.isTerminal(b)
                 || CableRoutes.displaySocket(state);
@@ -88,6 +93,11 @@ public final class DisplaySystem {
         var list = new ArrayList<Gpu>();
         cpu.formation().graphicsControllers().forEach((point,count) -> {
             var gpu = new Gpu(level,cpu,new BlockPos(point.x(),point.y(),point.z()),count);
+            var card = cpu.formation().inspection().cards().get(point);
+            if (card != null && card.valid()) {
+                card.displayOutputs().forEach((socket, faces) ->
+                        gpu.sockets.put(new BlockPos(socket.x(), socket.y(), socket.z()), faces));
+            }
             list.add(gpu); queue.add(gpu);
         });
         if (!list.isEmpty()) machines.put(cpu,list);
@@ -99,10 +109,23 @@ public final class DisplaySystem {
     }
     public static String connectionFault(CpuEntity cpu, UUID viewer) {
         for (var controller : machines.getOrDefault(cpu,List.of())) {
-            if (!routeAllowed(controller,viewer)) return "disconnected";
-            if (!controller.status.equals("ready") && !controller.status.equals("checking")) return controller.status;
+            String fault=connectionFault(controller,viewer);
+            if (fault!=null) return fault;
         }
         return null;
+    }
+    private static String connectionFault(Gpu card,UUID viewer){
+        if(!routeAllowed(card,viewer))return "disconnected";
+        return card.status.equals("ready") || card.status.equals("checking") ? null : card.status;
+    }
+
+    public record CardDisplays(String fault,int waiting) {}
+    public static CardDisplays cardDisplays(CpuEntity cpu,BlockPos anchor,UUID viewer){
+        for(var card:machines.getOrDefault(cpu,List.of()))if(card.pos.equals(anchor)){
+            String fault=connectionFault(card,viewer);
+            return new CardDisplays(fault,fault==null?card.pending:0);
+        }
+        return new CardDisplays(null,0);
     }
 
     public record Usage(int assigned,int waiting,boolean ready) {}
@@ -171,7 +194,7 @@ public final class DisplaySystem {
     }
     private static boolean routeAllowed(Gpu gpu,UUID actor){
         var level=gpu.level;
-        if (!AccessPolicy.allowed(level,gpu.cpu.getBlockPos(),actor) || !AccessPolicy.teammate(gpu.cpu.ownerId(),actor)) return false;
+        if (!AccessPolicy.allowed(level,gpu.pos,actor) || !AccessPolicy.allowed(level,gpu.cpu.getBlockPos(),actor) || !AccessPolicy.teammate(gpu.cpu.ownerId(),actor)) return false;
         for(var link:gpu.links)if(!link.valid(level,actor) || !link.valid(level,gpu.cpu.ownerId()))return false;
         for(var sample:gpu.routeChunks.values())if(!AccessPolicy.allowed(level,sample,actor)
                 || !AccessPolicy.allowed(level,sample,gpu.cpu.ownerId()))return false;
@@ -196,7 +219,7 @@ public final class DisplaySystem {
         var result = new ArrayList<PanelInfo>();
         for (var gpu : machines.getOrDefault(cpu,List.of())) {
             for (var device : gpu.devices) {
-                if (device.terminal() || reachable(gpu.level,device.anchor(),actor) != gpu) continue;
+                if (device.terminal() || !gpu.level.hasChunkAt(device.anchor()) || reachable(gpu.level,device.anchor(),actor) != gpu) continue;
                 if (gpu.level.getBlockEntity(device.anchor()) instanceof PanelEntity panel && AccessPolicy.teammate(panel.owner,actor))
                     result.add(new PanelInfo(device.anchor(),device.width(),device.height(),panel.metric,panel.current(),panel.board,panel.profile,panel.displayNumber));
             }
@@ -287,21 +310,18 @@ public final class DisplaySystem {
     private static void clearWatch(ServerPlayer actor,DisplayPacket.Watch watch){
         PacketDistributor.sendToPlayer(actor,new DisplayPacket.Reading(watch.panel(),watch.token(),watch.panel(),0,0,Metric.UNASSIGNED,0,0,false,-1,List.of(),""));
     }
-    private static boolean freeHand(net.minecraft.world.entity.player.Player player){
-        if(HardwareBlocks.holdingBlock(player))return false;
-        var held=player.getMainHandItem();if(held.isEmpty())return true;
-        var key=net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem());
-        return !key.getNamespace().equals("mainframe");
-    }
+    public static boolean isPanel(BlockState state){return state.getBlock() instanceof DisplayPanelBlock;}
     private static void usePanel(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event){
-        if(event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND || !freeHand(event.getEntity()) ||
-                !event.getLevel().hasChunkAt(event.getPos()) || !(event.getLevel().getBlockEntity(event.getPos()) instanceof PanelEntity panel))return;
-        if(event.getEntity() instanceof ServerPlayer player && player.isShiftKeyDown()){
+        if(!HardwareBlocks.mainHandClick(event) || !event.getLevel().hasChunkAt(event.getPos()) ||
+                !(event.getLevel().getBlockEntity(event.getPos()) instanceof PanelEntity panel))return;
+        boolean settings=event.getEntity().isShiftKeyDown();
+        if(settings ? !HardwareBlocks.bothHandsEmpty(event.getEntity()) : !HardwareBlocks.menuClick(event,panel.getBlockState()))return;
+        if(settings && event.getEntity() instanceof ServerPlayer player){
             net.sprocketgames.mainframe.terminal.StationRoom.openPanel(player,event.getPos());
-        }else if(event.getLevel().isClientSide() && !event.getEntity().isShiftKeyDown()){
+        }else if(!settings && event.getLevel().isClientSide()){
             PanelClient.click(panel);
         }
-        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);event.setCanceled(true);
+        HardwareBlocks.consumeClick(event);
     }
     public static BlockPos anchor(ServerLevel world,BlockPos pos,UUID actor){
         var gpu=reachable(world,pos,actor);return gpu==null?null:gpu.assigned.get(pos).anchor();
@@ -314,7 +334,7 @@ public final class DisplaySystem {
     }
     private static void touch(ServerPlayer player,DisplayPacket.Touch touch){
         var level=(ServerLevel)player.level();var actor=player.getUUID();var pos=touch.panel();
-        if(requests.merge(actor,1,Integer::sum)>12 || !freeHand(player) || !level.hasChunkAt(pos) ||
+        if(requests.merge(actor,1,Integer::sum)>12 || player.isSpectator() || !level.hasChunkAt(pos) ||
                 player.distanceToSqr(pos.getCenter())>Math.pow(player.blockInteractionRange()+1,2))return;
         var hit=player.pick(player.blockInteractionRange(),1,false);
         if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK ||
@@ -404,19 +424,14 @@ public final class DisplaySystem {
         var anchors=new java.util.TreeSet<BlockPos>();
         for(var gpu:machines.getOrDefault(cpu,List.of()))
             for(var device:gpu.devices)if(!device.terminal())anchors.add(device.anchor());
-        var taken=new HashSet<Integer>();
-        var pending=new ArrayList<PanelEntity>();
         for(var pos:anchors){
             if(!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof PanelEntity panel)
                     || !AccessPolicy.teammate(panel.owner,cpu.ownerId()) || !AccessPolicy.allowed(level,pos,cpu.ownerId()))continue;
-            if(panel.displayNumber<=0 || !taken.add(panel.displayNumber))pending.add(panel);
-        }
-        int next=1;
-        for(var panel:pending){
-            while(taken.contains(next))next++;
-            panel.displayNumber=next;
-            taken.add(next++);
-            panel.setChanged();
+            int number=net.sprocketgames.mainframe.hardware.AssemblyIdentity.number(cpu,"display",pos);
+            if(panel.displayNumber!=number){
+                panel.displayNumber=number;
+                panel.setChanged();
+            }
         }
     }
 
@@ -425,6 +440,7 @@ public final class DisplaySystem {
         final CpuEntity cpu;
         final BlockPos pos;
         final int capacity;
+        final Map<BlockPos,Integer> sockets = new HashMap<>();
         final Set<BlockPos> observed = new HashSet<>();
         final Set<Chunk> watched = new HashSet<>();
         final Map<Chunk,BlockPos> routeChunks = new HashMap<>();

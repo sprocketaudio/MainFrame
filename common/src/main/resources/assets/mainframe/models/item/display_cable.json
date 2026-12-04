@@ -1,3 +1,6 @@
 {
-  "parent": "mainframe:block/display_cable"
+  "parent": "mainframe:item/cable_coil",
+  "textures": {
+    "jacket": "minecraft:block/oxidized_cut_copper"
+  }
 }

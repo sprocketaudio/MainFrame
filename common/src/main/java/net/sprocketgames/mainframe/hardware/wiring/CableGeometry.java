@@ -1,0 +1,237 @@
+package net.sprocketgames.mainframe.hardware.wiring;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.*;
+
+/** World-space centre lines shared by the placement preview, collision test and saved run. */
+final class CableGeometry {
+    static final int MAX_POINTS = 8192;
+    static final double PLUG = .75 / 16;
+    private static final double SAMPLE = .20;
+    private static final double GAP = .012;
+
+    record Pin(Vec3 position, Direction face, List<Vec3> approach) {
+        Pin(Vec3 position, Direction face) { this(position, face, List.of()); }
+        Pin { approach = List.copyOf(approach); }
+    }
+    record Plan(List<Vec3> points, double length, BlockPos blocked, int blockedSegment, String error, List<Vec3> leg) {}
+    private CableGeometry() {}
+
+    static int socketAnchor(BlockState state, WireMap.Port port) {
+        if (!CableRoutes.machine(state)) return PortGeometry.anchor(state,port);
+        Direction face = CableRoutes.back(state);
+        var local = new Vec3(.5,12.5/16,.5).add(PortGeometry.normal(face).scale(.5))
+                .add(JackFixtureBlock.right(face).scale(4.5/16));
+        return PortGeometry.pack(local,face);
+    }
+    static Vec3 plugTip(BlockState state, WireMap.Port port) {
+        return plugTip(port,socketAnchor(state,port));
+    }
+    static Vec3 plugTip(WireMap.Port port,int anchor) {
+        return PortGeometry.tip(port,anchor).add(PortGeometry.normal(PortGeometry.face(port,anchor)).scale(PLUG));
+    }
+    static Pin pin(BlockHitResult hit,CableKind kind) {
+        var hitPoint=hit.getLocation();
+        var snapped=new Vec3(Math.rint(hitPoint.x*4096)/4096,Math.rint(hitPoint.y*4096)/4096,Math.rint(hitPoint.z*4096)/4096);
+        return new Pin(snapped.add(PortGeometry.normal(hit.getDirection()).scale(kind.radius+GAP)),hit.getDirection());
+    }
+
+    static Plan plan(Level world,CableKind kind,WireMap.Port start,List<Pin> pins,WireMap.Port destination,Pin free) {
+        return plan(world,kind,start,pins,destination,free,null);
+    }
+    static Plan plan(Level world,CableDraft draft,WireMap.Port destination,Pin free) {
+        return plan(world,draft.kind(),draft.start(),draft.pins(),destination,free,CableTerrain.get(world,draft));
+    }
+    private static Plan plan(Level world,CableKind kind,WireMap.Port start,List<Pin> pins,WireMap.Port destination,Pin free,CableTerrain terrain) {
+        var controls = new ArrayList<Vec3>();
+        for (Pin pin : pins) controls.addAll(pin.approach);
+        if (destination != null && !CableTerrain.loaded(world,destination.pos())) return failed("unavailable_route");
+        if(destination!=null && kind.domain==CableRoutes.Domain.NETWORK){
+            var origin=CableTerrain.loaded(world,start.pos())?world.getBlockState(start.pos()):terrain==null?null:terrain.origin();
+            if(origin==null)return failed("unavailable_route");
+            var originId=CableRoutes.id(origin);
+            var target=world.getBlockState(destination.pos());
+            var targetId=CableRoutes.id(target);
+            String error=origin.getBlock() instanceof BroadcastHubBlock ? LegacySockets.hubConnection(JackFixtureBlock.front(origin),start.index(),targetId):
+                    target.getBlock() instanceof BroadcastHubBlock ? LegacySockets.hubConnection(JackFixtureBlock.front(target),destination.index(),originId):"";
+            if(!error.isEmpty())return failed(error);
+        }
+        BlockState startState=null;
+        if(controls.isEmpty()){
+            if(CableTerrain.loaded(world,start.pos()))startState=world.getBlockState(start.pos());
+            else if(terrain!=null)startState=terrain.origin();
+            if(startState==null || socketAnchor(startState,start)<0 || !CableRoutes.endpoint(startState,kind.domain))
+                return failed("unavailable_route");
+        }
+        Vec3 first = controls.isEmpty() ? plugTip(startState,start) : controls.getFirst();
+        Vec3 end = destination == null ? (free == null ? null : free.position) : plugTip(world.getBlockState(destination.pos()),destination);
+        if (end == null) {
+            var approved = controls.isEmpty()?List.of(first):round(simplify(controls));
+            return new Plan(approved,length(approved),null,-1,"",List.of());
+        }
+        var leg = new ArrayList<Vec3>();
+        boolean initial = controls.isEmpty();
+        var a = initial ? first : pins.getLast().position;
+        if (a.distanceTo(end)>kind.range+2) return new Plan(List.of(a,end),a.distanceTo(end),null,-1,"out_of_range",List.of());
+        var forward = initial ? PortGeometry.normal(PortGeometry.face(start,socketAnchor(startState,start))) : Vec3.ZERO;
+        var back = destination == null ? Vec3.ZERO : PortGeometry.normal(PortGeometry.face(destination,socketAnchor(world.getBlockState(destination.pos()),destination)));
+        var from = a.add(forward.scale(kind.patch()?.13:.22));
+        var to = end.add(back.scale(kind.patch()?.13:.22));
+        add(leg,a);
+        add(leg,from);
+        if (kind.patch()) {
+            double sag = Math.min(.55,from.distanceTo(to)*.075);
+            for (int i=1;i<24;i++) {
+                double t=i/24d;
+                var point=from.lerp(to,t).add(0,-4*sag*t*(1-t),0);
+                point=PatchShape.clearVerticalPort(point,start.pos(),PortGeometry.face(start,socketAnchor(startState,start)),first);
+                if(destination!=null)point=PatchShape.clearVerticalPort(point,destination.pos(),PortGeometry.face(destination,socketAnchor(world.getBlockState(destination.pos()),destination)),end);
+                add(leg,point);
+            }
+        } else {
+            boolean wallStart = !pins.isEmpty() && pins.getLast().face != Direction.UP;
+            boolean wallEnd = free != null && free.face != Direction.UP && destination == null;
+            boolean surfacePins = !pins.isEmpty() && destination==null && free!=null;
+            boolean nearby = Math.hypot(to.x-from.x,to.z-from.z)<=1.6;
+            boolean sameWall = wallStart && wallEnd && pins.getLast().face==free.face
+                    && Math.abs(to.subtract(from).dot(PortGeometry.normal(free.face)))<.03;
+            if (surfacePins && (sameWall || nearby && wallStart && wallEnd)) {
+                add(leg,to);
+            } else if (surfacePins && nearby && (wallStart && to.y >= from.y-.05 || wallEnd && from.y >= to.y-.05)) {
+                // Go around the outside of a ledge before crossing onto its upper surface.
+                add(leg,wallStart?new Vec3(from.x,to.y,from.z):new Vec3(to.x,from.y,to.z));
+            } else if (!floorLeg(world,kind,leg,from,to,terrain)) {
+                return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
+            }
+        }
+        add(leg,to);
+        add(leg,end);
+        var compact = simplify(leg);
+        for (var p : compact) add(controls,p);
+        var points = kind.patch()?List.copyOf(controls):round(simplify(controls));
+        double distance = length(points);
+        if (points.size()>MAX_POINTS) return failed("too_many_bends");
+        var collision = hit(world,points,kind.radius,false,terrain);
+        double reach = kind.patch() && destination!=null
+                ? PortGeometry.tip(start,socketAnchor(startState,start)).distanceTo(PortGeometry.tip(destination,socketAnchor(world.getBlockState(destination.pos()),destination))) : distance;
+        String reason = reach>kind.range+1e-7 ? "out_of_range" : collision==null?"":collision.unloaded?"unavailable_route":"hits_wall";
+        return new Plan(points,distance,collision==null?null:collision.pos,collision==null?-1:collision.segment,reason,compact);
+    }
+
+    private static Plan failed(String reason) { return new Plan(List.of(),0,null,-1,reason,List.of()); }
+    private static boolean floorLeg(Level w,CableKind kind,List<Vec3> leg,Vec3 from,Vec3 to,CableTerrain terrain) {
+        int n=Math.max(1,(int)Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/SAMPLE));
+        double[] heights=new double[n+1];
+        double y=from.y;
+        for(int i=0;i<=n;i++) {
+            var p=from.lerp(to,i/(double)n);
+            double top=floor(w,p.x,p.z,i==0?y+.04:y+.62,Math.min(from.y,to.y)-48,terrain);
+            if(!Double.isFinite(top))return false;
+            heights[i]=y=top;
+        }
+        // Lift ahead of a stair riser and descend beyond its edge. Dilation leaves room for the jacket and fillet.
+        for(int i=0;i<=n;i++){
+            // The first sample on a tread can land almost a full sample beyond its
+            // leading edge. A second sample of clearance accommodates that uncertainty,
+            // the cable radius and the rounded shoulder at the top of each rise.
+            double floor=heights[i];
+            for(int j=Math.max(0,i-2);j<=Math.min(n,i+2);j++)floor=Math.max(floor,heights[j]);
+            var p=from.lerp(to,i/(double)n);
+            add(leg,new Vec3(p.x,floor+kind.radius+GAP,p.z));
+        }
+        return true;
+    }
+
+    private static double floor(Level world,double x,double z,double ceiling,double bottom,CableTerrain terrain){
+        for(int y=(int)Math.floor(ceiling);y>=Math.floor(bottom);y--){
+            var at=BlockPos.containing(x,y,z);
+            var shape=CableTerrain.shape(world,at,terrain);
+            if(shape==null)return Double.NaN;
+            if(shape.isEmpty())continue;
+            double localX=x-at.getX(),localZ=z-at.getZ(),best=Double.NEGATIVE_INFINITY;
+            for(var box:shape.toAabbs()){
+                if(localX>=box.minX && localX<=box.maxX && localZ>=box.minZ && localZ<=box.maxZ && y+box.maxY<=ceiling+.00001)
+                    best=Math.max(best,y+box.maxY);
+            }
+            if(Double.isFinite(best))return best;
+        }
+        return Double.NaN;
+    }
+    private static void add(List<Vec3> out,Vec3 p){if(out.isEmpty() || out.getLast().distanceToSqr(p)>1e-12)out.add(p);}
+    private static List<Vec3> simplify(List<Vec3> raw){
+        var out=new ArrayList<Vec3>();
+        for(var p:raw){
+            if(!out.isEmpty() && out.getLast().distanceToSqr(p)<1e-12)continue;
+            if(out.size()>1){
+                var pivot=out.getLast();
+                var a=pivot.subtract(out.get(out.size()-2)).normalize();var b=p.subtract(pivot).normalize();
+                if(a.dot(b)>1-1e-10)out.removeLast();
+            }
+            out.add(p);
+        }
+        return List.copyOf(out);
+    }
+    private static List<Vec3> round(List<Vec3> input){
+        if(input.size()<3)return input;
+        var result=new ArrayList<Vec3>();add(result,input.getFirst());
+        for(int i=1;i<input.size()-1;i++){
+            var p=input.get(i);var before=input.get(i-1).subtract(p);var after=input.get(i+1).subtract(p);
+            double trim=Math.min(.24,Math.min(before.length(),after.length())*.42);
+            var a=p.add(before.normalize().scale(trim));var b=p.add(after.normalize().scale(trim));
+            add(result,a);
+            for(int j=1;j<=6;j++){double t=j/6d;add(result,a.lerp(p,t).lerp(p.lerp(b,t),t));}
+        }
+        add(result,input.getLast());
+        return List.copyOf(result);
+    }
+    static double length(List<Vec3> points){
+        double n=0;for(int i=1;i<points.size();i++)n+=points.get(i-1).distanceTo(points.get(i));return n;
+    }
+    private interface Visitor {boolean visit(BlockPos p,Vec3 a,Vec3 b,int index);}
+    private static boolean walk(List<Vec3> points,double radius,Visitor visit){
+        for(int i=1;i<points.size();i++){
+            var start=points.get(i-1);var end=points.get(i);
+            int count=Math.max(1,(int)Math.ceil(start.distanceTo(end)*2));
+            var a=start;
+            for(int j=1;j<=count;j++){
+                var b=j==count?end:start.lerp(end,j/(double)count);
+                for(var pos:BlockPos.betweenClosed(BlockPos.containing(Math.min(a.x,b.x)-radius,Math.min(a.y,b.y)-radius,Math.min(a.z,b.z)-radius),
+                        BlockPos.containing(Math.max(a.x,b.x)+radius,Math.max(a.y,b.y)+radius,Math.max(a.z,b.z)+radius))){
+                    if(!visit.visit(pos,a,b,i-1))return false;
+                }
+                a=b;
+            }
+        }
+        return true;
+    }
+    static Set<BlockPos> cells(List<Vec3> points,double radius){
+        var result=new LinkedHashSet<BlockPos>();walk(points,radius,(pos,a,b,i)->{result.add(pos.immutable());return true;});
+        return Collections.unmodifiableSet(result);
+    }
+    record Hit(BlockPos pos,int segment,boolean unloaded){}
+    static Hit hit(Level world,List<Vec3> points,double radius,boolean allowUnloaded){
+        return hit(world,points,radius,allowUnloaded,null);
+    }
+    private static Hit hit(Level world,List<Vec3> points,double radius,boolean allowUnloaded,CableTerrain terrain){
+        Hit[] first={null};
+        walk(points,radius,(pos,a,b,index)->{
+            var shape=CableTerrain.shape(world,pos,terrain);
+            if(shape==null){
+                if(allowUnloaded)return true;
+                first[0]=new Hit(pos.immutable(),index,true);return false;
+            }
+            for(var local:shape.toAabbs()){
+                var box=local.move(pos).inflate(radius);
+                if(box.contains(a) || box.contains(b) || box.clip(a,b).isPresent()){
+                    first[0]=new Hit(pos.immutable(),index,false);return false;
+                }
+            }
+            return true;
+        });
+        return first[0];
+    }
+}

@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.network.chat.Component;
 import net.sprocketgames.mainframe.core.LogicProgram;
+import net.sprocketgames.mainframe.core.ComputingResources;
+import net.sprocketgames.mainframe.core.GraphicsCard;
 import net.sprocketgames.mainframe.core.StarterRule.Input;
 
 /** Descriptions reference the same input, node and application identities as the running desktop. */
@@ -101,11 +103,24 @@ public final class DesktopReference {
     static List<Entry> catalog(List<String> providers){
         var entries=new ArrayList<Entry>();
         entries.add(cpuHardwareArticle());
+        entries.add(new Entry(Section.HARDWARE,"hardware","hardware.broadcast",text("group"),
+                text("broadcast.overview"),null,"",List.of("mainframe:group_hub","mainframe:sensor","mainframe:actuator"),
+                List.of(),List.of(part("how","broadcast.connect"),part("try","broadcast.example"))));
+        entries.add(new Entry(Section.HARDWARE,"hardware","hardware.router",text("hardware.router"),
+                text("router.overview"),null,"",List.of("mainframe:network_router","mainframe:network_cable"),
+                List.of(),List.of(part("how","router.connect"),part("settings_heading","router.master"))));
+        entries.add(new Entry(Section.HARDWARE,"hardware","hardware.freestanding",text("hardware.freestanding"),
+                text("freestanding.overview"),null,"",List.of("mainframe:freestanding_network_switch",
+                "mainframe:freestanding_display_bus"),List.of(),
+                List.of(part("how","freestanding.connect"),part("compatible","freestanding.cables"))));
         entries.add(new Entry(Section.HARDWARE,"hardware","hardware.graphics",text("hardware.graphics"),text("gpu.overview"),
-                null,"",List.of("mainframe:graphics_controller","mainframe:graphics_processor","mainframe:graphics_capacity"),
+                null,"",List.of("mainframe:graphics_controller","mainframe:graphics_processor","mainframe:graphics_capacity","mainframe:graphics_output"),
                 List.of(),List.of(part("cpu.construction","gpu.build"),part("cpu.components","gpu.electronics"),
-                part("processing_capacity","gpu.compute"),part("cpu.thermal","gpu.cooling"))));
+                new Part("processing_capacity",text("gpu.compute",ComputingResources.gpu(GraphicsCard.PROCESSOR_CAPACITY),
+                        ComputingResources.memory(GraphicsCard.MEMORY_CAPACITY),GraphicsCard.DISPLAY_SLOTS_PER_MEMORY)),
+                part("cpu.thermal","gpu.cooling"))));
         for(var input:Input.values()){
+            if(input.systemOnly())continue;
             String mod=provider(input);
             if(!mod.isEmpty() && !providers.contains(mod))continue;
             entries.add(sensorArticle(input,providers));
@@ -144,11 +159,26 @@ public final class DesktopReference {
             entries.add(new Entry(Section.APPLICATIONS,"applications",id,Component.translatable("mainframe.station."+name).getString(),
                     text(id),null,"",switch(app){
                         case ANALYTICS -> List.of("mainframe:drive_controller","mainframe:drive_platter");
+                        case MINING -> List.of("mainframe:graphics_processor","mainframe:drive_platter");
+                        case MANUFACTURING -> List.of("mainframe:material_synthesiser","mainframe:induction_furnace");
                         case EDIT,PROGRAMS -> List.of("mainframe:ram");
                         case DEVICES -> List.of("mainframe:network_controller","mainframe:sensor","mainframe:actuator");
                         case PORT -> List.of("mainframe:resource_interface");default -> List.of();
                     },List.of(),List.of(part("requires",id+".requires"),part("upgrade",id+".upgrade"),part("workload","demand."+name))));
         }
+        entries.add(new Entry(Section.HARDWARE,"hardware","production.partitions",text("production.partitions"),text("production.partitions.body"),null,"",
+                List.of("mainframe:drive_controller","mainframe:drive_platter"),List.of(),List.of(part("how","production.partitions.use"))));
+        for(String machine:List.of("material_synthesiser","induction_furnace")){
+            String id="production."+machine;
+            entries.add(new Entry(Section.HARDWARE,"hardware",id,Component.translatable("block.mainframe."+machine).getString(),
+                    text(id),null,"",List.of("mainframe:"+machine),List.of(),List.of(part("how",id+".use"),part("workload",id+".work"))));
+        }
+        entries.add(new Entry(Section.HARDWARE,"hardware","production.io",text("production.io"),text("production.io.body"),null,"",
+                List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of(),
+                List.of(part("how","production.io.use"),part("try","production.io.buffers"))));
+        entries.add(new Entry(Section.EXAMPLES,"examples","production.line",text("production.line"),text("production.line.body"),null,"",
+                List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of("minecraft:raw_iron","minecraft:raw_copper"),
+                List.of(part("how","production.line.use"),part("try","production.line.buffers"))));
         entries.add(new Entry(Section.APPLICATIONS,"applications","tablet",text("tablet"),text("tablet.body"),null,"",
                 List.of("mainframe:tablet","mainframe:communications_array"),List.of(),
                 List.of(part("requires","tablet.requires"),part("upgrade","tablet.upgrade"),part("workload","tablet.demand"))));

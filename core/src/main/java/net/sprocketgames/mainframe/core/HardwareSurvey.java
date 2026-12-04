@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,7 +27,7 @@ public final class HardwareSurvey {
         OTHER, INACCESSIBLE, MOTHERBOARD_TILE, CPU_CONTROL, PROCESSOR, PARALLEL_UNIT, HARDWARE_CASING, HARDWARE_CONNECTOR, DESK_TERMINAL,
         CIRCUIT_TRACE, CONTACT_BRIDGE, RAM, DENSE_RAM,
         POWER_CONTROLLER, BACKUP_BATTERY, COOLING_FIN, NETWORK_CONTROLLER,
-        GRAPHICS_CONTROLLER, GRAPHICS_CAPACITY, DRIVE_CONTROLLER, DRIVE_PLATTER, COMMUNICATIONS_ARRAY, ANTENNA_ELEMENT, QUANTUM_ANTENNA, HARDWARE_INSPECTION_CASING, THERMAL_CONDUCTOR, COOLANT_PORT, COOLANT_PIPE, ADVANCED_POWER_CONTROLLER, POWER_INPUT, GRAPHICS_PROCESSOR, ADVANCED_BACKUP_BATTERY;
+        GRAPHICS_CONTROLLER, GRAPHICS_CAPACITY, DRIVE_CONTROLLER, DRIVE_PLATTER, COMMUNICATIONS_ARRAY, ANTENNA_ELEMENT, QUANTUM_ANTENNA, HARDWARE_INSPECTION_CASING, THERMAL_CONDUCTOR, COOLANT_PORT, COOLANT_PIPE, ADVANCED_POWER_CONTROLLER, POWER_INPUT, GRAPHICS_PROCESSOR, ADVANCED_BACKUP_BATTERY, GRAPHICS_OUTPUT;
 
         public boolean cpu() {
             return switch (this) {
@@ -83,11 +84,33 @@ public final class HardwareSurvey {
         MISSING_PROCESSOR, MISSING_TERMINAL, INTERNAL_TERMINAL, CONTROL_EXTERIOR, PORT_ORIENTATION, JOINED_TERMINALS,
         MULTIPLE_BANKS, SHARED_BANK, MIXED_RAM, BANK_SHAPE, BANK_LENGTH,
         RAM_CAPACITY, POWER_CONTROLLER_LIMIT, FIN_LIMIT, ANTENNA_LIMIT, DRIVE_UNAVAILABLE, EXPANSION_CONNECTION, MODULE_CONFLICT, POWER_CONTACT, POWER_PAIR, GRAPHICS_SHAPE, DRIVE_SHAPE, ARRAY_SHAPE, NETWORK_CONTROLLER_LIMIT, FIN_BLOCKED, SHARED_POWER_ASSEMBLY, POWER_BANK_LIMIT, POWER_GAP, POWER_EXTRA_CONNECTOR, POWER_INPUT_INTERIOR, POWER_INPUT_MISSING,
-        GRAPHICS_THICKNESS, GRAPHICS_GAP, GRAPHICS_MEMORY_CONTACT, GRAPHICS_ELECTRONICS, GRAPHICS_CONNECTOR, GRAPHICS_CONTROLLER_INSIDE, GRAPHICS_MEMORY_MISSING, GRAPHICS_CONTROLLER_MISSING, POWER_STANDARD_BATTERY_REQUIRED, POWER_ADVANCED_BATTERY_REQUIRED, CPU_SIZE, GRAPHICS_SIZE, GRAPHICS_LIMIT, RAM_REQUIRED, NETWORK_CONNECTOR, DRIVE_CONNECTOR, COMMUNICATIONS_CONNECTOR;
+        GRAPHICS_THICKNESS, GRAPHICS_GAP, GRAPHICS_MEMORY_CONTACT, GRAPHICS_ELECTRONICS, GRAPHICS_CONNECTOR, GRAPHICS_CONTROLLER_INSIDE, GRAPHICS_MEMORY_MISSING, GRAPHICS_CONTROLLER_MISSING, POWER_STANDARD_BATTERY_REQUIRED, POWER_ADVANCED_BATTERY_REQUIRED, CPU_SIZE, GRAPHICS_SIZE, GRAPHICS_LIMIT, RAM_REQUIRED, NETWORK_CONNECTOR, DRIVE_CONNECTOR, COMMUNICATIONS_CONNECTOR, GRAPHICS_OUTPUT_INSIDE, RAM_CONNECTOR;
 
+        /** The survey supplies a concrete fault site for these diagnostics. */
+        public boolean hasFaultSite() {
+            return switch(this) {
+                case BOARD_SUPPORT, SHARED_CPU_BOARD, STRAY_CPU_BLOCK, STRAY_CPU_CONNECTOR, MISSING_BLOCK,
+                        DESK_TERMINAL_IN_CUBE, INTERNAL_TERMINAL, CONTROL_EXTERIOR, PORT_ORIENTATION,
+                        JOINED_TERMINALS, SHARED_BANK, MULTIPLE_BANKS, BANK_SHAPE, BANK_LENGTH, FIN_BLOCKED,
+                        MODULE_CONFLICT, POWER_CONTACT, POWER_PAIR, SHARED_POWER_ASSEMBLY, POWER_BANK_LIMIT,
+                        POWER_GAP, POWER_EXTRA_CONNECTOR, POWER_INPUT_INTERIOR, POWER_INPUT_MISSING,
+                        POWER_STANDARD_BATTERY_REQUIRED, POWER_ADVANCED_BATTERY_REQUIRED, GRAPHICS_GAP,
+                        GRAPHICS_MEMORY_CONTACT, GRAPHICS_ELECTRONICS, GRAPHICS_CONTROLLER_INSIDE,
+                        GRAPHICS_CONTROLLER_MISSING, GRAPHICS_OUTPUT_INSIDE, NETWORK_CONNECTOR, DRIVE_CONNECTOR,
+                        COMMUNICATIONS_CONNECTOR, RAM_CONNECTOR, SAFETY_LIMIT -> true;
+                default -> false;
+            };
+        }
         public boolean motherboardConflict() {
             return switch (this) {
                 case SHARED_CPU_BOARD, STRAY_CPU_BLOCK, STRAY_CPU_CONNECTOR -> true;
+                default -> false;
+            };
+        }
+        public boolean operationalLimitation(){
+            return switch(this){
+                case RAM_CAPACITY, POWER_CONTROLLER_LIMIT, FIN_LIMIT, FIN_BLOCKED, ANTENNA_LIMIT,
+                        DRIVE_UNAVAILABLE, NETWORK_CONTROLLER_LIMIT, GRAPHICS_LIMIT -> true;
                 default -> false;
             };
         }
@@ -97,20 +120,27 @@ public final class HardwareSurvey {
 
     public enum Category { CPU, RAM, POWER, STORAGE, GRAPHICS, NETWORKING, COMMUNICATIONS, COOLING }
     public record Fault(Status reason, Pos position) {}
+    public record AssemblyKey(Category category, Pos anchor) {}
     public record Inspection(int height, int depth, int conductors, int pipes, int coolantCasings, Pos motherboard,
-                             Fault cpuFault, boolean modulesInspected, Map<Category, Fault> warnings, Map<Pos,GraphicsCard> cards) {}
+                             Fault cpuFault, boolean modulesInspected, Map<Category, Fault> warnings, Map<Category, Fault> diagnostics,
+                             Map<AssemblyKey,Fault> assemblyFaults,
+                             Map<Pos,GraphicsCard> cards, Map<Pos,List<Pos>> driveBanks, Map<Pos,Integer> bankModules, Map<Pos,List<PowerAssembly.Bounds>> assemblyBounds) {}
     private final Map<Category, Fault> warnings = new EnumMap<>(Category.class);
-    private boolean boardChecked, modulesInspected, invalidExpansion;
+    private final Map<Category, Fault> diagnostics = new EnumMap<>(Category.class);
+    private final Map<AssemblyKey,Fault> assemblyFaults = new HashMap<>();
+    private boolean boardChecked, modulesInspected;
+    private Pos unavailableExpansion;
     private final Set<Pos> moduleConnections = new HashSet<>();
-    private Part bankTier;
     private Fault cpuFault;
 
     public record Result(Status status, Pos location, int width, int cpuBlocks, int processing,
                          int terminals, int connectedBanks, int memoryMb, int freeTerminalFaces,
                          List<Pos> powerControllers, List<Pos> coolingFins, List<Pos> coolantPorts,
                          List<Pos> networkControllers, Map<Pos,Integer> graphicsControllers,
-                         Map<Pos,Integer> drives, Map<Pos,Integer> communications, boolean quantumCommunications,
-                         int processors, int parallelUnits, boolean denseRam, Map<Pos,Integer> bankMemoryMb,List<Pos> platters, CpuThermals.Layout thermal, Inspection inspection) {}
+                         Map<Pos,Integer> drives, Map<Pos,Integer> communications, Set<Pos> quantumAntennas,
+                         int processors, int parallelUnits, boolean denseRam, Map<Pos,Integer> bankMemoryMb,List<Pos> platters, CpuThermals.Layout thermal, Inspection inspection) {
+        public boolean quantumCommunications() { return !quantumAntennas.isEmpty(); }
+    }
 
     private interface Step { void run(); }
     private record WirePath(Pos pos, int channel) {}
@@ -173,7 +203,8 @@ public final class HardwareSurvey {
     private final ArrayDeque<Pos> terminals = new ArrayDeque<>();
     private final Set<Pos> claimedRam = new HashSet<>();
     private final Map<WirePath, TerminalFace> wireOwners = new HashMap<>();
-    private final Set<Pos> contacts = new HashSet<>();
+    private final Set<Pos> directRamContacts = new LinkedHashSet<>();
+    private final Map<Pos,Integer> ramSockets = new LinkedHashMap<>();
     private final Set<Pos> powerContactsOnWire = new HashSet<>();
     private final Set<Pos> assemblyContacts = new LinkedHashSet<>();
     private final Map<Pos,Category> directControllerContacts = new HashMap<>();
@@ -183,12 +214,22 @@ public final class HardwareSurvey {
     private final Map<Pos,Part> expansionsOnWire = new HashMap<>();
     private final Map<Pos,Integer> graphicsControllers = new HashMap<>();
     private final Map<Pos,Integer> drives = new HashMap<>();
+    private final Map<Pos,List<PowerAssembly.Bounds>> assemblyBounds=new HashMap<>();
+    private final Set<Pos> peripheralSockets=new HashSet<>();
+    private void rememberBounds(Pos anchor, Solid solid, boolean includeSockets) {
+        var bounds=new ArrayList<PowerAssembly.Bounds>();
+        bounds.add(new PowerAssembly.Bounds(new Pos(solid.minX,solid.minY,solid.minZ),new Pos(solid.maxX,solid.maxY,solid.maxZ)));
+        if(includeSockets)for(var socket:peripheralSockets)bounds.add(new PowerAssembly.Bounds(socket,socket));
+        assemblyBounds.put(anchor,List.copyOf(bounds));
+    }
+    private final Map<Pos,Integer> bankModules=new HashMap<>();
+    private final Map<Pos,List<Pos>> driveBanks=new HashMap<>();
     private final List<Pos> platters=new ArrayList<>();
     private final Map<Pos,Integer> communications = new HashMap<>();
     private Solid expansion;
     private Pos expansionRoot;
     private Part expansionType;
-    private boolean quantum;
+    private final Set<Pos> quantumAntennas = new HashSet<>();
     private final Set<Pos> powerConnections = new LinkedHashSet<>();
     private final Set<Pos> supplies = new LinkedHashSet<>();
     private final Set<Pos> fins = new LinkedHashSet<>();
@@ -203,7 +244,6 @@ public final class HardwareSurvey {
     private final Set<Pos> graphicsContacts = new HashSet<>();
     private int nextFace;
     private TerminalFace port;
-    private Solid bank;
     private int banks, slots, empty;
     private final Map<Pos,Integer> bankMemoryMb = new HashMap<>();
 
@@ -242,22 +282,23 @@ public final class HardwareSurvey {
                 inspectOutsideCpu(outsideCpu.removeFirst());
             } else if (port == null) finishCpu();
             else if (expansion != null) finishExpansion();
-            else if (bank != null) finishBank();
             else finishWire();
         }
         return used;
     }
 
     public Result result() {
+        if(cpu.full() && !cpu.blocks.isEmpty())rememberBounds(control,cpu,false);
         return new Result(status, diagnostic, cpu.width(), cpu.blocks.size(),
                 layout == null ? 0 : layout.capacity(),
                 cpu.count(Part.HARDWARE_CONNECTOR), banks, slots, empty, List.copyOf(supplies), List.copyOf(fins),
                 List.copyOf(ports.keySet()), List.copyOf(networkControllers), Map.copyOf(graphicsControllers),
-                Map.copyOf(drives), Map.copyOf(communications),quantum, cpu.count(Part.PROCESSOR),
+                Map.copyOf(drives), Map.copyOf(communications),Set.copyOf(quantumAntennas), cpu.count(Part.PROCESSOR),
                 cpu.count(Part.PARALLEL_UNIT), tier == Part.DENSE_RAM, Map.copyOf(bankMemoryMb),List.copyOf(platters),layout,
                 new Inspection(cpu.blocks.isEmpty() ? 0 : cpu.height(), cpu.blocks.isEmpty() ? 0 : cpu.depth(),
                         cpu.count(Part.THERMAL_CONDUCTOR), cpu.count(Part.COOLANT_PIPE), cpu.count(Part.COOLANT_PORT), boardContact,
-                        cpuFault, modulesInspected, Map.copyOf(warnings), Map.copyOf(cards)));
+                        cpuFault, modulesInspected, Map.copyOf(warnings), Map.copyOf(diagnostics), Map.copyOf(assemblyFaults), Map.copyOf(cards),
+                        Map.copyOf(driveBanks), Map.copyOf(bankModules), Map.copyOf(assemblyBounds)));
     }
 
     public Status status() { return status; }
@@ -284,10 +325,10 @@ public final class HardwareSurvey {
         if (solid == expansion) {
             if (part != expansionType && part != expansionType.expansionBlock()
                     && !(expansionType == Part.COMMUNICATIONS_ARRAY && part == Part.QUANTUM_ANTENNA)) return;
-        } else if (isCpu ? !part.cpu() : !part.memory()) return;
+        } else if (!part.cpu()) return;
         if (isCpu && powerPole(pos, part)) return;
         if (!candidate.usable && solid == expansion) {
-            invalidExpansion = true;
+            if (unavailableExpansion == null) unavailableExpansion = pos;
             warn(Category.STORAGE, Status.DRIVE_UNAVAILABLE, pos);
         }
         if (solid.blocks.containsKey(pos)) return;
@@ -296,18 +337,11 @@ public final class HardwareSurvey {
         else if (solid.unsupportedTile == null && !supported(pos))
             solid.unsupportedTile = new Pos(pos.x, cpu.minY - 1, pos.z);
         if (part == Part.HARDWARE_CONNECTOR) terminals.add(pos);
-        if (part.memory()) {
-            if (!claimedRam.add(pos)) { stop(Status.SHARED_BANK, pos); return; }
-            bankTier = part;
-            contacts.remove(pos);
-        }
         for (int face = 0; face < 6; face++) {
             Pos next = pos.relative(face);
-            if (part.memory() && face/2 != candidate.normalAxis) continue;
             if (!solid.blocks.containsKey(next)) {
                 int outward = face;
                 work.add(() -> {
-                    if(part.memory() && at(next).part.memory() && (at(next).part!=part || at(next).normalAxis!=candidate.normalAxis))return;
                     if (isCpu) {
                         Cell cell = at(next);
                         if (cell.facing == outward) {
@@ -390,15 +424,15 @@ public final class HardwareSurvey {
     }
 
     private void nextPort() {
-        bank = null;
-        invalidExpansion = false;
+        unavailableExpansion = null;
         expansion = null;
-        contacts.clear();
+        ramSockets.clear();
         graphicsContacts.clear();
         expansionPartOnWire = null;
         powerContactsOnWire.clear();
         networkOnWire.clear();
         assemblyContacts.clear();
+        peripheralSockets.clear();
         expansionsOnWire.clear();
         while (true) {
             if (terminal == null || nextFace == 6) {
@@ -406,15 +440,19 @@ public final class HardwareSurvey {
                 nextFace = 0;
                 if (terminal == null) {
                     modulesInspected = true;
+                    for(Pos memory:directRamContacts)if(!claimedRam.contains(memory))
+                        warn(Category.RAM,Status.RAM_CONNECTOR,memory);
                     for (Pos contact : powerConnections) work.add(() -> checkPowerContact(contact));
                     for (var contact : directControllerContacts.entrySet()) {
                         Pos pos = contact.getKey();
                         if (contact.getValue() == Category.NETWORKING && !networkControllers.contains(pos))
-                            warn(Category.NETWORKING, Status.NETWORK_CONNECTOR, pos);
+                            warnAssembly(Category.NETWORKING,pos,Status.NETWORK_CONNECTOR,pos);
                         if (contact.getValue() == Category.STORAGE && !wiredAssemblyParts.contains(pos))
-                            warn(Category.STORAGE, Status.DRIVE_CONNECTOR, pos);
+                            warnPeripheral(Category.STORAGE,pos,observed.get(pos).part,Status.DRIVE_CONNECTOR,pos);
                         if (contact.getValue() == Category.COMMUNICATIONS && !wiredAssemblyParts.contains(pos))
-                            warn(Category.COMMUNICATIONS, Status.COMMUNICATIONS_CONNECTOR, pos);
+                            warnPeripheral(Category.COMMUNICATIONS,pos,observed.get(pos).part,Status.COMMUNICATIONS_CONNECTOR,pos);
+                        if (contact.getValue() == Category.GRAPHICS && !graphicsControllers.containsKey(pos))
+                            warnAssembly(Category.GRAPHICS,pos,Status.GRAPHICS_CONNECTOR,pos);
                     }
                     work.add(this::checkFoundation);
                     return;
@@ -454,7 +492,7 @@ public final class HardwareSurvey {
             work.add(() -> {
                 Cell adjacent = at(next);
                 if (adjacent.accepts(returnFace)) follow(next, axis);
-                else if (adjacent.part.memory()) contacts.add(next);
+                else if (adjacent.part.memory()) directRamContacts.add(next);
                 else if (adjacent.part==Part.HARDWARE_CONNECTOR && graphicsMembers.containsKey(next)) {
                     var region=graphicsMembers.get(next);
                     for (var component : region.entrySet()) {
@@ -470,7 +508,7 @@ public final class HardwareSurvey {
                         stop(Status.JOINED_TERMINALS, next);
                 }
                 else if (peripheralCategory(adjacent.part) != null) directControllerContacts.put(next, peripheralCategory(adjacent.part));
-                else if (adjacent.part == Part.GRAPHICS_CONTROLLER) expansionsOnWire.put(next, adjacent.part);
+                else if (adjacent.part == Part.GRAPHICS_CONTROLLER) directControllerContacts.put(next,Category.GRAPHICS);
                 else if (GraphicsCard.electronic(adjacent.part)) expansionPartOnWire = next;
             });
         }
@@ -487,24 +525,41 @@ public final class HardwareSurvey {
 
     private boolean peripheralSocket(Pos socket, boolean recordConnection) {
         boolean found = false;
+        boolean besideRam = false;
+        int bankFaces = 0;
         for (int face = 0; face < 6; face++) {
             Pos member = socket.relative(face);
-            Part part = at(member).part;
+            Cell cell=at(member);
+            Part part=cell.part;
+            if(part.memory()){
+                found=besideRam=true;
+                if(!recordConnection)return true;
+                if(face>=2 && cell.normalAxis==face/2)bankFaces|=1<<face;
+                continue;
+            }
             Category category = peripheralCategory(part);
             if (category == null) continue;
             found = true;
             if (!recordConnection) return true;
             if (!supported(socket)) {
-                warn(category, Status.BOARD_SUPPORT, socket);
-            } else if (category == Category.NETWORKING) networkOnWire.add(member);
-            else assemblyContacts.add(member);
+                warnPeripheral(category,member,part,Status.BOARD_SUPPORT,new Pos(socket.x,cpu.minY-1,socket.z));
+            } else {
+                peripheralSockets.add(socket);
+                if(category==Category.NETWORKING)networkOnWire.add(member);
+                else assemblyContacts.add(member);
+            }
+        }
+        if(besideRam && recordConnection){
+            if(bankFaces==0)warn(Category.RAM,Status.RAM_CONNECTOR,socket);
+            else if(!supported(socket))warn(Category.RAM,Status.BOARD_SUPPORT,new Pos(socket.x,cpu.minY-1,socket.z));
+            else ramSockets.put(socket,bankFaces);
         }
         return found;
     }
 
     private void finishWire() {
         if (!assemblyContacts.isEmpty()) {
-            if (!expansionsOnWire.isEmpty() || !networkOnWire.isEmpty() || !powerContactsOnWire.isEmpty() || !contacts.isEmpty()) {
+            if (!expansionsOnWire.isEmpty() || !networkOnWire.isEmpty() || !powerContactsOnWire.isEmpty() || !ramSockets.isEmpty()) {
                 stop(Status.MODULE_CONFLICT, terminal);
                 return;
             }
@@ -517,22 +572,22 @@ public final class HardwareSurvey {
         }
         if (!expansionsOnWire.isEmpty()) {
             if (expansionsOnWire.size() != 1 || !networkOnWire.isEmpty() || !powerContactsOnWire.isEmpty()
-                    || !contacts.isEmpty()) { stop(Status.MODULE_CONFLICT, terminal); return; }
+                    || !ramSockets.isEmpty()) { stop(Status.MODULE_CONFLICT, terminal); return; }
             var entry = expansionsOnWire.entrySet().iterator().next();
             expansionRoot = entry.getKey(); expansionType = entry.getValue();
             if (!moduleConnections.add(expansionRoot)) { stop(Status.JOINED_TERMINALS, expansionRoot); return; }
             if (expansionType==Part.GRAPHICS_CONTROLLER) {
                 discoverPower(expansionRoot);
                 var region=graphicsMembers.get(expansionRoot);
-                if (region==null) warn(Category.GRAPHICS,Status.GRAPHICS_SHAPE,expansionRoot);
+                if (region==null) warnAssembly(Category.GRAPHICS,expansionRoot,Status.GRAPHICS_SHAPE,expansionRoot);
                 else {
                     GraphicsCard card=GraphicsCard.inspect(expansionRoot,region,this::at);
                     cards.put(expansionRoot,card);
                     Pos unsupported=card.parts().keySet().stream().filter(p->!supported(p)).findFirst().orElse(null);
-                    if (!card.valid()) warn(Category.GRAPHICS,card.fault().reason(),card.fault().position());
-                    else if (unsupported!=null) warn(Category.GRAPHICS,Status.BOARD_SUPPORT,unsupported);
-                    else if (card.processors()>0 && graphicsContacts.isEmpty()) warn(Category.GRAPHICS,Status.GRAPHICS_CONNECTOR,expansionRoot);
-                    else if (graphicsControllers.size() >= 4) warn(Category.GRAPHICS,Status.GRAPHICS_LIMIT,expansionRoot);
+                    if (!card.valid()) warnAssembly(Category.GRAPHICS,expansionRoot,card.fault().reason(),card.fault().position());
+                    else if (unsupported!=null) warnAssembly(Category.GRAPHICS,expansionRoot,Status.BOARD_SUPPORT,unsupported);
+                    else if (graphicsContacts.isEmpty()) warnAssembly(Category.GRAPHICS,expansionRoot,Status.GRAPHICS_CONNECTOR,expansionRoot);
+                    else if (graphicsControllers.size() >= 4) warnAssembly(Category.GRAPHICS,expansionRoot,Status.GRAPHICS_LIMIT,expansionRoot);
                     else graphicsControllers.put(expansionRoot,card.displaySlots());
                 }
                 nextPort();
@@ -543,51 +598,73 @@ public final class HardwareSurvey {
             return;
         }
         if (!networkOnWire.isEmpty()) {
-            if (networkOnWire.size() != 1 || !powerContactsOnWire.isEmpty() || !contacts.isEmpty()) {
+            if (networkOnWire.size() != 1 || !powerContactsOnWire.isEmpty() || !ramSockets.isEmpty()) {
                 stop(Status.MODULE_CONFLICT, terminal); return;
             }
             Pos controller = networkOnWire.iterator().next();
             if (!moduleConnections.add(controller)) { stop(Status.JOINED_TERMINALS, controller); return; }
             networkControllers.add(controller);
-            if (networkControllers.size() > networkSlots || !supported(controller)) {
+            var networkBounds=new ArrayList<PowerAssembly.Bounds>();
+            networkBounds.add(new PowerAssembly.Bounds(controller,controller));
+            for(var socket:peripheralSockets)networkBounds.add(new PowerAssembly.Bounds(socket,socket));
+            assemblyBounds.put(controller,List.copyOf(networkBounds));
+            boolean supported=supported(controller);
+            if (networkControllers.size() > networkSlots || !supported) {
                 networkControllers.remove(controller);
-                warn(Category.NETWORKING, supported(controller) ? Status.NETWORK_CONTROLLER_LIMIT : Status.BOARD_SUPPORT, controller);
+                var site=supported?controller:new Pos(controller.x,cpu.minY-1,controller.z);
+                warnAssembly(Category.NETWORKING,controller,supported?Status.NETWORK_CONTROLLER_LIMIT:Status.BOARD_SUPPORT,site);
             }
             nextPort();
             return;
         }
         if (!powerContactsOnWire.isEmpty()) {
-            if (powerContactsOnWire.size() != 1 || !contacts.isEmpty()) { stop(Status.MODULE_CONFLICT, terminal); return; }
+            if (powerContactsOnWire.size() != 1 || !ramSockets.isEmpty()) { stop(Status.MODULE_CONFLICT, terminal); return; }
             Pos contact = powerContactsOnWire.iterator().next();
             if (!powerConnections.add(contact)) { stop(Status.JOINED_TERMINALS, contact); return; }
             nextPort();
             return;
         }
-        if (contacts.isEmpty()) {
+        if (ramSockets.isEmpty()) {
             if (expansionPartOnWire != null) {
                 warn(Category.GRAPHICS, Status.GRAPHICS_CONTROLLER_MISSING, expansionPartOnWire);
             }
             empty++; nextPort(); return;
         }
-        Pos contact = contacts.iterator().next();
-        bank = new Solid();
-        work.add(() -> collect(contact, bank, false));
+        if(ramSockets.size()>1){stop(Status.MULTIPLE_BANKS,terminal);return;}
+        var entry=ramSockets.entrySet().iterator().next();
+        Pos socket=entry.getKey();
+        if(!moduleConnections.add(socket)){stop(Status.JOINED_TERMINALS,socket);return;}
+        for(int face=2;face<6;face++){
+            int direction=face;
+            if((entry.getValue() & (1<<direction))!=0)work.add(()->inspectRamBank(socket,direction));
+        }
+        work.add(this::nextPort);
     }
 
-    private void finishBank() {
-        if (!contacts.isEmpty()) { stop(Status.MULTIPLE_BANKS, terminal); return; }
-        int longest = Math.max(bank.width(), Math.max(bank.height(), bank.depth()));
-
-        if (longest > 8) { skipRam(Status.BANK_LENGTH); return; }
-        if (bank.height()!=1 || Math.min(bank.width(),bank.depth())!=1 || !bank.full()) { skipRam(Status.BANK_SHAPE); return; }
-        if (!supported(bank, Category.RAM)) { nextPort(); return; }
-        int contribution = bank.blocks.size() * (bankTier == Part.DENSE_RAM ? 4 : 1) * ComputingResources.MB_PER_GB;
-        if (banks >= 8) { skipRam(Status.RAM_CAPACITY); return; }
+    private void inspectRamBank(Pos socket,int direction) {
+        Pos start=socket.relative(direction), end=start, unsupported=null;
+        Part bankTier=at(start).part;
+        int modules=0;
+        for(Pos member=start;modules<9;member=member.relative(direction)){
+            Cell cell=at(member);
+            if(cell.part!=bankTier || cell.normalAxis!=direction/2)break;
+            if(!claimedRam.add(member)){stop(Status.SHARED_BANK,member);return;}
+            if(unsupported==null && !supported(member))unsupported=new Pos(member.x,cpu.minY-1,member.z);
+            modules++;
+            end=member;
+        }
+        Pos anchor=(direction & 1)==0?end:start;
+        if(modules>8){warnAssembly(Category.RAM,anchor,Status.BANK_LENGTH,anchor);return;}
+        if(unsupported!=null){warnAssembly(Category.RAM,anchor,Status.BOARD_SUPPORT,unsupported);return;}
+        if(banks>=8){warnAssembly(Category.RAM,anchor,Status.RAM_CAPACITY,anchor);return;}
+        int contribution = modules * (bankTier == Part.DENSE_RAM ? 4 : 1) * ComputingResources.MB_PER_GB;
         tier = bankTier;
         banks++;
         slots += contribution;
-        bankMemoryMb.put(new Pos(bank.minX,bank.minY,bank.minZ),contribution);
-        nextPort();
+        bankMemoryMb.put(anchor,contribution);
+        assemblyBounds.put(anchor,List.of(new PowerAssembly.Bounds(anchor,anchor.equals(start)?end:start),
+                new PowerAssembly.Bounds(socket,socket)));
+        bankModules.put(anchor,modules);
     }
 
     private Map<Pos,Integer> expansionMap() {
@@ -605,7 +682,14 @@ public final class HardwareSurvey {
             case GRAPHICS_CONTROLLER -> Category.GRAPHICS;
             default -> Category.COMMUNICATIONS;
         };
-        if (invalidExpansion || !supported(expansion, category)) { nextPort(); return; }
+        if (unavailableExpansion!=null || expansion.unsupportedTile!=null) {
+            Pos anchor=expansion.blocks.entrySet().stream().filter(p->p.getValue()==expansionType)
+                    .map(Map.Entry::getKey).findFirst().orElse(expansionRoot);
+            if(unavailableExpansion!=null)
+                rememberAssemblyFault(category,anchor,new Fault(Status.DRIVE_UNAVAILABLE,unavailableExpansion));
+            else warnAssembly(category,anchor,Status.BOARD_SUPPORT,expansion.unsupportedTile);
+            nextPort(); return;
+        }
         if (!assemblyContacts.isEmpty()) {
             if (!expansion.blocks.keySet().containsAll(assemblyContacts)) { stop(Status.MODULE_CONFLICT, terminal); return; }
             if (!java.util.Collections.disjoint(wiredAssemblyParts, expansion.blocks.keySet())) {
@@ -619,8 +703,8 @@ public final class HardwareSurvey {
         }
         int blocks = expansion.count(expansionType.expansionBlock());
         if(expansionType==Part.COMMUNICATIONS_ARRAY) blocks+=expansion.count(Part.QUANTUM_ANTENNA);
-        if (expansion.count(expansionType) != 1 || blocks == 0 || !expansion.full()) {
-            warn(category, switch(expansionType) {
+        if (expansion.count(expansionType) != 1 || blocks == 0 || !expansion.full() || expansion.count(Part.QUANTUM_ANTENNA)>1) {
+            warnAssembly(category,expansionRoot,switch(expansionType) {
                 case DRIVE_CONTROLLER -> Status.DRIVE_SHAPE;
                 case COMMUNICATIONS_ARRAY -> Status.ARRAY_SHAPE;
                 default -> Status.GRAPHICS_SHAPE;
@@ -629,11 +713,18 @@ public final class HardwareSurvey {
             return;
         }
         if (expansionType == Part.COMMUNICATIONS_ARRAY && blocks > MAX_ANTENNAS_PER_ARRAY) {
-            warn(category, Status.ANTENNA_LIMIT, expansionRoot); nextPort(); return;
+            warnAssembly(category,expansionRoot,Status.ANTENNA_LIMIT,expansionRoot); nextPort(); return;
         }
+        rememberBounds(expansionRoot,expansion,true);
         expansionMap().put(expansionRoot, expansionType == Part.GRAPHICS_CONTROLLER ? 2 * blocks : blocks);
-        if(expansionType==Part.DRIVE_CONTROLLER)expansion.blocks.forEach((pos,part)->{if(part==Part.DRIVE_PLATTER)platters.add(pos);});
-        if(expansionType==Part.COMMUNICATIONS_ARRAY && expansion.count(Part.QUANTUM_ANTENNA)>0) quantum=true;
+        if(expansionType==Part.DRIVE_CONTROLLER){
+            var members=expansion.blocks.entrySet().stream().filter(e->e.getValue()==Part.DRIVE_PLATTER).map(Map.Entry::getKey).toList();
+            platters.addAll(members);
+            driveBanks.put(expansionRoot,members);
+        }
+        if(expansion.count(Part.QUANTUM_ANTENNA)==1) expansion.blocks.forEach((pos,part)->{
+            if(part==Part.QUANTUM_ANTENNA) quantumAntennas.add(pos);
+        });
         nextPort();
     }
 
@@ -703,23 +794,33 @@ public final class HardwareSurvey {
         }
     }
 
-    private void skipRam(Status reason) {
-        warn(Category.RAM, reason, new Pos(bank.minX, bank.minY, bank.minZ));
-        nextPort();
-    }
-
     private boolean supported(Pos p) {
         return p.y >= cpu.minY && board.contains(new Pos(p.x, cpu.minY - 1, p.z));
     }
 
-    private boolean supported(Solid module, Category category) {
-        if (module.unsupportedTile == null) return true;
-        warn(category, Status.BOARD_SUPPORT, module.unsupportedTile);
-        return false;
+    private void warnPeripheral(Category category,Pos member,Part part,Status reason,Pos site) {
+        if(part==Part.NETWORK_CONTROLLER || part==Part.DRIVE_CONTROLLER || part==Part.COMMUNICATIONS_ARRAY)
+            warnAssembly(category,member,reason,site);
+        else warn(category,reason,site);
+    }
+
+    private void warnAssembly(Category category,Pos anchor,Status reason,Pos site) {
+        warn(category,reason,site);
+        rememberAssemblyFault(category,anchor,new Fault(reason,site));
+    }
+
+    private void rememberAssemblyFault(Category category,Pos anchor,Fault fault) {
+        assemblyFaults.merge(new AssemblyKey(category,anchor),fault,HardwareSurvey::highest);
+    }
+
+    private static Fault highest(Fault prior,Fault next) {
+        return prior.reason().operationalLimitation() && !next.reason().operationalLimitation()?next:prior;
     }
 
     private void warn(Category category, Status reason, Pos pos) {
-        warnings.putIfAbsent(category, new Fault(reason, pos));
+        var fault=new Fault(reason,pos);
+        warnings.putIfAbsent(category,fault);
+        diagnostics.merge(category,fault,HardwareSurvey::highest);
     }
 
     private void stop(Status reason, Pos pos) {
@@ -769,6 +870,7 @@ public final class HardwareSurvey {
             }
             Pos opposite = center.relative(face);
             if (!powerConnections.contains(opposite)) { stop(Status.POWER_PAIR, opposite); return; }
+            assemblyBounds.put(center,List.of(new PowerAssembly.Bounds(assembly.minimum(),assembly.maximum())));
             footprint.addAll(assembly.members());
             if (supplies.add(center) && supplies.size() > MAX_POWER_CONTROLLERS)
                 stop(Status.POWER_CONTROLLER_LIMIT, center);

@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 final class BasicComputerBlock extends DeviceBlock {
     BasicComputerBlock(Properties properties) {
-        super(properties, Role.COMPUTER);
+        super(properties.noOcclusion(), Role.COMPUTER);
     }
 
     @Override protected EnumProperty<Direction> facingProperty() {
@@ -16,6 +16,7 @@ final class BasicComputerBlock extends DeviceBlock {
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(facingProperty(), context.getHorizontalDirection().getOpposite());
+        return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(facingProperty(),
+                context.getHorizontalDirection().getOpposite()),context);
     }
 }

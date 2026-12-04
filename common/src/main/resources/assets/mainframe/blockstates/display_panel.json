@@ -56,15 +56,6 @@
     {
       "when": {
         "facing": "west",
-        "west": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/port_display_panel_west_west"
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
         "down": "true"
       },
       "apply": {
@@ -96,15 +87,6 @@
       },
       "apply": {
         "model": "mainframe:block/port_display_panel_west_south"
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "east": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/port_display_panel_east_east"
       }
     },
     {
@@ -164,15 +146,6 @@
     {
       "when": {
         "facing": "down",
-        "down": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/port_display_panel_down_down"
-      }
-    },
-    {
-      "when": {
-        "facing": "down",
         "north": "true"
       },
       "apply": {
@@ -204,15 +177,6 @@
       },
       "apply": {
         "model": "mainframe:block/port_display_panel_up_east"
-      }
-    },
-    {
-      "when": {
-        "facing": "up",
-        "up": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/port_display_panel_up_up"
       }
     },
     {
@@ -271,15 +235,6 @@
     },
     {
       "when": {
-        "facing": "north",
-        "north": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/port_display_panel_north_north"
-      }
-    },
-    {
-      "when": {
         "facing": "south",
         "west": "true"
       },
@@ -312,15 +267,6 @@
       },
       "apply": {
         "model": "mainframe:block/port_display_panel_south_up"
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "south": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/port_display_panel_south_south"
       }
     }
   ]

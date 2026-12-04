@@ -26,14 +26,14 @@ public enum BoardLayout {
     CUSTOM(10,9,"compact",List.of(
             "..#####...",
             "..#####...",
-            "..######..",
+            "########..",
             "########..",
             "########..",
             "##########",
             "#########.",
             "....#####.",
             "......###.")),
-    COMPACT(8,8,"compact",List.of()),
+    COMPACT(9,8,"compact",List.of()),
     EXPANDED(11,10,"expanded",List.of()),
     HIGH_PERFORMANCE(17,15,"high_performance",List.of());
 

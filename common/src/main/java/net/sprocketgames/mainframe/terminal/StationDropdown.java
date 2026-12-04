@@ -8,8 +8,21 @@ import java.util.function.Function;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.sprocketgames.mainframe.client.DiagnosticIcon;
+import net.sprocketgames.mainframe.hardware.HardwareDiagnosis.Severity;
 
 final class StationDropdown<T> {
+    record StatusLabel(String name,String status,int color,Severity severity){
+        StatusLabel(String name,String status,int color){this(name,status,color,Severity.NORMAL);}
+        String suffix(){return status.isEmpty()?"":" · "+status;}
+        String full(){return name+suffix();}
+        String prefix(Font font,int width){
+            int room=width-font.width(suffix());
+            if(font.width(name)<=room)return name;
+            return font.plainSubstrByWidth(name,Math.max(0,room-font.width("…")))+"…";
+        }
+    }
+    Function<T,StatusLabel> statusLabel;
     java.util.function.Predicate<T> checked;
     private final int rowHeight;
     private final Function<T,DesktopResource> resource;
@@ -45,7 +58,9 @@ final class StationDropdown<T> {
 
     void layout(Button anchor,int above,int desktopWidth,int desktopHeight,Font font,boolean searchable,Consumer<T> select) {
         this.font=font;this.select=select;this.desktopWidth=desktopWidth;this.desktopHeight=desktopHeight;
-        int textWidth = searchable ? Math.min(226,desktopWidth-20) : options.stream().mapToInt(option -> font.width(label.apply(option))).max().orElse(0);
+        // Large catalogues already scroll. Measure the visible labels when painting each row.
+        int textWidth = searchable || options.size()>128 ? Math.min(226,desktopWidth-20)
+                : options.stream().mapToInt(option -> font.width(label.apply(option))).max().orElse(0);
         width = Math.min(desktopWidth - 4, Math.max(anchor.getWidth(), textWidth + (checked==null?16:24)));
         x = Math.clamp(anchor.getX(), 2, desktopWidth - width - 2);
         int below = anchor.getY() + anchor.getHeight() + 2;
@@ -126,12 +141,21 @@ final class StationDropdown<T> {
             if (current) paint.rect(row.getX() + 1, row.getY() + 4, 2, 8, theme.accent);
             var r=resource==null?null:visibleResources.get(i);
             if(checked!=null)DesktopCheckbox.paint(paint,font,row.getX()+3,row.getY()+3,row.getWidth()-4,label.apply(options.get(first+i)),checked.test(options.get(first+i)),true,row.isMouseOver(mouseX,mouseY));
+            else if(statusLabel!=null){
+                var label=statusLabel.apply(options.get(first+i));
+                int iconSpace=label.severity()==Severity.NORMAL?0:DiagnosticIcon.WIDTH+3;
+                String prefix=label.prefix(font,row.getWidth()-12-iconSpace);
+                paint.text(prefix,row.getX()+7,row.getY()+4,DesktopPalette.TEXT);
+                paint.text(label.suffix(),row.getX()+7+font.width(prefix),row.getY()+4,label.color());
+                DiagnosticIcon.paint(paint,row.getX()+row.getWidth()-5-DiagnosticIcon.WIDTH,
+                        row.getY()+(rowHeight-DiagnosticIcon.HEIGHT)/2,label.severity());
+            }
             else if(r==null)paint.text(font.plainSubstrByWidth(row.getMessage().getString(),row.getWidth()-12),row.getX()+7,row.getY()+4,0xffe8efde);
             else{
                 paint.resource(r,row.getX()+5,row.getY()+4);
                 int available=row.getWidth()-29;
                 paint.text(font.plainSubstrByWidth(label.apply(options.get(first+i)).equals(r.id())?r.name():label.apply(options.get(first+i)),available),row.getX()+25,row.getY()+2,DesktopPalette.TEXT);
-                paint.text(font.plainSubstrByWidth(r.id(),available),row.getX()+25,row.getY()+13,DesktopPalette.MUTED);
+                paint.text(font.plainSubstrByWidth(r.caption(),available),row.getX()+25,row.getY()+13,DesktopPalette.MUTED);
             }
         }
         if (visibleRows < options.size()) {
@@ -141,12 +165,16 @@ final class StationDropdown<T> {
             paint.rect(x+width-8,y+INSET,6,trackHeight,DesktopPalette.TRACK);
             paint.rect(x+width-8,y+INSET+offset,6,thumbHeight,theme.accent);
         }
-        if(resource!=null)for(int i=0;i<rows.size();i++){
-            var row=rows.get(i);var r=visibleResources.get(i);
-            if(r!=null && (keyboardChoice?cursor==first+i:row.isMouseOver(mouseX,mouseY))
-                    && Math.max(font.width(r.name()),font.width(r.id()))>row.getWidth()-29){
-                StationScreenBase.tooltip(paint,font,r.label(),keyboardChoice?row.getX():mouseX,keyboardChoice?row.getY():mouseY,desktopWidth,desktopHeight);break;
-            }
+        for(int i=0;i<rows.size();i++){
+            var row=rows.get(i);
+            if(!(keyboardChoice?cursor==first+i:row.isMouseOver(mouseX,mouseY)))continue;
+            var r=resource==null?null:visibleResources.get(i);
+            String label=row.getMessage().getString();
+            boolean clipped=r==null?font.width(label)>row.getWidth()-12:
+                    Math.max(font.width(label.equals(r.id())?r.name():label),font.width(r.caption()))>row.getWidth()-29;
+            if(clipped)StationScreenBase.tooltip(paint,font,r==null?label:r.label(),keyboardChoice?row.getX():mouseX,
+                    keyboardChoice?row.getY():mouseY,desktopWidth,desktopHeight);
+            break;
         }
     }
 }

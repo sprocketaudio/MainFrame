@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TR",
+    "PP"
+  ],
+  "key": {
+    "T": "mainframe:circuit_trace",
+    "R": "minecraft:redstone",
+    "P": "minecraft:paper"
+  },
+  "result": {
+    "id": "mainframe:circuit_board",
+    "count": 2
+  }
+}

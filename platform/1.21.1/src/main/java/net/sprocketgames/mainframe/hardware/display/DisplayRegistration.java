@@ -4,12 +4,10 @@ import java.util.function.Function;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -25,6 +23,7 @@ public final class DisplayRegistration {
     static final DeferredBlock<Block> CAPACITY = block("graphics_capacity", p -> HardwareBlocks.identify(new HardwarePanels.Panel(p.noOcclusion()), Part.GRAPHICS_CAPACITY));
     static final DeferredBlock<Block> CABLE = block("display_cable", DisplayCable::new);
     static final DeferredBlock<Block> BUS = block("display_bus", DisplayBusBlock::new);
+    static final DeferredBlock<Block> FREESTANDING_BUS = junction("freestanding_display_bus","freestanding_network_switch");
     static final DeferredBlock<Block> COMPACT_BUS = junction("compact_display_bus","compact_network_switch");
     static final DeferredBlock<Block> STANDARD_BUS = junction("standard_display_bus","network_switch");
     static final DeferredBlock<Block> ADVANCED_BUS = junction("advanced_display_bus","advanced_network_switch");
@@ -51,12 +50,7 @@ public final class DisplayRegistration {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
-        bus.addListener(DisplayRegistration::creative);
         DisplaySystem.install(bus);
         GraphicsNode.install();
-    }
-    private static void creative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.REDSTONE_BLOCKS) ITEMS.getEntries().stream()
-                .filter(item->!item.getId().getPath().equals("display_bus")).forEach(item->event.accept(item.get()));
     }
 }

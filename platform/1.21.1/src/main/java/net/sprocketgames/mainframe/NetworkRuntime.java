@@ -55,7 +55,7 @@ final class NetworkRuntime {
     }
 
     static WiredNetwork.Node classify(BlockState s) {
-        if (HardwareBlocks.isTerminal(s.getBlock())) return WiredNetwork.Node.TERMINAL;
+        if(s.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock)return WiredNetwork.Node.MACHINE;
         if (HardwareBlocks.isNetworkController(s.getBlock())) return WiredNetwork.Node.COMPUTER;
         if (HardwareBlocks.isSwitch(s.getBlock())) return WiredNetwork.Node.SWITCH;
         if (s.is(Mainframe.CABLE.get()) || net.sprocketgames.mainframe.hardware.wiring.CableRoutes.networkCable(s))

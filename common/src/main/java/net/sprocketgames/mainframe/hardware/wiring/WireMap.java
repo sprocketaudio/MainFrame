@@ -7,7 +7,7 @@ import net.minecraft.core.Direction;
 
 /** Persistent physical wire inventory with per-chunk and per-port indexes. */
 final class WireMap {
-    private static final int FORMAT = 5;
+    private static final int FORMAT = 7;
     record Cell(BlockPos pos, CableRoutes.Domain domain, int color, UUID owner, String host,boolean paid) {}
     record Port(BlockPos pos,int index) {
         static final int FACE_COUNT=6, FRONT=FACE_COUNT+16, COUNT=FRONT+16;
@@ -19,8 +19,23 @@ final class WireMap {
         int jackIndex(){return index-FRONT;}
         Direction face(){return Direction.values()[index];}
     }
-    record Binding(Port port,CableRoutes.Domain domain,int color,UUID owner,String host,boolean paid) {}
-    record Lead(Port start, Port end, CableRoutes.Domain domain, UUID owner,boolean paid,int startAnchor,int endAnchor) {
+    record Binding(Port port,CableRoutes.Domain domain,int color,UUID owner,String host,boolean paid,int slot) {
+        Binding(Port port,CableRoutes.Domain domain,int color,UUID owner,String host,boolean paid){
+            this(port,domain,color,owner,host,paid,-1);
+        }
+        Binding inSlot(int index){return new Binding(port,domain,color,owner,host,paid,index);}
+    }
+    record Lead(Port start, Port end, CableRoutes.Domain domain, UUID owner,boolean paid,int startAnchor,int endAnchor,CablePath path) {
+        Lead(Port start,Port end,CableRoutes.Domain domain,UUID owner,boolean paid,int startAnchor,int endAnchor){
+            this(start,end,domain,owner,paid,startAnchor,endAnchor,null);
+        }
+        CableKind kind(){return path!=null?path.kind:domain==CableRoutes.Domain.DISPLAY?CableKind.DISPLAY_PATCH:CableKind.NETWORK_PATCH;}
+        List<net.minecraft.world.phys.Vec3> route(){return path==null?List.of():path.points;}
+        int units(){return kind().patch()?1:Math.max(1,(int)Math.ceil(path.length));}
+        int networkCost(){
+            double blocks=kind().patch()?from().distanceTo(to()):path.length;
+            return Math.max(1,(int)Math.ceil(blocks))*(kind().fibre()?1:8);
+        }
         Direction startFace(){return PortGeometry.face(start,startAnchor);}
         Direction endFace(){return PortGeometry.face(end,endAnchor);}
         net.minecraft.world.phys.Vec3 from(){return PortGeometry.tip(start,startAnchor);}
@@ -32,7 +47,7 @@ final class WireMap {
     private final Map<BlockPos,Set<Cell>> hosts=new HashMap<>();
     private final Map<BlockPos,Integer> mappedPorts=new HashMap<>();
     private final Map<Port,Binding> bindings=new HashMap<>();
-    private final Set<Lead> leads = new HashSet<>();
+    private final Map<Lead,Long> installedLeads = new HashMap<>();
     private final Map<BlockPos,Set<Lead>> occupied=new HashMap<>();
     private final Map<Port,Lead> ports = new HashMap<>();
     private final Map<Long,Set<Cell>> cellsByChunk = new HashMap<>();
@@ -75,9 +90,15 @@ final class WireMap {
         }
         return found;
     }
+    Binding rearBinding(BlockPos pos,int slot){
+        for(var binding:bindingsAt(pos))if(binding.slot()==slot)return binding;
+        return null;
+    }
     boolean bind(Binding b) {
         if(b.port.jack() || CableRoutes.distributorHost(b.host)==b.port.physical()
                 || !b.port.physical() && !b.port.equals(Port.rear(b.port.pos(),b.color)))return false;
+        if(b.slot() < -1 || b.slot() >= RearSocketLayout.MAX_SLOTS
+                || b.slot() >= 0 && (b.port.physical() || rearBinding(b.port.pos(),b.slot())!=null))return false;
         if(b.color<0 || b.color>15 || bindings.containsKey(b.port) || ports.containsKey(b.port))return false;
         bindings.put(b.port,b); mappedPorts.merge(b.port.pos,1,Integer::sum); changed(b.port.pos); return true;
     }
@@ -88,6 +109,14 @@ final class WireMap {
     }
     Set<Lead> leadsAt(BlockPos pos) {return occupied.getOrDefault(pos,Set.of());}
     Lead at(Port p) { return ports.get(p); }
+    Lead attachedLead(BlockPos pos,CableRoutes.Domain domain) {
+        for(var face:Direction.values()){
+            var existing=at(new Port(pos,face));
+            if(existing!=null && existing.domain()==domain)return existing;
+        }
+        return null;
+    }
+    long installedAt(Lead lead) { return installedLeads.get(lead); }
     Set<Cell> cellsIn(int cx,int cz) { return cellsByChunk.getOrDefault(chunk(cx,cz),Set.of()); }
     Set<Lead> leadsIn(int cx,int cz) { return leadsByChunk.getOrDefault(chunk(cx,cz),Set.of()); }
     boolean add(Cell c) {
@@ -101,12 +130,14 @@ final class WireMap {
         index(cellsByChunk,chunk(c.pos),c,false); changed(c.pos); return true;
     }
     boolean add(Lead l) {
-        if(l.start.pos.equals(l.end.pos) || ports.containsKey(l.start) || ports.containsKey(l.end) || !leads.add(l)) return false;
+        if(l.path!=null && (bindings.containsKey(l.start) || bindings.containsKey(l.end)))return false;
+        if(l.start.pos.equals(l.end.pos) || ports.containsKey(l.start) || ports.containsKey(l.end))return false;
+        installedLeads.put(l,revision+1);
         ports.put(l.start,l); ports.put(l.end,l);
         indexLead(l,true); changed(l.start.pos); changed(l.end.pos); return true;
     }
     boolean remove(Lead l) {
-        if(!leads.remove(l)) return false;
+        if(installedLeads.remove(l)==null)return false;
         ports.remove(l.start,l); ports.remove(l.end,l);
         indexLead(l,false); changed(l.start.pos); changed(l.end.pos); return true;
     }
@@ -129,12 +160,20 @@ final class WireMap {
                 out.writeInt(FORMAT); out.writeInt(cells.size());
                 for(var c:cells.values()) { out.writeLong(c.pos.asLong()); out.writeByte(c.domain.ordinal()); out.writeByte(c.color); uuid(out,c.owner); out.writeUTF(c.host); out.writeBoolean(c.paid); }
                 out.writeInt(bindings.size());
-                for(var b:bindings.values()){port(out,b.port);out.writeByte(b.domain.ordinal());out.writeByte(b.color);uuid(out,b.owner);out.writeUTF(b.host);out.writeBoolean(b.paid);}
-                out.writeInt(leads.size());
-                for(var l:leads) {
+                for(var b:bindings.values()){
+                    port(out,b.port);out.writeByte(b.domain.ordinal());out.writeByte(b.color);
+                    uuid(out,b.owner);out.writeUTF(b.host);out.writeBoolean(b.paid);out.writeByte(b.slot);
+                }
+                out.writeInt(installedLeads.size());
+                for(var l:installedLeads.keySet()) {
                     port(out,l.start);port(out,l.end);out.writeByte(l.domain.ordinal());uuid(out,l.owner);out.writeBoolean(l.paid);
                     out.writeInt(PortGeometry.switchAnchorDepth(l.domain,l.start,l.startAnchor));
                     out.writeInt(PortGeometry.switchAnchorDepth(l.domain,l.end,l.endAnchor));
+                    out.writeByte(l.path==null?0:l.kind().ordinal()+1);
+                    if(l.path!=null){
+                        out.writeShort(l.route().size());
+                        for(var point:l.route())CableDraft.writePoint(out,point);
+                    }
                 }
                 proofs.write(out);
             }
@@ -146,7 +185,7 @@ final class WireMap {
         try(var in=new DataInputStream(new ByteArrayInputStream(raw))) {
             int version=in.readInt();
             if(version < 1)throw new IOException("Invalid wiring format " + version);
-            if(version != 3 && version != 4 && version != FORMAT){
+            if(version < 3 || version > FORMAT){
                 com.mojang.logging.LogUtils.getLogger().warn("Mainframe wiring format {} is unsupported by this build (format {})",version,FORMAT);
                 return unavailable(raw,dirty,version < FORMAT ? "save_older" : "save_newer");
             }
@@ -159,15 +198,23 @@ final class WireMap {
             for(int i=count(in,raw.length);i>0;i--) {
                 var port=port(in);var domain=domain(in);int color=in.readUnsignedByte();
                 var owner=uuid(in);var host=in.readUTF();boolean paid=version>=4 && in.readBoolean();
+                int slot=version>=7?in.readByte():-1;
                 if(color>15)throw new IOException("Invalid binding colour");
                 if(version==3 && CableRoutes.distributorHost(host)){
                     var rear=Port.rear(port.pos(),color);
                     legacyPorts.put(port,rear);
                     if(converted.putIfAbsent(rear,new Binding(rear,domain,color,owner,host,false))!=null)ambiguous.add(rear);
-                }else if(!map.bind(new Binding(port,domain,color,owner,host,paid)))throw new IOException("Invalid bus mapping");
+                }else if(!map.bind(new Binding(port,domain,color,owner,host,paid,slot)))throw new IOException("Invalid bus mapping");
             }
             for(var binding:converted.values())if(!ambiguous.contains(binding.port()) && !map.bind(binding))
                 throw new IOException("Invalid converted bus mapping");
+            if(version<7){
+                for(var position:map.mappedPorts.keySet()){
+                    int slot=0;
+                    for(var binding:map.bindingsAt(position))if(!binding.port().physical())
+                        map.bindings.put(binding.port(),binding.inSlot(slot++));
+                }
+            }
             legacyPorts.replaceAll((port,rear)->ambiguous.contains(rear)?null:rear);
             for(int i=count(in,raw.length);i>0;i--) {
                 var a=port(in);var b=port(in);
@@ -176,8 +223,20 @@ final class WireMap {
                     throw new IOException("Invalid patch lead");
                 var lead=new Lead(a,b,saved.domain,saved.owner,saved.paid,
                         PortGeometry.switchAnchorDepth(saved.domain,a,saved.startAnchor),PortGeometry.switchAnchorDepth(saved.domain,b,saved.endAnchor));
-                if((!PatchShape.inRange(saved) && !PatchShape.inRange(lead)) || !map.add(lead))
-                    throw new IOException("Invalid patch lead");
+                int encoded=version>=6?in.readUnsignedByte():0;
+                if(encoded!=0){
+                    if(encoded>CableKind.values().length)throw new IOException("Unknown cable");
+                    var kind=CableKind.values()[encoded-1];int count=in.readUnsignedShort();
+                    if(kind.domain!=lead.domain || count<2 || count>CableGeometry.MAX_POINTS)throw new IOException("Invalid routed cable");
+                    var points=new ArrayList<net.minecraft.world.phys.Vec3>(count);
+                    for(int j=0;j<count;j++)points.add(CableDraft.readPoint(in));
+                    // The two plugs can project beyond the eight-block socket reach of a hanging lead.
+                    if(CableGeometry.length(points)>kind.range+(kind.patch()?3:.000001)
+                            || points.getFirst().distanceToSqr(a.pos().getCenter())>2
+                            || points.getLast().distanceToSqr(b.pos().getCenter())>2)throw new IOException("Invalid cable length or endpoints");
+                    lead=new Lead(a,b,lead.domain,lead.owner,lead.paid,lead.startAnchor,lead.endAnchor,new CablePath(kind,points,a.pos(),b.pos()));
+                }else if(!PatchShape.inRange(saved) && !PatchShape.inRange(lead))throw new IOException("Invalid patch lead reach");
+                if(!map.add(lead))throw new IOException("Duplicate cable connection");
             }
             map.proofs.read(in,map,legacyPorts);
             if(in.available()!=0)throw new IOException("Trailing wire data");

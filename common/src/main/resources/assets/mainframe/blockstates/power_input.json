@@ -1,8 +1,1139 @@
 {
   "multipart": [
     {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_0"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_0",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "south": "socket|closed",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_0",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_1"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "socket|closed",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_1",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "south": "socket|closed",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_1",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_2"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_2",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "south": "socket|closed",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_2",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_3"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "joined",
+        "down": "socket|closed",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "north": "socket|closed",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_3",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "south": "socket|closed",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_3",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_4"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_4",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "south": "joined",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_4",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_5"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "socket|closed",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_5",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "south": "joined",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_5",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_6"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_6",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "south": "joined",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_6",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_7"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "joined",
+        "down": "joined",
+        "up": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "north": "joined",
+        "south": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_7",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "south": "joined",
+        "north": "socket|closed"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_7",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_8"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_8",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "south": "socket|closed",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_8",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_9"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "socket|closed",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_9",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "south": "socket|closed",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_9",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_10"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_10",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "south": "socket|closed",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_10",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_11"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "joined",
+        "down": "socket|closed",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "north": "socket|closed",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_11",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "south": "socket|closed",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_11",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_12"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_12",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "socket|closed",
+        "south": "joined",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_12",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_13"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "socket|closed",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_13",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "socket|closed",
+        "south": "joined",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_13",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_14"
+      }
+    },
+    {
+      "when": {
+        "east": "socket|closed",
+        "west": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "socket|closed",
+        "south": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "socket|closed",
+        "north": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_14",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "socket|closed",
+        "east": "joined",
+        "south": "joined",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core_14",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
       "apply": {
         "model": "mainframe:block/power_module_core"
+      }
+    },
+    {
+      "when": {
+        "east": "joined",
+        "west": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "joined",
+        "south": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "joined",
+        "north": "joined",
+        "down": "joined",
+        "up": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "north": "joined",
+        "south": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "west": "joined",
+        "east": "joined",
+        "south": "joined",
+        "north": "joined"
+      },
+      "apply": {
+        "model": "mainframe:block/power_module_core",
+        "x": 90
       }
     },
     {

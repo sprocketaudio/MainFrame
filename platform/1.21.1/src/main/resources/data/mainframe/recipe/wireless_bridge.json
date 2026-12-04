@@ -14,7 +14,7 @@
       "item": "minecraft:copper_ingot"
     },
     "W": {
-      "item": "mainframe:wireless_access_point"
+      "item": "mainframe:network_switch"
     },
     "G": {
       "item": "minecraft:gold_ingot"

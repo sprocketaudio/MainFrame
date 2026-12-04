@@ -12434,7 +12434,7 @@
     {
       "id": "0",
       "name": "chassis_rail.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGP0iEtiIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAABUbBAElzhoaAAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
@@ -12443,7 +12443,7 @@
     {
       "id": "1",
       "name": "chassis_dark.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGPUtXNkIAWw/PjxgyQNTCSpZqCHBhY4i4ODA87G4zEWYhQNck8zkaqBBb/09+/fIQxOTk6iNMDVke8k0v0AdyWRAAA7Ww+orP3+gQAAAABJRU5ErkJggg==",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
@@ -12452,7 +12452,7 @@
     {
       "id": "2",
       "name": "drive_platter.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAlklEQVR4nGP0iEtiIAWw/PjxgzQNDGDw5tEDgkpF5BSQNLx7X5Ufh1XdoyfPGRgYlqzdjaIBIuFsZYimeu+x8zZyLAu3XkB3Ehxs3H0UzvZ3tWZgYEBWja5h77HzPNxcyFwGBgZlXR0GBobjt56ja1iydjdBfzMgayDoaQY0DUPe0yJCgsSoRtIAjnaiNHz//p1IpRAAACFnSA+tDZ+6AAAAAElFTkSuQmCC",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAkUlEQVR4nGP09PRkIAWw/PnzhzQNDGDw5MkTgkplZGQQGt7/ZShMTsCq7s2bNwwMDIs3bgEph2uASDjZaaGp3nfomrXS34VbL6A7CQ427j4KZ/u7WjMwMCCrRtew79A1XnZBZC4DA4OKpjEDA8PxW1vQNSzeCBXCD1jgLIKeZhhunhZkJkYxkgZIOiFKA6mpFQBKlEih2c3u9QAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "88ca570b-f78d-51bb-b851-b244e34a74ae",
@@ -12461,7 +12461,7 @@
     {
       "id": "3",
       "name": "drive_platter_spindle.png",
-      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAyUlEQVR4nGP0iEtiIAWw/PjxgzQNDGDw5tEDgkpF5BQQGpBBWlIMMnfWvCXIXCZM1Q7Weg7Werj0M2GqPnD00oGjl3DZyYSpGi7y4OlTTAczYfMeg5O13pFTZxWkpTH1MGHV0NQ/H5krLSsJZ6OEEtw9NmbGECf5GEszMDC8J2gDRLWCNEg1AwPD4R2bXMzV0TWghTdE9XtWyU17T8cEOGK3AVmPtKyktKxkfWM3AwPDkg374eKMDmFR5CQNCIcYwPL9+3cilUIAADtURND3qOneAAAAAElFTkSuQmCC",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAxElEQVR4nGP09PRkIAWw/PnzhzQNDGDw5MkTgkplZGQQGpBBZmEuMnd6/2RkLhOmagdrPQdrPVz6mTBVHzh66cDRS7jsZMJUDRd58PQppoOZsHmPwcla78ipswrS0ph6mLBqaOqfj8yVlpWEs1FCCe4eGzNjiJN8jKUZGBjeE7QBolpBGqSagYHh8I5N7m4W6BrQwhui+j2r5Ka9p2MCHLHbgKxHWlZSWlaypqiKgYFhyYb9cHFGV1dXcpIGhEMMIDm1AgABWkUI/s09IQAAAABJRU5ErkJggg==",
       "width": 16,
       "height": 16,
       "uuid": "8f769ebc-b42c-586e-a47d-debc5b6db612",

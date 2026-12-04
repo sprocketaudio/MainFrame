@@ -11,13 +11,13 @@
       "item": "minecraft:iron_ingot"
     },
     "R": {
-      "item": "minecraft:redstone_block"
+      "item": "mainframe:battery_cell"
     },
     "G": {
       "item": "minecraft:gold_ingot"
     },
     "Q": {
-      "item": "minecraft:quartz"
+      "item": "mainframe:integrated_circuit"
     },
     "C": {
       "item": "minecraft:copper_block"
