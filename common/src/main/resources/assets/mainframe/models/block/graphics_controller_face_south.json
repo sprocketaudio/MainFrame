@@ -1,0 +1,211 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "rail": "mainframe:block/chassis_rail",
+    "dark": "mainframe:block/chassis_dark",
+    "steel": "mainframe:block/chassis_steel",
+    "chip": "mainframe:block/chassis_chip",
+    "light": "mainframe:block/chassis_light",
+    "contact": "mainframe:block/chassis_contact",
+    "cpu": "mainframe:block/package_cpu",
+    "graphics": "mainframe:block/package_graphics",
+    "spreader": "mainframe:block/package_spreader",
+    "pins": "mainframe:block/package_pins",
+    "particle": "mainframe:block/chassis_rail",
+    "graphics_carrier": "mainframe:block/package_graphics_carrier",
+    "graphics_lid": "mainframe:block/package_graphics_lid",
+    "controller_display": "mainframe:block/package_controller_display"
+  },
+  "elements": [
+    {
+      "from": [
+        2.3000000000000007,
+        2.3,
+        14
+      ],
+      "to": [
+        13.7,
+        13.7,
+        14.55
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        3.0999999999999996,
+        5.0,
+        14.55
+      ],
+      "to": [
+        12.9,
+        12.7,
+        15.2
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        3.5999999999999996,
+        5.5,
+        15.2
+      ],
+      "to": [
+        12.4,
+        12.2,
+        15.45
+      ],
+      "faces": {
+        "down": {
+          "texture": "#controller_display"
+        },
+        "up": {
+          "texture": "#controller_display"
+        },
+        "north": {
+          "texture": "#controller_display"
+        },
+        "south": {
+          "texture": "#controller_display",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#controller_display"
+        },
+        "east": {
+          "texture": "#controller_display"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        3.25,
+        14.55
+      ],
+      "to": [
+        11.9,
+        4.0,
+        15.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#graphics_lid"
+        },
+        "up": {
+          "texture": "#graphics_lid"
+        },
+        "north": {
+          "texture": "#graphics_lid"
+        },
+        "south": {
+          "texture": "#graphics_lid",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#graphics_lid"
+        },
+        "east": {
+          "texture": "#graphics_lid"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        3.15,
+        14.55
+      ],
+      "to": [
+        5.6,
+        4.1,
+        15.18
+      ],
+      "faces": {
+        "down": {
+          "texture": "#chip"
+        },
+        "up": {
+          "texture": "#chip"
+        },
+        "north": {
+          "texture": "#chip"
+        },
+        "south": {
+          "texture": "#chip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#chip"
+        },
+        "east": {
+          "texture": "#chip"
+        }
+      }
+    }
+  ]
+}

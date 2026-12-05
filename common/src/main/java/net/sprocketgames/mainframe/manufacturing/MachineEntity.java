@@ -1,0 +1,421 @@
+package net.sprocketgames.mainframe.manufacturing;
+
+import com.google.gson.Gson;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.*;
+import java.util.function.IntUnaryOperator;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.sprocketgames.mainframe.core.*;
+import net.sprocketgames.mainframe.hardware.*;
+import net.sprocketgames.mainframe.runtime.*;
+import net.sprocketgames.mainframe.terminal.ProductionView;
+
+public abstract class MachineEntity extends BlockEntity implements WiredDevice {
+    public enum Face { FRONT, LEFT, RIGHT, TOP, BOTTOM }
+    public enum Mode { INPUT, OUTPUT, BOTH, DISABLED }
+    static final class Job {
+        String id;
+        boolean enabled=true;
+        int priority=1;
+        long batch, produced, progress;
+        String smeltingOutput, activeRecipe;
+        boolean oldBuffer;
+        transient Job primary;
+        transient long lastWork=Long.MIN_VALUE;
+        transient String status="Waiting for CPU";
+        transient ItemStack input=ItemStack.EMPTY,output=ItemStack.EMPTY;
+        Job(String id){this.id=id;}
+        Job configuration(){return primary==null?this:primary;}
+        String selection(){return smeltingOutput==null?id:smeltingOutput;}
+    }
+    static final class Settings {
+        UUID id=UUID.randomUUID(),owner;
+        String lastName="";
+        String customName;
+        ArrayList<Job> jobs=new ArrayList<>();
+        EnumMap<Face,Mode> modes=new EnumMap<>(Face.class);
+        EnumMap<Face,Set<String>> filters=new EnumMap<>(Face.class);
+        boolean export=true;
+        boolean cpuLimited;
+        int cpuPercent=100;
+        int turn,phase,exportCursor;
+    }
+    public record Snapshot(String config,List<ItemStack> stacks){
+        static final Codec<Snapshot> CODEC=RecordCodecBuilder.create(i->i.group(
+                Codec.STRING.fieldOf("config").forGetter(Snapshot::config),
+                ItemStack.OPTIONAL_CODEC.listOf().fieldOf("stacks").forGetter(Snapshot::stacks)).apply(i,Snapshot::new));
+    }
+    static final Gson JSON=new Gson();
+    Settings settings=new Settings();
+    private FurnaceRecipes.Index preparedRecipes;
+    final boolean furnace;
+    CompoundTag unreadable;
+    private final AddressBook book=new AddressBook();
+    private final DeviceLinks links=new DeviceLinks();
+    private long lastVisit=Long.MIN_VALUE;
+    private long lastProductive=Long.MIN_VALUE;
+    String host="";
+    protected MachineEntity(BlockEntityType<?> type,BlockPos pos,BlockState state){
+        super(type,pos,state);furnace=((MachineBlock)state.getBlock()).furnace;
+    }
+    public UUID deviceId(){return settings.id;}
+    public UUID ownerId(){return settings.owner;}
+    public boolean readable(){return unreadable==null;}
+    public AddressBook addressBook(){return book;}
+    public DeviceLinks links(){return links;}
+    public String type(){return furnace?"induction_furnace":"material_synthesiser";}
+    public String configuredName(){return settings.customName==null?"":settings.customName;}
+    public int activeProductionJobs(){
+        int count=0;
+        for(var job:settings.jobs)if(job!=null && state(job).equals("Working"))count++;
+        return count;
+    }
+    public String displayName(CpuEntity cpu){
+        if(settings.customName!=null)return settings.customName;
+        String typeName=getBlockState().getBlock().getName().getString();
+        if(cpu==null)return settings.lastName.isBlank()?typeName:settings.lastName;
+        String label=AssemblyIdentity.deviceName(cpu,type(),deviceId(),typeName);
+        if(!label.equals(settings.lastName)){
+            settings.lastName=label;
+            setChanged();
+        }
+        return label;
+    }
+    boolean rename(String name){
+        String value=name.strip();
+        if(!ProgramBook.validDeviceName(value))return false;
+        settings.customName=value.isEmpty()?null:value;
+        setChanged();
+        return true;
+    }
+    public boolean allowed(UUID actor){
+        return unreadable==null && level instanceof ServerLevel w && !isRemoved() && LoadedWorld.blockEntity(w,worldPosition)==this
+                && AccessPolicy.teammate(ownerId(),actor) && AccessPolicy.allowed(w,worldPosition,actor) && AccessPolicy.allowed(w,worldPosition,ownerId());
+    }
+    @Override public void onLoad(){super.onLoad();if(level instanceof ServerLevel)AdvancedNetwork.seenRadio();}
+    void placed(UUID actor,ItemStack stack){
+        settings.owner=actor;
+        var custom=stack.get(DataComponents.CUSTOM_DATA);
+        if(custom!=null){
+            var data=custom.copyTag();
+            if(data.get("machine") instanceof CompoundTag saved){
+                decode(saved,level.registryAccess());
+                var inherited=collectComponents();
+                if(inherited.has(DataComponents.CUSTOM_DATA)){
+                    data.remove("machine");
+                    var clean=net.minecraft.core.component.DataComponentMap.builder().addAll(inherited)
+                            .set(DataComponents.MAX_STACK_SIZE,null).set(DataComponents.CUSTOM_DATA,
+                                    data.isEmpty()?null:CustomData.of(data));
+                    setComponents(clean.build());
+                }
+            }
+        }
+        setChanged();
+    }
+    CompoundTag encode(HolderLookup.Provider lookup){
+        if(unreadable!=null)return unreadable.copy();
+        return (CompoundTag)Snapshot.CODEC.encodeStart(lookup.createSerializationContext(NbtOps.INSTANCE),snapshot()).getOrThrow();
+    }
+    void decode(CompoundTag tag,HolderLookup.Provider lookup){
+        try{
+            restore(Snapshot.CODEC.parse(lookup.createSerializationContext(NbtOps.INSTANCE),tag).getOrThrow());
+            unreadable=null;
+        }catch(RuntimeException invalid){
+            unreadable=tag.copy();
+            com.mojang.logging.LogUtils.getLogger().error("Cannot read manufacturing inventory at {}. Retaining its original data.",worldPosition,invalid);
+        }
+    }
+    Snapshot snapshot(){
+        var stacks=new ArrayList<ItemStack>(settings.jobs.size()*2);
+        for(var j:settings.jobs){stacks.add(j==null?ItemStack.EMPTY:j.input);stacks.add(j==null?ItemStack.EMPTY:j.output);}
+        return new Snapshot(JSON.toJson(settings),stacks);
+    }
+    void restore(Snapshot saved){
+        var config=com.google.gson.JsonParser.parseString(saved.config).getAsJsonObject();
+        // Cabling and network ownership still need the endpoint identity if its production data fails to load.
+        UUID id=UUID.fromString(config.get("id").getAsString());
+        UUID owner=config.has("owner")?UUID.fromString(config.get("owner").getAsString()):null;
+        settings.id=id;
+        settings.owner=owner;
+        Settings loaded=JSON.fromJson(config,Settings.class);
+        if(loaded==null || loaded.id==null || loaded.jobs==null || loaded.jobs.size()>256 || (loaded.cpuPercent<1 || loaded.cpuPercent>100) ||
+                loaded.modes==null || loaded.filters==null || saved.stacks.size()!=loaded.jobs.size()*2)throw new IllegalArgumentException("Invalid manufacturing inventory");
+        loaded.filters.replaceAll((face,items)->items.size()<=ProductionView.Face.MAX_FILTER_ITEMS?items:
+                new LinkedHashSet<>(items.stream().limit(ProductionView.Face.MAX_FILTER_ITEMS).toList()));
+        for(int i=0;i<loaded.jobs.size();i++){
+            var j=loaded.jobs.get(i);if(j==null)continue;
+            if(j.id==null || j.id.isEmpty() || j.priority<0 || j.priority>2 || j.batch<0 || j.produced<0 || j.progress<0)
+                throw new IllegalArgumentException("Invalid manufacturing job");
+            j.input=saved.stacks.get(2*i);j.output=saved.stacks.get(2*i+1);j.status="Waiting for CPU";
+        }
+        settings=loaded;
+        jobsChanged();
+    }
+    public static void dropped(BlockDropsEvent event){
+        if(!(event.getBlockEntity() instanceof MachineEntity machine) || event.isCanceled())return;
+        for(var drop:event.getDrops()){
+            var stack=drop.getItem();
+            if(!stack.is(machine.getBlockState().getBlock().asItem()))continue;
+            stack.set(DataComponents.MAX_STACK_SIZE,1);
+            NativeMachine.writePortable(machine,stack);
+            return;
+        }
+    }
+    public boolean connected(){return level!=null && lastVisit!=Long.MIN_VALUE && level.getGameTime()-lastVisit<=40;}
+    public void writeInspection(CompoundTag tag){
+        int jobs=0,working=0;
+        for(var j:settings.jobs)if(j!=null){jobs++;if(state(j).equals("Working"))working++;}
+        tag.putString("productionHost",connected()?host:"Disconnected");
+        tag.putInt("productionJobs",jobs);
+        tag.putInt("productionWorking",working);
+    }
+    String state(Job j){
+        var configuration=j.configuration();
+        if(!configuration.enabled)return "Paused";
+        if(configuration.batch>0 && configuration.produced>=configuration.batch)return "Batch complete";
+        if(!connected())return "Disconnected";
+        return j.status.equals("Working") && level.getGameTime()-j.lastWork>5?"Waiting for CPU":j.status;
+    }
+    public Set<String> productionStates(){
+        var states=new LinkedHashSet<String>();
+        for(var job:settings.jobs)if(job!=null)states.add(state(job));
+        return states;
+    }
+    public long productionReading(StarterRule.Input input){
+        long value=0;
+        for(var job:settings.jobs)if(job!=null){
+            value+=switch(input){
+                case MANUFACTURING_INPUT -> job.input.getCount();
+                case MANUFACTURING_OUTPUT -> job.output.getCount();
+                case MANUFACTURING_WORKING -> state(job).equals("Working")?1:0;
+                default -> throw new IllegalArgumentException("Unknown manufacturing reading");
+            };
+        }
+        return value;
+    }
+    public Direction direction(Face face){
+        var front=getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+        return switch(face){case FRONT->front;case LEFT->front.getClockWise();case RIGHT->front.getCounterClockWise();case TOP->Direction.UP;case BOTTOM->Direction.DOWN;};
+    }
+    Face face(Direction side){
+        for(var f:Face.values())if(direction(f)==side)return f;
+        return null;
+    }
+    Mode defaultMode(){return furnace?Mode.BOTH:Mode.OUTPUT;}
+    Mode mode(Face f){return settings.modes.getOrDefault(f,defaultMode());}
+    static String item(ItemStack s){return BuiltInRegistries.ITEM.getKey(s.getItem()).toString();}
+    boolean openFace(Face face){
+        return face!=null && mode(face)!=Mode.DISABLED && allowed(ownerId())
+                && AccessPolicy.allowed((ServerLevel)level,worldPosition.relative(direction(face)),ownerId());
+    }
+    ItemStack visible(Direction side,int slot){
+        var face=face(side);var stack=stack(slot);
+        if(stack.isEmpty())return ItemStack.EMPTY;
+        boolean input=(slot&1)==0;
+        return permits(face,stack,input) || input && canExtractInput(slot) && permits(face,stack,false)?stack:ItemStack.EMPTY;
+    }
+    boolean permits(Face f,ItemStack stack,boolean input){
+        if(stack.isEmpty() || !openFace(f))return false;
+        var mode=mode(f);
+        var items=settings.filters.getOrDefault(f,Set.of());
+        return (items.isEmpty() || items.contains(item(stack))) && (mode==Mode.BOTH || mode==(input?Mode.INPUT:Mode.OUTPUT));
+    }
+    int size(){return settings.jobs.size()*2;}
+    Job at(int slot){return slot>=0 && slot<size()?settings.jobs.get(slot/2):null;}
+    ItemStack stack(int slot){Job j=at(slot);return j==null?ItemStack.EMPTY:(slot%2==0?j.input:j.output);}
+    void set(int slot,ItemStack s){Job j=at(slot);if(j!=null){if(slot%2==0)j.input=s;else j.output=s;}}
+    static int room(ItemStack prior,ItemStack next){
+        if(next.isEmpty() || !prior.isEmpty() && !ItemStack.isSameItemSameComponents(prior,next))return 0;
+        return Math.max(0,next.getMaxStackSize()-prior.getCount());
+    }
+    void jobsChanged(){preparedRecipes=null;}
+    FurnaceRecipes.Index prepareFurnace(ServerLevel world){
+        var index=FurnaceRecipes.at(world);
+        if(preparedRecipes==index)return index;
+        var primaryJobs=new LinkedHashMap<String,Job>();
+        boolean changed=false;
+        for(var job:settings.jobs){
+            if(job==null)continue;
+            job.primary=null;
+            if(job.smeltingOutput==null){
+                var legacy=index.ids().get(job.id);
+                if(legacy!=null){
+                    job.smeltingOutput=legacy.output();
+                    if(job.progress>0)job.activeRecipe=legacy.id();
+                }else if(!job.output.isEmpty())job.smeltingOutput=item(job.output);
+                else if(index.outputs().containsKey(job.id))job.smeltingOutput=job.id;
+                changed|=job.smeltingOutput!=null;
+            }
+            var primary=primaryJobs.putIfAbsent(job.selection(),job);
+            if(primary==null)continue;
+            job.primary=primary;
+            // Keep each saved stack in its original capability slot.
+            if(!job.oldBuffer){
+                primary.enabled|=job.enabled;
+                primary.priority=Math.max(primary.priority,job.priority);
+                primary.batch=primary.batch==0 || job.batch==0?0:addCount(primary.batch,job.batch);
+                primary.produced=addCount(primary.produced,job.produced);
+                job.oldBuffer=true;
+                changed=true;
+            }
+        }
+        preparedRecipes=index;
+        if(changed)setChanged();
+        return index;
+    }
+    private static long addCount(long a,long b){return a+Math.min(b,Long.MAX_VALUE-a);}
+    boolean canExtractInput(int slot){
+        if(furnace && level instanceof ServerLevel world)prepareFurnace(world);
+        var job=at(slot);
+        return job!=null && !job.configuration().enabled;
+    }
+    int accepts(int slot,ItemStack stack){
+        if(!furnace || slot%2!=0 || stack.isEmpty() || !(level instanceof ServerLevel world))return 0;
+        var index=prepareFurnace(world);
+        Job j=at(slot);
+        if(j==null || j.primary!=null || !j.enabled)return 0;
+        int space=room(j.input,stack);
+        return space>0 && index.match(world,j.selection(),stack)!=null?space:0;
+    }
+    boolean acceptsManual(int slot,ItemStack stack){
+        if(!furnace || slot<0 || slot%2!=0 || stack.isEmpty() || !(level instanceof ServerLevel world))return false;
+        var index=prepareFurnace(world);
+        var job=at(slot);
+        return job!=null && job.primary==null && index.match(world,job.selection(),stack)!=null;
+    }
+    void dropCreativeContents(ServerLevel world){
+        for(int slot=0;slot<size();slot++){
+            var stack=stack(slot);
+            if(stack.isEmpty())continue;
+            set(slot,ItemStack.EMPTY);
+            Block.popResource(world,getBlockPos(),stack);
+        }
+        setChanged();
+    }
+    public boolean furnace(){return furnace;}
+    private long nextExportTick;
+    private final Job[] active=new Job[4];
+    private final ItemStack[] results=new ItemStack[4];
+    private final long[] goals=new long[4];
+    private final int[] cursorAtLane=new int[4], phaseAtLane=new int[4];
+    private int cpuRemainder;
+    void resetAllocation(){cpuRemainder=0;}
+    private int cpuAllowance(int capacity,int remaining){
+        if(!settings.cpuLimited)return remaining;
+        // Carry only the fraction of a work unit that could not be scheduled this tick.
+        long hundredths=(long)capacity*settings.cpuPercent+cpuRemainder;
+        cpuRemainder=(int)(hundredths%100);
+        return Math.min(remaining,(int)(hundredths/100));
+    }
+    public int visit(CpuEntity cpu,String hostName,IntUnaryOperator fund,int capacity,int allowance,java.util.function.BooleanSupplier admit){
+        long now=level.getGameTime();if(lastVisit==now)return 0;
+        lastVisit=now;host=hostName;
+        var w=(ServerLevel)level;
+        var recipes=furnace?prepareFurnace(w):null;
+        if(settings.export && now>=nextExportTick){nextExportTick=now+4;export(w);}
+        int n=settings.jobs.size(),paid=0,lanes=0;
+        int max=cpuAllowance(capacity,allowance);
+        for(int checked=0;n>0 && checked<Math.min(32,lanes==0?n*4:n) && lanes<Math.min(active.length,Math.max(1,max));checked++){
+            if(settings.turn>=n){settings.turn=0;settings.phase=(settings.phase+1)%4;}
+            Job j=settings.jobs.get(settings.turn++);
+            if(j==null)continue;
+            Job configuration=j.configuration();
+            if(!configuration.enabled || configuration.batch>0 && configuration.produced>=configuration.batch ||
+                    settings.phase>=(1<<configuration.priority) || alreadyScheduled(configuration,lanes))continue;
+            ItemStack output;long goal;
+            if(furnace){
+                var variant=recipes.match(w,j.selection(),j.input);
+                if(variant==null){
+                    j.status=recipes.outputs().containsKey(j.selection())?"Missing input":"Recipe unavailable";
+                    continue;
+                }
+                if(!variant.id().equals(j.activeRecipe)){
+                    j.activeRecipe=variant.id();
+                    j.progress=0;
+                    setChanged();
+                }
+                output=NativeMachine.result(w,variant.recipe(),j.input);goal=NativeMachine.steps(variant.recipe());
+            }else{
+                var target=MiningService.resource(j.id);
+                if(target==null || !target.available()){j.status="Resource unavailable";continue;}
+                if(cpu==null || !MiningService.has(cpu,ownerId(),j.id)){j.status="Waiting for signatures";continue;}
+                output=NativeMachine.itemStack(j.id);goal=target.synthesisSteps();
+            }
+            int count=output.getCount();
+            if(count<1){j.status="Recipe unavailable";continue;}
+            if(room(j.output,output)<count){j.status="Output full";continue;}
+            cursorAtLane[lanes]=settings.turn-1;phaseAtLane[lanes]=settings.phase;
+            active[lanes]=j;results[lanes]=output;goals[lanes++]=goal;
+        }
+        boolean admitted=lanes>0 && admit.getAsBoolean();
+        boolean postponed=false;
+        for(int lane=0;lane<lanes;lane++){
+            Job j=active[lane];ItemStack output=results[lane];long goal=goals[lane];
+            active[lane]=null;results[lane]=null;
+            if(!admitted){j.status="Waiting for RAM";continue;}
+            long needed=Math.max(0,goal-j.progress);
+            int want=(int)Math.min(needed,Math.ceilDiv(max-paid,lanes-lane));
+            int work=want==0?0:fund.applyAsInt(want);
+            if(work==0 && want>0 && !postponed){
+                settings.turn=cursorAtLane[lane];settings.phase=phaseAtLane[lane];postponed=true;
+            }
+            if(work>0){paid+=work;j.progress+=work;setChanged();lastProductive=now;j.lastWork=now;}
+            j.status=work>0?"Working":"Waiting for CPU";
+            if(j.progress<goal)continue;
+            if(!furnace && !MiningService.consume(cpu,ownerId(),j.id)){j.status="Waiting for signatures";continue;}
+            if(furnace)j.input.shrink(1);
+            int count=output.getCount();
+            j.output=output.copyWithCount(j.output.getCount()+count);
+            var configuration=j.configuration();
+            configuration.produced=addCount(configuration.produced,count);
+            j.progress=0;setChanged();
+        }
+        if(paid>0 && !getBlockState().getValue(BlockStateProperties.LIT)){
+            w.setBlock(worldPosition,getBlockState().setValue(BlockStateProperties.LIT,true),2);
+            w.scheduleTick(worldPosition,getBlockState().getBlock(),12);
+        }
+        return paid;
+    }
+    private boolean alreadyScheduled(Job configuration,int lanes){
+        for(int i=0;i<lanes;i++)if(active[i].configuration()==configuration)return true;
+        return false;
+    }
+    void clearLight(long now){
+        if(lastProductive==Long.MIN_VALUE || now-lastProductive>=12){
+            level.setBlock(worldPosition,getBlockState().setValue(BlockStateProperties.LIT,false),2);
+        }else{
+            level.scheduleTick(worldPosition,getBlockState().getBlock(),(int)(12-(now-lastProductive)));
+        }
+    }
+    // Each slot/face pair continues its destination scan on the next pass, even for large third-party inventories.
+    private int[] destinationOffsets=new int[0];
+    void export(ServerLevel w){
+        int n=settings.jobs.size()*Face.values().length;
+        if(destinationOffsets.length<n)destinationOffsets=Arrays.copyOf(destinationOffsets,n);
+        for(int inspected=0;inspected<Math.min(16,n);inspected++){
+            int key=Math.floorMod(settings.exportCursor++,n);
+            Face f=Face.values()[key/settings.jobs.size()];int slot=(key%settings.jobs.size())*2+1;
+            var source=stack(slot);if(!permits(f,source,false))continue;
+            var target=worldPosition.relative(direction(f));if(!LoadedWorld.loaded(w,target))continue;
+            if(LoadedWorld.blockEntity(w,target) instanceof WiredDevice other && !AccessPolicy.teammate(ownerId(),other.ownerId()))continue;
+            // permits() checked the owner and both sides of the claim boundary above.
+            if(NativeMachine.push(this,w,target,direction(f).getOpposite(),slot,Math.min(4,source.getCount()),key)>0){setChanged();break;}
+        }
+    }
+    int destinationStart(int key,int size){return Math.floorMod(destinationOffsets[key],size);}
+    void scanned(int key,int slot,int size){destinationOffsets[key]=(slot+1)%size;}
+
+}

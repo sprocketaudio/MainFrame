@@ -1,0 +1,211 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "rail": "mainframe:block/chassis_rail",
+    "dark": "mainframe:block/chassis_dark",
+    "steel": "mainframe:block/chassis_steel",
+    "chip": "mainframe:block/chassis_chip",
+    "light": "mainframe:block/chassis_light",
+    "contact": "mainframe:block/chassis_contact",
+    "cpu": "mainframe:block/package_cpu",
+    "graphics": "mainframe:block/package_graphics",
+    "spreader": "mainframe:block/package_spreader",
+    "pins": "mainframe:block/package_pins",
+    "particle": "mainframe:block/chassis_rail",
+    "graphics_carrier": "mainframe:block/package_graphics_carrier",
+    "graphics_lid": "mainframe:block/package_graphics_lid",
+    "controller_display": "mainframe:block/package_controller_display"
+  },
+  "elements": [
+    {
+      "from": [
+        1.45,
+        2.3,
+        2.3000000000000007
+      ],
+      "to": [
+        2,
+        13.7,
+        13.7
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "west": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        5.0,
+        3.0999999999999996
+      ],
+      "to": [
+        1.45,
+        12.7,
+        12.9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        0.55,
+        5.5,
+        3.5999999999999996
+      ],
+      "to": [
+        0.8,
+        12.2,
+        12.4
+      ],
+      "faces": {
+        "down": {
+          "texture": "#controller_display"
+        },
+        "up": {
+          "texture": "#controller_display"
+        },
+        "north": {
+          "texture": "#controller_display"
+        },
+        "south": {
+          "texture": "#controller_display"
+        },
+        "west": {
+          "texture": "#controller_display",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#controller_display"
+        }
+      }
+    },
+    {
+      "from": [
+        1.0,
+        3.25,
+        8
+      ],
+      "to": [
+        1.45,
+        4.0,
+        11.9
+      ],
+      "faces": {
+        "down": {
+          "texture": "#graphics_lid"
+        },
+        "up": {
+          "texture": "#graphics_lid"
+        },
+        "north": {
+          "texture": "#graphics_lid"
+        },
+        "south": {
+          "texture": "#graphics_lid"
+        },
+        "west": {
+          "texture": "#graphics_lid",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#graphics_lid"
+        }
+      }
+    },
+    {
+      "from": [
+        0.82,
+        3.15,
+        4
+      ],
+      "to": [
+        1.45,
+        4.1,
+        5.6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#chip"
+        },
+        "up": {
+          "texture": "#chip"
+        },
+        "north": {
+          "texture": "#chip"
+        },
+        "south": {
+          "texture": "#chip"
+        },
+        "west": {
+          "texture": "#chip",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#chip"
+        }
+      }
+    }
+  ]
+}

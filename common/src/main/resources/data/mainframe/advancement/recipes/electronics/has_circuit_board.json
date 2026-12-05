@@ -1,0 +1,23 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mainframe:circuit_board"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mainframe:basic_computer",
+      "mainframe:communications_array",
+      "mainframe:display_bus",
+      "mainframe:terminal"
+    ]
+  }
+}

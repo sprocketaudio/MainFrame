@@ -1,0 +1,260 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "display_panel",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "display_panel_1",
+      "from": [
+        0,
+        0,
+        13
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b9e7198f-0b63-5959-b08f-c8173d7d9063",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            13,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "display_panel_2",
+      "from": [
+        -0.008,
+        6.75,
+        13.25
+      ],
+      "to": [
+        -0.008,
+        9.25,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "066d2dc0-1679-5a50-a162-c399f001f6d5",
+      "faces": {
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "display_panel_3",
+      "from": [
+        16.008,
+        6.75,
+        13.25
+      ],
+      "to": [
+        16.008,
+        9.25,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "19cfd22a-8623-5ecb-9cb5-1252b983209b",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "display_panel_4",
+      "from": [
+        6.75,
+        16.008,
+        13.25
+      ],
+      "to": [
+        9.25,
+        16.008,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6937d1b7-b1df-5077-8110-3fa8256a0faa",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "display_panel_5",
+      "from": [
+        6.75,
+        -0.008,
+        13.25
+      ],
+      "to": [
+        9.25,
+        -0.008,
+        15.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e2dd5770-76a1-5201-b659-c0d8a7b942ce",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "b9e7198f-0b63-5959-b08f-c8173d7d9063",
+    "066d2dc0-1679-5a50-a162-c399f001f6d5",
+    "19cfd22a-8623-5ecb-9cb5-1252b983209b",
+    "6937d1b7-b1df-5077-8110-3fa8256a0faa",
+    "e2dd5770-76a1-5201-b659-c0d8a7b942ce"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "production_alloy.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAWElEQVR4nGN0dXVlIAUwkaSaAa6BBQyI0cACof78+UMFJ7Fgs5YFjwas1jIR6RJqa2DBHWgsWEXxBBoT8WYzYLWBYIQQ6+nPYEAgHpABLy8vaTaQ7CQ4AABdGxMCTbgwDQAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "1b038aa8-4d76-59ed-89ed-33c0db2d765e",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "display_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwyHhEEan6yY5lIA0MDAwhMYEEVa9Zsh5qAzKfKCdBwL3V0xhwA6XQLAiDCU2ibONuXAzsGggCJko1dPm74mLQy0kscBYk4DADFx6gFNuA1TxMALWByHTBwMDASGryBgCkYxu1EFV/jwAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "a38262be-6c47-511e-a40c-df3beb20353f",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "display_panel.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAT0lEQVR4nGPU1NRkIAWwMDAwfBcWJ1I159uXIA0MDAxCbOz4lb779RNhA5oQfsBEpGPgYFTDoAqld4Si2WtyLYTBqKmpSXLi43z7kngnAQABQRMYVWBhkgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "7d043417-65ed-5dc7-9984-43d3a7b8cbee",
+      "internal": true
+    }
+  ]
+}

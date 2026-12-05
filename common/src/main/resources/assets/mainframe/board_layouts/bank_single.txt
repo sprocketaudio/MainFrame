@@ -1,0 +1,3 @@
+# x y z  stage  block  [block properties]
+0 0 0  MEMORY  hardware_connector
+1 0 0  MEMORY  ram along_x=true

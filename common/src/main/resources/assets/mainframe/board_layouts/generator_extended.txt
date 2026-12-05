@@ -1,0 +1,11 @@
+# x y z  stage  block  [block properties]
+2 0 1 POWER minecraft:lava
+2 1 1 POWER thermoelectric_generator facing=north
+1 1 1 COOLING thermal_conductor
+3 1 1 COOLING thermal_conductor
+1 2 1 COOLING cooling_fin facing=up
+3 2 1 COOLING cooling_fin facing=up
+0 1 1 COOLING cooling_fin facing=west
+4 1 1 COOLING cooling_fin facing=east
+1 1 0 COOLING cooling_fin facing=north
+3 1 0 COOLING cooling_fin facing=north

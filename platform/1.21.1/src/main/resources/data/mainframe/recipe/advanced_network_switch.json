@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "EFE",
+    "RSR",
+    "EFE"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "F": {
+      "item": "mainframe:fibre_cable"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "S": {
+      "item": "mainframe:network_switch"
+    }
+  },
+  "result": {
+    "id": "mainframe:advanced_network_switch"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mainframe:silicon_wafer"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mainframe:integrated_circuit",
+      "mainframe:ram",
+      "mainframe:graphics_capacity"
+    ]
+  }
+}

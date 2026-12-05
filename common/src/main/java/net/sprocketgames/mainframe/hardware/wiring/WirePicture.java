@@ -1,0 +1,374 @@
+package net.sprocketgames.mainframe.hardware.wiring;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.phys.Vec3;
+import net.sprocketgames.mainframe.hardware.HardwareBlocks;
+import net.sprocketgames.mainframe.client.ControlText;
+
+final class WirePicture {
+    record Segment(Vec3 start,Vec3 end,int color) {}
+    record PlugFace(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {}
+    private static final double PIXEL = 1 / 16d;
+    private static final double PLUG_DEPTH = CableGeometry.PLUG / PIXEL;
+    private static WeakReference<ClientLevel> lastWorld=new WeakReference<>(null);
+    private static long expires;
+    private static List<Segment> traces=List.of();
+    private static Map<WireView.Span,List<PlugFace>> meshes=Map.of();
+    private static CablePreview.View lastPreview;
+    private static Vec3 previewCamera;
+    private static List<PlugFace> previewMesh=List.of();
+    private static List<Segment> obstruction=List.of();
+
+    private static WeakReference<ClientLevel> aimWorld=new WeakReference<>(null);
+    private static WireView.Aim aim;
+    private static long aimExpires;
+    private static long nextReverseHint;
+    private static BlockPos outlined;
+    private static int outlineColor;
+    private static int outlineSelection=-1;
+    private static List<WireView.RearSockets> outlineBanks=List.of();
+    private static List<Segment> outline=List.of();
+    private static WireView.Snapshot cached;
+    private static int emphasis=-1;
+    static void receive(WireView.Snapshot picture) {
+        var current=Minecraft.getInstance().level;
+        if(current==null || !WireRenderer.dimension(current).equals(picture.dimension()))return;
+        var player=Minecraft.getInstance().player;
+        if(player==null)return;
+        int selected=picture.toolState()&15;
+        boolean display=(picture.toolState()&16)!=0;
+        expires=current.getGameTime()+75;
+        if(lastWorld.get()==current && picture.equals(cached) && emphasis==selected+(display?16:0))return;
+        cached=picture;emphasis=selected+(display?16:0);
+        var hidden=new ArrayList<Segment>();
+        for(var c:picture.cells()) {
+            int column=c.color()&3,row=c.color()>>2;
+            var p=c.pos().getCenter().add((column-1.5)*.07,(c.display()?.13:-.13)+(((row+column)&3)-1.5)*.05,(row-1.5)*.07);
+            int color=0xff000000 | DyeColor.byId(c.color()).getTextureDiffuseColor();
+            if(c.color()!=selected || c.display()!=display){
+                color=0xff000000 | (((color>>16&255)*2/3+32)<<16) | (((color>>8&255)*2/3+32)<<8) | ((color&255)*2/3+32);
+            }else{
+                int r=(color>>16)&255,g=(color>>8)&255,b=color&255;
+                color=0xff000000 | (Math.min(255,r+40)<<16) | (Math.min(255,g+40)<<8) | Math.min(255,b+40);
+            }
+            if(c.display()){
+                hidden.add(new Segment(p.add(-.06,0,0),p.add(0,.07,0),color));
+                hidden.add(new Segment(p.add(0,.07,0),p.add(.06,0,0),color));
+            }else hidden.add(new Segment(p.add(0,-.06,0),p.add(0,.06,0),color));
+            for(var f:Direction.values()){
+                int bit=1<<f.ordinal();
+                if((c.sides()&bit)!=0)hidden.add(new Segment(p,p.add(f.getStepX()*.5,f.getStepY()*.5,f.getStepZ()*.5),color));
+            }
+            for(var tap:c.taps()){
+                var socket=tap.total()>0?RearSocketLayout.centre(c.pos(),tap.face(),tap.total(),tap.slot())
+                        :c.pos().getCenter().add(PortGeometry.normal(tap.face()).scale(.5));
+                hidden.add(new Segment(p,socket,color));
+            }
+        }
+        var previous=lastWorld.get()==current?meshes:Map.<WireView.Span,List<PlugFace>>of();
+        var next=new HashMap<WireView.Span,List<PlugFace>>();
+        for(var span:picture.leads()) {
+            var known=previous.get(span);
+            if(known==null){
+                var faces=new ArrayList<PlugFace>();
+                var points=span.points();
+                var kind=span.kind();
+                if(span.start()!=null)plug(faces,points.getFirst(),span.start(),kind);
+                if(span.end()!=null)plug(faces,points.getLast(),span.end(),kind);
+                CableMesh.body(faces,points,span.before(),span.after(),span.kind(),null,null);
+                known=List.copyOf(faces);
+            }
+            next.put(span,known);
+        }
+        lastWorld=new WeakReference<>(current);expires=current.getGameTime()+75;
+        traces=List.copyOf(hidden);meshes=next;
+    }
+
+    private static void plug(List<PlugFace> faces, Vec3 tip, Direction face, CableKind kind) {
+        var normal = PortGeometry.normal(face);
+        var right = JackFixtureBlock.right(face).scale(PIXEL);
+        var up = JackFixtureBlock.up(face).scale(PIXEL);
+        if(kind==CableKind.POWER && face.getAxis().isVertical()){
+            right=new Vec3(-right.z,0,right.x);
+            up=new Vec3(-up.z,0,up.x);
+        }
+        var depth = normal.scale(PIXEL);
+        var base = tip.subtract(normal.scale(PIXEL*PLUG_DEPTH));
+        var body = base.add(depth.scale(.12));
+        var collar = base.add(depth.scale(.49));
+        plugPart(faces, base, right.scale(.65), up.scale(.44), depth.scale(.12), 0xff464842);
+        plugPart(faces, body, right.scale(.52), up.scale(.35), depth.scale(.37), kind==CableKind.POWER?0xffa44442:kind.display()?0xff537582:0xff777166);
+        plugPart(faces, body.subtract(up.scale(.39)), right.scale(.28), up.scale(.07), depth.scale(.42), kind==CableKind.POWER?0xffcc7267:kind.display()?0xff87b6bb:0xff908570);
+        plugPart(faces, collar, right.scale(.28), up.scale(.23), depth.scale(PLUG_DEPTH - .49), 0xff424b4b);
+    }
+
+    private static void plugPart(List<PlugFace> faces, Vec3 back, Vec3 halfWidth, Vec3 halfHeight,
+                                 Vec3 extrusion, int color) {
+        var bottomLeft = back.subtract(halfWidth).subtract(halfHeight);
+        var bottomRight = back.add(halfWidth).subtract(halfHeight);
+        var topRight = back.add(halfWidth).add(halfHeight);
+        var topLeft = back.subtract(halfWidth).add(halfHeight);
+        var a = bottomLeft.add(extrusion);
+        var b = bottomRight.add(extrusion);
+        var c = topRight.add(extrusion);
+        var d = topLeft.add(extrusion);
+        faces.add(new PlugFace(a, d, c, b, color));
+        faces.add(new PlugFace(topLeft, topRight, c, d, shade(color, 1.15)));
+        faces.add(new PlugFace(bottomLeft, a, b, bottomRight, shade(color, .70)));
+        faces.add(new PlugFace(bottomLeft, topLeft, d, a, shade(color, .92)));
+        faces.add(new PlugFace(bottomRight, b, c, topRight, shade(color, .82)));
+    }
+
+    static int shade(int color, double light) {
+        return 0xff000000 | Math.min(255,(int)((color >> 16 & 255)*light)) << 16
+                | Math.min(255,(int)((color >> 8 & 255)*light)) << 8 | Math.min(255,(int)((color & 255)*light));
+    }
+
+    static String socketFault(WireMap.Port port,int context) {
+        var world=Minecraft.getInstance().level;
+        return aim!=null && world!=null && world==aimWorld.get() && aim.context()==context &&
+                world.getGameTime()<aimExpires && aim.pos().equals(port.pos()) && aim.port()==port.index()
+                ? aim.fault() : null;
+    }
+    static void receiveAim(WireView.Aim result){
+        var client=Minecraft.getInstance();
+        var world=client.level;
+        if(world==null || !WireRenderer.dimension(world).equals(result.dimension()))return;
+        long now=world.getGameTime();
+        if("reverse_hint".equals(result.fault()) && (aimWorld.get()!=world || !result.equals(aim) || now>=nextReverseHint)
+                && client.screen==null && client.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(result.pos())){
+            client.gui.setOverlayMessage(Component.translatable("mainframe.wire.reverse_hint",
+                    ControlText.sneak(client.options.keyShift,true),ControlText.action(client.options.keyUse,false)),false);
+            nextReverseHint=now+40;
+        }
+        aimWorld=new WeakReference<>(world);aim=result;aimExpires=now+16;
+    }
+
+    record Target(BlockPos pos,CableRoutes.Domain domain,HardwareBlocks.TraceJoin trace) {}
+
+    static Target target(){
+        var mc=Minecraft.getInstance();
+        if(mc.level==null || mc.player==null || mc.screen!=null || mc.player.isSpectator()
+                || !mc.player.getMainHandItem().is(WireRegistration.TOOL.get())
+                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK
+                || !mc.level.hasChunkAt(hit.getBlockPos()))return null;
+        var pos=hit.getBlockPos();
+        var state=mc.level.getBlockState(pos);
+        if(HardwareBlocks.isTrace(state)){
+            var join=HardwareBlocks.traceJoin(mc.level,state,hit);
+            return join==null?null:new Target(pos,null,join);
+        }
+        var selected=Wiring.family(mc.player.getMainHandItem(),mc.player.getOffhandItem());
+        var domain=Wiring.targetDomain(mc.level,pos,state,selected);
+        if(domain==null || Wiring.mountedDistributor(state) && mc.player.getOffhandItem().isEmpty())return null;
+        return new Target(Wiring.overlayWall(pos,state),domain,null);
+    }
+
+    static String confirmed(BlockPos target){
+        var mc=Minecraft.getInstance();
+        if(target==null || mc.player==null || mc.level==null || mc.level!=aimWorld.get() || aim==null
+                || mc.level.getGameTime()>=aimExpires || !target.equals(aim.pos()) || "none".equals(aim.fault())
+                || aim.context()!=WireView.context(mc.player))return null;
+        return aim.fault();
+    }
+
+    static int occupiedRearSocket(){
+        var target=target();
+        if(target==null || target.trace()!=null || confirmed(target.pos())==null)return -1;
+        var player=Minecraft.getInstance().player;
+        var eye=player.getEyePosition();
+        var view=player.getViewVector(1);
+        double nearest=Double.POSITIVE_INFINITY;
+        int selected=-1;
+        for(var bank:aim.rear()){
+            var face=bank.mount();
+            int slot=RearSocketLayout.hit(target.pos(),face,bank.total(),eye,view,Math.min(8,player.blockInteractionRange()));
+            if(slot<0)continue;
+            double distance=RearSocketLayout.centre(target.pos(),face,bank.total(),slot).distanceToSqr(eye);
+            if(distance>=nearest)continue;
+            nearest=distance;
+            selected=(bank.occupied()&(1<<slot))==0 ? -1
+                    : DisconnectCable.REAR+face.ordinal()*RearSocketLayout.MAX_SLOTS+slot;
+        }
+        return selected;
+    }
+
+    static List<Segment> targetOutline(){
+        var target=target();
+        if(target==null || target.trace()!=null)return List.of();
+        var pos=target.pos();
+        var fault=confirmed(pos);
+        var banks=fault==null?List.<WireView.RearSockets>of():aim.rear();
+        boolean inspect=fault==null || !banks.isEmpty() && ("lane_installed".equals(fault) || "rear_stub_place".equals(fault));
+        int tint=inspect?0xffc5cbd2:fault.isEmpty()?0xff77ffa7:0xffff745f;
+        int selection=banks.isEmpty()?-1:aim.port();
+        if(pos.equals(outlined) && selection==outlineSelection && tint==outlineColor && banks.equals(outlineBanks))return outline;
+        outlined=pos.immutable();outlineSelection=selection;outlineColor=tint;outlineBanks=banks;
+        var lines=new ArrayList<>(outlineBox(pos,tint));
+        for(var bank:banks)rearSockets(lines,pos,bank,selection);
+        outline=List.copyOf(lines);
+        return outline;
+    }
+    private static void rearSockets(List<Segment> lines,BlockPos wall,WireView.RearSockets bank,int selection){
+        var face=bank.mount();
+        var right=JackFixtureBlock.right(face);
+        var up=JackFixtureBlock.up(face);
+        var halfWidth=right.scale(RearSocketLayout.HALF_WIDTH);
+        var halfHeight=up.scale(RearSocketLayout.HALF_HEIGHT);
+        for(int i=0;i<bank.total();i++){
+            var p=RearSocketLayout.centre(wall,face,bank.total(),i);
+            var a=p.subtract(halfWidth).subtract(halfHeight);var b=p.add(halfWidth).subtract(halfHeight);
+            var c=p.add(halfWidth).add(halfHeight);var d=p.subtract(halfWidth).add(halfHeight);
+            boolean used=(bank.occupied()&(1<<i))!=0;
+            boolean hovered=selection==face.ordinal()*RearSocketLayout.MAX_SLOTS+i;
+            int tint=hovered?0xffeffff9:used?0xffffb961:0xff78ead2;
+            lines.add(new Segment(a,b,tint));lines.add(new Segment(b,c,tint));
+            lines.add(new Segment(c,d,tint));lines.add(new Segment(d,a,tint));
+            int pending=bank.pendingColour(i);
+            if(pending>=0){
+                int cable=0xff000000 | DyeColor.byId(pending).getTextureDiffuseColor();
+                var tip=RearSocketLayout.stubTip(wall,face,bank.total(),i);
+                lines.add(new Segment(p,tip,cable));
+                lines.add(new Segment(tip.subtract(right.scale(.025)),tip.add(right.scale(.025)),cable));
+            }else if(used)lines.add(new Segment(p.subtract(halfWidth),p.add(halfWidth),0xffffb961));
+        }
+    }
+    static String hudFault(BlockPos pos){
+        String fault=confirmed(pos);
+        return "lane_installed".equals(fault) && !aim.rear().isEmpty()?null:fault;
+    }
+    static Component concealedControls(){
+        var options=Minecraft.getInstance().options;
+        return Component.translatable("mainframe.wire.concealed_controls",ControlText.sneak(options.keyShift,true),
+                ControlText.action(options.keyUse,true),ControlText.action(options.keyUse,false));
+    }
+    static List<Segment> outlineBox(BlockPos pos,int tint){
+        return outlineBox(new net.minecraft.world.phys.AABB(pos).deflate(.04),tint);
+    }
+    static List<Segment> outlineBox(net.minecraft.world.phys.AABB box,int tint){
+        var a=new Vec3(box.minX,box.minY,box.minZ);
+        double dx=box.getXsize(),dy=box.getYsize(),dz=box.getZsize();
+        var lines=new ArrayList<Segment>(12);
+        for(int i=0;i<8;i++)for(int bit=1;bit<=4;bit*=2)if((i&bit)==0){
+            var from=a.add((i&1)*dx,((i>>1)&1)*dy,((i>>2)&1)*dz);
+            lines.add(new Segment(from,from.add(bit==1?dx:0,bit==2?dy:0,bit==4?dz:0),tint));
+        }
+        return List.copyOf(lines);
+    }
+
+    static List<Segment> jackOutline(){
+        var mc=Minecraft.getInstance();
+        var world=mc.level;
+        if(world==null || mc.player==null || mc.screen!=null || mc.player.isSpectator()
+                || world!=aimWorld.get() || aim==null || aim.context()<WireView.PATCH_CONTEXT
+                || aim.context()!=WireView.cableContext(mc.player) || world.getGameTime()>=aimExpires
+                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK
+                || !aim.pos().equals(hit.getBlockPos()) || !world.hasChunkAt(hit.getBlockPos()))return List.of();
+        var state=world.getBlockState(hit.getBlockPos());
+        if(!(state.getBlock() instanceof JackFixtureBlock) && !LegacySockets.precision(state)
+                && !CableRoutes.machine(state) && !CableRoutes.displaySocket(state) && !PowerSockets.endpoint(state))return List.of();
+        var domain=WireView.aimDomain(aim.context());
+        var port=Wiring.targetPort(state,hit,domain);
+        if(port==null || port.index()!=aim.port() || !aim.fault().isEmpty())return List.of();
+        int anchor=CableGeometry.socketAnchor(state,port);
+        if(anchor<0)return List.of();
+        var face=PortGeometry.face(port,anchor);
+        var centre=PortGeometry.tip(port,anchor).add(PortGeometry.normal(face).scale(.005));
+        var right=JackFixtureBlock.right(face).scale(JackFixtureBlock.JACK_RADIUS);
+        var up=JackFixtureBlock.up(face).scale(JackFixtureBlock.JACK_RADIUS);
+        var a=centre.subtract(right).subtract(up);
+        var b=centre.add(right).subtract(up);
+        var c=centre.add(right).add(up);
+        var d=centre.subtract(right).add(up);
+        int tint=domain==CableRoutes.Domain.POWER?0xffff8580:domain==CableRoutes.Domain.DISPLAY?0xff83e0ef:0xff88ffcd;
+        return List.of(new Segment(a,b,tint),new Segment(b,c,tint),new Segment(c,d,tint),new Segment(d,a,tint));
+    }
+
+    private static boolean current() {
+        var client=Minecraft.getInstance();var world=lastWorld.get();
+        return client.player!=null && world!=null && client.level==world && world.getGameTime()<expires;
+    }
+
+    static List<List<PlugFace>> surfaces(Vec3 camera) {
+        var layers=new ArrayList<List<PlugFace>>();
+        if(current()){
+            for(var entry:meshes.entrySet()){
+                var span=entry.getKey();
+                if(span.points().getFirst().distanceToSqr(camera)>48*48)continue;
+                layers.add(entry.getValue());
+                if(span.kind().domain==CableRoutes.Domain.NETWORK){
+                    routerLight(layers,span.points().getFirst(),span.start());
+                    routerLight(layers,span.points().getLast(),span.end());
+                }
+            }
+        }
+        var view=CablePreview.current();
+        if(view!=lastPreview || view!=null && (previewCamera==null || previewCamera.distanceToSqr(camera)>4)){
+            lastPreview=view;previewCamera=camera;
+            var faces=new ArrayList<PlugFace>();
+            obstruction=List.of();
+            if(view!=null){
+                var markers=new ArrayList<Segment>();
+                var points=view.plan().points();
+                var world=Minecraft.getInstance().level;
+                var kind=view.kind();
+                if(!points.isEmpty() && world!=null){
+                    var start=view.start();
+                    if(start!=null && points.getFirst().distanceToSqr(camera)<48*48 && world.hasChunkAt(start.pos())){
+                        var anchor=CableGeometry.socketAnchor(world.getBlockState(start.pos()),start);
+                        if(anchor>=0)plug(faces,points.getFirst(),PortGeometry.face(start,anchor),kind);
+                    }
+                    var end=view.destination();
+                    if(end!=null && points.getLast().distanceToSqr(camera)<48*48 && world.hasChunkAt(end.pos())){
+                        var anchor=CableGeometry.socketAnchor(world.getBlockState(end.pos()),end);
+                        if(anchor>=0)plug(faces,points.getLast(),PortGeometry.face(end,anchor),kind);
+                    }
+                    CableMesh.draft(faces,markers,view,world,camera);
+                }
+                if(view.plan().blocked()!=null)markers.addAll(outlineBox(view.plan().blocked(),0xffed4b39));
+                obstruction=List.copyOf(markers);
+            }
+            previewMesh=List.copyOf(faces);
+        }
+        if(!previewMesh.isEmpty())layers.add(previewMesh);
+        return layers;
+    }
+
+    private static void routerLight(List<List<PlugFace>> layers,Vec3 tip,Direction face) {
+        if(face==null || !face.getAxis().isHorizontal())return;
+        var normal=PortGeometry.normal(face);
+        var pos=BlockPos.containing(tip.subtract(normal.scale(.12)));
+        var seat=Vec3.atLowerCornerOf(pos).add(LegacySockets.routerSocketCentre(face));
+        if(tip.distanceToSqr(seat.add(normal.scale(CableGeometry.PLUG+.003)))>1e-6)return;
+        var world=Minecraft.getInstance().level;
+        if(world==null || !world.hasChunkAt(pos) || !CableRoutes.id(world.getBlockState(pos)).equals("mainframe:network_router"))return;
+        var right=JackFixtureBlock.right(face);
+        var centre=seat.add(normal.scale(.003)).add(right.scale(2.45*PIXEL)).add(0,1.48*PIXEL,0);
+        var halfWidth=right.scale(.48*PIXEL);
+        var halfHeight=new Vec3(0,.26*PIXEL,0);
+        layers.add(List.of(new PlugFace(centre.subtract(halfWidth).subtract(halfHeight),
+                centre.subtract(halfWidth).add(halfHeight),centre.add(halfWidth).add(halfHeight),
+                centre.add(halfWidth).subtract(halfHeight),0xff84b6a5)));
+    }
+
+    static List<Segment> obstruction() { return obstruction; }
+
+    static List<Segment> visible(boolean concealed) {
+        if(!current())return List.of();
+        if(!concealed)return List.of();
+        return Minecraft.getInstance().player.getMainHandItem().is(WireRegistration.TOOL.get())
+                ? traces : List.of();
+    }
+}

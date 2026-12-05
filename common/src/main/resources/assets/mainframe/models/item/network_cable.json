@@ -1,0 +1,10 @@
+{
+  "parent": "mainframe:item/cable_coil",
+  "loader": "neoforge:obj",
+  "model": "mainframe:models/item/cable_coil.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "jacket": "mainframe:block/network_cable_jacket"
+  }
+}

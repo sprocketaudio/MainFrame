@@ -1,0 +1,5 @@
+# x y z  stage  block  [block properties]
+0 0 0  COMMUNICATIONS  hardware_connector
+1 0 0  COMMUNICATIONS  communications_array
+1 0 1  COMMUNICATIONS  antenna_element
+1 0 2  COMMUNICATIONS  quantum_antenna

@@ -1,0 +1,22 @@
+{
+  "display_socket": [
+    2,
+    3
+  ],
+  "display_bus": [
+    6,
+    0
+  ],
+  "display_panel": [
+    3,
+    0
+  ],
+  "sensor": [
+    3,
+    5
+  ],
+  "actuator": [
+    3,
+    5
+  ]
+}

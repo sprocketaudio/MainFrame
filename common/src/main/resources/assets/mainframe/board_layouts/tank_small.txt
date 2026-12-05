@@ -1,0 +1,2 @@
+# x y z  stage  block  [block properties]
+0 0 0  COOLING  coolant_reservoir

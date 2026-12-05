@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GQG",
+    "RCR",
+    "GQG"
+  ],
+  "key": {
+    "G": "minecraft:amethyst_shard",
+    "Q": "mainframe:silicon_wafer",
+    "R": "minecraft:redstone",
+    "C": "mainframe:integrated_circuit"
+  },
+  "result": {
+    "id": "mainframe:graphics_processor",
+    "count": 1
+  }
+}

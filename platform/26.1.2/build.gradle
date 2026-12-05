@@ -1,0 +1,109 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+group = 'net.sprocketgames.mainframe'
+version = '0.1'
+base.archivesName = 'mainframe-neoforge-26.1.2'
+if (providers.gradleProperty('verificationBuild').isPresent()) {
+    layout.buildDirectory = layout.projectDirectory.dir('build/verification')
+}
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets.main.java.srcDirs += ['../../core/src/main/java', '../../common/src/main/java']
+sourceSets.main.resources.srcDir '../../common/src/main/resources'
+
+repositories {
+    maven { url = 'https://maven.ftb.dev/releases'; content { includeGroup 'dev.ftb.mods' } }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+
+dependencies {
+    compileOnly('curse.maven:jei-238222:9729315') { transitive = false }
+    def aeJar = providers.gradleProperty('aeJar')
+    def ae2 = aeJar.present ? files(aeJar.get()) : 'curse.maven:applied-energistics-2-223794:9022271'
+    compileOnly ae2
+    if (providers.gradleProperty('aeTests').isPresent()) runtimeOnly ae2
+    def optional = [
+        'dev.ftb.mods:ftb-chunks-neoforge:26.1.2.9',
+        'dev.ftb.mods:ftb-teams-neoforge:26.1.2.5',
+        'dev.ftb.mods:ftb-library-neoforge:26.1.2.11',
+        'curse.maven:jade-324717:9156414'
+    ]
+    optional.each { dependency ->
+        compileOnly(dependency) { transitive = false }
+        if (providers.gradleProperty('withIntegrations').isPresent()) {
+            runtimeOnly(dependency) { transitive = false }
+        }
+    }
+    if (providers.gradleProperty('extraRunMods').isPresent()) {
+        runtimeOnly fileTree(providers.gradleProperty('extraRunMods').get()) { include '*.jar' }
+    }
+}
+
+neoForge {
+    version = '26.1.2.126'
+    runs {
+        client { client(); gameDirectory = file('run/client') }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run/server') }
+        gameTestServer { type = 'gameTestServer'; gameDirectory = file('run/gametest') }
+    }
+    mods { mainframe { sourceSet(sourceSets.main) } }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+if (providers.gradleProperty('testPipeJar').isPresent()) {
+    sourceSets {
+        integration {
+            java.srcDir '../../common/src/aeTest/java'
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += output + compileClasspath
+        }
+    }
+    def pipe = files(providers.gradleProperty('testPipeJar').get())
+    dependencies { integrationCompileOnly pipe; runtimeOnly pipe }
+    neoForge.mods.named('mainframe') { sourceSet(sourceSets.integration) }
+    neoForge.runs { integrationServer { server(); programArgument '--nogui'; gameDirectory = file('run/integration') } }
+    neoForge.runs {
+        screenServer {
+            server(); programArgument '--nogui'; gameDirectory = file('run/screen-server')
+            systemProperty 'mainframe.screenCheck', 'true'
+        }
+        screenClient {
+            client(); gameDirectory = file('run/screen-client')
+            programArguments.addAll('--username','BaseBuilder','--quickPlayMultiplayer','127.0.0.1:25581','--width','640','--height','480')
+            systemProperty 'mainframe.screenCheck', 'true'
+        }
+    }
+    tasks.named('runIntegrationServer') {
+        def result = layout.projectDirectory.file('run/integration/integration-result.txt').asFile
+        doFirst { if (result.exists()) result.delete() }
+        doLast {
+            if (!result.isFile() || !result.text.startsWith('PASS')) {
+                throw new GradleException(result.exists() ? result.text : 'Server integration result missing')
+            }
+        }
+    }
+}
+
+if (providers.gradleProperty('powerTests').isPresent()) {
+    sourceSets {
+        powerTest {
+            java.srcDirs 'src/powerTest/java', '../../common/src/powerTest/java'
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += output + compileClasspath
+        }
+    }
+    neoForge.mods.named('mainframe') { sourceSet(sourceSets.powerTest) }
+    neoForge.runs { powerServer { server(); programArgument '--nogui'; gameDirectory = file('run/power-check') } }
+    if (providers.gradleProperty('panelPhoto').isPresent()) neoForge.runs {
+        panelClient {
+            client(); gameDirectory = file('run/panel-client')
+            systemProperty 'mainframe.panelCheck','true'
+            if (project.hasProperty('wirePhoto')) systemProperty 'mainframe.wiringPhoto','true'
+            programArguments.addAll('--quickPlaySingleplayer','panel-render','--width','800','--height','540')
+        }
+    }
+}

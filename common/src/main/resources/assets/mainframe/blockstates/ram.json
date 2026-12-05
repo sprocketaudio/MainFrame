@@ -1,0 +1,32 @@
+{
+  "variants": {
+    "along_x=true,start=false,end=false": {
+      "model": "mainframe:block/ram_00"
+    },
+    "along_x=false,start=false,end=false": {
+      "model": "mainframe:block/ram_00",
+      "y": 90
+    },
+    "along_x=true,start=false,end=true": {
+      "model": "mainframe:block/ram_01"
+    },
+    "along_x=false,start=false,end=true": {
+      "model": "mainframe:block/ram_01",
+      "y": 90
+    },
+    "along_x=true,start=true,end=false": {
+      "model": "mainframe:block/ram_10"
+    },
+    "along_x=false,start=true,end=false": {
+      "model": "mainframe:block/ram_10",
+      "y": 90
+    },
+    "along_x=true,start=true,end=true": {
+      "model": "mainframe:block/ram"
+    },
+    "along_x=false,start=true,end=true": {
+      "model": "mainframe:block/ram",
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "advanced_network_switch_reverse",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "advanced_network_switch_reverse_1",
+      "from": [
+        0.0,
+        0.0,
+        8
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ce34fbeb-c5c9-5edb-b878-34f6c396d604",
+      "faces": {
+        "down": {
+          "uv": [
+            0.0,
+            0,
+            16.0,
+            8
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0.0,
+            8,
+            16.0,
+            16
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            8,
+            0.0,
+            16,
+            16.0
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0.0,
+            8,
+            16.0
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "advanced_network_switch_reverse_2",
+      "from": [
+        6.75,
+        6.75,
+        7.97
+      ],
+      "to": [
+        9.25,
+        9.25,
+        8
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4b4fbe66-6839-58ab-b7f5-af75a8a56f16",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "ce34fbeb-c5c9-5edb-b878-34f6c396d604",
+    "4b4fbe66-6839-58ab-b7f5-af75a8a56f16"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "switch_reverse_plate.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAd0lEQVR4nLXSQQqAIBCF4T9x7wVctvEqHaeDdJxO09ILDHOBiCBhBNMgdw7vGx7ilFJi5HggxtgTVVURuQCQc34FIQTADfXhA/Dmvi2zmaz70QImUXs3Wsn9Dnw9qnvTAOZNWqC9+FlUwOvuAlT1/ie9QEQ608AJYpodZWWCSsMAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "3f7f0f58-3acf-58c6-af88-faddd45a1da8",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeElEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGC49OCJojA/MdqYIBSRqhngGogHLMic+28/YlWkiGQ/igYhFhJtePcHuyJ+XBpob4OeAvYY/Pz5M3YNyBK4AMnxQKwGeBSBNBDjEnjcgfzw8SP2CMYKAAY9H7GcgQlYAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "400e2706-c8d4-5dcc-bf5a-362b4aa66f39",
+      "internal": true
+    }
+  ]
+}

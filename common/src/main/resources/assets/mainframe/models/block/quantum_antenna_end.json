@@ -1,0 +1,65 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "stock": "mainframe:block/quantum_antenna",
+    "particle": "mainframe:block/chassis_rail",
+    "panel": "mainframe:block/quantum_emitter"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        15,
+        7
+      ],
+      "to": [
+        9,
+        16,
+        9
+      ],
+      "faces": {
+        "west": {
+          "texture": "#stock",
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#stock",
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#stock",
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#stock",
+          "uv": [
+            4,
+            0,
+            8,
+            2
+          ],
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

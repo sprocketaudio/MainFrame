@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/cooling_fin"
+    },
+    "facing=east": {
+      "model": "mainframe:block/cooling_fin",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/cooling_fin",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/cooling_fin",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "mainframe:block/cooling_fin",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "mainframe:block/cooling_fin",
+      "x": 90
+    }
+  }
+}

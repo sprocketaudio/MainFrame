@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " C ",
+    "RHR",
+    " C "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "minecraft:redstone",
+    "H": "mainframe:hardware_casing"
+  },
+  "result": {
+    "id": "mainframe:power_input"
+  }
+}

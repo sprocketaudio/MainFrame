@@ -1,0 +1,111 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mainframe:block/display_socket"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mainframe:block/display_socket",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mainframe:block/display_socket",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mainframe:block/display_socket",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "mainframe:block/display_socket",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "mainframe:block/display_socket",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/port_display_socket_west_west"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/port_display_socket_east_east"
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/port_display_socket_down_down"
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/port_display_socket_up_up"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/port_display_socket_north_north"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/port_display_socket_south_south"
+      }
+    }
+  ]
+}

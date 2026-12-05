@@ -1,0 +1,6 @@
+# x y z  stage  block  [block properties]
+0 0 0  MEMORY  dense_ram
+0 0 1  MEMORY  hardware_connector
+1 0 1  MEMORY  dense_ram along_x=true
+2 0 1  MEMORY  dense_ram along_x=true
+0 0 2  MEMORY  dense_ram

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " Q ",
+    "RPR",
+    " G "
+  ],
+  "key": {
+    "Q": "mainframe:integrated_circuit",
+    "R": "minecraft:redstone",
+    "P": "mainframe:processor",
+    "G": "minecraft:glass"
+  },
+  "result": {
+    "id": "mainframe:parallel_unit",
+    "count": 1
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "display_bus",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "display_bus_1",
+      "from": [
+        0,
+        0,
+        10
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2e431257-c20e-59af-b947-81e3b1708671",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            6
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            10,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            10,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            6,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "2e431257-c20e-59af-b947-81e3b1708671"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeElEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGC49OCJojA/MdqYIBSRqhngGogHLMic+28/YlWkiGQ/igYhFhJtePcHuyJ+XBpob4OeAvYY/Pz5M3YNyBK4AMnxQKwGeBSBNBDjEnjcgfzw8SP2CMYKAAY9H7GcgQlYAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "display_bus.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAfUlEQVR4nLWRsQ2AMAwEP4iegtZNSs/DakzBOCwABS3FywugECmUNkh8Yxd/8iefVBVv1AMQkYjVzEgWAMC6H3kcIlhXR9CNBsTV17GddK35TvFcmJbZXfAhUvcWSKoqIut+uNY8DiS//lL+r4co0IoqgJm5QMtc3kD6NTddswEibgLp284AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "c3cab3ae-a2e2-5e2b-a804-228752d5a3d3",
+      "internal": true
+    }
+  ]
+}

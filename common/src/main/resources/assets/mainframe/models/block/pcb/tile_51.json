@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/motherboard_tile",
+  "textures": {
+    "top": "mainframe:block/pcb/tile_51"
+  }
+}

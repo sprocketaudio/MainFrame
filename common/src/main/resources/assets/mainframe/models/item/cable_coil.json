@@ -1,0 +1,86 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#jacket",
+    "boot": "mainframe:block/case",
+    "metal": "mainframe:block/panel_metal",
+    "contact": "mainframe:block/trace_metal"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        15,
+        -19,
+        -11
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -24,
+        12
+      ],
+      "translation": [
+        1.4,
+        1.6,
+        0.4
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        24,
+        -12
+      ],
+      "translation": [
+        1.4,
+        1.6,
+        0.4
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.75
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        10,
+        72,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0.5
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        10,
+        -72,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0.5
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    }
+  }
+}

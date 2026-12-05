@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IQI",
+    "RNR",
+    "ICI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "Q": "mainframe:integrated_circuit",
+    "R": "minecraft:redstone",
+    "N": "mainframe:network_switch",
+    "C": "mainframe:circuit_board"
+  },
+  "result": {
+    "id": "mainframe:network_controller"
+  }
+}

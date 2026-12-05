@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/resource_interface"
+    },
+    "facing=east": {
+      "model": "mainframe:block/resource_interface",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/resource_interface",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/resource_interface",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "mainframe:block/resource_interface",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "mainframe:block/resource_interface",
+      "x": 90
+    }
+  }
+}

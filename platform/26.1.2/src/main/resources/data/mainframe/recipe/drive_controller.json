@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IQI",
+    "RHR",
+    "ICI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "Q": "mainframe:integrated_circuit",
+    "R": "minecraft:redstone",
+    "H": "minecraft:hopper",
+    "C": "mainframe:circuit_board"
+  },
+  "result": {
+    "id": "mainframe:drive_controller",
+    "count": 1
+  }
+}

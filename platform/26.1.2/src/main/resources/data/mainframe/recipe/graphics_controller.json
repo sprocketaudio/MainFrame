@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GPG",
+    "RCR",
+    "IQI"
+  ],
+  "key": {
+    "G": "minecraft:glass",
+    "P": "mainframe:processor",
+    "R": "minecraft:redstone",
+    "C": "mainframe:circuit_board",
+    "I": "minecraft:iron_ingot",
+    "Q": "mainframe:silicon_wafer"
+  },
+  "result": {
+    "id": "mainframe:graphics_controller",
+    "count": 1
+  }
+}

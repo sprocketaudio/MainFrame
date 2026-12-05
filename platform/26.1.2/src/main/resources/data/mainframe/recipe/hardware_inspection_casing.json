@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "mainframe:hardware_casing",
+    "minecraft:glass"
+  ],
+  "result": {
+    "id": "mainframe:hardware_inspection_casing"
+  }
+}

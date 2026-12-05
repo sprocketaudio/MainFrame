@@ -1,0 +1,59 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "emitter": "mainframe:block/quantum_emitter_active"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        4.01,
+        7
+      ],
+      "to": [
+        9,
+        4.01,
+        9
+      ],
+      "shade": false,
+      "light_emission": 12,
+      "faces": {
+        "up": {
+          "texture": "#emitter",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        11.99,
+        7
+      ],
+      "to": [
+        9,
+        11.99,
+        9
+      ],
+      "shade": false,
+      "light_emission": 12,
+      "faces": {
+        "down": {
+          "texture": "#emitter",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

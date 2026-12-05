@@ -1,0 +1,10 @@
+# x y z  stage  block  [block properties]
+0 0 0  STORAGE  hardware_connector
+1 0 0  STORAGE  drive_controller
+2 0 0  STORAGE  drive_platter
+1 0 1  STORAGE  drive_platter
+2 0 1  STORAGE  drive_platter
+1 1 0  STORAGE  drive_platter
+2 1 0  STORAGE  drive_platter
+1 1 1  STORAGE  drive_platter
+2 1 1  STORAGE  drive_platter

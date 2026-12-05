@@ -1,0 +1,7 @@
+{
+  "parent": "mainframe:block/freestanding_junction",
+  "textures": {
+    "lid": "mainframe:block/display_jack_plate",
+    "jack": "mainframe:block/display_jack"
+  }
+}

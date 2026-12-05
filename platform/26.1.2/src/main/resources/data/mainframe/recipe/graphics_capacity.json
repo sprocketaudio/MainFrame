@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "RQR",
+    "GCG",
+    "RQR"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "Q": "mainframe:silicon_wafer",
+    "G": "minecraft:glass",
+    "C": "mainframe:circuit_board"
+  },
+  "result": {
+    "id": "mainframe:graphics_capacity",
+    "count": 1
+  }
+}

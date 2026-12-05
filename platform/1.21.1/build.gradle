@@ -1,0 +1,142 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.25'
+}
+
+group = 'net.sprocketgames.mainframe'
+version = '0.1'
+base.archivesName = 'mainframe-1.21.1-neoforge'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main {
+    java.srcDirs '../../core/src/main/java', '../../common/src/main/java'
+    resources.srcDir '../../common/src/main/resources'
+}
+if (project.hasProperty('gameTests')) {
+    sourceSets.main.java.srcDir 'src/gameTest/java'
+    sourceSets.main.resources.srcDir 'src/gameTest/resources'
+    if (project.hasProperty('pipeTestJar')) sourceSets.main.java.srcDir 'src/pipeTest/java'
+    if (project.hasProperty('withIntegrations')) sourceSets.main.java.srcDir 'src/ftbTest/java'
+    if (project.hasProperty('mekanismTestJar')) sourceSets.main.java.srcDir 'src/mekanismTest/java'
+    if (project.hasProperty('createTests')) sourceSets.main.java.srcDir 'src/createTest/java'
+    if (project.hasProperty('aeTests')) sourceSets.main.java.srcDirs 'src/aeTest/java', '../../common/src/aeTest/java'
+}
+if (project.hasProperty('clientSmoke')) sourceSets.main.java.srcDir 'src/clientTest/java'
+if (project.hasProperty('performanceWorld')) sourceSets.main.java.srcDir 'src/perfTest/java'
+if (project.hasProperty('binaryVerify')) {
+    sourceSets {
+        verificationHost {
+            java.srcDirs 'src/restartTest/java'
+            resources.srcDirs 'src/restartTest/resources'
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath = output + (sourceSets.main.runtimeClasspath - sourceSets.main.output)
+        }
+    }
+}
+def localScenario = ['clientSmoke','performanceWorld','gameTests'].find { project.hasProperty(it) }
+if (localScenario != null) {
+    // Keep fixture bytecode and resources separate from product packaging.
+    sourceSets.main.java.destinationDirectory.set(layout.buildDirectory.dir("verification/$localScenario/classes"))
+    sourceSets.main.output.resourcesDir = layout.buildDirectory.dir("verification/$localScenario/resources").get().asFile
+    tasks.named('processResources') { destinationDir = sourceSets.main.output.resourcesDir }
+}
+tasks.named('jar') {
+    exclude '**/*GameTests*.class', '**/AeMonitorFixture*.class', '**/LegacyPerformance*.class', '**/BenchRooms*.class', '**/GuideLookupSmoke*.class', '**/ClientSmoke*.class', 'data/mainframe/structure/empty.nbt'
+}
+repositories {
+    maven { url = 'https://maven.ftb.dev/releases/' }
+    maven { url = 'https://api.modrinth.com/maven' }
+    maven { url = 'https://maven.architectury.dev' }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+def mods = providers.gradleProperty('integrationMods')
+def api = [
+    'ftb-chunks-neoforge-2101.1.22.jar': 'dev.ftb.mods:ftb-chunks-neoforge:2101.1.22',
+    'ftb-library-neoforge-2101.1.37.jar': 'dev.ftb.mods:ftb-library-neoforge:2101.1.37',
+    'ftb-teams-neoforge-2101.1.11.jar': 'dev.ftb.mods:ftb-teams-neoforge:2101.1.11',
+    'architectury-13.0.11-neoforge.jar': 'dev.architectury:architectury-neoforge:13.0.11',
+    'Jade-1.21.1-NeoForge-15.10.6.jar': 'maven.modrinth:jade:eYz2YBGT'
+]
+configurations.runtimeClasspath.extendsFrom(configurations.localRuntime)
+configurations { createBundle }
+def embeddedCreateLibraries = tasks.register('extractCreateCompileLibraries', Sync) {
+    from({ zipTree(configurations.createBundle.singleFile) }) {
+        include 'META-INF/jarjar/*.jar'
+        eachFile { it.path = it.name }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir('create-compile-libraries')
+}
+dependencies {
+    implementation 'net.neoforged:neoforge:21.1.266'
+    compileOnly('curse.maven:jei-238222:9205121') { transitive = false }
+    def ae2 = project.findProperty('aeJar') ? files(project.property('aeJar')) :
+            (mods.present ? files(new File(mods.get(), 'appliedenergistics2-19.2.18.jar')) : 'curse.maven:applied-energistics-2-223794:8992605')
+    compileOnly ae2
+    def create = project.findProperty('createJar') ? files(project.property('createJar')) :
+            (file('../../.local-build/legacy-integrations/create-1.21.1-6.0.10.jar').isFile() ?
+                    files('../../.local-build/legacy-integrations/create-1.21.1-6.0.10.jar') : 'curse.maven:create-328085:7963363')
+    def mekanism = project.findProperty('mekanismTestJar') ? files(project.property('mekanismTestJar')) :
+            (mods.present ? files(new File(mods.get(), 'Mekanism-1.21.1-10.7.19.85.jar')) : 'curse.maven:mekanism-268560:7904058')
+    compileOnly create
+    createBundle create
+    compileOnly files(embeddedCreateLibraries.map { it.destinationDir }).asFileTree.matching { include '*.jar' }
+    compileOnly mekanism
+    if (project.hasProperty('createTests')) localRuntime create
+    if (project.hasProperty('aeTests')) localRuntime ae2
+    api.each { name, coordinate ->
+        def dependency = mods.present ? files(new File(mods.get(), name)) : coordinate
+        compileOnly dependency
+        if (project.hasProperty('withIntegrations')) localRuntime dependency
+    }
+    if (project.hasProperty('pipeTestJar') && project.hasProperty('gameTests')) implementation files(project.property('pipeTestJar'))
+    if (project.hasProperty('mekanismTestJar') && project.hasProperty('gameTests')) localRuntime files(project.property('mekanismTestJar'))
+    if (project.hasProperty('extraMods')) localRuntime fileTree(project.property('extraMods')) { include '*.jar' }
+}
+runs {
+    configureEach {
+        if (project.hasProperty('binaryVerify')) modSource project.sourceSets.verificationHost
+        else modSource project.sourceSets.main
+        workingDirectory project.layout.projectDirectory.dir('run').dir(name)
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'mainframe'
+    }
+    client {
+        if (project.hasProperty('clientSmoke')) {
+            systemProperty 'mainframe.testClient', 'true'
+            arguments.addAll '--quickPlayMultiplayer', '127.0.0.1:' + project.property('smokePort'), '--width', '1090', '--height', '680'
+        }
+    }
+    server {
+        argument '--nogui'
+        if (project.hasProperty('clientSmoke')) systemProperty 'mainframe.testClient', 'true'
+        if (project.hasProperty('performanceWorld')) {
+            workingDirectory project.layout.projectDirectory.dir('run/performance')
+            systemProperty 'mainframe.performanceWorld', 'true'
+        }
+        if (project.hasProperty('binaryVerify')) workingDirectory project.layout.projectDirectory.dir('run/binary-restart').dir(project.property('verificationSession'))
+    }
+    gameTestServer {}
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.named('compileJava') { dependsOn embeddedCreateLibraries }
+
+if (project.hasProperty('powerTests')) {
+    sourceSets {
+        powerTest {
+            java.srcDirs 'src/powerTest/java', '../../common/src/powerTest/java'
+            compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+            runtimeClasspath += output + compileClasspath
+        }
+    }
+    runs.server {
+        modSource project.sourceSets.powerTest
+        workingDirectory project.layout.projectDirectory.dir('run/power-check')
+    }
+    if (project.hasProperty('panelPhoto')) runs.client {
+        modSource project.sourceSets.powerTest
+        workingDirectory project.layout.projectDirectory.dir('run/panel-client')
+        systemProperty 'mainframe.panelCheck','true'
+        if (project.hasProperty('wirePhoto')) systemProperty 'mainframe.wiringPhoto','true'
+        arguments.addAll '--quickPlaySingleplayer','panel-render','--width','800','--height','540'
+    }
+}

@@ -1,0 +1,60 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "rail": "mainframe:block/chassis_rail",
+    "plate": "mainframe:block/chassis_plate",
+    "dark": "mainframe:block/chassis_dark",
+    "contact": "mainframe:block/chassis_contact",
+    "steel": "mainframe:block/chassis_steel",
+    "chip": "mainframe:block/chassis_chip",
+    "light": "mainframe:block/chassis_light",
+    "particle": "mainframe:block/chassis_rail",
+    "paint": "mainframe:block/supply_paint",
+    "oxide": "mainframe:block/supply_oxide",
+    "yellow": "mainframe:block/supply_yellow",
+    "red": "mainframe:block/supply_red",
+    "accent": "mainframe:block/supply_paint",
+    "indicator": "mainframe:block/supply_yellow"
+  },
+  "elements": [
+    {
+      "from": [
+        0.57,
+        2.6,
+        5
+      ],
+      "to": [
+        0.7,
+        3.45,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#indicator",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#indicator",
+          "cullface": "west"
+        },
+        "north": {
+          "texture": "#indicator",
+          "cullface": "west"
+        },
+        "south": {
+          "texture": "#indicator",
+          "cullface": "west"
+        },
+        "west": {
+          "texture": "#indicator",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#indicator",
+          "cullface": "west"
+        }
+      },
+      "light_emission": 5
+    }
+  ]
+}

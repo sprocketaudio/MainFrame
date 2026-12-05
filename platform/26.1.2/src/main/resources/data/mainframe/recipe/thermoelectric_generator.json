@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CTC",
+    "IRI",
+    "ICI"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "T": "mainframe:thermal_conductor",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "mainframe:thermoelectric_generator",
+    "count": 1
+  }
+}

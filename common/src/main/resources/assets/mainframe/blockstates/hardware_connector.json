@@ -1,0 +1,25 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "mainframe:block/hardware_connector"
+      }
+    },
+    {
+      "when": {
+        "pole": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/hardware_connector_minus"
+      }
+    },
+    {
+      "when": {
+        "pole": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/hardware_connector_plus"
+      }
+    }
+  ]
+}

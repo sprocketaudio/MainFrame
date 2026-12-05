@@ -1,0 +1,7 @@
+{
+  "parent": "mainframe:block/battery_lamp_west",
+  "textures": {
+    "accent": "mainframe:block/supply_oxide",
+    "indicator": "mainframe:block/supply_red"
+  }
+}

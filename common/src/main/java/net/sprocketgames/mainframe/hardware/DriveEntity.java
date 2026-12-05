@@ -1,0 +1,100 @@
+package net.sprocketgames.mainframe.hardware;
+
+import java.util.UUID;
+import net.sprocketgames.mainframe.core.SignaturePlatter;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.sprocketgames.mainframe.core.HistoryLog;
+import net.sprocketgames.mainframe.runtime.AccessPolicy;
+
+/** A platter carries its archive through block placement and removal. */
+public abstract class DriveEntity extends BlockEntity {
+    record Archive(UUID drive, UUID owner, UUID imported, byte[] contents) {}
+    private UUID drive=UUID.randomUUID(),owner,imported;
+    private boolean initialized,ejected,readable=true;
+    private HistoryLog data=new HistoryLog();
+    private byte[] encoded=new byte[0];
+    private long encodedRevision;
+    private SignaturePlatter signatures;
+    private boolean signatureDirty;
+    public boolean mining(){return signatures!=null;}
+    public int usedMb(){return mining()?signatures.used():data.count();}
+    SignaturePlatter signatures(){return signatures;}
+    void signaturesChanged(){signatureDirty=true;setChanged();}
+    @Override public void setRemoved() {
+        super.setRemoved();
+        DriveMounts.changed(this);
+    }
+    boolean partition(boolean mining,boolean clear){
+        if(!readable || ejected || !clear && usedMb()!=0)return false;
+        signatures=mining?new SignaturePlatter():null;
+        data=new HistoryLog();data.onChanged(this::setChanged);
+        encoded=new byte[0];encodedRevision=data.revision();
+        signaturesChanged();DriveMounts.changed(this);return true;
+    }
+    protected DriveEntity(BlockEntityType<?> type,BlockPos pos,BlockState state){
+        super(type,pos,state); data.onChanged(this::setChanged);
+    }
+    public UUID identity(){return drive;}
+    public String displayName(CpuEntity cpu){
+        String label=net.minecraft.network.chat.Component.translatable("mainframe.hardware.ui.assembly.platter").getString();
+        return AssemblyIdentity.deviceName(cpu,"platter",drive,label);
+    }
+    UUID owner(){return owner;}
+    UUID imported(){return imported;}
+    boolean initialized(){return initialized;}
+    boolean ejected(){return ejected;}
+    public boolean allows(UUID actor){return !isRemoved() && readable && !ejected && AccessPolicy.teammate(owner,actor);}
+    boolean blank(){return readable && !mining() && data.empty() && imported==null;}
+    HistoryLog history(){return data;}
+    void place(UUID actor,Archive archive) {
+        var inherited=collectComponents();
+        var custom=inherited.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if(custom!=null){
+            var tag=custom.copyTag();
+            if(tag.contains(DriveBlock.TICKET)){
+                tag.remove(DriveBlock.TICKET);
+                tag.remove("platterSummary");
+                var clean=net.minecraft.core.component.DataComponentMap.builder().addAll(inherited)
+                        .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE,null)
+                        .set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                                tag.isEmpty()?null:net.minecraft.world.item.component.CustomData.of(tag));
+                setComponents(clean.build());
+            }
+        }
+        restore(archive==null?new Archive(UUID.randomUUID(),actor,null,new byte[0]):archive,true,false);
+        setChanged();
+    }
+    void adopt(UUID cpuOwner) {if(!initialized && blank() && cpuOwner!=null){owner=cpuOwner;initialized=true;setChanged();}}
+    Archive snapshot() {
+        if(readable && mining() && signatureDirty){encoded=signatures.bytes();signatureDirty=false;}
+        if(readable && !mining() && encodedRevision!=data.revision()){encoded=data.bytes();encodedRevision=data.revision();}
+        return new Archive(drive,owner,imported,encoded);
+    }
+    Archive eject(){
+        if(ejected || owner==null)return null;
+        var archive=snapshot(); ejected=true; DriveMounts.changed(this);setChanged();return archive;
+    }
+    void restore(Archive archive,boolean placed,boolean removed){
+        drive=archive.drive==null?UUID.randomUUID():archive.drive; owner=archive.owner;imported=archive.imported;
+        initialized=placed; ejected=removed; encoded=archive.contents;
+        signatures=null;signatureDirty=false;DriveMounts.changed(this);
+        try {
+            if(SignaturePlatter.encoded(encoded)){signatures=SignaturePlatter.read(encoded);data=new HistoryLog();}
+            else data=HistoryLog.decode(encoded);
+            readable=true;
+        }
+        catch(IllegalArgumentException error){data=HistoryLog.unavailable();readable=false;}
+        encodedRevision=data.revision();data.onChanged(this::setChanged);
+    }
+    boolean importFrom(UUID computer,byte[] bytes) {
+        if(computer.equals(imported))return true;
+        if(!blank())return false;
+        HistoryLog archive;
+        try{archive=HistoryLog.decode(bytes);}catch(IllegalArgumentException bad){return false;}
+        data=archive;encoded=bytes;encodedRevision=archive.revision();imported=computer;
+        data.onChanged(this::setChanged);setChanged();return true;
+    }
+}

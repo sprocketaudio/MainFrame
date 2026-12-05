@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "stock": "mainframe:block/antenna_element",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        7.25,
+        7.375,
+        0
+      ],
+      "to": [
+        8.75,
+        8.625,
+        6.5
+      ],
+      "faces": {
+        "west": {
+          "texture": "#stock",
+          "uv": [
+            8,
+            0,
+            12,
+            6.5
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#stock",
+          "uv": [
+            8,
+            0,
+            12,
+            6.5
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#stock",
+          "uv": [
+            8,
+            0,
+            12,
+            6.5
+          ]
+        },
+        "down": {
+          "texture": "#stock",
+          "uv": [
+            8,
+            0,
+            12,
+            6.5
+          ]
+        }
+      }
+    }
+  ]
+}

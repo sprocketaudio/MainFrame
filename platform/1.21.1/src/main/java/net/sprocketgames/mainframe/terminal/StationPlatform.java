@@ -1,0 +1,48 @@
+package net.sprocketgames.mainframe.terminal;
+
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+public final class StationPlatform {
+    public static boolean provider(String id){
+        if(id.equals("ae2") || id.equals("mekanism") || id.equals("create"))return net.neoforged.fml.ModList.get().isLoaded(id);
+        return false;
+    }
+
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("mainframe");
+    static final DeferredItem<Item> DISK = ITEMS.registerSimpleItem("configuration_floppy",new Item.Properties().stacksTo(1));
+    static final DeferredItem<Item> TABLET = ITEMS.registerSimpleItem("tablet",new Item.Properties().stacksTo(1));
+    public static java.util.Set<ResourceLocation> resources(net.sprocketgames.mainframe.core.StarterRule.Input input) {
+        if(input.chemical()) return net.sprocketgames.mainframe.MachineMeasurements.chemicalKeys();
+        return input.fluid()?net.minecraft.core.registries.BuiltInRegistries.FLUID.keySet():net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet();
+    }
+    public static boolean resourceExists(net.sprocketgames.mainframe.core.StarterRule.Input input,String id) {
+        return id.isEmpty() || input.selectable() && net.sprocketgames.mainframe.core.TransferProfile.validId(id)
+                && resources(input).contains(ResourceLocation.parse(id));
+    }
+    public static String clientDimension(net.minecraft.world.level.Level level){return level.dimension().location().toString();}
+    public static String dimension(net.minecraft.server.level.ServerLevel level) {return level.dimension().location().toString();}
+    public static String text(ItemStack stack,String key) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getString(key);
+    }
+    static String pairing(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getString("mainframe_pair");
+    }
+    private StationPlatform() {}
+    public static <P extends CustomPacketPayload> CustomPacketPayload.Type<P> type(String name) {
+        return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("mainframe",name));
+    }
+    public static void install(IEventBus bus) {
+        ConfigurationFloppy.install(bus);
+        ITEMS.register(bus);
+        StationRoom.install(bus);
+        net.sprocketgames.mainframe.runtime.RadioLinks.install();
+    }
+}

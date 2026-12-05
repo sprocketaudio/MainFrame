@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "net.sprocketgames.mainframe.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PhysicalChunkMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

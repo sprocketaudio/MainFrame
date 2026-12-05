@@ -1,0 +1,64 @@
+# x y z  stage(s)  block  [block properties]
+ 4 4  5  COOLING          cooling_fin facing=up
+ 5 4  5  COOLING          cooling_fin facing=up
+ 6 4  5  COOLING          cooling_fin facing=up
+ 4 1  4  CPU              hardware_connector
+ 5 1  4  CPU              hardware_casing
+ 6 1  4  CPU              hardware_connector
+ 4 1  5  CPU              hardware_casing
+ 5 1  5  CPU              hardware_casing
+ 6 1  5  CPU              hardware_casing
+ 4 1  6  CPU              hardware_connector
+ 5 1  6  CPU              hardware_casing
+ 6 1  6  CPU              hardware_connector
+ 4 2  4  CPU              hardware_casing
+ 5 2  4  CPU              hardware_casing
+ 6 2  4  CPU              hardware_casing
+ 4 2  5  CPU              hardware_casing
+ 5 2  5  CPU              hardware_casing
+ 6 2  5  CPU              cpu_control
+ 4 2  6  CPU              hardware_casing
+ 5 2  6  CPU              hardware_casing
+ 6 2  6  CPU              hardware_casing
+ 4 3  4  CPU              hardware_casing
+ 5 3  4  CPU              hardware_casing
+ 6 3  4  CPU              hardware_casing
+ 4 3  5  CPU              processor
+ 5 3  5  CPU              processor
+ 6 3  5  CPU              processor
+ 4 3  6  CPU              parallel_unit
+ 5 3  6  CPU              hardware_casing
+ 6 3  6  CPU              parallel_unit
+ 6 1  7  GRAPHICS         circuit_trace facing=up,u_minus=1,u_plus=0,v_minus=2,v_plus=0
+ 5 1  7  GRAPHICS         circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=0,v_plus=2
+ 5 1  8  GRAPHICS         hardware_connector
+ 6 1  8  GRAPHICS         graphics_capacity
+ 7 1  8  GRAPHICS         graphics_capacity
+ 8 1  8  GRAPHICS         graphics_controller
+ 9 1  8  GRAPHICS         graphics_output
+ 1 1  1  MEMORY           ram
+ 1 1  2  MEMORY           ram
+ 1 1  3  MEMORY           ram
+ 1 1  4  MEMORY           ram
+ 2 1  4  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=0,v_plus=1
+ 3 1  4  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
+ 1 1  5  MEMORY           hardware_connector
+ 2 1  5  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=0,v_minus=1,v_plus=0
+ 1 1  6  MEMORY           ram
+ 1 1  7  MEMORY           ram
+ 1 1  8  MEMORY           ram
+ 1 1  9  MEMORY           ram
+ 7 1  4  NETWORK          circuit_trace facing=up,u_minus=2,u_plus=2,v_minus=0,v_plus=0
+ 8 1  4  NETWORK          hardware_connector
+ 9 1  4  NETWORK          network_controller
+ 4 1  1  POWER            hardware_connector
+ 5 1  1  POWER            power_controller
+ 6 1  1  POWER            hardware_connector
+ 4 1  2  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
+ 6 1  2  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
+ 4 1  3  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+ 6 1  3  POWER            circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
+ 5 2  1  POWER            backup_battery
+ 4 2  1  POWER            backup_battery
+ 6 2  1  POWER            power_input
+10 1  9  GRAPHICS         terminal facing=south

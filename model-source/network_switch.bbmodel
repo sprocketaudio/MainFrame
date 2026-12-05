@@ -1,0 +1,315 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "network_switch",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "network_switch_1",
+      "from": [
+        0.0,
+        2.0,
+        11
+      ],
+      "to": [
+        16.0,
+        14.0,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8d02c848-ee2b-51e1-8380-c06c2be807c8",
+      "faces": {
+        "down": {
+          "uv": [
+            0.0,
+            0,
+            16.0,
+            5
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0.0,
+            11,
+            16.0,
+            16
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0.0,
+            2.0,
+            16.0,
+            14.0
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            11,
+            2.0,
+            16,
+            14.0
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            2.0,
+            5,
+            14.0
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "network_switch_2",
+      "from": [
+        6.75,
+        9.25,
+        10.97
+      ],
+      "to": [
+        9.25,
+        11.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fa559a93-11e5-5345-b265-6c6ae76ee7aa",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_switch_3",
+      "from": [
+        2.25,
+        4.25,
+        10.97
+      ],
+      "to": [
+        4.75,
+        6.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "84ab125a-284b-516e-8090-a549d146945a",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_switch_4",
+      "from": [
+        6.75,
+        4.25,
+        10.97
+      ],
+      "to": [
+        9.25,
+        6.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8d74d2b3-de3f-593d-9ac7-2ddab32c137e",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_switch_5",
+      "from": [
+        11.25,
+        4.25,
+        10.97
+      ],
+      "to": [
+        13.75,
+        6.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f9d46e00-bb8a-5f94-8709-059c1e708efb",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_switch_6",
+      "from": [
+        2.25,
+        9.25,
+        10.97
+      ],
+      "to": [
+        4.75,
+        11.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5242c289-0a46-5d19-9fdd-d5f1675c6ea6",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "network_switch_7",
+      "from": [
+        11.25,
+        9.25,
+        10.97
+      ],
+      "to": [
+        13.75,
+        11.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "14b7a0b8-913b-5661-a711-a1a17edf4712",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "8d02c848-ee2b-51e1-8380-c06c2be807c8",
+    "fa559a93-11e5-5345-b265-6c6ae76ee7aa",
+    "84ab125a-284b-516e-8090-a549d146945a",
+    "8d74d2b3-de3f-593d-9ac7-2ddab32c137e",
+    "f9d46e00-bb8a-5f94-8709-059c1e708efb",
+    "5242c289-0a46-5d19-9fdd-d5f1675c6ea6",
+    "14b7a0b8-913b-5661-a711-a1a17edf4712"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "switch_plate.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASklEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGB48uQJQQ38/PwMDAxMJLmHYVQDcYBpGGhggaQqSDohVsPHjx+JtwEACT8PVZNzvs4AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "a9810ebc-f556-5d11-88bf-1242d94b1eff",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeElEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGC49OCJojA/MdqYIBSRqhngGogHLMic+28/YlWkiGQ/igYhFhJtePcHuyJ+XBpob4OeAvYY/Pz5M3YNyBK4AMnxQKwGeBSBNBDjEnjcgfzw8SP2CMYKAAY9H7GcgQlYAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "400e2706-c8d4-5dcc-bf5a-362b4aa66f39",
+      "internal": true
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mainframe:block/chassis_rail",
+    "plate": "mainframe:block/production_alloy",
+    "display": "mainframe:block/display_jack",
+    "screen": "mainframe:block/display_panel"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        13
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#plate"
+        },
+        "up": {
+          "texture": "#plate"
+        },
+        "north": {
+          "texture": "#screen",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#plate"
+        },
+        "west": {
+          "texture": "#plate"
+        },
+        "east": {
+          "texture": "#plate"
+        }
+      }
+    },
+    {
+      "from": [
+        -0.008,
+        6.75,
+        13.25
+      ],
+      "to": [
+        -0.008,
+        9.25,
+        15.75
+      ],
+      "faces": {
+        "west": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        16.008,
+        6.75,
+        13.25
+      ],
+      "to": [
+        16.008,
+        9.25,
+        15.75
+      ],
+      "faces": {
+        "east": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        16.008,
+        13.25
+      ],
+      "to": [
+        9.25,
+        16.008,
+        15.75
+      ],
+      "faces": {
+        "up": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        -0.008,
+        13.25
+      ],
+      "to": [
+        9.25,
+        -0.008,
+        15.75
+      ],
+      "faces": {
+        "down": {
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

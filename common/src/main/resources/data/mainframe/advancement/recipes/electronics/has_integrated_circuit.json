@@ -1,0 +1,27 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mainframe:integrated_circuit"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mainframe:processor",
+      "mainframe:graphics_processor",
+      "mainframe:parallel_unit",
+      "mainframe:cpu_control",
+      "mainframe:graphics_controller",
+      "mainframe:drive_controller",
+      "mainframe:network_controller",
+      "mainframe:dense_ram"
+    ]
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "compact_network_switch",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "compact_network_switch_1",
+      "from": [
+        3.0,
+        5.0,
+        14
+      ],
+      "to": [
+        13.0,
+        11.0,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f0be08fc-ef98-555e-9c05-5c9d1dd10f57",
+      "faces": {
+        "down": {
+          "uv": [
+            3.0,
+            0,
+            13.0,
+            2
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            3.0,
+            14,
+            13.0,
+            16
+          ],
+          "texture": 1
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            3.0,
+            5.0,
+            13.0,
+            11.0
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            14,
+            5.0,
+            16,
+            11.0
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            5.0,
+            2,
+            11.0
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "compact_network_switch_2",
+      "from": [
+        4.25,
+        6.75,
+        13.97
+      ],
+      "to": [
+        6.75,
+        9.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4140786c-ef50-5f46-aa4b-80dde1e7ae2f",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "compact_network_switch_3",
+      "from": [
+        9.25,
+        6.75,
+        13.97
+      ],
+      "to": [
+        11.75,
+        9.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2ef27264-b3a6-58cf-95b3-6dfd8a5bafc9",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "f0be08fc-ef98-555e-9c05-5c9d1dd10f57",
+    "4140786c-ef50-5f46-aa4b-80dde1e7ae2f",
+    "2ef27264-b3a6-58cf-95b3-6dfd8a5bafc9"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "switch_plate.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASklEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGB48uQJQQ38/PwMDAxMJLmHYVQDcYBpGGhggaQqSDohVsPHjx+JtwEACT8PVZNzvs4AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "a9810ebc-f556-5d11-88bf-1242d94b1eff",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "case.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeElEQVR4nGPU1NRkIAWwMDAwyMjIEKP08+fPHz9+BGlgYGC49OCJojA/MdqYIBSRqhngGogHLMic+28/YlWkiGQ/igYhFhJtePcHuyJ+XBpob4OeAvYY/Pz5M3YNyBK4AMnxQKwGeBSBNBDjEnjcgfzw8SP2CMYKAAY9H7GcgQlYAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "39274c3a-4d20-5ed9-ac05-fdef844dbaf3",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "400e2706-c8d4-5dcc-bf5a-362b4aa66f39",
+      "internal": true
+    }
+  ]
+}

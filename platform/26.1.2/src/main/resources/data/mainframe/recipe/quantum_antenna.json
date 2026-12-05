@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ESE",
+    "CAC",
+    "ESE"
+  ],
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "S": "minecraft:shulker_shell",
+    "C": "minecraft:copper_ingot",
+    "A": "mainframe:antenna_element"
+  },
+  "result": {
+    "id": "mainframe:quantum_antenna",
+    "count": 1
+  }
+}
