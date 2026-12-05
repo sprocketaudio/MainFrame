@@ -2,7 +2,7 @@
  6 1  9  COMMUNICATIONS   motherboard_tile
  6 1 10  COMMUNICATIONS   motherboard_tile
  6 1 11  COMMUNICATIONS   motherboard_tile
- 6 1 12  COMMUNICATIONS   antenna_element
+ 6 1 12  COMMUNICATIONS   motherboard_tile
  6 2  9  COMMUNICATIONS   circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=1
  6 2 10  COMMUNICATIONS   circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=2
  6 2 11  COMMUNICATIONS   hardware_connector
