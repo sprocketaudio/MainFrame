@@ -135,6 +135,10 @@ public final class HardwareBlocks {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("mainframe:sensor");
     }
 
+    public static boolean actuator(BlockState state){
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("mainframe:actuator");
+    }
+
     public static boolean hasMachineMenu(BlockState state){
         var block=state.getBlock();
         return isControl(block) || isTerminal(block) || sensor(state) || NetworkHardware.kind(block)==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE || HardwareReadout.supports(part(state)) ||

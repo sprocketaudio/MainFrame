@@ -38,7 +38,13 @@ public class DeviceBlock extends Block implements EntityBlock,MachineMenu {
     @Override public boolean hasMachineMenu(BlockState state){return state.is(Mainframe.COMPUTER.get());}
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer server) {
         if (level.getBlockEntity(pos) instanceof DeviceEntity device
-                && device.permits(server.getUUID())) server.openMenu(device);
+                && device.permits(server.getUUID())){
+            var saved=server.getPersistentData();
+            var id=device.deviceId();
+            boolean showHelp=net.sprocketgames.mainframe.runtime.BasicComputerSync.needsHelp(saved,id);
+            if(server.openMenu(device,buf->buf.writeBoolean(showHelp)).isPresent() && showHelp)
+                net.sprocketgames.mainframe.runtime.BasicComputerSync.markHelpSeen(saved,id);
+        }
     }
 
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {

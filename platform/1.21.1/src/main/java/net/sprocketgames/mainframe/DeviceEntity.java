@@ -58,6 +58,17 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     DeviceEntity(BlockPos pos, BlockState state) { super(Mainframe.DEVICE.get(), pos, state); }
 
+    private final net.sprocketgames.mainframe.runtime.DeviceName peripheralName=new net.sprocketgames.mainframe.runtime.DeviceName();
+
+    @Override public net.sprocketgames.mainframe.runtime.DeviceName peripheralName(){
+        return getBlockState().is(Mainframe.SENSOR.get()) || getBlockState().is(Mainframe.ACTUATOR.get())?peripheralName:null;
+    }
+
+    private void numberPeripheral(ServerLevel world){
+        if(peripheralName()!=null)
+            peripheralName.ensureNumber(world,getBlockState().is(Mainframe.SENSOR.get())?"sensor":"actuator",this::setChanged);
+    }
+
     @Override public UUID deviceId() { return id; }
     @Override public UUID ownerId() { return owner; }
     private boolean permits(UUID actor) {
@@ -100,7 +111,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
                 (!(world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.runtime.WiredDevice target) ||
                         AccessPolicy.teammate(target.ownerId(),actor));
     }
-    @Override public int inspectionSignal(){return output()?15:0;}
+    private int signalStrength;
+    @Override public int inspectionSignal(){return output()?signalStrength:0;}
     @Override public boolean inspectionOpen(){return accepts();}
     final net.sprocketgames.mainframe.runtime.InventorySample inventorySample=new net.sprocketgames.mainframe.runtime.InventorySample();
     @Override public StarterRule.Reading readMeasurement(UUID actor, StarterRule.Input input) {
@@ -126,15 +138,19 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         return world.hasChunkAt(destination) && world.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,destination,side)!=null?2:1;
     }
     @Override public boolean controlOutput(UUID actor, UUID computer, boolean active) {
-        return controlProfile(actor,computer,active,null);
+        return controlSignal(actor,computer,active?15:0);
+    }
+    @Override public boolean controlSignal(UUID actor,UUID computer,int strength){
+        return applyOutput(actor,computer,strength,null,false);
     }
     @Override public boolean manualOutput(UUID actor,UUID computer,boolean active){
-        return applyOutput(actor,computer,active,null,true);
+        return applyOutput(actor,computer,active?15:0,null,true);
     }
     @Override public boolean controlProfile(UUID actor,UUID computer,boolean active,net.sprocketgames.mainframe.core.TransferProfile profile) {
-        return applyOutput(actor,computer,active,profile,false);
+        return applyOutput(actor,computer,active?15:0,profile,false);
     }
-    private boolean applyOutput(UUID actor,UUID computer,boolean active,net.sprocketgames.mainframe.core.TransferProfile profile,boolean manual){
+    private boolean applyOutput(UUID actor,UUID computer,int strength,net.sprocketgames.mainframe.core.TransferProfile profile,boolean manual){
+        boolean active=strength>0;
         if (role() != DeviceBlock.Role.ACTUATOR || !permits(actor) || level.getBlockState(target()).isAir()) {
             releaseOutput(computer); return false;
         }
@@ -159,7 +175,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
             gate.commandActuator=worldPosition;
             gate.limits.command(profile);
         }
-        if (!command(computer,active)) {
+        if (!command(computer,strength)) {
             if (gate!=null) gate.releaseOutput(computer);
             return false;
         }
@@ -187,7 +203,10 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     void placed(@Nullable UUID placer) {
         id = UUID.randomUUID();
         owner = placer;
-        if (isResourcePort() && level instanceof ServerLevel world) portName.ensureNumber(world, this::setChanged);
+        if(level instanceof ServerLevel world){
+            if(isResourcePort())portName.ensureNumber(world,this::setChanged);
+            numberPeripheral(world);
+        }
         rule.enabled=false; rule.fault(0); rule.sensor=null; rule.actuator=null;
         addresses.restore("");
         peers.clear();
@@ -208,6 +227,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         super.onLoad();
         if (level instanceof ServerLevel server) {
             if (isResourcePort()) portName.ensureNumber(server, this::setChanged);
+            numberPeripheral(server);
             if (writeMigratedCharge) { setChanged(); writeMigratedCharge=false; }
             if (role() == DeviceBlock.Role.COMPUTER) { NetworkRuntime.add(this); AdvancedNetwork.watchStarter(this); }
             if (role() == DeviceBlock.Role.ACTUATOR) server.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
@@ -259,7 +279,10 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     void runRule() {
         if (!rule.enabled) { NetworkRuntime.unwatch(this); closeLast(); return; }
+        long tick=level.getGameTime();
+        if(power.availableWork(tick)==0){nextRun=tick+1;return;}
         if (!spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { rule.fault(6); NetworkRuntime.unwatch(this); closeLast(); return; }
+        power.worked(tick,1,true);
         if (!refresh()) { rule.fault(network!=null && network.status()==WiredNetwork.Status.BRANCHED?7:4); closeLast(); return; }
         var sensor = network.endpoint(rule.sensor,true,owner);
         var actuator = network.endpoint(rule.actuator,false,owner);
@@ -271,11 +294,12 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (lastOutput != actuator) closeLast();
         var result = rule.evaluate(sensor.readMeasurement(owner, rule.settings.input()), server.getGameTime());
         if (result == StarterRule.Result.UNAVAILABLE) { closeLast(); return; }
-        boolean on = result == StarterRule.Result.ON;
         boolean linked=network.linked();
         if(lastRouted!=linked)closeLast();
-        boolean accepted=linked?AdvancedNetwork.starterCommand(this,rule.actuator,owner,on):actuator.controlOutput(owner,id,on);
+        int strength=rule.signal(result);
+        boolean accepted=linked?AdvancedNetwork.starterCommand(this,rule.actuator,owner,strength,rule.keepState && result==StarterRule.Result.OFF):actuator.controlSignal(owner,id,strength);
         if (!accepted) { rule.fault(5); closeLast(); return; }
+        rule.delivered(strength);
         lastRouted=linked;
         lastOutput = actuator;
         NetworkRuntime.watch(this);
@@ -285,6 +309,10 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         return edit(button,actor,null);
     }
     boolean edit(int button, ServerPlayer actor, net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers numbers) {
+        return edit(button,actor,numbers,null);
+    }
+    boolean edit(int button,ServerPlayer actor,net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers numbers,
+                 net.sprocketgames.mainframe.runtime.BasicComputerSync.Selection selection){
         if (!canUse(actor)) return false;
         if (button == 6 && rule.enabled) {
             rule.enabled = false;
@@ -303,9 +331,14 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         var outputs=network.choices(actor.getUUID(),false).keySet();
         if(button==6 && (!inputs.contains(rule.sensor) || !outputs.contains(rule.actuator)))return false;
         var supported=sensor==null ? Set.<StarterRule.Input>of() : sensor.measurements(actor.getUUID());
-        boolean edited = numbers==null ? rule.edit(button,new ArrayList<>(inputs),new ArrayList<>(outputs),supported)
-                : rule.editNumbers(numbers.threshold(),numbers.margin(),numbers.enable(),new ArrayList<>(inputs),new ArrayList<>(outputs),supported);
-        if (edited) { closeLast(); setChanged(); }
+        boolean edited;
+        if(selection!=null){
+            var target=network.endpoint(selection.target(),selection.sensor(),actor.getUUID());
+            edited=net.sprocketgames.mainframe.runtime.BasicComputerSync.selectable(target,actor.getUUID(),selection.sensor())
+                    && rule.select(selection.sensor(),selection.target(),selection.sensor()?new ArrayList<>(inputs):new ArrayList<>(outputs));
+        }else edited=numbers==null ? rule.edit(button,new ArrayList<>(inputs),new ArrayList<>(outputs),supported)
+                : rule.editNumbers(numbers.threshold(),numbers.margin(),numbers.strength(),numbers.enable(),new ArrayList<>(inputs),new ArrayList<>(outputs),supported);
+        if (edited) { if(!rule.enabled || button==6 || numbers!=null && numbers.enable())closeLast(); setChanged(); }
         return edited;
     }
 
@@ -377,6 +410,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     private boolean lastRouted;
     void closeLast() {
+        rule.releaseSignal();
         var previous = lastOutput;
         lastOutput = null;
         if(lastRouted)AdvancedNetwork.releaseStarterControl(this);
@@ -385,12 +419,18 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     }
 
     private boolean command(UUID sender, boolean on) {
+        return command(sender,on?15:0);
+    }
+
+    private boolean command(UUID sender, int strength) {
+        boolean on=strength>0;
         var server = (ServerLevel)level;
         if (controller != null && server.getGameTime() < leaseUntil && sender.compareTo(controller)>0) return false;
         controller = sender;
         leaseUntil = server.getGameTime() + 30;
         if (isResourcePort() && !controlled) takeControl();
-        if (asserted != on) {
+        if (asserted != on || signalStrength!=strength) {
+            signalStrength=strength;
             asserted = on;
             if(role()==DeviceBlock.Role.ACTUATOR)publishActuator(on);
         }
@@ -443,6 +483,11 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     @Override protected void saveAdditional(CompoundTag n, HolderLookup.Provider registries) {
         super.saveAdditional(n, registries);
+        if(peripheralName()!=null){
+            n.putInt("PeripheralNumber",peripheralName.number());
+            n.putString("PeripheralName",peripheralName.custom());
+            n.putBoolean("PeripheralNamed",peripheralName.customised());
+        }
         n.putByteArray("links",links().bytes());
         n.putInt("Format", 1); n.putUUID("Device", id);
         if (owner != null) n.putUUID("Owner", owner);
@@ -459,11 +504,15 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (rule.sensor != null) n.putUUID("Sensor", rule.sensor);
         if (rule.actuator != null) n.putUUID("Actuator", rule.actuator);
         n.putString("Input", rule.settings.input().name()); n.putString("Comparison", rule.settings.comparison().name());
+        n.putInt("SignalStrength",rule.signalStrength);
+        n.putBoolean("KeepOutput",rule.keepState);
         n.putInt("Threshold", rule.settings.threshold()); n.putInt("Hysteresis", rule.settings.hysteresis());
     }
 
     @Override protected void loadAdditional(CompoundTag n, HolderLookup.Provider registries) {
         super.loadAdditional(n, registries);
+        if(peripheralName()!=null)peripheralName.restore(n.getInt("PeripheralNumber"),
+                n.getString("PeripheralName"),n.getBoolean("PeripheralNamed"));
         links().restore(n.getByteArray("links"));
         asserted = false;
         controller = null;
@@ -486,6 +535,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
             rule.settings = new StarterRule.Settings(StarterRule.Input.valueOf(n.getString("Input")),
                     StarterRule.Comparison.valueOf(n.getString("Comparison")),
                     Math.clamp(n.getInt("Threshold"), 0, 32767), Math.clamp(n.getInt("Hysteresis"), 0, 32767));
+            rule.signalStrength=n.contains("SignalStrength")?Math.clamp(n.getInt("SignalStrength"),0,15):15;
+            rule.keepState=n.getBoolean("KeepOutput");
             rule.enabled = n.getBoolean("Enabled") && rule.sensor != null && rule.actuator != null;
         } catch (IllegalArgumentException invalidSettings) {
             rule.enabled = false;

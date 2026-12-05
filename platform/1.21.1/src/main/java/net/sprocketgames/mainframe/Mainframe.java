@@ -4,7 +4,6 @@ import java.util.function.Function;
 import net.sprocketgames.mainframe.manufacturing.MachineBlock;
 import net.sprocketgames.mainframe.manufacturing.NativeMachine;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Block;
@@ -34,7 +33,7 @@ public final class Mainframe {
             "device", () -> BlockEntityType.Builder.of(DeviceEntity::new, COMPUTER.get(), SENSOR.get(),
                     ACTUATOR.get(), INTERFACE.get()).build(null));
     static final DeferredHolder<MenuType<?>, MenuType<ComputerMenu>> MENU = MENUS.register("computer",
-            () -> new MenuType<>(ComputerMenu::new, FeatureFlags.DEFAULT_FLAGS));
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(ComputerMenu::new));
 
     static final DeferredBlock<Block> SYNTHESISER = block("material_synthesiser", p -> new MachineBlock(p,false));
     static final DeferredBlock<Block> FURNACE = block("induction_furnace", p -> new MachineBlock(p,true));
@@ -55,9 +54,11 @@ public final class Mainframe {
         ENTITIES.register(bus);
         MENUS.register(bus);
         net.sprocketgames.mainframe.runtime.BasicComputerSync.install(bus);
+        net.sprocketgames.mainframe.runtime.PeripheralConfig.install(bus);
         net.sprocketgames.mainframe.MainframeItems.install(bus);
         bus.addListener(ResourcePort::register);
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> NetworkRuntime.tick(event.getServer()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,
+                (ServerTickEvent.Post event) -> NetworkRuntime.tick(event.getServer()));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> NetworkRuntime.dirty(event.getLevel()));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload event) -> NetworkRuntime.dirty(event.getLevel()));
         NeoForge.EVENT_BUS.addListener(NetworkRuntime::stop);

@@ -79,12 +79,20 @@ public final class NativeMachine extends MachineEntity {
     }
     private final class Handler implements IItemHandler{
         final Direction side;Handler(Direction side){this.side=side;}
-        public int getSlots(){return openFace(face(side))?size():0;}
+        public int getSlots(){return exposedSlots(face(side));}
         public ItemStack getStackInSlot(int i){return visible(side,i).copy();}
-        public int getSlotLimit(int i){if(!openFace(face(side)) || at(i)==null)return 0;var s=visible(side,i);return s.isEmpty()?64:s.getMaxStackSize();}
-        public boolean isItemValid(int i,ItemStack s){return permits(face(side),s,true) && accepts(i,s)>0;}
+        public int getSlotLimit(int i){if(i==size() && hasIntake(face(side)))return 64;if(!openFace(face(side)) || at(i)==null)return 0;var s=visible(side,i);return s.isEmpty()?64:s.getMaxStackSize();}
+        public boolean isItemValid(int i,ItemStack s){if(!permits(face(side),s,true))return false;
+            return i==size() && hasIntake(face(side))?intake(s,true)!=null:accepts(i,s)>0;}
         public ItemStack insertItem(int i,ItemStack s,boolean simulate){
             if(!permits(face(side),s,true))return s;
+            if(i==size() && hasIntake(face(side))){
+                var target=intake(s,true);
+                if(target==null)return s;
+                int n=target.accepted(s.getCount());
+                if(!simulate){insertIntake(target,s,n);setChanged();}
+                return s.copyWithCount(s.getCount()-n);
+            }
             int n=Math.min(s.getCount(),accepts(i,s));if(n<=0)return s;
             if(!simulate){set(i,s.copyWithCount(stack(i).getCount()+n));setChanged();}
             return s.copyWithCount(s.getCount()-n);

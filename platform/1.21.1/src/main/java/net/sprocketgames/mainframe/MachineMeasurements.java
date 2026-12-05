@@ -35,10 +35,10 @@ public final class MachineMeasurements {
     public static java.util.Set<net.minecraft.resources.ResourceLocation> chemicalKeys() {
         return ModList.get().isLoaded("mekanism")?Mekanism.keys():Set.of();
     }
-    static int chemicalId(net.minecraft.resources.ResourceLocation id) {
+    public static int chemicalId(net.minecraft.resources.ResourceLocation id) {
         return ModList.get().isLoaded("mekanism") ? Mekanism.numericId(id) : -1;
     }
-    static String chemicalName(int number) {
+    public static String chemicalName(int number) {
         return ModList.get().isLoaded("mekanism") ? Mekanism.name(number) : "";
     }
 

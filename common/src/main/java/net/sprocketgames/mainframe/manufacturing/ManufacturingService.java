@@ -118,11 +118,10 @@ public final class ManufacturingService {
         try {
             switch(op){
                 case "add" -> {
-                    if(job!=null || s.jobs.stream().filter(j->j!=null && j.primary==null).count()>=NetworkConfig.MACHINE_RECIPES.get())return false;
-                    if(machine.furnace){if(!recipes.outputs().containsKey(key))return false;}
-                    else {var r=MiningService.resource(key);if(r==null || !r.available())return false;}
+                    if(machine.furnace || job!=null || s.jobs.stream().filter(j->j!=null && j.primary==null).count()>=NetworkConfig.MACHINE_RECIPES.get())return false;
+                    var resource=MiningService.resource(key);
+                    if(resource==null || !resource.available())return false;
                     int vacant=s.jobs.indexOf(null);var added=new MachineEntity.Job(key);
-                    if(machine.furnace)added.smeltingOutput=key;
                     if(vacant<0){
                         if(s.jobs.size()>=256)return false;
                         s.jobs.add(added);
@@ -169,9 +168,14 @@ public final class ManufacturingService {
                         case "enabled" -> {if(!value.equals("true") && !value.equals("false"))return false;job.enabled=Boolean.parseBoolean(value);}
                         case "priority" -> {int n=Integer.parseInt(value);if(n<0 || n>2)return false;job.priority=n;}
                         case "batch" -> {long n=Long.parseLong(value);if(n<0)return false;job.batch=n;}
+                        case "batch_mode" -> {
+                            if(value.equals("unlimited"))job.batch=0;
+                            else if(value.equals("fixed") && job.batch==0){job.batch=1;job.produced=0;}
+                            else return false;
+                        }
                         case "reset" -> job.produced=0;
                         case "remove" -> {
-                            if(job.enabled || s.jobs.stream().anyMatch(buffer->inJob(buffer,job) &&
+                            if(s.jobs.stream().anyMatch(buffer->inJob(buffer,job) &&
                                     (!buffer.input.isEmpty() || !buffer.output.isEmpty())))return false;
                             for(int i=0;i<s.jobs.size();i++)if(inJob(s.jobs.get(i),job))s.jobs.set(i,null);
                             machine.jobsChanged();

@@ -50,9 +50,9 @@ public final class PeripheralBlock extends DeviceBlock {
         if (level instanceof net.minecraft.server.level.ServerLevel server) {
             if (!net.sprocketgames.mainframe.runtime.LoadedWorld.active(server)) return 0;
             var chunk=net.sprocketgames.mainframe.runtime.LoadedWorld.chunk(server,pos);
-            return chunk!=null && chunk.getBlockEntities().get(pos) instanceof DeviceEntity device && device.liveOutput()?15:0;
+            return chunk!=null && chunk.getBlockEntities().get(pos) instanceof DeviceEntity device?device.inspectionSignal():0;
         }
-        return level.getBlockEntity(pos) instanceof DeviceEntity device && device.liveOutput() ? 15 : 0;
+        return level.getBlockEntity(pos) instanceof DeviceEntity device ? device.inspectionSignal() : 0;
     }
     @Override protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
         return getSignal(state,level,pos,direction);

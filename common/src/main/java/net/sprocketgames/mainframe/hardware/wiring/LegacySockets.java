@@ -82,7 +82,7 @@ public final class LegacySockets {
             case "mainframe:terminal" -> domain==CableRoutes.Domain.DISPLAY && face.getAxis().isHorizontal() && face!=facing;
             case "mainframe:wireless_bridge" -> domain==CableRoutes.Domain.NETWORK && face.getAxis().isHorizontal()
                     && face!=facing;
-            case "mainframe:basic_computer" -> domain==CableRoutes.Domain.NETWORK && face!=facing.getOpposite();
+            case "mainframe:basic_computer" -> domain==CableRoutes.Domain.NETWORK;
             case "mainframe:sensor","mainframe:actuator" -> domain==CableRoutes.Domain.NETWORK
                     && face!=facing.getOpposite();
             case "mainframe:display_panel" -> domain==CableRoutes.Domain.DISPLAY
@@ -96,9 +96,9 @@ public final class LegacySockets {
     static Vec3 routerSocketCentre(Direction face) {
         return new Vec3(.5,4.5/16,.5).add(PortGeometry.normal(face).scale(7/16d));
     }
-    static boolean removedComputerSocket(BlockState state,WireMap.Port port) {
-        return port.physical() && CableRoutes.id(state).equals("mainframe:basic_computer")
-                && !allows(state,port.face(),CableRoutes.Domain.NETWORK);
+    static Vec3 computerRearSocket(Direction rear) {
+        return new Vec3(.5,10.25/16,.5).add(PortGeometry.normal(rear).scale(7/16d))
+                .add(JackFixtureBlock.right(rear).scale(4.5/16));
     }
     static Vec3 housingSocket(BlockState state,Direction face) {
         String id=CableRoutes.id(state);
@@ -107,6 +107,7 @@ public final class LegacySockets {
         boolean terminal=id.equals("mainframe:terminal");
         if(!computer && !terminal && !id.equals("mainframe:wireless_bridge"))return null;
         Direction front=state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+        if(computer && face==front.getOpposite())return computerRearSocket(face);
         var centre=new Vec3(.5,.5,.5);
         if(face==Direction.DOWN)return centre.add(0,-.5,0);
         if(face==Direction.UP){

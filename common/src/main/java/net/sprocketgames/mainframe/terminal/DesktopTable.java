@@ -48,6 +48,11 @@ public final class DesktopTable<T> {
     }
     DesktopTable(Font font,int width,int height,List<Column> columns,List<Row<T>> rows,String fitColumn,int rowStart,int rowCount,int rowLimit,int rowHeight,int scrollbarSpace){
 
+        this(font,width,height,columns,rows,fitColumn,rowStart,rowCount,rowLimit,rowHeight,scrollbarSpace,false);
+    }
+
+    DesktopTable(Font font,int width,int height,List<Column> columns,List<Row<T>> rows,String fitColumn,int rowStart,
+                 int rowCount,int rowLimit,int rowHeight,int scrollbarSpace,boolean fitColumns){
         this.rowHeight=rowHeight;
         this.columns=List.copyOf(columns);
         this.rows=List.copyOf(rows);
@@ -62,9 +67,23 @@ public final class DesktopTable<T> {
             required+=widths[i];
             if(column.key.equals(fitColumn))fitIndex=i;
         }
-        int fullWidthRows=Math.clamp((height-HEADER-(required>width?10:0))/rowHeight,1,rowLimit);
+        int fullWidthRows=Math.clamp((height-HEADER-(!fitColumns && required>width?10:0))/rowHeight,fitColumns?0:1,rowLimit);
         if(rowCount>fullWidthRows)width-=scrollbarSpace;
         this.width=width;
+        if(fitColumns && required>width){
+            int minimum=columns.stream().mapToInt(Column::minimum).sum();
+            int used=0,baseUsed=0,preferredPadding=0;
+            for(int i=0;i<widths.length;i++){
+                int base=columns.get(i).minimum;
+                baseUsed+=base;
+                preferredPadding+=widths[i]-base;
+                int end=minimum>width?baseUsed*width/minimum:
+                        baseUsed+preferredPadding*(width-minimum)/Math.max(1,required-minimum);
+                widths[i]=end-used;
+                used=end;
+            }
+            required=used;
+        }
         int extra=Math.max(0,width-required);
         if(fitIndex>=0 && extra>0){
             int preferred=widths[fitIndex];
@@ -80,7 +99,7 @@ public final class DesktopTable<T> {
             starts[i+1]=starts[i]+widths[i]+(i==0?extra:0);
         }
         totalWidth=starts[columns.size()];
-        visibleRows=Math.clamp((height-HEADER-(totalWidth>width?10:0))/rowHeight,1,rowLimit);
+        visibleRows=Math.clamp((height-HEADER-(totalWidth>width?10:0))/rowHeight,fitColumns?0:1,rowLimit);
         lines.add(measure(font,columns.stream().map(Column::title).toList(),0));
         for(var row:rows)lines.add(measure(font,row.cells,row.indent));
     }
@@ -102,10 +121,28 @@ public final class DesktopTable<T> {
         for(int i=0;i<columns.size();i++)if(columns.get(i).key.equals(key))return (starts[i]+starts[i+1])/2;
         return -1;
     }
-    String header(int x,int y,int pan){
-        if(x<0 || x>=width || y<0 || y>=HEADER)return null;
-        for(int i=0;i<columns.size();i++)if(x+pan<starts[i+1])return columns.get(i).key;
-        return null;
+    String column(int x,int pan){
+        int index=columnIndex(x,pan);
+        return index<0?null:columns.get(index).key;
+    }
+    private int columnIndex(int x,int pan){
+        if(x<0 || x>=width)return -1;
+        for(int i=0;i<columns.size();i++)if(x+pan<starts[i+1])return i;
+        return -1;
+    }
+    String header(int x,int y,int pan){return y<0 || y>=HEADER?null:column(x,pan);}
+    String truncated(int x,int y,int first,int pan){
+        int index=columnIndex(x,pan);
+        if(index<0)return null;
+        if(y>=0 && y<HEADER){
+            String full=columns.get(index).title;
+            return full.equals(lines.getFirst().get(index).text)?null:full;
+        }
+        var row=row(x,y,first);
+        if(row==null)return null;
+        int rowIndex=first+(y-HEADER)/rowHeight-rowStart;
+        String full=row.cells.get(index);
+        return full.equals(lines.get(rowIndex+1).get(index).text)?null:full;
     }
     public Row<T> row(int x,int y,int first){
         if(x<0 || x>=width || y<HEADER)return null;

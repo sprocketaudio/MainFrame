@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "GGG",
     "CCC"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:glass"
-    },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:display_patch_lead"
     }
   },
   "result": {
-    "id": "mainframe:display_cable",
-    "count": 8
+    "id": "mainframe:display_cable"
   }
 }

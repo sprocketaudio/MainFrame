@@ -18,22 +18,26 @@ public final class MainframeItems {
     private static final Set<String> LEGACY = Set.of("display_bus", "display_socket");
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     static final List<String> ORDER = List.of(
-            "basic_computer", "sensor", "actuator", "resource_interface", "terminal", "tablet", "configuration_floppy",
-            "motherboard_tile", "circuit_trace", "contact_bridge", "hardware_connector", "hardware_casing", "hardware_inspection_casing",
-            "cpu_control", "processor", "parallel_unit", "ram", "dense_ram", "drive_controller", "drive_platter",
-            "thermoelectric_generator", "power_cable", "power_controller", "advanced_power_controller", "power_input",
-            "advanced_power_input", "backup_battery", "advanced_backup_battery",
+            "basic_computer", "induction_furnace", "material_synthesiser", "thermoelectric_generator",
+            "sensor", "actuator", "resource_interface", "terminal", "display_panel", "tablet", "configuration_floppy",
+
+            "power_cable", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
+            "display_patch_lead", "display_cable", "concealed_display_cable",
+            "compact_network_switch", "freestanding_network_switch", "network_switch", "advanced_network_switch",
+            "compact_display_bus", "freestanding_display_bus", "standard_display_bus", "advanced_display_bus",
+            "network_router", "group_hub", "wireless_bridge",
             "cooling_fin", "thermal_conductor", "coolant_port", "coolant_pipe", "coolant_reservoir", "reservoir_glass",
             "reservoir_input", "reservoir_output", "reservoir_supply", "reservoir_return",
-            "graphics_controller", "graphics_processor", "graphics_capacity", "graphics_output", "display_panel",
-            "display_patch_lead", "display_cable", "concealed_display_cable", "compact_display_bus",
-            "freestanding_display_bus", "standard_display_bus", "advanced_display_bus",
-            "network_controller", "wiring_tool", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
-            "compact_network_switch", "freestanding_network_switch", "network_switch", "advanced_network_switch",
-            "network_router", "group_hub", "wireless_bridge",
-            "communications_array", "antenna_element", "quantum_antenna",
-            "material_synthesiser", "induction_furnace",
-            "circuit_board", "silicon_wafer", "integrated_circuit", "battery_cell");
+            "wiring_tool", "circuit_board", "silicon_wafer", "integrated_circuit", "battery_cell",
+
+            "motherboard_tile", "circuit_trace", "contact_bridge",
+            "cpu_control", "processor", "parallel_unit",
+            "power_controller", "advanced_power_controller", "power_input", "advanced_power_input",
+            "backup_battery", "advanced_backup_battery",
+            "ram", "dense_ram", "drive_controller", "drive_platter",
+            "graphics_controller", "graphics_processor", "graphics_capacity", "graphics_output",
+            "network_controller", "communications_array", "antenna_element", "quantum_antenna",
+            "hardware_connector", "hardware_casing", "hardware_inspection_casing");
 
     private MainframeItems() {}
 

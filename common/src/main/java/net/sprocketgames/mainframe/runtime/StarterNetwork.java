@@ -214,8 +214,8 @@ public final class StarterNetwork implements WiredNetwork.Access {
     }
     public Map<UUID, BlockPos> terminals() { return Collections.unmodifiableMap(terminals); }
     public boolean linked(){return fabric!=null;}
-    public BasicComputerSync.Snapshot console(int menu,UUID computer,UUID actor,StarterController rule,boolean usable,boolean allowed,boolean powered){
-        return BasicComputerSync.snapshot(this,menu,computer,actor,rule,usable,allowed,powered);
+    public BasicComputerSync.Snapshot console(int menu,UUID computer,UUID actor,StarterController rule,boolean usable,boolean allowed,net.sprocketgames.mainframe.core.StarterPower.Usage usage){
+        return BasicComputerSync.snapshot(this,menu,computer,actor,rule,usable,allowed,usage);
     }
     java.util.List<net.sprocketgames.mainframe.manufacturing.MachineEntity> furnaces(UUID actor){
         if(fabric==null)return java.util.List.of();

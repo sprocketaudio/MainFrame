@@ -88,18 +88,48 @@ public final class NativeMachine extends MachineEntity {
         protected void revertToSnapshot(ItemStack before){set(slot,before);}
         protected void onRootCommit(ItemStack before){setChanged();}
     }
+    // A recipe row created by an insertion must disappear if its transaction aborts.
+    private final class JobListJournal extends SnapshotJournal<List<Job>>{
+        void record(TransactionContext tx){updateSnapshots(tx);}
+        protected List<Job> createSnapshot(){return new ArrayList<>(settings.jobs);}
+        protected void revertToSnapshot(List<Job> before){
+            settings.jobs.clear();
+            settings.jobs.addAll(before);
+            jobsChanged();
+        }
+        protected void onRootCommit(List<Job> before){setChanged();}
+    }
+    private final JobListJournal jobJournal=new JobListJournal();
     static void capabilities(RegisterCapabilitiesEvent event){
         event.registerBlockEntity(Capabilities.Item.BLOCK,Mainframe.MACHINES.get(),(m,side)->m.face(side)==null?null:m.new Handler(side));
     }
     private final class Handler implements ResourceHandler<ItemResource>{
         final Direction side;Handler(Direction side){this.side=side;}
-        public int size(){return openFace(face(side))?NativeMachine.this.size():0;}
+        public int size(){return exposedSlots(face(side));}
         public ItemResource getResource(int i){return ItemResource.of(visible(side,i));}
         public long getAmountAsLong(int i){return visible(side,i).getCount();}
-        public long getCapacityAsLong(int i,ItemResource r){return !openFace(face(side)) || at(i)==null?0:r.isEmpty()?64:r.toStack().getMaxStackSize();}
-        public boolean isValid(int i,ItemResource r){return !r.isEmpty() && permits(face(side),r.toStack(),true) && accepts(i,r.toStack())>0;}
+        public long getCapacityAsLong(int i,ItemResource r){
+            if(i==NativeMachine.this.size() && hasIntake(face(side)))return r.isEmpty()?64:r.toStack().getMaxStackSize();
+            return !openFace(face(side)) || at(i)==null?0:r.isEmpty()?64:r.toStack().getMaxStackSize();
+        }
+        public boolean isValid(int i,ItemResource r){
+            if(r.isEmpty())return false;
+            var stack=r.toStack();
+            if(!permits(face(side),stack,true))return false;
+            return i==NativeMachine.this.size() && hasIntake(face(side))?intake(stack,true)!=null:accepts(i,stack)>0;
+        }
         public int insert(int i,ItemResource r,int count,TransactionContext tx){
             if(count<=0 || r.isEmpty() || !permits(face(side),r.toStack(),true))return 0;
+            if(i==NativeMachine.this.size() && hasIntake(face(side))){
+                var stack=r.toStack();
+                var target=intake(stack,true);
+                if(target==null)return 0;
+                int n=target.accepted(count);
+                if(at(target.slot())==null)jobJournal.record(tx);
+                else journals.computeIfAbsent(target.slot(),SlotJournal::new).record(tx);
+                insertIntake(target,stack,n);
+                return n;
+            }
             int n=Math.min(count,accepts(i,r.toStack()));if(n<=0)return 0;
             journals.computeIfAbsent(i,SlotJournal::new).record(tx);
             set(i,r.toStack(stack(i).getCount()+n));return n;

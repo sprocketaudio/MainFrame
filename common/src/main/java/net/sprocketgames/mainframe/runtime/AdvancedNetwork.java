@@ -435,12 +435,13 @@ public final class AdvancedNetwork {
     public static void releaseStarterControl(BlockEntity block){
         var host=STARTERS.get(block);if(host!=null)RoutedControl.withdraw(host,false);
     }
-    public static boolean starterCommand(BlockEntity block,UUID actuator,UUID actor,boolean on){
+    public static boolean starterCommand(BlockEntity block,UUID actuator,UUID actor,int strength,boolean hold){
         var host=STARTERS.get(block);
         if(host==null || !host.online())return false;
         var destination=host.destination(actuator,actor);
         if(destination==null)return false;
-        RoutedControl.offer(host,destination,actuator,actor,on,0,false);return true;
+        int requested=hold?RoutedControl.appliedSignal(host,destination,actuator):strength;
+        RoutedControl.offerSignal(host,destination,actuator,actor,requested);return true;
     }
     private static void refreshStarters(){
         if(!radioPresent || STARTER_WATCH.isEmpty())return;
@@ -614,7 +615,14 @@ public final class AdvancedNetwork {
         for(var endpoint:producers.values())productionHosts.computeIfAbsent(endpoint,k->new HashSet<>()).add(this);
         routers.keySet().removeIf(id->book.address(id)==0);
         waiting=(int)seen.stream().filter(id->book.address(id)==0).count();
-        if(cpu!=null)terminals.forEach((id,pos)->DESKS.computeIfAbsent(new Terminal(worlds.get(id),pos),k->new HashSet<>()).add(this));
+        if(cpu!=null){
+            terminals.forEach((id,pos)->DESKS.computeIfAbsent(new Terminal(worlds.get(id),pos),k->new HashSet<>()).add(this));
+            for(var devices:List.of(sensors,actuators))devices.forEach((id,pos)->{
+                if(cpu.programs().name(id).isEmpty())return;
+                var block=LoadedWorld.blockEntity(worlds.get(id),pos);
+                if(block instanceof ControlEndpoint endpoint)adoptLegacyName(endpoint,block);
+            });
+        }
         routers.keySet().forEach(id->ROUTERS.computeIfAbsent(id,k->new HashSet<>()).add(this));
     }
     public Map<UUID,CpuEntity> wirelessBridges(UUID actor){
@@ -705,9 +713,12 @@ public final class AdvancedNetwork {
         return network==null?0:network.allocation.memoryMb()+network.dashboardMemoryMb+network.queryMemoryMb+network.productionMemoryMb;
     }
     public static AdvancedNetwork atSensor(ServerLevel world,BlockPos pos,UUID actor){
-        if(!world.hasChunkAt(pos) || !(world.getBlockEntity(pos) instanceof ControlEndpoint sensor))return null;
-        for(var net:NETWORKS.values())if(net.level==world && net.sensors.containsKey(sensor.deviceId()) &&
-                net.localEndpoint(sensor.deviceId(),true,actor)==sensor && net.online() && net.permits(actor))return net;
+        return atPeripheral(world,pos,actor,true);
+    }
+    public static AdvancedNetwork atPeripheral(ServerLevel world,BlockPos pos,UUID actor,boolean sensor){
+        if(!(LoadedWorld.blockEntity(world,pos) instanceof ControlEndpoint endpoint) || !endpoint.inspectionVisible(actor))return null;
+        for(var net:NETWORKS.values())if(net.level==world && (sensor?net.sensors:net.actuators).containsKey(endpoint.deviceId())
+                && net.localEndpoint(endpoint.deviceId(),sensor,actor)==endpoint && net.online() && net.permits(actor))return net;
         return null;
     }
     public static AdvancedNetwork forCpu(CpuEntity cpu) {
@@ -747,18 +758,30 @@ public final class AdvancedNetwork {
         var source=system==null?null:system.find(id,actor);
         if(source!=null)return source.name(actor);
         String custom=cpu.programs().name(id);
-        if(!custom.isEmpty() || id.version()==3)return custom;
+        if(id.version()==3)return custom;
         var endpoint=externalEndpoint(id,true,actor);
-        return endpoint==null || !endpoint.inspectionVisible(actor)?"":deviceName(endpoint,actor);
+        return endpoint==null || !endpoint.inspectionVisible(actor)?custom:deviceName(endpoint,actor);
     }
     public String deviceName(ControlEndpoint endpoint,UUID actor){
         if(endpoint instanceof SystemTelemetry.Source source)return source.name(actor);
         if(endpoint instanceof BlockEntity block){
             var type=block.getBlockState().getBlock();
+            var name=endpoint.peripheralName();
+            if(name!=null){
+                adoptLegacyName(endpoint,block);
+                return name.displayName(type.getName()).getString();
+            }
             return net.sprocketgames.mainframe.hardware.AssemblyIdentity.deviceName(cpu,type.getDescriptionId(),endpoint.deviceId(),type.getName().getString());
         }
         return cpu.programs().name(endpoint.deviceId());
     }
+    private void adoptLegacyName(ControlEndpoint endpoint,BlockEntity block){
+        var name=endpoint.peripheralName();
+        if(cpu==null || name==null || name.customised())return;
+        String legacy=cpu.programs().name(endpoint.deviceId());
+        if(!legacy.isEmpty())name.rename(legacy,block::setChanged);
+    }
+
     public ControlEndpoint endpoint(UUID id, boolean sensor, UUID actor) {
         if(sensor && system!=null){
             var source=system.find(id,actor);
@@ -827,7 +850,9 @@ public final class AdvancedNetwork {
         lastProduction.clear();
         var ids=machineIds();
         int start=Math.floorMod(producerTurn++,ids.size()),count=Math.min(8,ids.size());
-        int capacity=hostCpuCapacity(),remaining=capacity;
+        int capacity=hostCpuCapacity();
+        long tick=hostBlock.getLevel().getGameTime();
+        int remaining=cpu==null?((PoweredStarter)hostBlock).starterPower().availableWork(tick):capacity;
         for(int i=0;i<count;i++){
             UUID id=ids.get((start+i)%ids.size());var m=installedMachine(id,producers.get(id),owner());
             var job=new Job(Service.MANUFACTURING,id);
@@ -837,7 +862,9 @@ public final class AdvancedNetwork {
                 if(cpu!=null)return productionWork(job,wanted);
                 var starter=(PoweredStarter)hostBlock;
                 int steps=Math.min(wanted,starter.starterPower().stored());
-                return steps>0 && starter.spendStarter(steps)?steps:0;
+                if(steps<=0 || !starter.spendStarter(steps))return 0;
+                starter.starterPower().worked(tick,steps,false);
+                return steps;
             },capacity,remaining,()->cpu==null || reserveProduction(job,16));
         }
     }

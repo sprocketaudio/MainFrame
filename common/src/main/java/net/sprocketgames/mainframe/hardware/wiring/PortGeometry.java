@@ -78,7 +78,6 @@ public final class PortGeometry {
         return port.physical()?anchor(state,port.face()):-1;
     }
     static boolean installedAnchor(BlockState state, WireMap.Port port, int saved) {
-        if(LegacySockets.removedComputerSocket(state,port))return false;
         if(anchor(state,port)==saved)return true;
         if(port.power())return PowerSockets.previousInputAnchor(state,port,saved);
         if(state.getBlock() instanceof BroadcastHubBlock)
@@ -88,7 +87,10 @@ public final class PortGeometry {
         return switch(CableRoutes.id(state)){
             case "mainframe:sensor","mainframe:actuator" -> saved==centredAnchor(state,port.face(),new int[]{3,1});
             case "mainframe:network_router" -> port.face().getAxis().isHorizontal() && saved==centredAnchor(state,port.face(),null);
-            case "mainframe:basic_computer","mainframe:terminal","mainframe:wireless_bridge" ->
+            case "mainframe:basic_computer" -> saved==centredAnchor(state,port.face(),null)
+                    || port.face()==state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()
+                    && saved==faceAnchor(new Vec3(.5,.5,.5).add(normal(port.face()).scale(7/16d)));
+            case "mainframe:terminal","mainframe:wireless_bridge" ->
                     saved==centredAnchor(state,port.face(),null);
             default -> false;
         };

@@ -199,6 +199,7 @@ def basic():
     jack(p, "north", (8, 3, 1))
     jack(p, "up", (8, 13, 8))
     jack(p, "down", (8, 0, 8))
+    jack(p, "south", (3.5, 10.25, 15))
     jack(p, "south", (12.5, 10.25, 15), "power")
     export("basic_computer", p, {"instrument": "basic_computer", "power": "power_jack"})
     horizontal_arms("basic_computer", p)

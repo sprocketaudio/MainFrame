@@ -58,7 +58,7 @@ def generate():
         for key in ("facing=north", "facing=east", "facing=south", "facing=west") for lit in (False,True)}})
     item(name, {"parent": ref(name)})
     from generate_cable_coils import cable_model
-    item("power_cable", cable_model(ref("power_cable"), boot=ref("power_plug")))
+    item("power_cable", cable_model(ref("power_cable_jacket"), boot=ref("power_plug")))
 
 
 if __name__ == "__main__":

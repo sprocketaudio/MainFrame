@@ -123,14 +123,7 @@ public final class Wiring {
     static void loaded(ServerLevel world,net.minecraft.world.level.chunk.ChunkAccess chunk,WireMap data) {
         var p=chunk.getPos();
         int x=p.getMinBlockX()>>4,z=p.getMinBlockZ()>>4;
-        for(var lead:data.leadsIn(x,z)){
-            if(lead.path()!=null)lead.path().dirty();
-            for(var port:List.of(lead.start(),lead.end())){
-                var pos=port.pos();
-                if(pos.getX()>>4==x && pos.getZ()>>4==z && LegacySockets.removedComputerSocket(chunk.getBlockState(pos),port))
-                    pending.add(new Change(world,pos));
-            }
-        }
+        for(var lead:data.leadsIn(x,z))if(lead.path()!=null)lead.path().dirty();
         for(var cell:data.cellsIn(p.getMinBlockX()>>4,p.getMinBlockZ()>>4)) {
             var change=new Change(world,cell.pos());
             if(cutHosts.containsKey(change))pending.add(change);
@@ -152,6 +145,8 @@ public final class Wiring {
         }
     }
     private static void tick(ServerTickEvent.Post e) {
+        int reroutes=4;
+        var deferredPatches=new LinkedHashSet<Change>();
         for(int i=0;i<64 && !pending.isEmpty();i++) {
             var change=pending.removeFirst();var world=change.world; var pos=change.pos;
             var removed=detached.remove(change);
@@ -174,11 +169,18 @@ public final class Wiring {
                 var port=lead.start().pos().equals(pos)?lead.start():lead.end();
                 boolean end=port.pos().equals(pos);
                 boolean broken=removed!=null && removed.contains(lead)
-                        || end && (!CableRoutes.endpoint(state,lead.domain()) || LegacySockets.removedComputerSocket(state,port));
+                        || end && !CableRoutes.endpoint(state,lead.domain());
                 if(!broken && lead.path()!=null){
-                    broken=lead.path().blocked(world)!=null;
-                    if(end && !broken)broken=!PortGeometry.installedAnchor(state,lead.start().pos().equals(pos)?lead.start():lead.end(),
-                            lead.start().pos().equals(pos)?lead.startAnchor():lead.endAnchor());
+                    if(end)broken=!PortGeometry.installedAnchor(state,port,
+                            port.equals(lead.start())?lead.startAnchor():lead.endAnchor());
+                    if(!broken && lead.path().blocked(world)!=null){
+                        if(lead.kind().patch()){
+                            if(reroutes==0){deferredPatches.add(change);continue;}
+                            reroutes--;
+                            if(reroutePatch(world,data,lead)){updated=true;continue;}
+                        }
+                        broken=true;
+                    }
                 }else if(!broken && PatchShape.cells(lead).stream().allMatch(p -> LoadedWorld.loaded(world,p)))broken=!PatchShape.clear(world,lead);
                 if(broken && data.remove(lead)) {
                     refund(lead,stack->Block.popResource(world,pos,stack)); updated=true;
@@ -186,7 +188,30 @@ public final class Wiring {
             }
             if(updated)DisplaySystem.wiringChanged(world,pos);
         }
+        pending.addAll(deferredPatches);
     }
+    private static boolean reroutePatch(ServerLevel world,WireMap data,WireMap.Lead lead){
+        var start=lead.start();
+        var end=lead.end();
+        if(!LoadedWorld.loaded(world,start.pos()) || !LoadedWorld.loaded(world,end.pos()))return false;
+        var first=world.getBlockState(start.pos());
+        var last=world.getBlockState(end.pos());
+        if(!CableRoutes.endpoint(first,lead.domain()) || !CableRoutes.endpoint(last,lead.domain())
+                || !PortGeometry.installedAnchor(first,start,lead.startAnchor())
+                || !PortGeometry.installedAnchor(last,end,lead.endAnchor())
+                || !CableRoutes.permitted(world,start.pos(),lead.owner()) || !CableRoutes.permitted(world,end.pos(),lead.owner()))return false;
+        var plan=CableGeometry.plan(world,lead.kind(),start,List.of(),end,null);
+        if(!plan.error().isEmpty() || plan.points().size()<2)return false;
+        var path=new CablePath(lead.kind(),plan.points(),start.pos(),end.pos());
+        if(path.cells.stream().anyMatch(p->!LoadedWorld.loaded(world,p) || !AccessPolicy.passiveRouteAllowed(world,p,lead.owner())))return false;
+        var replacement=new WireMap.Lead(start,end,lead.domain(),lead.owner(),lead.paid(),
+                PortGeometry.anchor(first,start),PortGeometry.anchor(last,end),path);
+        if(!data.replaceRoute(lead,replacement))return false;
+        DisplaySystem.wiringChanged(world,start.pos());
+        DisplaySystem.wiringChanged(world,end.pos());
+        return true;
+    }
+
     private static void use(PlayerInteractEvent.RightClickBlock e) {
         if(e.isCanceled() || e.getFace()==null || e.getEntity().isSpectator() || !e.getLevel().hasChunkAt(e.getPos()))return;
         var tool=e.getItemStack();
@@ -211,6 +236,13 @@ public final class Wiring {
         }
         var kind=CableKind.of(tool);
         if(kind!=null){
+            var draft=CableDraft.read(tool,e.getLevel());
+            boolean socket=targetPort(state,e.getHitVec(),kind.domain)!=null;
+            boolean endpoint=CableRoutes.endpoint(state,CableRoutes.Domain.NETWORK)
+                    || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY) || PowerSockets.endpoint(state);
+            if(!socket && !(draft!=null && endpoint)
+                    && !(draft!=null && !kind.patch() && !state.hasBlockEntity()
+                    && state.getMenuProvider(e.getLevel(),e.getPos())==null))return;
             if(e.getEntity() instanceof ServerPlayer player && e.getLevel() instanceof ServerLevel world){
                 finish(e,player,routeClick(player,world,e.getHitVec(),tool,kind));
             }else consume(e);

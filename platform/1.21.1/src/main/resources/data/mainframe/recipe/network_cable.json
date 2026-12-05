@@ -2,19 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "CCC",
-    "RRR"
+    "CCC"
   ],
   "key": {
     "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
+      "item": "mainframe:patch_lead"
     }
   },
   "result": {
-    "id": "mainframe:network_cable",
-    "count": 8
+    "id": "mainframe:network_cable"
   }
 }

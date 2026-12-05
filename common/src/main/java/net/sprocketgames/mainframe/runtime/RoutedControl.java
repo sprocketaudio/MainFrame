@@ -10,7 +10,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** Arbitration occurs at the physical output's owning computer, including for instructions received through routers. */
 public final class RoutedControl {
     private record Target(AdvancedNetwork owner,UUID actuator) {}
-    private record Offer(AdvancedNetwork source,UUID actor,boolean on,int priority,long expiry,boolean manual,TransferProfile profile) {}
+    private record Offer(AdvancedNetwork source,UUID actor,boolean on,int priority,long expiry,boolean manual,TransferProfile profile,Integer strength) {}
     private static final class Pending {
         final Map<UUID,Offer> offers=new HashMap<>();
         ControlEndpoint last;
@@ -72,19 +72,31 @@ public final class RoutedControl {
         if(mode<1 || mode>2 || duration<1 || duration>1200)return false;
         if(pending==null){pending=new Pending();ACTIVE.put(key,pending);}
         if(pending.offers.size()>=32 && !pending.offers.containsKey(actor))return false;
-        pending.offers.put(actor,new Offer(source,actor,mode==1,15,dest.time()+duration,true,null));
+        pending.offers.put(actor,new Offer(source,actor,mode==1,15,dest.time()+duration,true,null,null));
         pending.nextCheck=0;return true;
     }
     static void offer(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,boolean on,int priority,boolean manual) {
         offer(from,dest,id,actor,on,priority,manual,null);
     }
     static void offer(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,boolean on,int priority,boolean manual,TransferProfile profile) {
+        offer(from,dest,id,actor,on,priority,manual,profile,null);
+    }
+    static int appliedSignal(AdvancedNetwork source,AdvancedNetwork destination,UUID id){
+        var pending=ACTIVE.get(new Target(destination,id));
+        if(pending==null || pending.effective==null || pending.effective.source!=source
+                || pending.effective.strength==null || pending.effective.expiry<=destination.time() || pending.last==null)return 0;
+        return Math.max(0,pending.last.inspectionSignal());
+    }
+    static void offerSignal(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,int strength){
+        offer(from,dest,id,actor,strength>0,0,false,null,strength);
+    }
+    private static void offer(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,boolean on,int priority,boolean manual,TransferProfile profile,Integer strength){
         long now=dest.time();
         var key=new Target(dest,id);var pending=ACTIVE.computeIfAbsent(key,k->new Pending());
         var token=manual?actor:from.id();
         if(pending.offers.size()<32 || pending.offers.containsKey(token)) {
-            var prior=pending.offers.put(token,new Offer(from,actor,on,priority,now+(manual?100:20),manual,profile));
-            if(prior==null || prior.on!=on || prior.priority!=priority || !Objects.equals(prior.profile,profile))pending.nextCheck=now;
+            var prior=pending.offers.put(token,new Offer(from,actor,on,priority,now+(manual?100:20),manual,profile,strength));
+            if(prior==null || prior.on!=on || prior.priority!=priority || !Objects.equals(prior.profile,profile) || !Objects.equals(prior.strength,strength))pending.nextCheck=now;
         }
     }
     static void withdraw(AdvancedNetwork source,boolean lostTopology) {
@@ -126,7 +138,7 @@ public final class RoutedControl {
             var device=best==null?null:k.owner.localEndpoint(k.actuator,false,best.actor);
             if(device!=null && best.source!=k.owner && !k.owner.payRemoteDelivery())device=null;
             if(p.last!=null && device!=p.last)p.last.releaseOutput(k.owner.id());
-            if(device!=null && (best.manual ? device.manualOutput(best.actor,k.owner.id(),best.on) : device.controlProfile(best.actor,k.owner.id(),best.on,best.profile))){
+            if(device!=null && (best.strength!=null ? device.controlSignal(best.actor,k.owner.id(),best.strength) : best.manual ? device.manualOutput(best.actor,k.owner.id(),best.on) : device.controlProfile(best.actor,k.owner.id(),best.on,best.profile))){
                 p.last=device;p.effective=best;
                 p.authority=best.source==k.owner?(best.manual?"manual":"local"):"routed";
                 ACTIVE.put(k,p);

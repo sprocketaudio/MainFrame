@@ -5,7 +5,7 @@
   "flip_v": true,
   "automatic_culling": false,
   "textures": {
-    "jacket": "mainframe:block/power_cable",
+    "jacket": "mainframe:block/power_cable_jacket",
     "boot": "mainframe:block/power_plug"
   }
 }

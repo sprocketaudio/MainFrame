@@ -3,15 +3,13 @@ package net.sprocketgames.mainframe.client;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
-import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.Font;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -24,83 +22,120 @@ import net.sprocketgames.mainframe.runtime.PortMenuData;
 import net.sprocketgames.mainframe.runtime.StarterController;
 
 public final class BasicConsole {
-    public static final int WIDTH=310, HEIGHT=204;
+    public static final int WIDTH=372, HEIGHT=235;
     public enum Page { STATUS, DEVICES, AUTOMATION, HELP }
     private static final String[] SECTIONS={"intro","smelting","power","connecting","first_rule","upgrade"};
-    private static final int[] PARAGRAPHS={1,4,2,4,6,2};
-    private static final WeakHashMap<Object,HashSet<UUID>> VISITS=new WeakHashMap<>();
+    private static final int[] PARAGRAPHS={1,4,2,4,8,2};
     private static final int CONTENT_TOP=44;
-    public record State(Component sensor,Component actuator,boolean hasSensor,boolean hasActuator,
-                        int sensors,int actuators,int input,int comparison,int threshold,int margin,
+    public record State(int input,int comparison,int threshold,int margin,
                         boolean enabled,int reading,int status,int charge) {}
-    public record NumberEdit(int threshold,int margin,boolean enable) {}
+    public record NumberEdit(int threshold,int margin,int strength,boolean enable) {}
     public interface Surface extends ScreenFrame.Surface {
         void clip(int x,int y,int w,int h);
         void unclip();
         void item(String id,int x,int y);
         void field(EditBox field);
+        void smallText(FormattedCharSequence value,int x,int y,int colour);
+        default void overlay(Runnable paint){paint.run();}
         void tooltip(Component message,int x,int y);
     }
     private record Line(FormattedCharSequence value,int x,int y,int colour) {}
     private record Icon(String item,int y) {}
+    private record CellHint(Component label,int x,int y,int width) {}
+    record EditorLayout(int sensor,int reading,int condition,int threshold,int margin,
+                        int live,int divider,int then,int actuator,int action,int strength,int falseMode,int footer) {
+        static EditorLayout fit(int height){
+            int spacing=height>=225?20:Math.clamp((height-100)/6,15,18);
+            int sensor=56,reading=sensor+spacing;
+            int live=reading+18,condition=reading+spacing+13,margin=condition+2*spacing;
+            int divider=margin+24,then=divider+10;
+            int actuator=then+13;
+            return new EditorLayout(sensor,reading,condition,condition+spacing,margin,
+                    live,divider,then,actuator,actuator+spacing,actuator+2*spacing,actuator+3*spacing,height-23);
+        }
+    }
+    public static int fitWidth(int width){return Math.min(WIDTH,width-8);}
+    public static int fitHeight(int height){return Math.min(HEIGHT,height-8);}
+    private record Bar(int y,int fill) {}
 
     private final Font font;
-    private final int left,top,width,height,contentX,contentWidth;
-    private final Button[] rule=new Button[10];
+    private final int left,top,width,height,contentX,contentWidth,labelWidth;
+    private final EditorLayout editorLayout;
+    private final Button[] rule=new Button[14];
+    private final int[] ruleY=new int[rule.length];
+    private static final int ACTION=10, STRENGTH_DOWN=11, STRENGTH_UP=12, FALSE_MODE=13;
     private final EnumMap<Page,Button> navigation=new EnumMap<>(Page.class);
     private final EnumMap<Page,Integer> scroll=new EnumMap<>(Page.class);
     private final List<Button> buttons=new ArrayList<>();
     private final List<Line> lines=new ArrayList<>();
     private final List<Icon> icons=new ArrayList<>();
+    private final List<CellHint> cellHints=new ArrayList<>();
+    private final List<Bar> bars=new ArrayList<>();
     private final PortPanel port;
-    private final Button connecting,firstRule,automationHelp;
-    private final EditBox threshold,margin;
+    private final Button connecting,firstRule,automationHelp,portNavigation;
+    private final EditBox threshold,margin,strength;
     private final Consumer<NumberEdit> numbers;
     private final IntConsumer action;
-    private Page page=Page.HELP;
+    private final Consumer<BasicComputerSync.Selection> selection;
+    private ConsoleDropdown<?> dropdown;
+    private int dropdownControl=-1;
+    private Page page;
     private State state;
     private BasicComputerSync.Snapshot snapshot;
-    private UUID computer;
-    private int cursor,maxScroll,pendingSection=-1,barY=-1,barFill;
-    private int oldThreshold=-1,oldMargin=-1;
-    private boolean editor,editorRequested,restoring;
-    private String pendingThreshold,pendingMargin;
+    private int cursor,maxScroll,pendingSection=-1;
+    private int oldThreshold=-1,oldMargin=-1,oldStrength=-1;
+    private boolean editor,editorRequested,restoring,portRequested;
+    private String pendingThreshold,pendingMargin,pendingStrength;
 
-    public BasicConsole(Font font,int left,int top,int width,int height,PortMenuData portData,
+    public BasicConsole(Font font,int left,int top,int width,int height,boolean showHelp,PortMenuData portData,
                         Consumer<Button> register,Consumer<EditBox> registerField,IntConsumer action,
-                        Consumer<NumberEdit> numbers,Runnable close,IntFunction<String> chemicalName){
+                        Consumer<NumberEdit> numbers,Consumer<BasicComputerSync.Selection> selection,Runnable close,IntFunction<String> chemicalName){
+        page=showHelp?Page.HELP:Page.STATUS;
         this.font=font;this.left=left;this.top=top;this.width=width;this.height=height;
-        this.action=action;this.numbers=numbers;
+        this.action=action;this.numbers=numbers;this.selection=selection;
         contentX=left+94;contentWidth=width-104;
         for(Page choice:Page.values()){
             int y=choice==Page.HELP?top+height-23:top+32+22*choice.ordinal();
             navigation.put(choice,button(register,left+8,y,72,label(choice),()->select(choice)));
         }
         button(register,left+width-55,top+3,49,ui("close"),close);
-        int half=(contentWidth-6)/2;
-        rule[0]=control(register,0,contentX,49,half,"sensor");
-        rule[1]=control(register,1,contentX+half+6,49,contentWidth-half-6,"actuator");
-        rule[2]=control(register,2,contentX,67,contentWidth,"reading");
-        rule[3]=control(register,3,contentX,91,half,"comparison");
-        rule[4]=control(register,4,contentX+half+6,91,16,"threshold");
-        rule[5]=control(register,5,contentX+contentWidth-16,91,16,"threshold");
-        rule[7]=control(register,7,contentX+half+6,112,16,"margin");
-        rule[8]=control(register,8,contentX+contentWidth-16,112,16,"margin");
-        rule[6]=control(register,6,contentX+contentWidth-76,151,76,null);
-        rule[9]=control(register,9,contentX,151,76,null);
-        threshold=field(registerField,contentX+half+24,top+91,contentWidth-half-42,"threshold");
-        margin=field(registerField,contentX+half+24,top+112,contentWidth-half-42,"margin");
+        editorLayout=EditorLayout.fit(height);
+        labelWidth=Math.min((contentWidth-7)*3/5,Math.max(67,List.of(ui("margin"),ui("threshold"),ui("condition"),
+                key("actuator"),ui("action"),ui("signal_strength"),ui("false_condition")).stream()
+                .mapToInt(font::width).max().orElse(0)+8));
+        int fieldX=contentX+labelWidth,fieldWidth=contentWidth-labelWidth-8;
+        rule[0]=control(register,0,fieldX,editorLayout.sensor,fieldWidth,"sensor");
+        rule[2]=control(register,2,fieldX,editorLayout.reading,fieldWidth,"reading");
+        rule[3]=control(register,3,fieldX,editorLayout.condition,fieldWidth,"comparison");
+        rule[1]=control(register,1,fieldX,editorLayout.actuator,fieldWidth,"actuator");
+        rule[4]=control(register,4,fieldX,editorLayout.threshold,16,"threshold");
+        rule[5]=control(register,5,fieldX+fieldWidth-16,editorLayout.threshold,16,"threshold");
+        rule[7]=control(register,7,fieldX,editorLayout.margin,16,"margin");
+        rule[8]=control(register,8,fieldX+fieldWidth-16,editorLayout.margin,16,"margin");
+        int enableWidth=Math.max(font.width(ui("enable")),font.width(ui("disable")))+14;
+        rule[6]=control(register,6,contentX+contentWidth-enableWidth,editorLayout.footer,enableWidth,null);
+        int diskWidth=font.width(key("save_rule"))+12;
+        int helpWidth=font.width(ui("automation_help_button"))+14;
+        rule[9]=control(register,9,contentX+contentWidth-helpWidth-4-diskWidth,25,diskWidth,null);
+        rule[ACTION]=control(register,ACTION,fieldX,editorLayout.action,fieldWidth,null);
+        rule[STRENGTH_DOWN]=control(register,STRENGTH_DOWN,fieldX,editorLayout.strength,16,null);
+        rule[STRENGTH_UP]=control(register,STRENGTH_UP,fieldX+fieldWidth-16,editorLayout.strength,16,null);
+        rule[FALSE_MODE]=control(register,FALSE_MODE,fieldX,editorLayout.falseMode,fieldWidth,null);
+        strength=field(registerField,fieldX+19,top+editorLayout.strength,fieldWidth-38,"signal_strength");
+        threshold=field(registerField,fieldX+19,top+editorLayout.threshold,fieldWidth-38,"threshold");
+        margin=field(registerField,fieldX+19,top+editorLayout.margin,fieldWidth-38,"margin");
         port=new PortPanel(portData,contentX,top+50,contentWidth,register,action,chemicalName);
+        int portWidth=font.width(ui("resource_interface"))+12;
+        portNavigation=button(register,contentX+contentWidth-portWidth,25+top,portWidth,ui("resource_interface"),
+                ()->portRequested=!portRequested);
         connecting=button(register,contentX,top+height-23,contentWidth,ui("help.connecting"),()->openHelp(3));
         firstRule=button(register,contentX,top+height-23,contentWidth,ui("first_rule_button"),()->editorRequested=true);
-        automationHelp=button(register,left+width-107,top+25,97,ui("automation_help_button"),()->openHelp(4));
+        automationHelp=button(register,contentX+contentWidth-helpWidth,top+25,helpWidth,ui("automation_help_button"),()->openHelp(4));
     }
     public Page page(){return page;}
-    static Page openingPage(Object session,UUID id){
-        return VISITS.computeIfAbsent(session,key->new HashSet<>()).add(id)?Page.HELP:Page.STATUS;
-    }
     private void select(Page choice){
-        if(page!=choice)editorRequested=false;
+        if(page!=choice){editorRequested=false;portRequested=false;}
+        closeDropdown();
         page=choice;maxScroll=0;pendingSection=-1;
     }
     private void openHelp(int section){select(Page.HELP);pendingSection=section;}
@@ -120,9 +155,10 @@ public final class BasicConsole {
         register.accept(b);buttons.add(b);return b;
     }
     private Button control(Consumer<Button> register,int id,int x,int y,int width,String hint){
+        ruleY[id]=y;
         var b=button(register,x,top+y,width,switch(id){
-            case 4,7 -> Component.literal("-");
-            case 5,8 -> Component.literal("+");
+            case 4,7,STRENGTH_DOWN -> Component.literal("-");
+            case 5,8,STRENGTH_UP -> Component.literal("+");
             case 9 -> key("save_rule");
             default -> Component.empty();
         },()->control(id));
@@ -131,30 +167,48 @@ public final class BasicConsole {
         return b;
     }
     private EditBox field(Consumer<EditBox> register,int x,int y,int width,String name){
-        var box=new EditBox(font,x,y,Math.max(18,width),16,ui(name));
+        var box=new EditBox(font,x+4,y+4,Math.max(10,width-8),8,ui(name));
+        box.setBordered(false);
         box.setMaxLength(32);
-        box.setTooltip(Tooltip.create(ui("tip."+name)));
         box.setVisible(false);
-        box.setResponder(value->{if(!restoring){pendingThreshold=null;pendingMargin=null;}});
+        box.setResponder(value->{if(!restoring){pendingThreshold=null;pendingMargin=null;pendingStrength=null;}});
         register.accept(box);
         return box;
     }
+    static Integer strength(String text){
+        Integer value=numeric(text);
+        return value!=null && value<=15?value:null;
+    }
+    private int savedStrength(){return snapshot==null?15:snapshot.strength();}
     private boolean dirty(){
         return state!=null && (!threshold.getValue().equals(Integer.toString(state.threshold))
-                || !margin.getValue().equals(Integer.toString(state.margin)));
+                || !margin.getValue().equals(Integer.toString(state.margin))
+                || !strength.getValue().equals(Integer.toString(savedStrength())));
     }
     public boolean enter(){
-        if(!editor || !(threshold.isFocused() || margin.isFocused()))return false;
+        if(!editor || !(threshold.isFocused() || margin.isFocused() || strength.isFocused()))return false;
         submit(false);return true;
     }
     private void submit(boolean enable){
         Integer t=numeric(threshold.getValue()),m=numeric(margin.getValue());
-        if(t==null || m==null)return;
-        pendingThreshold=threshold.getValue();pendingMargin=margin.getValue();
-        numbers.accept(new NumberEdit(t,m,enable));
+        Integer power=strength(strength.getValue());
+        if(t==null || m==null || power==null)return;
+        pendingThreshold=threshold.getValue();pendingMargin=margin.getValue();pendingStrength=strength.getValue();
+        numbers.accept(new NumberEdit(t,m,power,enable));
     }
     private void control(int id){
         if(state==null)return;
+        if(id==0 || id==1){openDevices(id);return;}
+        if(id==2 || id==3){openCondition(id);return;}
+        if(id==ACTION || id==FALSE_MODE){openOutput(id);return;}
+        if(id==STRENGTH_DOWN || id==STRENGTH_UP){
+            Integer value=strength(strength.getValue());
+            if(value!=null){
+                strength.setValue(Integer.toString(Math.clamp(value+(id==STRENGTH_DOWN?-1:1),0,15)));
+                submit(false);
+            }
+            return;
+        }
         if(id==6 && !state.enabled && dirty()){submit(true);return;}
         if(id==4 || id==5 || id==7 || id==8){
             var box=id<=5?threshold:margin;
@@ -168,6 +222,84 @@ public final class BasicConsole {
         }
         action.accept(id);
     }
+    private List<BasicComputerSync.Device> choices(boolean sensor){
+        return snapshot==null?List.of():snapshot.devices().stream().filter(d->sensor?d.sensor():d.output())
+                .sorted(java.util.Comparator.comparing(d->deviceLabel(d).getString(),String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+    private static Component deviceLabel(BasicComputerSync.Device device){
+        return device.name().isBlank()?Component.translatable(device.block()):Component.literal(device.name());
+    }
+    private Component deviceTip(BasicComputerSync.Device device){
+        var pos=BlockPos.of(device.position());
+        return ui("device_location",deviceLabel(device),pos.getX(),pos.getY(),pos.getZ());
+    }
+    private BasicComputerSync.Device current(boolean sensor){
+        if(snapshot==null)return null;
+        var selected=sensor?snapshot.sensor():snapshot.actuator();
+        return selected==null?null:snapshot.devices().stream().filter(d->d.id().equals(selected)).findFirst().orElse(null);
+    }
+    private void openDevices(int id){
+        if(dropdownControl==id){closeDropdown();return;}
+        boolean sensor=id==0;
+        var choices=choices(sensor);
+        if(choices.isEmpty())return;
+        var selected=current(sensor);
+        if(selected!=null && !choices.contains(selected))selected=null;
+        dropdownControl=id;
+        dropdown=new ConsoleDropdown<>(rule[id],bodyTop(),bodyBottom(),choices,selected,
+                BasicConsole::deviceLabel,this::deviceTip,picked->{
+                    if(snapshot!=null)selection.accept(new BasicComputerSync.Selection(snapshot.menu(),sensor,picked.id()));
+                    closeDropdown();
+                });
+    }
+    private void openCondition(int id){
+        if(dropdownControl==id){closeDropdown();return;}
+        boolean reading=id==2;
+        var options=reading?(snapshot==null?List.<Integer>of():snapshot.readings()):List.of(0,1);
+        if(options.isEmpty())return;
+        dropdownControl=id;
+        dropdown=new ConsoleDropdown<>(rule[id],bodyTop(),bodyBottom(),options,
+                reading?state.input:state.comparison,
+                choice->key((reading?"input.":"comparison.")+choice),choice->null,choice->{
+                    if(reading){if(choice!=state.input)action.accept(StarterController.READING_BUTTON+choice);}
+                    else if(choice!=state.comparison)action.accept(3);
+                    closeDropdown();
+                });
+    }
+    private static Component actionLabel(StarterController.Action action){
+        return ui("action."+action.name().toLowerCase(Locale.ROOT));
+    }
+    private static Component falseLabel(boolean keep){return ui(keep?"keep_state":"turn_off");}
+    private void openOutput(int id){
+        if(dropdownControl==id){closeDropdown();return;}
+        if(snapshot==null)return;
+        dropdownControl=id;
+        if(id==ACTION){
+            dropdown=new ConsoleDropdown<>(rule[id],bodyTop(),bodyBottom(),List.of(StarterController.Action.values()),
+                    StarterController.Action.EMIT_REDSTONE,BasicConsole::actionLabel,choice->null,choice->closeDropdown());
+        }else{
+            dropdown=new ConsoleDropdown<>(rule[id],bodyTop(),bodyBottom(),List.of(false,true),snapshot.keepState(),
+                    BasicConsole::falseLabel,choice->null,keep->{
+                        if(keep!=snapshot.keepState())action.accept(keep?StarterController.KEEP_STATE_BUTTON:StarterController.TURN_OFF_BUTTON);
+                        closeDropdown();
+                    });
+        }
+    }
+    private void closeDropdown(){dropdown=null;dropdownControl=-1;}
+    public boolean dropdownKey(int key){
+        if(dropdown==null)return false;
+        if(key==256){closeDropdown();return true;}
+        return dropdown.key(key);
+    }
+    public boolean click(double x,double y){
+        if(dropdown!=null){
+            if(dropdown.contains(x,y)){dropdown.click(x,y);return true;}
+            if(rule[dropdownControl].isMouseOver(x,y)){closeDropdown();return true;}
+            closeDropdown();
+        }
+        return scrollTo(x,y);
+    }
+
     private void syncFields(State value){
         restoring=true;
         if(oldThreshold<0 || oldThreshold!=value.threshold && (!threshold.isFocused()
@@ -176,6 +308,11 @@ public final class BasicConsole {
         if(oldMargin<0 || oldMargin!=value.margin && (!margin.isFocused()
                 || margin.getValue().equals(Integer.toString(oldMargin)) || margin.getValue().equals(pendingMargin)))
             margin.setValue(Integer.toString(value.margin));
+        int power=savedStrength();
+        if(oldStrength<0 || oldStrength!=power && (!strength.isFocused()
+                || strength.getValue().equals(Integer.toString(oldStrength)) || strength.getValue().equals(pendingStrength)))
+            strength.setValue(Integer.toString(power));
+        oldStrength=power;
         oldThreshold=value.threshold;oldMargin=value.margin;restoring=false;
     }
     private String blocked(State s){
@@ -194,38 +331,78 @@ public final class BasicConsole {
         if(problem!=null)return problem;
         if(numeric(threshold.getValue())==null)return "invalid_threshold";
         if(numeric(margin.getValue())==null)return "invalid_margin";
+        if(strength(strength.getValue())==null)return "invalid_strength";
         return null;
     }
     private void update(State s,boolean disk,boolean writable){
         syncFields(s);
         editor=page==Page.AUTOMATION && showEditor(snapshot!=null && snapshot.configured(),editorRequested);
         for(var control:rule)control.visible=editor;
-        threshold.setVisible(editor);margin.setVisible(editor);
-        if(!editor){threshold.setFocused(false);margin.setFocused(false);}
-        rule[0].active=s.sensors>0;rule[1].active=s.actuators>0;
-        rule[0].setMessage(s.sensor);rule[1].setMessage(s.actuator);
+        rule[ACTION].setMessage(actionLabel(StarterController.Action.EMIT_REDSTONE));
+        rule[FALSE_MODE].setMessage(falseLabel(snapshot!=null && snapshot.keepState()));
+        placeEditorControls();
+        if(!editor)closeDropdown();
+        for(int i=0;i<2;i++){
+            boolean sensor=i==0;
+            var selected=current(sensor);
+            rule[i].active=!choices(sensor).isEmpty();
+            rule[i].setMessage(selected!=null?deviceLabel(selected):snapshot!=null
+                    && (sensor?snapshot.sensor():snapshot.actuator())!=null?key("unavailable"):key("choose"));
+        }
+        rule[2].active=snapshot!=null && !snapshot.readings().isEmpty();
         rule[2].setMessage(key("input."+s.input));rule[3].setMessage(key("comparison."+s.comparison));
         rule[6].active=s.enabled || blocked(s)==null;
         rule[6].setMessage(ui(s.enabled?"disable":"enable"));
         rule[9].visible=editor && disk;rule[9].active=writable;
         firstRule.visible=page==Page.AUTOMATION && !editor;
-        firstRule.active=canConfigure(s.sensors,s.actuators);
+        firstRule.active=canConfigure(choices(true).size(),choices(false).size());
         automationHelp.visible=editor;
-        port.update(page==Page.DEVICES);
+        port.update(page==Page.DEVICES && portRequested);
+        portNavigation.visible=page==Page.DEVICES && (port.open() || snapshot!=null && snapshot.portAvailable());
+        portNavigation.active=port.open() || snapshot!=null && snapshot.portAvailable();
+        portNavigation.setMessage(port.open()?Component.translatable("mainframe.station.back"):ui("resource_interface"));
         connecting.visible=page==Page.DEVICES && !port.open();
     }
+    private void placeEditorControls(){
+        int offset=scroll.getOrDefault(Page.AUTOMATION,0);
+        for(int i=0;i<rule.length;i++){
+            if(i==6 || i==9)continue;
+            var button=rule[i];
+            button.setY(top+ruleY[i]-offset);
+            button.visible=editor && editorRowVisible(button.getY());
+        }
+        placeField(threshold,editorLayout.threshold-offset);
+        placeField(margin,editorLayout.margin-offset);
+        placeField(strength,editorLayout.strength-offset);
+    }
+    private boolean editorRowVisible(int y){return y>=bodyTop() && y+16<=bodyBottom();}
+    private void placeField(EditBox field,int y){
+        field.setY(top+y+4);
+        boolean visible=editor && editorRowVisible(top+y);
+        field.setVisible(visible);
+        if(!visible)field.setFocused(false);
+    }
+    private void setScroll(int position){
+        scroll.put(page,Math.clamp(position,0,maxScroll));
+        if(editor){
+            closeDropdown();
+            placeEditorControls();
+        }
+    }
     public boolean scroll(double x,double y,double amount){
-        if(amount==0 || maxScroll<=0 || x<contentX || x>=left+width || y<top+CONTENT_TOP || y>=bodyBottom())return false;
-        scroll.put(page,Math.clamp(scroll.getOrDefault(page,0)-(int)Math.copySign(22,amount),0,maxScroll));
+        if(dropdown!=null && dropdown.contains(x,y))return dropdown.scroll(amount);
+        if(amount==0 || maxScroll<=0 || x<contentX || x>=left+width || y<bodyTop() || y>=bodyBottom())return false;
+        setScroll(scroll.getOrDefault(page,0)-(int)Math.copySign(18,amount));
         return true;
     }
     public boolean scrollTo(double x,double y){
-        int start=top+CONTENT_TOP,end=bodyBottom();
+        int start=bodyTop(),end=bodyBottom();
         if(maxScroll<=0 || x<left+width-11 || x>left+width-3 || y<start || y>=end)return false;
-        scroll.put(page,Math.clamp((int)((y-start)*maxScroll/(end-start)),0,maxScroll));
+        setScroll((int)((y-start)*maxScroll/(end-start)));
         return true;
     }
-    private int bodyBottom(){return top+height-(connecting.visible || firstRule.visible?28:7);}
+    private int bodyTop(){return editor?top+42:top+(page==Page.STATUS || page==Page.DEVICES && !portNavigation.visible?30:CONTENT_TOP);}
+    private int bodyBottom(){return editor?top+editorLayout.footer-5:top+height-(connecting.visible || firstRule.visible?28:7);}
     private void add(Component value,int x,int width,int colour,int gap){
         for(var line:font.split(value,Math.max(1,width))){
             lines.add(new Line(line,x,cursor,colour));cursor+=font.lineHeight+2;
@@ -247,8 +424,15 @@ public final class BasicConsole {
         }
         pendingSection=-1;
     }
+    static String fit(Font font,String label,int width){
+        return font.width(label)<=width?label:font.plainSubstrByWidth(label,Math.max(0,width-font.width("…")))+"…";
+    }
+    private void cell(Component value,int x,int width,int colour){
+        String label=value.getString();
+        if(font.width(label)>width)cellHints.add(new CellHint(value,x,cursor,width));
+        lines.add(new Line(Component.literal(fit(font,label,width)).getVisualOrderText(),x,cursor,colour));
+    }
     private void devices(){
-        heading(ui("connected_devices"));
         if(snapshot==null || snapshot.checking()){paragraph(ui("checking"));return;}
         if(snapshot.devices().isEmpty()){
             paragraph(switch(snapshot.blockReason()){
@@ -259,46 +443,80 @@ public final class BasicConsole {
             });
             return;
         }
+        var online=Component.translatable("mainframe.hardware.ui.assembly.connected");
+        var offline=Component.translatable("mainframe.hardware.ui.assembly.unavailable");
+        int statusWidth=Math.min(contentWidth/3,Math.max(font.width(online),font.width(offline))+4);
+        int status=contentWidth-7-statusWidth,details=status*46/100;
+        cell(ui("table_device_count",snapshot.devices().size()),0,details-5,ScreenFrame.ACCENT);
+        cell(ui("table_details"),details,status-details-5,ScreenFrame.ACCENT);
+        cell(ui("table_status"),status,statusWidth,ScreenFrame.ACCENT);
+        cursor+=15;
         for(var d:snapshot.devices()){
-            int top=cursor;
-            icons.add(new Icon(d.type(),top));
-            int width=contentWidth-28;
-            add(d.name().isBlank()?Component.translatable(d.block()):Component.literal(d.name()),20,width,ScreenFrame.TEXT,0);
-            if(d.input()>=0)add(ui("device_reading",key("input."+d.input())),20,width,ScreenFrame.MUTED,0);
-            if(!d.attachment().isEmpty())add(ui("device_attachment",Component.translatable(d.attachment())),20,width,ScreenFrame.MUTED,0);
-            if(d.jobs()>=0)add(ui("device_jobs",d.jobs()),20,width,ScreenFrame.MUTED,0);
-            add(Component.translatable(d.online()?"mainframe.hardware.ui.assembly.connected":"mainframe.hardware.ui.assembly.unavailable"),
-                    20,width,d.online()?ScreenFrame.ACCENT:ScreenFrame.MUTED,0);
-            cursor=Math.max(top+16,cursor)+5;
+            icons.add(new Icon(d.type(),cursor+2));
+            cursor+=3;
+            cell(deviceLabel(d),19,details-23,ScreenFrame.TEXT);
+            cell(d.online()?online:offline,status,statusWidth,d.online()?ScreenFrame.ACCENT:ScreenFrame.MUTED);
+            int detailWidth=status-details-5;
+            if(d.jobs()>=0)cell(ui(d.jobs()==1?"device_job":"device_jobs",d.jobs()),details,detailWidth,ScreenFrame.TEXT);
+            else if(d.input()>=0)cell(key("input."+d.input()),details,detailWidth,ScreenFrame.TEXT);
+            if(!d.attachment().isEmpty()){
+                if(d.input()>=0 || d.jobs()>=0)cursor+=11;
+                cell(Component.translatable(d.attachment()),details,detailWidth,
+                        d.input()>=0?ScreenFrame.MUTED:ScreenFrame.TEXT);
+                if(d.input()>=0 || d.jobs()>=0)cursor-=11;
+            }
+            cursor+=22;
         }
         if(snapshot.portAvailable())paragraph(ui("interface_hint"));
     }
+    private static String rate(int total){
+        return java.math.BigDecimal.valueOf(total*5L,2).stripTrailingZeros().toPlainString();
+    }
+    private void pair(Component first,Component second){
+        int half=(contentWidth-7)/2;
+        int y=cursor;
+        add(first,0,half-5,ScreenFrame.TEXT,0);
+        int firstEnd=cursor;
+        cursor=y;
+        add(second,half,half-4,ScreenFrame.TEXT,0);
+        cursor=Math.max(cursor,firstEnd)+1;
+    }
+    private void bar(int amount,int capacity){
+        bars.add(new Bar(cursor,Math.clamp(amount,0,capacity)*(contentWidth-7)/capacity));
+        cursor+=8;
+    }
     private void status(State s){
         var format=NumberFormat.getIntegerInstance(Locale.UK);
+        var usage=snapshot==null?null:snapshot.usage();
+        var unavailable=key("unavailable");
         heading(ui("power_section"));
-        add(ui("reserve",format.format(s.charge),format.format(StarterPower.CAPACITY)),0,contentWidth,ScreenFrame.TEXT,1);
-        barY=cursor;barFill=s.charge*(contentWidth-7)/StarterPower.CAPACITY;
-        cursor+=9;
-        paragraph(ui("recharge"));
-        heading(ui("smelting_section"));
-        add(ui("capacity",StarterPower.MANUFACTURING_MIPS),0,contentWidth,ScreenFrame.TEXT,0);
-        add(ui("furnace_count",snapshot==null?key("unavailable"):snapshot.furnaces()),0,contentWidth,ScreenFrame.TEXT,0);
-        add(ui("active_jobs",snapshot==null?key("unavailable"):snapshot.jobs()),0,contentWidth,ScreenFrame.TEXT,4);
-        heading(ui("automation"));
-        add(ui("one_rule"),0,contentWidth,ScreenFrame.TEXT,0);
-        add(ui("rule_status",snapshot==null?key("unavailable"):ui(!snapshot.configured()?"not_configured":s.enabled?"enabled_status":"disabled_status")),
-                0,contentWidth,ScreenFrame.TEXT,0);
-        if(s.status>=3 && s.enabled)add(key("status."+s.status),0,contentWidth,ScreenFrame.MUTED,0);
+        add(ui("reserve",format.format(s.charge),format.format(StarterPower.CAPACITY)),0,contentWidth,ScreenFrame.TEXT,0);
+        bar(s.charge,StarterPower.CAPACITY);
+        pair(usage==null?unavailable:ui("incoming",rate(usage.received())),
+                usage==null?unavailable:ui("consumption",rate(usage.consumed())));
+        cursor+=font.lineHeight;
+        heading(ui("processing"));
+        int total=usage==null?0:usage.smelting()+usage.automation();
+        add(usage==null?unavailable:ui("utilisation",rate(total),StarterPower.MANUFACTURING_MIPS),0,contentWidth,ScreenFrame.TEXT,0);
+        bar(total,20*StarterPower.MANUFACTURING_MIPS);
+        pair(usage==null?unavailable:ui("smelting_work",rate(usage.smelting())),
+                usage==null?unavailable:ui("automation_work",rate(usage.automation())));
+        cursor+=font.lineHeight;
+        heading(ui("equipment_rules"));
+        pair(ui("furnace_count",snapshot==null?unavailable:snapshot.furnaces()),
+                ui("active_jobs",snapshot==null?unavailable:snapshot.jobs()));
+        pair(ui("rule_count",snapshot==null?unavailable:snapshot.configured()?1:0),
+                snapshot==null?unavailable:ui(!snapshot.configured()?"not_configured":s.enabled?"enabled_status":"disabled_status"));
     }
     private void emptyAutomation(State s){
         paragraph(ui("automation_empty"));
         paragraph(ui("automation_connect"));
         int bodyHeight=bodyBottom()-top-CONTENT_TOP;
         cursor=Math.max(cursor,bodyHeight-2*(font.lineHeight+2));
-        add(ui("sensor_count",s.sensors),0,contentWidth,ScreenFrame.TEXT,0);
-        add(ui("actuator_count",s.actuators),0,contentWidth,ScreenFrame.TEXT,0);
+        add(ui("sensor_count",choices(true).size()),0,contentWidth,ScreenFrame.TEXT,0);
+        add(ui("actuator_count",choices(false).size()),0,contentWidth,ScreenFrame.TEXT,0);
     }
-    private static String unit(int input){
+    static String unit(int input){
         return switch(Input.values()[input]){
             case STORED_FE,FE_CAPACITY,ENERGY_FLOW,CPU_BACKUP_DRAW -> "FE";
             case STORED_FLUID,FLUID_CAPACITY,FLUID_FLOW,MEKANISM_CHEMICAL,MEKANISM_CHEMICAL_FLOW,CHEMICAL_CAPACITY,COOLANT_VOLUME -> "mB";
@@ -315,32 +533,63 @@ public final class BasicConsole {
         };
     }
     private void automation(Surface surface,State s,int mx,int my){
-        int half=(contentWidth-6)/2;
-        text(surface,key("sensor"),contentX,top+40,half,ScreenFrame.MUTED);
-        text(surface,key("actuator"),contentX+half+6,top+40,half,ScreenFrame.MUTED);
-        text(surface,ui("threshold"),contentX+half+6,top+83,half,ScreenFrame.MUTED);
-        text(surface,ui("margin"),contentX,top+116,half,ScreenFrame.MUTED);
+        var l=editorLayout;
+        int viewport=bodyBottom()-bodyTop();
+        maxScroll=Math.max(0,top+l.falseMode+18-bodyBottom());
+        int offset=Math.clamp(scroll.getOrDefault(page,0),0,maxScroll);
+        scroll.put(page,offset);
+        placeEditorControls();
+        int yOrigin=top-offset;
+        surface.clip(contentX,bodyTop(),contentWidth,viewport);
+        int headingY=yOrigin+l.sensor-font.lineHeight-4;
+        text(surface,ui("when"),contentX,headingY,contentWidth,ScreenFrame.ACCENT);
+        for(int i=0;i<5;i++){
+            var label=switch(i){
+                case 0->key("sensor");case 1->ui("table_reading");case 2->ui("condition");
+                case 3->ui("threshold");default->ui("margin");
+            };
+            int y=rule[switch(i){case 0->0;case 1->2;case 2->3;case 3->4;default->7;}].getY()+4;
+            text(surface,label,contentX,y,labelWidth-5,ScreenFrame.MUTED);
+            if(i==4 && my>=bodyTop() && my<bodyBottom() && dropdown==null && mx>=contentX && mx<contentX+labelWidth-4 && my>=y-2 && my<y+11)
+                surface.tooltip(ui("tip.margin"),mx,my);
+        }
+        text(surface,ui("then"),contentX,yOrigin+l.then,contentWidth,ScreenFrame.ACCENT);
+        text(surface,key("actuator"),contentX,yOrigin+l.actuator+4,labelWidth-5,ScreenFrame.MUTED);
+        text(surface,ui("action"),contentX,yOrigin+l.action+4,labelWidth-5,ScreenFrame.MUTED);
+        text(surface,ui("signal_strength"),contentX,yOrigin+l.strength+4,labelWidth-5,ScreenFrame.MUTED);
+        var falseCondition=ui("false_condition");
+        text(surface,falseCondition,contentX,yOrigin+l.falseMode+4,labelWidth-5,ScreenFrame.MUTED);
+        surface.rect(contentX,yOrigin+l.divider,contentWidth-8,1,ScreenFrame.LINE);
         String unit=unit(s.input);
         String amount=Input.values()[s.input].format(s.reading)+(unit.isEmpty()?"":" "+unit);
         var reading=s.reading<0?key("unavailable"):Component.literal(amount);
-        text(surface,ui("reading",reading),contentX,top+134,contentWidth,ScreenFrame.MUTED);
-        if(mx>=contentX && mx<contentX+contentWidth && my>=top+132 && my<top+145)
+        int readingX=rule[2].getX();
+        var value=ui("reading",reading);
+        String caption=fit(font,value.getString(),(int)(rule[2].getWidth()/.8f));
+        surface.smallText(Component.literal(caption).getVisualOrderText(),readingX,yOrigin+l.live,ScreenFrame.ACCENT);
+        surface.unclip();
+        paintScrollbar(surface,bodyTop(),viewport,offset);
+        if(dropdown==null && font.width(falseCondition)>labelWidth-5 && editorRowVisible(yOrigin+l.falseMode)
+                && mx>=contentX && mx<contentX+labelWidth && my>=yOrigin+l.falseMode && my<yOrigin+l.falseMode+16)
+            surface.tooltip(falseCondition,mx,my);
+        if(my>=bodyTop() && my<bodyBottom() && dropdown==null && mx>=readingX && mx<readingX+rule[2].getWidth() && my>=yOrigin+l.live && my<yOrigin+l.live+9)
             surface.tooltip(ui("tip.live"),mx,my);
         String problem=s.enabled?null:blocked(s);
-        if(problem!=null){
-            int y=top+168;
-            for(var line:font.split(problem.equals("unsupported_reading")?key("status.3"):ui(problem),contentWidth)){
-                if(y+font.lineHeight>top+height-5)break;
-                surface.text(line,contentX,y,ScreenFrame.TEXT);y+=font.lineHeight;
-            }
-        }else if(s.enabled)text(surface,key("status."+s.status),contentX,top+169,contentWidth,ScreenFrame.MUTED);
+        Component output=ui(!s.enabled?"output_disabled":snapshot!=null && snapshot.outputOn()?"output_on":"output_off");
+        int available=rule[6].getX()-contentX-5;
+        text(surface,output,contentX,top+l.footer+4,available,problem==null?ScreenFrame.ACCENT:ScreenFrame.MUTED);
+        if(dropdown==null && (problem!=null || font.width(output)>available) && mx>=contentX && mx<contentX+available
+                && my>=top+l.footer && my<top+l.footer+16)surface.tooltip(problem==null?output:ui(problem),mx,my);
     }
-    public void render(Surface surface,Component title,State state,BasicComputerSync.Snapshot snapshot,Object session,
+    private void paintScrollbar(Surface surface,int start,int height,int offset){
+        if(maxScroll<=0)return;
+        int thumb=Math.min(height,Math.max(12,height*height/(height+maxScroll)));
+        int x=left+width-8;
+        surface.rect(x,start,4,height,ScreenFrame.FIELD);
+        surface.rect(x,start+(height-thumb)*offset/maxScroll,4,thumb,ScreenFrame.ACCENT);
+    }
+    public void render(Surface surface,Component title,State state,BasicComputerSync.Snapshot snapshot,
                        boolean hasFloppy,boolean writableFloppy,int mouseX,int mouseY){
-        if(snapshot!=null && !snapshot.computer().equals(computer)){
-            computer=snapshot.computer();page=openingPage(session,computer);
-            editorRequested=false;
-        }
         this.state=state;this.snapshot=snapshot;
         update(state,hasFloppy,writableFloppy);
         surface.rect(left,top,width,height,ScreenFrame.LINE);
@@ -349,8 +598,10 @@ public final class BasicConsole {
         surface.rect(left+1,top+21,width-2,1,ScreenFrame.ACCENT);
         text(surface,title,left+8,top+7,width-70,ScreenFrame.TEXT);
         surface.rect(left+86,top+28,1,height-36,ScreenFrame.LINE);
-        text(surface,port.open()?ui("resource_interface"):label(page),contentX,top+30,contentWidth,ScreenFrame.ACCENT);
-        lines.clear();icons.clear();cursor=0;maxScroll=0;barY=-1;
+        if(port.open() || !editor && page!=Page.STATUS && page!=Page.DEVICES)
+            text(surface,port.open()?ui("resource_interface"):label(page),contentX,top+30,
+                    portNavigation.visible?portNavigation.getX()-contentX-4:contentWidth,ScreenFrame.ACCENT);
+        lines.clear();icons.clear();bars.clear();cellHints.clear();cursor=0;maxScroll=0;
         if(port.open())port.labels((label,x,y)->text(surface,label,contentX+x,top+50+y,contentWidth-x,ScreenFrame.TEXT));
         else if(editor)automation(surface,state,mouseX,mouseY);
         else{
@@ -360,34 +611,57 @@ public final class BasicConsole {
                 case STATUS -> status(state);
                 case AUTOMATION -> emptyAutomation(state);
             }
-            int start=top+CONTENT_TOP,height=bodyBottom()-start;
+            int start=bodyTop(),height=bodyBottom()-start;
             maxScroll=Math.max(0,cursor-height);
             int offset=Math.clamp(scroll.getOrDefault(page,0),0,maxScroll);
             scroll.put(page,offset);
             surface.clip(contentX,start,contentWidth,height);
-            if(barY>=0){
-                surface.rect(contentX,start+barY-offset,contentWidth-7,4,ScreenFrame.FIELD);
-                if(barFill>0)surface.rect(contentX,start+barY-offset,barFill,4,ScreenFrame.ACCENT);
+            for(var bar:bars){
+                surface.rect(contentX,start+bar.y-offset,contentWidth-7,4,ScreenFrame.FIELD);
+                if(bar.fill>0)surface.rect(contentX,start+bar.y-offset,bar.fill,4,ScreenFrame.ACCENT);
             }
             for(var line:lines)surface.text(line.value,contentX+line.x,start+line.y-offset,line.colour);
             for(var icon:icons)surface.item(icon.item,contentX,start+icon.y-offset);
             surface.unclip();
-            if(maxScroll>0){
-                int thumb=Math.max(12,height*height/cursor);
-                int x=left+width-8;
-                surface.rect(x,start,4,height,ScreenFrame.FIELD);
-                surface.rect(x,start+(height-thumb)*offset/maxScroll,4,thumb,ScreenFrame.ACCENT);
-            }
+            if(mouseY>=start && mouseY<start+height)
+                for(var tip:cellHints){
+                    int x=contentX+tip.x,y=start+tip.y-offset;
+                    if(mouseX>=x && mouseX<x+tip.width && mouseY>=y && mouseY<y+font.lineHeight){
+                        surface.tooltip(tip.label,mouseX,mouseY);
+                        break;
+                    }
+                }
+            paintScrollbar(surface,start,height,offset);
         }
-        int footer=top+height-47;
+        int footer=top+height-58;
         text(surface,ui(state.charge>0?"powered":"no_power"),left+8,footer,72,state.charge>0?ScreenFrame.ACCENT:0xffefbc73);
         text(surface,ui("charge_percent",state.charge*100/StarterPower.CAPACITY),left+8,footer+15,72,ScreenFrame.MUTED);
-        for(var b:buttons)if(b.visible)ScreenFrame.button(surface,font,b,mouseX,mouseY,null,b==navigation.get(page),false);
+        for(var b:buttons)if(b.visible){
+            boolean select=b==rule[0] || b==rule[1] || b==rule[2] || b==rule[3] || b==rule[ACTION] || b==rule[FALSE_MODE];
+            ScreenFrame.button(surface,font,b,mouseX,mouseY,null,b==navigation.get(page),select,0,select?11:0);
+            if(select)surface.text("▼",b.getX()+b.getWidth()-12,b.getY()+4,b.active?ScreenFrame.TEXT:ScreenFrame.MUTED);
+        }
         if(editor){
-            surface.field(threshold);surface.field(margin);
+            for(var box:List.of(threshold,margin,strength)){
+                if(!editorRowVisible(box.getY()-4))continue;
+                int x=box.getX()-4,y=box.getY()-4,w=box.getWidth()+8;
+                surface.rect(x,y,w,16,box.isFocused()?ScreenFrame.ACCENT:ScreenFrame.LINE);
+                surface.rect(x+1,y+1,w-2,14,ScreenFrame.FIELD);
+                surface.field(box);
+            }
             String[] hints={"sensor","actuator","reading","comparison","threshold","threshold",null,"margin","margin"};
-            for(int i=0;i<hints.length;i++)if(hints[i]!=null && rule[i].isMouseOver(mouseX,mouseY))
-                surface.tooltip(ui("tip."+hints[i]),mouseX,mouseY);
+            if(dropdown==null){
+                for(int i=0;i<hints.length;i++)if(hints[i]!=null && rule[i].isMouseOver(mouseX,mouseY)){
+                    var choice=i<2?current(i==0):null;
+                    surface.tooltip(choice==null?ui("tip."+hints[i]):deviceTip(choice),mouseX,mouseY);
+                }
+                for(var box:List.of(threshold,margin,strength)){
+                if(!editorRowVisible(box.getY()-4))continue;
+                    int fieldY=box.getY()-4;
+                    if(mouseX>=box.getX()-4 && mouseX<box.getX()+box.getWidth()+4 && mouseY>=fieldY && mouseY<fieldY+16)
+                        surface.tooltip(ui(box==strength?"tip.signal_strength":box==margin?"tip.margin":"tip.threshold"),mouseX,mouseY);
+                }
+            }else surface.overlay(()->dropdown.paint(surface,font,mouseX,mouseY));
         }
         port.paint(surface,font,mouseX,mouseY);
     }

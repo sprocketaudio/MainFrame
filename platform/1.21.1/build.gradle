@@ -4,8 +4,8 @@ plugins {
 }
 
 group = 'net.sprocketgames.mainframe'
-version = '0.1'
-base.archivesName = 'mainframe-1.21.1-neoforge'
+version = '0.1.1'
+base.archivesName = 'mainframe-neoforge-1.21.1'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets.main {

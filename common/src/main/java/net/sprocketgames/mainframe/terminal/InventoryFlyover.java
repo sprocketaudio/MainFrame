@@ -33,13 +33,16 @@ final class InventoryFlyover {
             for(int i=0;i<36;i++)if(slot(i).contains(x,y))return i+1;
             return -1;
         }
-        void paint(StationScreenBase.Paint p,DesktopPalette theme,String title,boolean hoverClose){
+        void paintBody(StationScreenBase.Paint p,DesktopPalette theme,String title){
             int x=panel.x(),y=panel.y(),w=panel.w(),h=panel.h();
             p.rect(x,y,w,h,DesktopPalette.PANEL);
             p.sprite("frame",x,y,w,h);
             p.rect(x+2,y+2,w-4,13,theme.title);
             p.rect(x+2,y+15,w-4,1,theme.accent);
             p.text(title,x+5,y+5,DesktopPalette.TEXT);
+        }
+        void paint(StationScreenBase.Paint p,DesktopPalette theme,String title,boolean hoverClose){
+            paintBody(p,theme,title);
             p.rect(close.x(),close.y(),close.w(),close.h(),hoverClose?theme.title:DesktopPalette.CONTROL);
             p.sprite("raised",close.x(),close.y(),close.w(),close.h());
             p.text("×",close.x()+4,close.y()+2,DesktopPalette.TEXT);

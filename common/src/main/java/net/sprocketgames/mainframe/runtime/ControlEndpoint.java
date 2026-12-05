@@ -7,6 +7,7 @@ import net.sprocketgames.mainframe.core.StarterRule;
 public interface ControlEndpoint {
     UUID deviceId();
     UUID ownerId();
+    default DeviceName peripheralName(){return null;}
     default boolean inspectionVisible(UUID actor){return true;}
     default int inspectionSignal(){return -1;}
     Set<StarterRule.Input> measurements(UUID actor);
@@ -25,5 +26,8 @@ public interface ControlEndpoint {
         return controlOutput(actor,computer,active);
     }
     boolean controlOutput(UUID actor, UUID computer, boolean active);
+    default boolean controlSignal(UUID actor, UUID computer, int strength){
+        return controlOutput(actor,computer,strength>0);
+    }
     void releaseOutput(UUID computer);
 }

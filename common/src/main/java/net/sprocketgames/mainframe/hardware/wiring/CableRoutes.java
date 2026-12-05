@@ -161,11 +161,16 @@ public final class CableRoutes {
             if(!displayPhysical(source,face))return null;
             return JackFixtureBlock.front(target)==opposite?WireMap.Port.jack(pos,0):new WireMap.Port(pos,opposite);
         }
+        // Adjoining Basic Computers are independent until wired explicitly.
+        if(domain==Domain.NETWORK && independentStarters(id(source),id(target)))return null;
         // A rigid cable bridges the space between a recessed plate and the block boundary.
         if(domain==Domain.NETWORK && !rigidNetwork(source) && !rigidNetwork(target)
                 && endpoint(source,domain) && endpoint(target,domain)
                 && (!directContact(source,face) || !directContact(target,opposite)))return null;
         return new WireMap.Port(pos,opposite);
+    }
+    static boolean independentStarters(String source,String target){
+        return source.equals("mainframe:basic_computer") && target.equals("mainframe:basic_computer");
     }
     private static boolean directContact(BlockState state,Direction face) {
         // The starter's built-in contacts also serve adjoining machines without a cable run.
@@ -256,7 +261,6 @@ public final class CableRoutes {
         return new Link(p,arrival.index(),0,WiredNetwork.Status.READY,List.of(),domain,-1,0,source,index);
     }
     private static boolean retiredSocket(BlockState state,WireMap.Port port,WireMap.Lead lead) {
-        if(LegacySockets.removedComputerSocket(state,port))return true;
         if (HardwareBlocks.isTerminal(state.getBlock())) return lead.domain()==Domain.NETWORK;
         if (id(state).equals("mainframe:network_router"))
             return !port.physical() || !LegacySockets.routerSocket(port.face(),lead.domain());

@@ -18,14 +18,17 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
 
     @Override protected void init(){
         super.init();
-        console=new BasicConsole(font,leftPos,topPos,imageWidth,BasicConsole.HEIGHT,menu.portData,this::addWidget,this::addWidget,
+        int consoleWidth=BasicConsole.fitWidth(width),consoleHeight=BasicConsole.fitHeight(height);
+        console=new BasicConsole(font,(width-consoleWidth)/2,(height-consoleHeight)/2,consoleWidth,consoleHeight,menu.showHelp,menu.portData,this::addWidget,this::addWidget,
                 action->{if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);},
                 edit->net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
-                        new net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers(menu.containerId,edit.threshold(),edit.margin(),edit.enable())),
+                        new net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers(menu.containerId,edit.threshold(),edit.margin(),edit.strength(),edit.enable())),
+                net.neoforged.neoforge.client.network.ClientPacketDistributor::sendToServer,
                 this::onClose,ignored->"");
     }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
+        if(console.dropdownKey(event.key()))return true;
         if((event.key()==257 || event.key()==335) && console.enter())return true;
         if(getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isVisible()
                 && box.keyPressed(event))return true;
@@ -37,22 +40,25 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     }
 
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
-        return event.button()==0 && console.scrollTo(event.x(),event.y()) || super.mouseClicked(event,twice);
+        return event.button()==0 && console.click(event.x(),event.y()) || super.mouseClicked(event,twice);
     }
 
     private int value(int index){return menu.data.get(index);}
 
-    private Component endpoint(int index,int count){
-        return value(index)<=0?Component.translatable("gui.mainframe.choose"):Component.literal(value(index)+" / "+value(count));
-    }
-
     private BasicConsole.State state(){
-        return new BasicConsole.State(endpoint(0,9),endpoint(1,10),value(0)>0,value(1)>0,
-                value(9),value(10),value(2),value(3),value(4),value(5),value(6)==1,value(7),value(8),value(11)&65535);
+        return new BasicConsole.State(value(2),value(3),value(4),value(5),value(6)==1,value(7),value(8),value(11)&65535);
     }
 
     @Override public void extractContents(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float tick){
         var surface=new BasicConsole.Surface(){
+            public void overlay(Runnable paint){
+                graphics.nextStratum();
+                paint.run();
+            }
+            public void smallText(FormattedCharSequence value,int x,int y,int colour){
+                graphics.pose().pushMatrix(); graphics.pose().translate(x,y); graphics.pose().scale(.8f,.8f);
+                try{text(value,0,0,colour);}finally{graphics.pose().popMatrix();}
+            }
             public void clip(int x,int y,int w,int h){graphics.enableScissor(x,y,x+w,y+h);}
             public void unclip(){graphics.disableScissor();}
             public void item(String id,int x,int y){
@@ -69,7 +75,7 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
             }
         };
         var disk=ConfigurationFloppy.held(minecraft.player);
-        console.render(surface,title,state(),menu.console,minecraft.getConnection(),!disk.isEmpty(),!disk.isEmpty() && !ConfigurationFloppy.occupied(disk),mouseX,mouseY);
+        console.render(surface,title,state(),menu.console,!disk.isEmpty(),!disk.isEmpty() && !ConfigurationFloppy.occupied(disk),mouseX,mouseY);
         super.extractContents(graphics,mouseX,mouseY,tick);
     }
 

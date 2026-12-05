@@ -87,6 +87,9 @@ final class ComputerService {
         return edit(cpu,actor,button,null);
     }
     static boolean edit(DeviceEntity cpu, UUID actor, int button, BasicComputerSync.Numbers numbers) {
+        return edit(cpu,actor,button,numbers,null);
+    }
+    static boolean edit(DeviceEntity cpu, UUID actor,int button,BasicComputerSync.Numbers numbers,BasicComputerSync.Selection selection){
         if (!(cpu.getLevel() instanceof ServerLevel level) || !cpu.permits(actor) || cpu.lastEdit == level.getGameTime()) return false;
         cpu.lastEdit = level.getGameTime();
         var network = route(cpu);
@@ -96,10 +99,15 @@ final class ComputerService {
         var supported=sensor==null ? java.util.Set.<StarterRule.Input>of() : sensor.measurements(actor);
         var inputs=new ArrayList<>(network.choices(actor,true).keySet());
         var outputs=new ArrayList<>(network.choices(actor,false).keySet());
-        boolean edited=numbers==null ? cpu.controller.edit(button,inputs,outputs,supported)
-                : cpu.controller.editNumbers(numbers.threshold(),numbers.margin(),numbers.enable(),inputs,outputs,supported);
+        boolean edited;
+        if(selection!=null){
+            var target=network.endpoint(selection.target(),selection.sensor(),actor);
+            edited=BasicComputerSync.selectable(target,actor,selection.sensor())
+                    && cpu.controller.select(selection.sensor(),selection.target(),selection.sensor()?inputs:outputs);
+        }else edited=numbers==null ? cpu.controller.edit(button,inputs,outputs,supported)
+                : cpu.controller.editNumbers(numbers.threshold(),numbers.margin(),numbers.strength(),numbers.enable(),inputs,outputs,supported);
         if(!edited)return false;
-        release(cpu);
+        if(!cpu.controller.enabled || button==6 || numbers!=null && numbers.enable())release(cpu);
         cpu.setChanged();
         if (cpu.controller.enabled) schedule(cpu);
         return true;
@@ -107,7 +115,10 @@ final class ComputerService {
     private static void cycle(DeviceEntity cpu, ServerLevel level) {
         UUID actor = cpu.ownerId();
         if (!cpu.permits(actor)) { fail(cpu,5); return; }
+        long tick=level.getGameTime();
+        if(cpu.starterPower().availableWork(tick)==0)return;
         if (!cpu.spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { fail(cpu,6); return; }
+        cpu.starterPower().worked(tick,1,true);
         var network = route(cpu);
         if (network.status() != WiredNetwork.Status.READY) { fail(cpu,network.status()==WiredNetwork.Status.BRANCHED?7:4); return; }
         var sensor=network.endpoint(cpu.controller.sensor,true,actor);
@@ -116,12 +127,14 @@ final class ComputerService {
         long now = level.getGameTime();
         var reading = sensor.readMeasurement(actor,cpu.controller.settings.input());
         var result = cpu.controller.evaluate(reading,now);
-        boolean on = result == StarterRule.Result.ON;
+        if(result==StarterRule.Result.UNAVAILABLE){release(cpu);return;}
         if (cpu.previousOutput != actuator || cpu.routedOutput!=network.linked()) release(cpu);
+        int strength=cpu.controller.signal(result);
         boolean delivered=network.linked()
-                ? net.sprocketgames.mainframe.runtime.AdvancedNetwork.starterCommand(cpu,cpu.controller.actuator,actor,on)
-                : actuator.controlOutput(actor,cpu.deviceId(),on);
+                ? net.sprocketgames.mainframe.runtime.AdvancedNetwork.starterCommand(cpu,cpu.controller.actuator,actor,strength,cpu.controller.keepState && result==StarterRule.Result.OFF)
+                : actuator.controlSignal(actor,cpu.deviceId(),strength);
         if (!delivered) { fail(cpu,5); return; }
+        cpu.controller.delivered(strength);
         cpu.previousOutput = actuator;
         cpu.routedOutput=network.linked();
     }
@@ -181,6 +194,7 @@ final class ComputerService {
     }
     private static void fail(DeviceEntity cpu,int status) { cpu.controller.fault(status); release(cpu); }
     static void release(DeviceEntity cpu) {
+        cpu.controller.releaseSignal();
         if (cpu.routedOutput) net.sprocketgames.mainframe.runtime.AdvancedNetwork.releaseStarterControl(cpu);
         else if (cpu.previousOutput instanceof net.minecraft.world.level.block.entity.BlockEntity block && !block.isRemoved())
             cpu.previousOutput.releaseOutput(cpu.deviceId());

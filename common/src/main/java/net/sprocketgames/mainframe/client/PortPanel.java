@@ -20,7 +20,8 @@ public final class PortPanel {
     private final List<Button> controls = new ArrayList<>();
     private final Button[] families = new Button[Family.values().length];
     private final java.util.function.IntFunction<String> chemicalName;
-    private final Button useHeld, allowAll;
+    private final Button useHeld, allowAll, release;
+    private boolean hideRelease;
     private Family family = Family.ITEM;
     private boolean opened;
 
@@ -35,7 +36,7 @@ public final class PortPanel {
         make(width-46,59,21,17,"-",() -> action(2)); make(width-21,59,21,17,"+",() -> action(3));
         make(width-46,79,21,17,"-",() -> action(4)); make(width-21,79,21,17,"+",() -> action(5));
         make(0,118,82,17,"reset",() -> action(6));
-        make(width-105,118,105,17,"release",() -> send.accept(PortMenuData.RELEASE));
+        release=make(width-105,118,105,17,"release",() -> send.accept(PortMenuData.RELEASE));
         update(false);
     }
     private Component text(String part,Object... args) { return Component.translatable("gui.mainframe.port."+part,args); }
@@ -49,9 +50,11 @@ public final class PortPanel {
     }
     private void action(int id) { send.accept(PortMenuData.button(family,id)); }
     public boolean open() { return opened; }
+    void hideRelease(){hideRelease=true;}
     public void update(boolean visible) {
         opened=visible && data.available();
         for (var control : controls) control.visible = open();
+        if(hideRelease)release.visible=false;
         families[Family.CHEMICAL.ordinal()].visible=open() && data.chemicals();
         if (!data.chemicals() && family==Family.CHEMICAL) family=Family.ITEM;
         for (var f : Family.values()) families[f.ordinal()].active=f!=family;

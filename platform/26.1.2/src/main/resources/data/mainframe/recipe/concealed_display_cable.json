@@ -1,10 +1,16 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "redstone",
-  "ingredients": [
-    "mainframe:display_cable"
+  "pattern": [
+    "PPP",
+    "P P",
+    "PPP"
   ],
+  "key": {
+    "P": "mainframe:display_patch_lead"
+  },
   "result": {
-    "id": "mainframe:concealed_display_cable"
+    "id": "mainframe:concealed_display_cable",
+    "count": 32
   }
 }

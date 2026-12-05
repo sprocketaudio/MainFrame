@@ -299,6 +299,9 @@ public final class StationRoom {
     private static AdvancedNetwork localSession(Session s,UUID actor){
         return s.localSensor!=null?AdvancedNetwork.atSensor(s.level,s.terminal,actor):s.panelSession?DisplaySystem.panelNetwork(s.level,s.terminal,actor):AdvancedNetwork.atTerminal(s.level,s.terminal,actor);
     }
+    private static boolean wiringTool(ItemStack stack){
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("mainframe:wiring_tool");
+    }
     private static void open(PlayerInteractEvent.RightClickBlock event) {
         var level=event.getLevel();var pos=event.getPos();
         if(!HardwareBlocks.mainHandClick(event) || !level.hasChunkAt(pos))return;
@@ -306,7 +309,9 @@ public final class StationRoom {
         boolean bridge=net.sprocketgames.mainframe.hardware.NetworkHardware.kind(state.getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE;
         boolean machine=state.getBlock() instanceof MachineBlock;
         boolean sensor=HardwareBlocks.sensor(state);
-        if((!bridge && !machine && !sensor && !HardwareBlocks.isTerminal(state.getBlock())) || !HardwareBlocks.menuClick(event,state))return;
+        boolean peripheral=sensor || HardwareBlocks.actuator(state);
+        if(peripheral && (wiringTool(event.getEntity().getMainHandItem()) || wiringTool(event.getEntity().getOffhandItem())))return;
+        if((!bridge && !machine && !peripheral && !HardwareBlocks.isTerminal(state.getBlock())) || !HardwareBlocks.menuClick(event,state))return;
         HardwareBlocks.consumeClick(event);
         if(!(event.getEntity() instanceof ServerPlayer player) || !(level instanceof ServerLevel world))return;
         if(bridge){
@@ -330,13 +335,8 @@ public final class StationRoom {
             replaceSession(player.getUUID(),session);sendLocalMachine(player,session);
             return;
         }
-        if(sensor){
-            var network=AdvancedNetwork.atSensor(world,pos,player.getUUID());
-            if(network==null || !(world.getBlockEntity(pos) instanceof ControlEndpoint endpoint) ||
-                    !endpoint.inspectionVisible(player.getUUID()))return;
-            var session=new Session(world,pos,network.cpu().computerId());session.localSensor=endpoint.deviceId();
-            session.inspected=session.localSensor;session.inspectingSensor=true;
-            replaceSession(player.getUUID(),session);send(player,session,network);
+        if(peripheral){
+            net.sprocketgames.mainframe.runtime.PeripheralConfig.open(player,world,pos,sensor);
             return;
         }
         var network=AdvancedNetwork.atTerminal(world,pos,player.getUUID());
@@ -873,8 +873,11 @@ public final class StationRoom {
                         case RENAME -> {
                             var endpoint = network.endpoint(p.target(),true,player.getUUID());
                             if (endpoint == null) endpoint = network.endpoint(p.target(),false,player.getUUID());
-                            if (endpoint != null && endpoint.inspectionVisible(player.getUUID())) result = book.renameResult(p.target(),p.text());
-                            else s.notice = "device_inaccessible";
+                            if(endpoint==null || !endpoint.inspectionVisible(player.getUUID()))s.notice="device_inaccessible";
+                            else if(endpoint.peripheralName()!=null && endpoint instanceof net.minecraft.world.level.block.entity.BlockEntity block){
+                                if(!endpoint.peripheralName().rename(p.text(),block::setChanged))s.notice="invalid_device_name";
+                                else if(!book.name(p.target()).isEmpty())book.renameResult(p.target(),"");
+                            }else result=book.renameResult(p.target(),p.text());
                         }
                         case POLL -> {
                             var endpoint=network.endpoint(p.target(),true,player.getUUID());
@@ -1297,6 +1300,11 @@ public final class StationRoom {
         if(s.inventoryTick!=tick){s.inventoryTick=tick;s.inventoryClicks=0;}
         if(s.inventoryClicks>=8)return;
         s.inventoryClicks++;
+        if(StationPacket.FURNACE_INTAKE.equals(click.job())){
+            s.inventory.interactIntake(click.action(),click.button(),click.slots());
+            sendProduction(player,s,null,4096);
+            return;
+        }
         if(s.lastMachineSlots==null || s.lastMachineSlots.rows().stream().noneMatch(row->
                 row.job().equals(click.job()) && (row.input().slot()==click.buffer() || row.output().slot()==click.buffer())))return;
         s.inventory.interact(click.job(),click.buffer(),click.action(),click.button(),click.slots());

@@ -134,7 +134,156 @@ public final class HousingSocketsTest {
         check(restored.add(new WireMap.Cell(wall,NETWORK,13,owner,"minecraft:stone",true))
                 && binding.equals(restored.rearBinding(fixture,0)),"matching wire reuses the reserved socket");
     }
+    private static void checkPlugExits(List<Vec3> points,Vec3 startNormal,Vec3 endNormal){
+        var first=points.get(1).subtract(points.getFirst());
+        var last=points.get(points.size()-2).subtract(points.getLast());
+        check(first.dot(startNormal)>=.025-1e-8 && first.cross(startNormal).lengthSqr()<1e-12,
+                "lead leaves the first plug on its axis");
+        check(last.dot(endNormal)>=.025-1e-8 && last.cross(endNormal).lengthSqr()<1e-12,
+                "lead enters the last plug on its axis");
+    }
+
+    private static void checkPatchBends(List<Vec3> points){
+        for(int i=1;i<points.size()-1;i++){
+            var a=points.get(i).subtract(points.get(i-1)).normalize();
+            var b=points.get(i+1).subtract(points.get(i)).normalize();
+            check(a.dot(b)>.60,"patch jacket must not fold over at a corner: "+points.get(i));
+        }
+    }
+
+    private static void checkShortCableDetour(){
+        double radius=.018;
+        var start=new Vec3(-1.1,.5,.5);
+        var end=new Vec3(2.1,.5,.5);
+        var forward=new Vec3(1,0,0);
+        var back=new Vec3(-1,0,0);
+        var block=new net.minecraft.world.phys.AABB(0,0,0,1,1,1);
+        var wall=block.inflate(radius);
+        var floor=new net.minecraft.world.phys.AABB(-4,-1,-4,4,0,4).inflate(radius);
+        java.util.function.BiPredicate<Vec3,Vec3> clear=(p,q)->
+                java.util.stream.Stream.of(wall,floor).noneMatch(box->box.contains(p) || box.contains(q) || box.clip(p,q).isPresent());
+        java.util.function.Predicate<List<Vec3>> pathClear=points->
+                java.util.stream.IntStream.range(1,points.size()).allMatch(i->clear.test(points.get(i-1),points.get(i)));
+        var hanging=PatchLeadCurve.hanging(start,end,forward,back,1);
+        check(!pathClear.test(hanging),"test wall blocked direct cable");
+        check(hanging.stream().anyMatch(p->p.y<.30),"unsupported cable should hang");
+        var seed=PatchLeadCurve.bypass(start,end,forward,back,block.inflate(radius+.024),8,pathClear);
+        check(seed!=null && pathClear.test(seed),"patch cable bypass");
+        var route=PatchLeadCurve.relax(seed,8,clear);
+        check(route.getFirst().equals(start) && route.getLast().equals(end) && pathClear.test(route)
+                && CableGeometry.length(route)<=8,"relaxed cable keeps endpoints, clearance and reach");
+        checkPlugExits(route,forward,back);
+        checkPatchBends(route);
+        check(route.equals(PatchLeadCurve.relax(seed,8,clear)),"relaxation is deterministic");
+        check(PatchLeadCurve.bypass(start,end,forward,back,block,3,pathClear)==null,"detour must respect cable reach");
+        var top=new Vec3(.5,1.051,.5);
+        var side=new Vec3(1.051,.48,.5);
+        var up=new Vec3(0,1,0);
+        var corner=PatchLeadCurve.bypass(top,side,up,forward,block.inflate(radius+.024),8,pathClear);
+        check(corner!=null,"top-to-side cable has a corner bypass");
+        var draped=PatchLeadCurve.relax(corner,8,clear);
+        check(pathClear.test(draped),"top-to-side cable clears the corner after settling");
+        checkPlugExits(draped,up,forward);
+        checkPatchBends(draped);
+        var rear=new Vec3(1.051,.55,.25);
+        var adjacentTop=new Vec3(1.5,1.051,1.50);
+        for(double slack:new double[]{1,.6,0}){
+            var lead=PatchLeadCurve.hanging(rear,adjacentTop,forward,up,slack);
+            checkPlugExits(lead,forward,up);
+            checkPatchBends(lead);
+            check(lead.stream().allMatch(p->p.y>=rear.y-1e-8),
+                    "a lead climbing from a rear socket does not dip before climbing");
+            var tops=PatchLeadCurve.hanging(top,new Vec3(1.5,top.y,.5),up,up,slack);
+            checkPlugExits(tops,up,up);
+            check(pathClear.test(tops),"top sockets keep the cable above the machine surface");
+        }
+        var supportedStart=new Vec3(-.8,1.08,.5);
+        var supportedEnd=new Vec3(1.8,1.08,.5);
+        var overTop=PatchLeadCurve.hanging(supportedStart,supportedEnd,forward,back,0);
+        var resting=PatchLeadCurve.relax(overTop,8,clear);
+        check(pathClear.test(resting) && resting.stream().anyMatch(p->p.x>.1 && p.x<.9 && p.y<1.035),
+                "cable should settle against the top face");
+        var adjacent=PatchLeadCurve.hanging(new Vec3(0,1,0),new Vec3(.5,1,0),back,forward,1);
+        checkPlugExits(adjacent,back,forward);
+        checkPatchBends(adjacent);
+        check(adjacent.stream().anyMatch(p->p.y<.98) && CableGeometry.length(adjacent)<.8,"short adjacent lead stays compact");
+    }
+
+    private static void checkAdjacentComputerLead(){
+        var left=BlockPos.ZERO;
+        var right=left.east();
+        var rear=PortGeometry.normal(Direction.SOUTH);
+        var up=PortGeometry.normal(Direction.UP);
+        var start=CableGeometry.plugTip(new WireMap.Port(left,Direction.SOUTH.ordinal()),
+                PortGeometry.faceAnchor(LegacySockets.computerRearSocket(Direction.SOUTH)));
+        var end=CableGeometry.plugTip(new WireMap.Port(right,Direction.UP.ordinal()),
+                PortGeometry.faceAnchor(new Vec3(.5,13/16d,.5)));
+        var kind=CableKind.NETWORK_PATCH;
+        java.util.function.Function<BlockPos,net.minecraft.world.phys.shapes.VoxelShape> shapeAt=pos->
+                pos.equals(left) || pos.equals(right)?LegacySockets.COMPUTER:net.minecraft.world.phys.shapes.Shapes.empty();
+
+        for(boolean reversed:new boolean[]{false,true}){
+            var plan=reversed?CableGeometry.patchPlan(kind,end,start,up,rear,shapeAt)
+                    :CableGeometry.patchPlan(kind,start,end,rear,up,shapeAt);
+            check(plan.error().isEmpty() && plan.blocked()==null && plan.length()<=kind.range,
+                    "rear-to-top lead clears both adjacent computer housings");
+            var points=reversed?plan.points().reversed():plan.points();
+            checkPlugExits(points,rear,up);
+            for(int i=1;i<points.size()-1;i++){
+                var p=points.get(i);
+                var in=p.subtract(points.get(i-1)).normalize();
+                var out=points.get(i+1).subtract(p).normalize();
+                check(p.y>=start.y-.035,"the lead does not hook down before it climbs");
+                check(in.dot(out)>.90,"the lead turns gradually at the computer edge");
+            }
+        }
+    }
+
+    private static void checkLeadBehindMachineRow(){
+        var top=new Vec3(.5,13/16d+.003+CableGeometry.PLUG,.5);
+        var rear=new Vec3(2+7/32d,25/32d,1+.003+CableGeometry.PLUG);
+        var south=PortGeometry.normal(Direction.SOUTH);
+        var up=PortGeometry.normal(Direction.UP);
+        var furnace=BlockPos.ZERO.east().east();
+        var kind=CableKind.NETWORK_PATCH;
+        var middle=furnace.west();
+        for(boolean rearBlocked:new boolean[]{false,true}){
+            var plan=CableGeometry.patchPlan(kind,top,rear,up,south,pos->{
+                if(pos.equals(BlockPos.ZERO) || pos.equals(middle))return LegacySockets.COMPUTER;
+                if(pos.equals(furnace))return net.minecraft.world.phys.shapes.Shapes.block();
+                if(rearBlocked && (pos.equals(BlockPos.ZERO.south()) || pos.equals(middle.south())))
+                    return net.minecraft.world.phys.shapes.Shapes.box(0,0,0,1,.75,.4);
+                return net.minecraft.world.phys.shapes.Shapes.empty();
+            });
+            check(plan.error().isEmpty() && plan.blocked()==null && plan.length()<=kind.range,"lead clears the machine row");
+            var points=plan.points();
+            checkPlugExits(points,up,south);
+            var crosses=points.stream().filter(p->p.x>=1 && p.x<=1.9).toList();
+            check(!crosses.isEmpty(),"lead crosses the middle machine");
+            if(rearBlocked){
+                check(crosses.stream().anyMatch(p->p.z<1),"lead can cross above the row when the rear is obstructed");
+            }else{
+                check(crosses.stream().allMatch(p->p.z>1),"lead reaches the rear edge before crossing the middle computer");
+            }
+            for(int i=1;i<points.size()-1;i++){
+                var p=points.get(i);
+                if(rearBlocked && (p.x<.75 || p.x>1.9))continue;
+                var in=p.subtract(points.get(i-1)).normalize();
+                var out=points.get(i+1).subtract(p).normalize();
+                check(in.dot(out)>(rearBlocked?.84:.90),"the lead bends smoothly across the machine row");
+            }
+        }
+    }
+
     public static void main(String[] args) {
+        String starter="mainframe:basic_computer";
+        check(CableRoutes.independentStarters(starter,starter),"touching Basic Computers must stay independent");
+        check(!CableRoutes.independentStarters(starter,"mainframe:induction_furnace")
+                && !CableRoutes.independentStarters("mainframe:network_cable",starter),
+                "preserve direct machine and rigid cable contacts");
+        checkShortCableDetour();
+        checkAdjacentComputerLead();
+        checkLeadBehindMachineRow();
         for(var facing:Direction.values()){
             checkRouter(facing);
             int pads=0;
@@ -151,12 +300,19 @@ public final class HousingSocketsTest {
                     check(LegacySockets.facingSocket("mainframe:terminal",facing,face,DISPLAY)==sideOrRear,"terminal display");
                     check(!LegacySockets.facingSocket("mainframe:terminal",facing,face,NETWORK),"terminal accepted network");
                     check(LegacySockets.facingSocket("mainframe:wireless_bridge",facing,face,NETWORK)==sideOrRear,"bridge network");
-                    check(LegacySockets.facingSocket("mainframe:basic_computer",facing,face,NETWORK)
-                            ==(face!=facing.getOpposite()),"Basic Computer rear network socket");
+                    check(LegacySockets.facingSocket("mainframe:basic_computer",facing,face,NETWORK),
+                            "Basic Computer network socket");
+                    check(!LegacySockets.facingSocket("mainframe:basic_computer",facing,face,DISPLAY),
+                            "Basic Computer accepted display cable");
                 }
             }
             check(pads==4 && !LegacySockets.sidePad(facing,facing) && !LegacySockets.sidePad(facing,facing.getOpposite()),"transfer openings");
             if(facing.getAxis().isHorizontal()){
+                var rear=facing.getOpposite();
+                var socket=LegacySockets.computerRearSocket(rear);
+                var offset=socket.subtract(.5,0,.5);
+                check(socket.y==10.25/16 && offset.dot(PortGeometry.normal(rear))==7/16d
+                        && offset.dot(JackFixtureBlock.right(rear))==4.5/16,"Basic Computer rear socket seating");
                 checkPreviousHubSockets(facing);
                 int input=facing.getOpposite().ordinal();
                 check(scanHub(facing,input).infrastructure().get(2L)==WiredNetwork.Node.HUB,"network discovered rear hub input");

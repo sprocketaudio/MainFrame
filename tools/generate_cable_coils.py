@@ -9,7 +9,8 @@ def generate_jackets():
     # The mesh provides the main shading. Keep the repeatable jacket detail low contrast.
     for name, base in (("network_cable_jacket", (177, 106, 76)),
                        ("display_cable_jacket", (82, 146, 128)),
-                       ("power_cable", (176, 83, 78))):
+                       ("power_cable", (176, 83, 78)),
+                       ("power_cable_jacket", (187, 70, 76))):
         def paint(draw, base=base):
             for y in range(16):
                 for x in range(16):

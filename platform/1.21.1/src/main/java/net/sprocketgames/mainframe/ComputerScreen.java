@@ -18,16 +18,19 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     }
 
     @Override protected void init(){
-        imageWidth=Math.min(BasicConsole.WIDTH,width-8);
+        imageWidth=BasicConsole.fitWidth(width);
+        imageHeight=BasicConsole.fitHeight(height);
         super.init();
-        console=new BasicConsole(font,leftPos,topPos,imageWidth,BasicConsole.HEIGHT,menu.portData,this::addWidget,this::addWidget,
+        console=new BasicConsole(font,leftPos,topPos,imageWidth,imageHeight,menu.showHelp,menu.portData,this::addWidget,this::addWidget,
                 action->{if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);},
                 edit->net.neoforged.neoforge.network.PacketDistributor.sendToServer(
-                        new net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers(menu.containerId,edit.threshold(),edit.margin(),edit.enable())),
+                        new net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers(menu.containerId,edit.threshold(),edit.margin(),edit.strength(),edit.enable())),
+                net.neoforged.neoforge.network.PacketDistributor::sendToServer,
                 this::onClose,MachineMeasurements::chemicalName);
     }
 
     @Override public boolean keyPressed(int key,int scan,int modifiers){
+        if(console.dropdownKey(key))return true;
         if((key==257 || key==335) && console.enter())return true;
         if(getFocused() instanceof net.minecraft.client.gui.components.EditBox box && box.isVisible()
                 && box.keyPressed(key,scan,modifiers))return true;
@@ -39,24 +42,28 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     }
 
     @Override public boolean mouseClicked(double x,double y,int button){
-        return button==0 && console.scrollTo(x,y) || super.mouseClicked(x,y,button);
+        return button==0 && console.click(x,y) || super.mouseClicked(x,y,button);
     }
 
     private int value(int index){return menu.data.get(index);}
 
-    private Component endpoint(int index){
-        if(value(index)==0)return Component.translatable("gui.mainframe.choose");
-        return Component.literal(String.format("%+d  %+d  %+d",value(index+1),value(index+2),value(index+3)));
-    }
-
     private BasicConsole.State state(){
-        return new BasicConsole.State(endpoint(8),endpoint(12),value(8)!=0,value(12)!=0,
-                value(16)&65535,value(17)&65535,value(0),value(1),value(2),value(3),
+        return new BasicConsole.State(value(0),value(1),value(2),value(3),
                 value(4)==1,(value(7)<<16)|(value(6)&65535),value(5),value(18)&65535);
     }
 
     @Override protected void renderBg(GuiGraphics graphics,float tick,int mouseX,int mouseY){
         var surface=new BasicConsole.Surface(){
+            public void overlay(Runnable paint){
+                graphics.flush();
+                graphics.pose().pushPose();
+                graphics.pose().translate(0,0,100);
+                try{paint.run();}finally{graphics.pose().popPose();}
+            }
+            public void smallText(FormattedCharSequence value,int x,int y,int colour){
+                graphics.pose().pushPose(); graphics.pose().translate(x,y,0); graphics.pose().scale(.8f,.8f,1);
+                try{text(value,0,0,colour);}finally{graphics.pose().popPose();}
+            }
             public void clip(int x,int y,int w,int h){graphics.enableScissor(x,y,x+w,y+h);}
             public void unclip(){graphics.disableScissor();}
             public void item(String id,int x,int y){
@@ -73,7 +80,7 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
             }
         };
         var disk=ConfigurationFloppy.held(minecraft.player);
-        console.render(surface,title,state(),menu.console,minecraft.getConnection(),!disk.isEmpty(),!disk.isEmpty() && !ConfigurationFloppy.occupied(disk),mouseX,mouseY);
+        console.render(surface,title,state(),menu.console,!disk.isEmpty(),!disk.isEmpty() && !ConfigurationFloppy.occupied(disk),mouseX,mouseY);
     }
 
     @Override protected void renderLabels(GuiGraphics graphics,int mouseX,int mouseY){}

@@ -40,7 +40,7 @@ final class ResourcePort {
         }
         public int receiveEnergy(int quantity,boolean simulate) {
             if (!accessible()) return 0;
-            int accepted=device.power.accept(quantity,simulate);
+            int accepted=device.acceptStarter(quantity,simulate);
             if (!simulate && accepted>0) device.setChanged();
             return accepted;
         }

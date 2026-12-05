@@ -40,7 +40,8 @@ def check(read, version):
 
     expected = {
         "basic_computer": {"network": {"west": (1, 8, 8), "east": (15, 8, 8),
-                                       "up": (8, 13, 8), "down": (8, 0, 8), "north": (8, 3, 1)}},
+                                       "up": (8, 13, 8), "down": (8, 0, 8), "north": (8, 3, 1),
+                                       "south": (3.5, 10.2, 15)}},
         "terminal": {"display": RADIO},
         "wireless_bridge": {"network": RADIO},
         "group_hub": {"network": {"south": (8, 4, 12)}},

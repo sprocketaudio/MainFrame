@@ -290,6 +290,45 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         int space=room(j.input,stack);
         return space>0 && index.match(world,j.selection(),stack)!=null?space:0;
     }
+    boolean hasIntake(Face face){
+        return furnace && openFace(face) && (mode(face)==Mode.INPUT || mode(face)==Mode.BOTH);
+    }
+    int exposedSlots(Face face){return openFace(face)?size()+(hasIntake(face)?1:0):0;}
+
+    FurnaceIntake intake(ItemStack stack,boolean automated){
+        if(!furnace || stack.isEmpty() || !(level instanceof ServerLevel world))return null;
+        var index=prepareFurnace(world);
+        var buffers=new ArrayList<FurnaceIntake.Buffer>();
+        for(int slot=0;slot<size();slot+=2){
+            var job=at(slot);
+            if(job!=null && job.primary==null)
+                buffers.add(new FurnaceIntake.Buffer(slot,job.selection(),room(job.input,stack),job.enabled));
+        }
+        int vacant=settings.jobs.indexOf(null);
+        int vacantSlot=vacant>=0?vacant*2:settings.jobs.size()<256?size():-1;
+        return FurnaceIntake.choose(buffers,index.outputs().keySet(),out->index.match(world,out,stack)!=null,
+                vacantSlot,stack.getMaxStackSize(),NetworkConfig.MACHINE_RECIPES.get(),automated);
+    }
+    int intakeItems(ItemStack stack,int requested){
+        var target=intake(stack,false);
+        if(target==null)return 0;
+        int amount=target.accepted(Math.min(requested,stack.getCount()));
+        if(amount<=0)return 0;
+        insertIntake(target,stack,amount);
+        setChanged();
+        return amount;
+    }
+    void insertIntake(FurnaceIntake target,ItemStack stack,int amount){
+        var job=at(target.slot());
+        if(job==null){
+            job=new Job(target.output());
+            job.smeltingOutput=target.output();
+            if(target.slot()==size())settings.jobs.add(job);
+            else settings.jobs.set(target.slot()/2,job);
+            jobsChanged();
+        }
+        job.input=stack.copyWithCount(job.input.getCount()+amount);
+    }
     boolean acceptsManual(int slot,ItemStack stack){
         if(!furnace || slot<0 || slot%2!=0 || stack.isEmpty() || !(level instanceof ServerLevel world))return false;
         var index=prepareFurnace(world);

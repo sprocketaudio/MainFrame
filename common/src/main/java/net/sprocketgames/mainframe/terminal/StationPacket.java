@@ -94,6 +94,7 @@ public final class StationPacket {
         },b->new FloppySlots(b.readUUID(),b.readUUID(),ItemStack.OPTIONAL_STREAM_CODEC.decode(b),ItemStack.OPTIONAL_STREAM_CODEC.decode(b)));
         @Override public Type<FloppySlots> type(){return ID;}
     }
+    static final String FURNACE_INTAKE=":furnace_intake";
     public enum InventoryAction { PICKUP, QUICK_MOVE, DRAG, CLOSE, EJECT }
     public record InventoryClick(UUID session, UUID machine, String job, int buffer, InventoryAction action,
                                  int button, List<Integer> slots) implements CustomPacketPayload {

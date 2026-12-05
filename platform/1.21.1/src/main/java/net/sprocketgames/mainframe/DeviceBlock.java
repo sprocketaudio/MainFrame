@@ -84,8 +84,12 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos p,ServerPlayer actor) {
         if (level.getBlockEntity(p) instanceof DeviceEntity device) {
             if (device.canUse(actor)) {
-                actor.openMenu(new SimpleMenuProvider((id, inventory, ignored) -> new ComputerMenu(id, inventory, device),
-                        Component.translatable("block.mainframe.basic_computer")));
+                var saved=actor.getPersistentData();
+                var id=device.deviceId();
+                boolean showHelp=net.sprocketgames.mainframe.runtime.BasicComputerSync.needsHelp(saved,id);
+                if(actor.openMenu(new SimpleMenuProvider((menuId, inventory, ignored) -> new ComputerMenu(menuId, inventory, device),
+                        Component.translatable("block.mainframe.basic_computer")),buf->buf.writeBoolean(showHelp)).isPresent() && showHelp)
+                    net.sprocketgames.mainframe.runtime.BasicComputerSync.markHelpSeen(saved,id);
             } else net.sprocketgames.mainframe.runtime.PlayerFeedback.actionBar(actor,"gui.mainframe.denied");
         }
     }
@@ -96,7 +100,7 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
         if(level instanceof ServerLevel server){
             entity=net.sprocketgames.mainframe.runtime.LoadedWorld.blockEntity(server,pos);
         }else entity=level.getBlockEntity(pos);
-        return entity instanceof DeviceEntity device && device.output() ? 15 : 0;
+        return entity instanceof DeviceEntity device ? device.inspectionSignal() : 0;
     }
     @Override protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof DeviceEntity device) {

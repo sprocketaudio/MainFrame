@@ -190,6 +190,45 @@
         "model": "mainframe:block/basic_computer_arm_up",
         "y": 270
       }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/basic_computer_arm_south"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/basic_computer_arm_south",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/basic_computer_arm_south",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/basic_computer_arm_south",
+        "y": 270
+      }
     }
   ]
 }

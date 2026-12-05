@@ -137,6 +137,15 @@ final class WireMap {
         ports.put(l.start,l); ports.put(l.end,l);
         indexLead(l,true); changed(l.start.pos); changed(l.end.pos); return true;
     }
+    boolean replaceRoute(Lead existing,Lead replacement) {
+        if(!existing.start.equals(replacement.start) || !existing.end.equals(replacement.end)
+                || at(existing.start)!=existing || at(existing.end)!=existing
+                || binding(existing.start)!=null || binding(existing.end)!=null)return false;
+        if(!remove(existing))return false;
+        if(add(replacement))return true;
+        add(existing);
+        return false;
+    }
     boolean remove(Lead l) {
         if(installedLeads.remove(l)==null)return false;
         ports.remove(l.start,l); ports.remove(l.end,l);

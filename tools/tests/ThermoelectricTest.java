@@ -39,6 +39,15 @@ public final class ThermoelectricTest {
         var reserve=new StarterPower();
         reserve.spend(20);
         assert reserve.accept(64,true)==20 && reserve.stored()==StarterPower.CAPACITY-20;
+        reserve.received(40,12);
+        reserve.consumed(40,StarterPower.EVALUATION_COST);
+        reserve.worked(40,1,true);
+        assert reserve.availableWork(40)==3;
+        reserve.worked(40,3,false);
+        assert reserve.availableWork(40)==0;
+        assert reserve.usage(40).equals(new StarterPower.Usage(12,32,3,1,true));
+        assert reserve.availableWork(41)==4;
+        assert reserve.usage(60).equals(new StarterPower.Usage(0,0,0,0,true));
         assert reserve.accept(64,false)==20 && reserve.accept(64,false)==0;
         persistentRoute();
         System.out.printf("PASS thermal equilibrium air %.1f, one fin %.1f, three fins %.1f, packed ice %.1f, blue ice %.1f, six fins %.1f, twelve fins %.1f, cabinet tiers, reserve and saved power cables%n",

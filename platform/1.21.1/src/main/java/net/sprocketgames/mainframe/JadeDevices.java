@@ -158,7 +158,8 @@ public final class JadeDevices implements IWailaPlugin {
                     || !AccessPolicy.teammate(device.ownerId(), actor.getUUID())) return;
             if (device.role() != DeviceBlock.Role.COMPUTER && !AccessPolicy.allowed(level, device.target(), actor.getUUID())) return;
             String detail = switch (device.role()) {
-                case COMPUTER -> "status."+device.rule.status;
+                case COMPUTER -> "console."+net.sprocketgames.mainframe.runtime.BasicComputerSync.status(
+                        device.starterPower().usage(level.getGameTime()));
                 case ACTUATOR -> "jade.output."+device.output();
                 case INTERFACE -> "jade.gate."+device.accepts();
                 default -> "";

@@ -1,11 +1,13 @@
 package net.sprocketgames.mainframe.hardware.wiring;
 
 import java.util.*;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** World-space centre lines shared by the placement preview, collision test and saved run. */
 final class CableGeometry {
@@ -84,47 +86,88 @@ final class CableGeometry {
         if (a.distanceTo(end)>kind.range+2) return new Plan(List.of(a,end),a.distanceTo(end),null,-1,"out_of_range",List.of());
         var forward = initial ? PortGeometry.normal(PortGeometry.face(start,socketAnchor(startState,start))) : Vec3.ZERO;
         var back = destination == null ? Vec3.ZERO : PortGeometry.normal(PortGeometry.face(destination,socketAnchor(world.getBlockState(destination.pos()),destination)));
-        var from = a.add(forward.scale(kind.patch()?.13:.22));
-        var to = end.add(back.scale(kind.patch()?.13:.22));
+        if(kind.patch())return patchPlan(world,kind,a,end,forward,back,terrain);
+        var from = a.add(forward.scale(.22));
+        var to = end.add(back.scale(.22));
         add(leg,a);
         add(leg,from);
-        if (kind.patch()) {
-            double sag = Math.min(.55,from.distanceTo(to)*.075);
-            for (int i=1;i<24;i++) {
-                double t=i/24d;
-                var point=from.lerp(to,t).add(0,-4*sag*t*(1-t),0);
-                point=PatchShape.clearVerticalPort(point,start.pos(),PortGeometry.face(start,socketAnchor(startState,start)),first);
-                if(destination!=null)point=PatchShape.clearVerticalPort(point,destination.pos(),PortGeometry.face(destination,socketAnchor(world.getBlockState(destination.pos()),destination)),end);
-                add(leg,point);
-            }
-        } else {
-            boolean wallStart = !pins.isEmpty() && pins.getLast().face != Direction.UP;
-            boolean wallEnd = free != null && free.face != Direction.UP && destination == null;
-            boolean surfacePins = !pins.isEmpty() && destination==null && free!=null;
-            boolean nearby = Math.hypot(to.x-from.x,to.z-from.z)<=1.6;
-            boolean sameWall = wallStart && wallEnd && pins.getLast().face==free.face
-                    && Math.abs(to.subtract(from).dot(PortGeometry.normal(free.face)))<.03;
-            if (surfacePins && (sameWall || nearby && wallStart && wallEnd)) {
-                add(leg,to);
-            } else if (surfacePins && nearby && (wallStart && to.y >= from.y-.05 || wallEnd && from.y >= to.y-.05)) {
-                // Go around the outside of a ledge before crossing onto its upper surface.
-                add(leg,wallStart?new Vec3(from.x,to.y,from.z):new Vec3(to.x,from.y,to.z));
-            } else if (!floorLeg(world,kind,leg,from,to,terrain)) {
-                return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
-            }
+        boolean wallStart = !pins.isEmpty() && pins.getLast().face != Direction.UP;
+        boolean wallEnd = free != null && free.face != Direction.UP && destination == null;
+        boolean surfacePins = !pins.isEmpty() && destination==null && free!=null;
+        boolean nearby = Math.hypot(to.x-from.x,to.z-from.z)<=1.6;
+        boolean sameWall = wallStart && wallEnd && pins.getLast().face==free.face
+                && Math.abs(to.subtract(from).dot(PortGeometry.normal(free.face)))<.03;
+        if (surfacePins && (sameWall || nearby && wallStart && wallEnd)) {
+            add(leg,to);
+        } else if (surfacePins && nearby && (wallStart && to.y >= from.y-.05 || wallEnd && from.y >= to.y-.05)) {
+            // Go around the outside of a ledge before crossing onto its upper surface.
+            add(leg,wallStart?new Vec3(from.x,to.y,from.z):new Vec3(to.x,from.y,to.z));
+        } else if (!floorLeg(world,kind,leg,from,to,terrain)) {
+            return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
         }
         add(leg,to);
         add(leg,end);
         var compact = simplify(leg);
         for (var p : compact) add(controls,p);
-        var points = kind.patch()?List.copyOf(controls):round(simplify(controls));
+        var points = round(simplify(controls));
         double distance = length(points);
         if (points.size()>MAX_POINTS) return failed("too_many_bends");
         var collision = hit(world,points,kind.radius,false,terrain);
-        double reach = kind.patch() && destination!=null
-                ? PortGeometry.tip(start,socketAnchor(startState,start)).distanceTo(PortGeometry.tip(destination,socketAnchor(world.getBlockState(destination.pos()),destination))) : distance;
-        String reason = reach>kind.range+1e-7 ? "out_of_range" : collision==null?"":collision.unloaded?"unavailable_route":"hits_wall";
+        String reason = distance>kind.range+1e-7 ? "out_of_range" : collision==null?"":collision.unloaded?"unavailable_route":"hits_wall";
         return new Plan(points,distance,collision==null?null:collision.pos,collision==null?-1:collision.segment,reason,compact);
+    }
+
+    private static Plan patchPlan(Level world,CableKind kind,Vec3 start,Vec3 end,Vec3 forward,Vec3 back,CableTerrain terrain){
+        var shapes=new HashMap<BlockPos,VoxelShape>();
+        return patchPlan(kind,start,end,forward,back,pos->{
+            if(!shapes.containsKey(pos))shapes.put(pos.immutable(),CableTerrain.shape(world,pos,terrain));
+            return shapes.get(pos);
+        });
+    }
+
+    static Plan patchPlan(CableKind kind,Vec3 start,Vec3 end,Vec3 forward,Vec3 back,
+                          Function<BlockPos,VoxelShape> shapeAt){
+        Function<List<Vec3>,Hit> inspect=points->hit(points,kind.radius+.002,false,shapeAt);
+        var route=PatchLeadCurve.hanging(start,end,forward,back,1);
+        double distance=length(route);
+        if(start.distanceTo(end)>kind.range)return new Plan(route,distance,null,-1,"out_of_range",List.of());
+        var rearRoute=PatchLeadCurve.behindRow(start,end,forward,back,kind.range,path->inspect.apply(path)==null);
+        if(rearRoute!=null)return new Plan(rearRoute,length(rearRoute),null,-1,"",rearRoute);
+        var obstacle=inspect.apply(route);
+        boolean withinReach=distance<=kind.range;
+        if(obstacle==null && withinReach && PatchLeadCurve.smooth(route))
+            return new Plan(route,distance,null,-1,"",route);
+        List<Vec3> clear=null;
+        for(double slack:new double[]{.8,.6,.4,.2,0}){
+            var candidate=PatchLeadCurve.hanging(start,end,forward,back,slack);
+            if(length(candidate)>kind.range)continue;
+            withinReach=true;
+            if(PatchLeadCurve.smooth(candidate) && inspect.apply(candidate)==null){clear=candidate;break;}
+        }
+        if(clear==null){
+            for(double slack:new double[]{1,.6,.2,0}){
+                var candidate=PatchLeadCurve.hanging(start,end,forward,back,slack,.025);
+                if(length(candidate)>kind.range)continue;
+                withinReach=true;
+                if(PatchLeadCurve.smooth(candidate) && inspect.apply(candidate)==null){clear=candidate;break;}
+            }
+        }
+        if(clear==null && obstacle!=null && !obstacle.unloaded){
+            var shape=shapeAt.apply(obstacle.pos);
+            if(shape!=null && !shape.isEmpty()){
+                var bounds=shape.bounds().move(obstacle.pos).inflate(kind.radius+.024);
+                clear=PatchLeadCurve.bypass(start,end,forward,back,bounds,kind.range,path->inspect.apply(path)==null);
+            }
+        }
+        if(clear==null){
+            String reason=obstacle==null?(withinReach?"hits_wall":"out_of_range"):
+                    obstacle.unloaded?"unavailable_route":"hits_wall";
+            return new Plan(route,distance,obstacle==null?null:obstacle.pos,obstacle==null?-1:obstacle.segment,reason,List.of());
+        }
+        var relaxed=PatchLeadCurve.relax(clear,kind.range,(p,q)->inspect.apply(List.of(p,q))==null);
+        // Validate the exact polyline that is persisted and rendered.
+        if(length(relaxed)<=kind.range && PatchLeadCurve.smooth(relaxed) && inspect.apply(relaxed)==null)clear=relaxed;
+        return new Plan(clear,length(clear),null,-1,"",clear);
     }
 
     private static Plan failed(String reason) { return new Plan(List.of(),0,null,-1,reason,List.of()); }
@@ -180,7 +223,7 @@ final class CableGeometry {
         }
         return List.copyOf(out);
     }
-    private static List<Vec3> round(List<Vec3> input){
+    static List<Vec3> round(List<Vec3> input){
         if(input.size()<3)return input;
         var result=new ArrayList<Vec3>();add(result,input.getFirst());
         for(int i=1;i<input.size()-1;i++){
@@ -222,9 +265,13 @@ final class CableGeometry {
         return hit(world,points,radius,allowUnloaded,null);
     }
     private static Hit hit(Level world,List<Vec3> points,double radius,boolean allowUnloaded,CableTerrain terrain){
+        return hit(points,radius,allowUnloaded,pos->CableTerrain.shape(world,pos,terrain));
+    }
+    private static Hit hit(List<Vec3> points,double radius,boolean allowUnloaded,
+                           Function<BlockPos,VoxelShape> shapeAt){
         Hit[] first={null};
         walk(points,radius,(pos,a,b,index)->{
-            var shape=CableTerrain.shape(world,pos,terrain);
+            var shape=shapeAt.apply(pos);
             if(shape==null){
                 if(allowUnloaded)return true;
                 first[0]=new Hit(pos.immutable(),index,true);return false;

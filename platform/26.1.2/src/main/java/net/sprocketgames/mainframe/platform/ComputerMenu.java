@@ -21,6 +21,11 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
             nextSnapshot=0;
         }
     }
+    @Override public void select(net.minecraft.server.level.ServerPlayer actor,BasicComputerSync.Selection selection){
+        if(device==null || !stillValid(actor))return;
+        ComputerService.edit(device,actor.getUUID(),-1,null,selection);
+        nextSnapshot=0;
+    }
     private static final int COUNT = 12;
     final DeviceEntity device;
     final ContainerData data;
@@ -30,7 +35,11 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     private java.util.List<java.util.UUID> sensors=java.util.List.of();
     private java.util.List<java.util.UUID> actuators=java.util.List.of();
     private long nextSnapshot;
-    ComputerMenu(int id, Inventory inv) { this(id, inv, null,null); }
+    boolean showHelp;
+    ComputerMenu(int id,Inventory inventory,net.minecraft.network.RegistryFriendlyByteBuf data){
+        this(id, inventory, null,null);
+        showHelp=data.readBoolean();
+    }
 
     ComputerMenu(int id, Inventory inv, DeviceEntity device,StarterNetwork route) {
         super(Mainframe.MENU.get(),id);
@@ -88,7 +97,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
             updateChoices();
             if(viewer instanceof net.minecraft.server.level.ServerPlayer actor){
                 var state=viewNetwork.console(containerId,device.deviceId(),actor.getUUID(),device.controller,
-                        viewNetwork.valid(actor.getUUID()),true,device.starterPower().stored()>0);
+                        viewNetwork.valid(actor.getUUID()),true,device.starterPower().usage(device.getLevel().getGameTime()));
                 if(!state.equals(console)){
                     console=state;
                     net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(actor,state);
@@ -133,7 +142,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
             nextSnapshot=0;
             return edited;
         }
-        return button >= 0 && button <= 8 && device != null && stillValid(player)
+        return button >= 0 && (button <= 8 || StarterController.outputButton(button) || StarterController.readingButton(button)) && device != null && stillValid(player)
                 && ComputerService.edit(device,player.getUUID(),button);
     }
     @Override public ItemStack quickMoveStack(Player player,int slot) { return ItemStack.EMPTY; }

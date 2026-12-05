@@ -4,7 +4,6 @@ import java.util.function.Function;
 import net.sprocketgames.mainframe.manufacturing.MachineBlock;
 import net.sprocketgames.mainframe.manufacturing.NativeMachine;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -33,7 +32,7 @@ public final class Mainframe {
         ENTITIES.register("device", () -> new BlockEntityType<>(DeviceEntity::new, true,
             COMPUTER.get(), SENSOR.get(), ACTUATOR.get(), INTERFACE.get()));
     static final DeferredHolder<MenuType<?>, MenuType<ComputerMenu>> MENU =
-        MENUS.register("computer", () -> new MenuType<>(ComputerMenu::new, FeatureFlags.DEFAULT_FLAGS));
+        MENUS.register("computer", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(ComputerMenu::new));
 
     private static <T extends Block> DeferredBlock<T> block(String id, Function<BlockBehaviour.Properties,T> factory) {
         var block = BLOCKS.registerBlock(id, factory, () -> BlockBehaviour.Properties.of().strength(1.5f).noOcclusion());
@@ -60,9 +59,10 @@ public final class Mainframe {
         ENTITIES.register(bus);
         MENUS.register(bus);
         net.sprocketgames.mainframe.runtime.BasicComputerSync.install(bus);
+        net.sprocketgames.mainframe.runtime.PeripheralConfig.install(bus);
         net.sprocketgames.mainframe.MainframeItems.install(bus);
         bus.addListener(InterfacePorts::register);
-        NeoForge.EVENT_BUS.addListener(ComputerService::tick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH,ComputerService::tick);
         NeoForge.EVENT_BUS.addListener(ComputerService::edited);
         NeoForge.EVENT_BUS.addListener(ComputerService::broken);
         NeoForge.EVENT_BUS.addListener(ComputerService::stopped);

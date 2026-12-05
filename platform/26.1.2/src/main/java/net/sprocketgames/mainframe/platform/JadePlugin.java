@@ -179,18 +179,9 @@ public final class JadePlugin implements IWailaPlugin {
                 if (!AccessPolicy.allowed(level,target,viewer)) return;
                 tag.putString("target",level.getBlockState(target).getBlock().getDescriptionId());
             }
-            if (device.getBlockState().is(Mainframe.COMPUTER.get())) {
-                var rule=device.controller;
-                if (rule.enabled && !viewer.equals(device.ownerId())) {
-                    var route=ComputerService.route(device);
-                    if (!route.valid(viewer) || route.endpoint(rule.sensor,true,viewer)==null
-                            || route.endpoint(rule.actuator,false,viewer)==null) {
-                        tag.putInt("program",3);
-                        return;
-                    }
-                }
-                tag.putInt("program",rule.status);
-            }
+            if (device.getBlockState().is(Mainframe.COMPUTER.get()))
+                tag.putString("computer_status",net.sprocketgames.mainframe.runtime.BasicComputerSync.status(
+                        device.starterPower().usage(level.getGameTime())));
             if (device.getBlockState().is(Mainframe.ACTUATOR.get())) tag.putBoolean("output",device.liveOutput());
             if (device.getBlockState().is(Mainframe.INTERFACE.get())) {
                 tag.putBoolean("open",device.gateOpen());
@@ -230,7 +221,7 @@ public final class JadePlugin implements IWailaPlugin {
                     Component.translatable("mainframe.hardware.formed",v[0],v[1],net.sprocketgames.mainframe.core.ComputingResources.memory(v[2]),v[3],v[4])));
             tag.getString("target").ifPresent(target -> tooltip.add(Component.translatable(
                     "gui.mainframe.jade.target",Component.translatable(target))));
-            tag.getInt("program").ifPresent(i -> tooltip.add(Component.translatable("gui.mainframe.status."+i)));
+            tag.getString("computer_status").ifPresent(key -> tooltip.add(Component.translatable("gui.mainframe.console."+key)));
             tag.getBoolean("output").ifPresent(on -> tooltip.add(Component.translatable("gui.mainframe.jade.output."+on)));
             tag.getBoolean("open").ifPresent(open -> tooltip.add(Component.translatable("gui.mainframe.jade.gate."+open)));
             if (tag.contains("items")) tooltip.add(Component.translatable("gui.mainframe.jade.last_transfer",

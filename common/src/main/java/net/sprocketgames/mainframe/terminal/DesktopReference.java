@@ -224,7 +224,9 @@ public final class DesktopReference {
         for(String machine:List.of("material_synthesiser","induction_furnace")){
             String id="production."+machine;
             entries.add(new Entry(Section.HARDWARE,"hardware",id,Component.translatable("block.mainframe."+machine).getString(),
-                    text(id),null,"",List.of("mainframe:"+machine),List.of(),List.of(part("how",id+".use"),part("workload",id+".work"))));
+                    text(id),null,"",List.of("mainframe:"+machine),List.of(),
+                    machine.equals("induction_furnace")?List.of(part("how",id+".use"),part("power_processing",id+".work"),
+                            part("expanding_production",id+".expand")):List.of(part("how",id+".use"),part("workload",id+".work"))));
         }
         entries.add(new Entry(Section.HARDWARE,"hardware","production.io",text("production.io"),text("production.io.body"),null,"",
                 List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of(),

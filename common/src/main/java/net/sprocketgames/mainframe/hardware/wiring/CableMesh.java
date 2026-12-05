@@ -65,14 +65,20 @@ final class CableMesh {
             case LEGACY_FIBRE_DISPLAY -> 0xff72c9c4;
             case POWER -> 0xffb9534e;
         };
+        // Split sections need the same reference frame at their shared ring.
+        boolean transportFrame=kind.patch() && before==null && after==null;
         Vec3[] previous=null;
+        Vec3 previousAxis=null, previousRight=null;
         for(int i=0;i<points.size();i++) {
             Vec3 p=points.get(i);
             // Drafts can extend far behind the player. Skip geometry outside the view
             // while preserving a segment that crosses the view with both ends outside.
             if(camera!=null && (i==0 || !near(camera,points.get(i-1),p))
                     && (i+1==points.size() || !near(camera,p,points.get(i+1)))) {
-                previous=null;continue;
+                previous=null;
+                previousAxis=null;
+                previousRight=null;
+                continue;
             }
             Vec3 incoming=i==0?before:points.get(i-1), outgoing=i+1==points.size()?after:points.get(i+1);
             Vec3 axis=incoming==null?outgoing.subtract(p).normalize():p.subtract(incoming).normalize();
@@ -85,6 +91,16 @@ final class CableMesh {
             Vec3 right=axis.cross(BASIS);
             if(right.lengthSqr()<1e-7)right=axis.cross(new Vec3(1,0,0));
             right=right.normalize();
+            boolean transported=false;
+            if(transportFrame && previousAxis!=null){
+                double rotation=1+previousAxis.dot(axis);
+                if(rotation>1e-5){
+                    // Carry the jacket around the bend without resetting its roll
+                    // when the tangent passes the reference vector.
+                    right=previousRight.subtract(previousAxis.add(axis).scale(previousRight.dot(axis)/rotation)).normalize();
+                    transported=true;
+                }
+            }
             var up=axis.cross(right);
             var ring=new Vec3[SIDES];
             for(int j=0;j<SIDES;j++) {
@@ -97,7 +113,7 @@ final class CableMesh {
                 Vec3 from=points.get(i-1);
                 Vec3 first=previous[0].subtract(from);
                 int shift=0;double best=-Double.MAX_VALUE;
-                for(int j=0;j<SIDES;j++){
+                for(int j=0;!transported && j<SIDES;j++){
                     double alignment=first.dot(ring[j].subtract(p));
                     if(alignment>best){best=alignment;shift=j;}
                 }
@@ -109,6 +125,8 @@ final class CableMesh {
                 }
             }
             previous=ring;
+            previousAxis=axis;
+            previousRight=right;
         }
     }
 

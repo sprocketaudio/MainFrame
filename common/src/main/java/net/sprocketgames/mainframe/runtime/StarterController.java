@@ -6,6 +6,28 @@ import net.sprocketgames.mainframe.core.StarterRule;
 
 public final class StarterController {
     public static final int MAX_CONTROL_VALUE=32767;
+    public static final int READING_BUTTON=64;
+    public static boolean readingButton(int button){
+        return button>=READING_BUTTON && button<READING_BUTTON+StarterRule.Input.values().length;
+    }
+    public enum Action { EMIT_REDSTONE }
+    public static final int TURN_OFF_BUTTON=10, KEEP_STATE_BUTTON=11;
+    public static boolean outputButton(int button){return button==TURN_OFF_BUTTON || button==KEEP_STATE_BUTTON;}
+
+    public int signalStrength=15;
+    public boolean keepState;
+    private int lastSignal;
+
+    public int signal(StarterRule.Result result){
+        return switch(result){
+            case ON -> signalStrength;
+            case OFF -> keepState ? lastSignal : 0;
+            case UNAVAILABLE -> 0;
+        };
+    }
+    public void delivered(int strength){lastSignal=strength;}
+    public void releaseSignal(){lastSignal=0;}
+
     public UUID sensor;
     public UUID actuator;
     public StarterRule.Settings settings = new StarterRule.Settings(StarterRule.Input.PLAYER_NEARBY,
@@ -15,19 +37,38 @@ public final class StarterController {
     public int status;
 
     public boolean configured(){
-        return enabled || sensor!=null || actuator!=null || settings.input()!=StarterRule.Input.PLAYER_NEARBY
+        return signalStrength!=15 || keepState || enabled || sensor!=null || actuator!=null || settings.input()!=StarterRule.Input.PLAYER_NEARBY
                 || settings.comparison()!=StarterRule.Comparison.AT_LEAST || settings.threshold()!=1 || settings.hysteresis()!=0;
     }
 
     public boolean editNumbers(int threshold,int margin,boolean enable,List<UUID> sensors,List<UUID> outputs,
                                java.util.Set<StarterRule.Input> supported){
+        return editNumbers(threshold,margin,signalStrength,enable,sensors,outputs,supported);
+    }
+
+    public boolean editNumbers(int threshold,int margin,int strength,boolean enable,List<UUID> sensors,List<UUID> outputs,
+                               java.util.Set<StarterRule.Input> supported){
+        if(strength<0 || strength>15)return false;
         if(threshold<0 || threshold>MAX_CONTROL_VALUE || margin<0 || margin>MAX_CONTROL_VALUE)return false;
         if(enable && (enabled || sensor==null || actuator==null || !sensors.contains(sensor)
                 || !outputs.contains(actuator) || !supported.contains(settings.input())))return false;
-        if(threshold==settings.threshold() && margin==settings.hysteresis() && !enable)return false;
+        if(threshold==settings.threshold() && margin==settings.hysteresis() && !enable){
+            if(signalStrength==strength)return false;
+            signalStrength=strength;
+            return true;
+        }
+        signalStrength=strength;
         settings=new StarterRule.Settings(settings.input(),settings.comparison(),threshold,margin);
         enabled=enable;
         fault(enabled?3:0);
+        return true;
+    }
+
+    public boolean select(boolean input,UUID device,List<UUID> choices){
+        if(!choices.contains(device) || device.equals(input?sensor:actuator))return false;
+        if(input)sensor=device;else actuator=device;
+        enabled=false;
+        fault(0);
         return true;
     }
 
@@ -62,6 +103,12 @@ public final class StarterController {
         return edit(button,sensors,actuators,supported);
     }
     public boolean edit(int button,List<UUID> sensors,List<UUID> actuators,java.util.Set<StarterRule.Input> supported) {
+        if(outputButton(button)){
+            boolean keep=button==KEEP_STATE_BUTTON;
+            if(keepState==keep)return false;
+            keepState=keep;
+            return true;
+        }
         var input = settings.input();
         var comparison = settings.comparison();
         int threshold = settings.threshold();
@@ -89,7 +136,12 @@ public final class StarterController {
             }
             case 7 -> band = Math.max(0, band - 1);
             case 8 -> band = Math.min(MAX_CONTROL_VALUE, band + 1);
-            default -> { return false; }
+            default -> {
+                if(!readingButton(button))return false;
+                var chosen=StarterRule.Input.values()[button-READING_BUTTON];
+                if(chosen==input || chosen.percentage() || !supported.contains(chosen))return false;
+                input=chosen;
+            }
         }
         settings = new StarterRule.Settings(input, comparison, threshold, band);
         enabled = false;

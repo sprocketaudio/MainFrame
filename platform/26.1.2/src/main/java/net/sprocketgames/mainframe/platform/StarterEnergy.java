@@ -28,7 +28,7 @@ final class StarterEnergy extends SnapshotJournal<Integer> implements EnergyHand
     @Override protected Integer createSnapshot() { return reserved; }
     @Override protected void revertToSnapshot(Integer previous) { reserved=previous; }
     @Override protected void onRootCommit(Integer previous) {
-        if (available() && device.starterPower().accept(reserved,false)>0) device.setChanged();
+        if (available()) device.acceptStarter(reserved,false);
         reserved=0;
     }
 }

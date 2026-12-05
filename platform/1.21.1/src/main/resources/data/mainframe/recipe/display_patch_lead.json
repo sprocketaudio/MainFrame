@@ -2,18 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "N N",
-    " C "
+    "GGG",
+    "CCC"
   ],
   "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
+    "G": {
+      "item": "minecraft:glass"
     },
     "C": {
-      "item": "mainframe:display_cable"
+      "item": "minecraft:copper_ingot"
     }
   },
   "result": {
-    "id": "mainframe:display_patch_lead"
+    "id": "mainframe:display_patch_lead",
+    "count": 8
   }
 }

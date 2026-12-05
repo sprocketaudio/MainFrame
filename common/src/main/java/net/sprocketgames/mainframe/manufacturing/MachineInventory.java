@@ -23,8 +23,13 @@ public final class MachineInventory extends FlyoverMenu {
         this.machine=machine;
         attach(new Slot(new SimpleContainer(1),0,0,0){
             @Override public ItemStack getItem(){return machine.stack(machineSlot);}
-            @Override public boolean mayPlace(ItemStack stack){return machine.acceptsManual(machineSlot,stack);}
-            @Override public void set(ItemStack stack){machine.set(machineSlot,stack);setChanged();}
+            @Override public boolean mayPlace(ItemStack stack){
+                return machine.acceptsManual(machineSlot,stack);
+            }
+            @Override public void set(ItemStack stack){
+                machine.set(machineSlot,stack);
+                setChanged();
+            }
             @Override public ItemStack remove(int count){
                 var stack=getItem();
                 var removed=stack.split(count);
@@ -78,5 +83,31 @@ public final class MachineInventory extends FlyoverMenu {
         if(visibleSlot(machine,job,buffer&1)!=buffer)return;
         machineSlot=buffer;
         gesture(action,button,targets);
+    }
+
+    public void interactIntake(InventoryAction action,int button,List<Integer> targets){
+        if(!stillValid(player) || !machine.furnace() || button<0 || button>1 || targets.isEmpty())return;
+        machineSlot=-1;
+        int first=targets.getFirst();
+        if(action==InventoryAction.PICKUP && targets.size()==1 && first==0){
+            var carried=getCarried();
+            int accepted=machine.intakeItems(carried,button==1?1:carried.getCount());
+            if(accepted==0)return;
+            carried.shrink(accepted);
+            if(carried.isEmpty())setCarried(ItemStack.EMPTY);
+        }else if(action==InventoryAction.QUICK_MOVE && targets.size()==1 && first>0 && first<slots.size()){
+            var slot=slots.get(first);
+            var stack=slot.getItem();
+            int accepted=machine.intakeItems(stack,stack.getCount());
+            if(accepted==0)return;
+            stack.shrink(accepted);
+            if(stack.isEmpty())slot.set(ItemStack.EMPTY);
+            else slot.setChanged();
+        }else{
+            if(targets.contains(0))return;
+            gesture(action,button,targets);
+            return;
+        }
+        player.inventoryMenu.broadcastChanges();
     }
 }

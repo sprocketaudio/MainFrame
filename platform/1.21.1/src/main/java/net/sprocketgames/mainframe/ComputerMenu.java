@@ -20,6 +20,12 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         computer.edit(-1,actor,edit);
         nextSnapshot=0;
     }
+    @Override public void select(net.minecraft.server.level.ServerPlayer actor,BasicComputerSync.Selection selection){
+        if(computer==null || !stillValid(actor) || actor.level().getGameTime()==lastEdit)return;
+        lastEdit=actor.level().getGameTime();
+        computer.edit(-1,actor,null,selection);
+        nextSnapshot=0;
+    }
     private static final int DATA_SIZE = 19;
     final ContainerData data = new SimpleContainerData(DATA_SIZE);
     final PortMenuData portData = new PortMenuData();
@@ -28,7 +34,11 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     private long lastEdit = Long.MIN_VALUE;
     private long nextSnapshot;
 
-    ComputerMenu(int id, Inventory inventory) { this(id, inventory, null); }
+    boolean showHelp;
+    ComputerMenu(int id,Inventory inventory,net.minecraft.network.RegistryFriendlyByteBuf data){
+        this(id, inventory, (DeviceEntity)null);
+        showHelp=data.readBoolean();
+    }
     ComputerMenu(int id, Inventory inventory, DeviceEntity computer) {
         super(Mainframe.MENU.get(), id);
         this.computer = computer;
@@ -52,7 +62,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
             return true;
         }
         if (!(player instanceof ServerPlayer actor) || computer == null || !computer.canUse(actor)
-                || actor.level().getGameTime() == lastEdit || button < 0 || button > 8 && !PortMenuData.validButton(button)) return false;
+                || actor.level().getGameTime() == lastEdit || button < 0 || button > 8 && !StarterController.outputButton(button) && !StarterController.readingButton(button) && !PortMenuData.validButton(button)) return false;
         lastEdit = actor.level().getGameTime();
         boolean changed;
         if (PortMenuData.validButton(button)) {
@@ -86,7 +96,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
                 && (actuator == null || DeviceEntity.mayUseEndpoint(level,actuator,actor.getUUID()));
         if (!allowed) { sensor = null; actuator = null; }
         if(computer.network!=null && actor.containerMenu==this){
-            var state=computer.network.console(containerId,computer.deviceId(),actor.getUUID(),rule,reachable,allowed,computer.power.stored()>0);
+            var state=computer.network.console(containerId,computer.deviceId(),actor.getUUID(),rule,reachable,allowed,computer.power.usage(level.getGameTime()));
             if(!state.equals(console)){
                 console=state;
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(actor,state);
