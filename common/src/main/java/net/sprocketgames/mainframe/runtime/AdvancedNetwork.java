@@ -255,7 +255,7 @@ public final class AdvancedNetwork {
     private final Map<UUID,WidgetQuery> widgetQueries=new HashMap<>();
     public int effectivePoll(UUID device){
         if(system!=null && system.find(device,owner())!=null || localEndpoint(device,true,owner())!=null)return localCadence(device);
-        for(var peer:neighbours(owner()).keySet())if(peer.localEndpoint(device,true,owner())!=null)
+        for(var peer:neighbours(owner()))if(peer.localEndpoint(device,true,owner())!=null)
             return Math.min(peer.localCadence(device),loggingCadence.getOrDefault(device,Integer.MAX_VALUE));
         return localCadence(device);
     }
@@ -265,7 +265,7 @@ public final class AdvancedNetwork {
         remoteLoggers.values().removeIf(expiry->expiry<time());
         for(var peer:remoteLoggers.keySet()){
             int interval=peer.loggingCadence.getOrDefault(device,Integer.MAX_VALUE);
-            if(interval<period && !peer.removed() && peer.online() && peer.neighbours(peer.owner()).containsKey(this)
+            if(interval<period && !peer.removed() && peer.online() && peer.neighbours(peer.owner()).contains(this)
                     && localEndpoint(device,true,peer.owner())!=null)period=interval;
         }
         return period;
@@ -669,19 +669,20 @@ public final class AdvancedNetwork {
                 && routes.stream().allMatch(r->r.valid(actor))
                 && bridges.stream().allMatch(b->RadioLinks.partner(b.source.world,b.source.pos,b.source.device,b.peer,actor)!=null);
     }
-    Map<AdvancedNetwork,Boolean> neighbours(UUID actor) {
-        Map<AdvancedNetwork,Boolean> networks=new LinkedHashMap<>();
+    Set<AdvancedNetwork> neighbours(UUID actor) {
+        Set<AdvancedNetwork> networks=new LinkedHashSet<>();
         if(!permits(actor) || !AccessPolicy.allowed(level,hostBlock.getBlockPos(),actor))return networks;
-        for(var here:routers.values()) {
-            if(!(LoadedWorld.blockEntity(here.level,here.pos) instanceof WiredDevice router))continue;
-            for(var peer:router.links().all()) {
-                if(peer.kind()!=net.sprocketgames.mainframe.core.DeviceLinks.Kind.ROUTER)continue;
-                var far=RadioLinks.partner(here.level,here.pos,router,peer,actor);
-                var hosts=ROUTERS.get(peer.device());
-                if(far==null || hosts==null || hosts.size()!=1)continue;
-                var host=hosts.iterator().next();
-                if(host!=this && AccessPolicy.teammate(host.owner(),actor) && AccessPolicy.allowed(host.level,host.hostBlock.getBlockPos(),actor)
-                        && host.online() && host.permits(actor))networks.merge(host,router.links().master(),Boolean::logicalOr);
+        for(var entry:routers.entrySet()) {
+            var routerId=entry.getKey();
+            var here=entry.getValue();
+            if(!(LoadedWorld.blockEntity(here.level,here.pos) instanceof WiredDevice router)
+                    || !routerId.equals(router.deviceId()) || !AccessPolicy.teammate(router.ownerId(),actor)
+                    || !AccessPolicy.allowed(here.level,here.pos,actor))continue;
+            // Each computer's local survey stops at the router. Share routed access between the local surveys.
+            for(var host:ROUTERS.getOrDefault(routerId,Set.of())){
+                if(host!=this && here.equals(host.routers.get(routerId)) && host.permits(actor)
+                        && AccessPolicy.allowed(host.level,host.hostBlock.getBlockPos(),actor)
+                        && host.online())networks.add(host);
             }
         }
         return networks;
@@ -768,7 +769,7 @@ public final class AdvancedNetwork {
     ControlEndpoint externalEndpoint(UUID id,boolean sensor,UUID actor){
         var local=localEndpoint(id,sensor,actor);
         if(local!=null)return local;
-        for(var neighbour:neighbours(actor).keySet()) {
+        for(var neighbour:neighbours(actor)) {
             var endpoint=neighbour.localEndpoint(id,sensor,actor);
             if(endpoint!=null)return endpoint;
         }
@@ -784,7 +785,7 @@ public final class AdvancedNetwork {
     public record Entry(UUID id,String role,BlockPos pos,String dimension,int address,boolean routed) {}
     public List<Entry> devices(UUID actor){
         var entries=new ArrayList<Entry>();appendDevices(entries,actor,false);
-        for(var neighbour:neighbours(actor).keySet())neighbour.appendDevices(entries,actor,true);
+        for(var neighbour:neighbours(actor))neighbour.appendDevices(entries,actor,true);
         return entries;
     }
     Map<UUID,BlockPos> starterDevices(UUID actor,boolean sensor){
@@ -816,7 +817,7 @@ public final class AdvancedNetwork {
     public List<UUID> machineIds(){return productionDevices;}
 
     public int manufacturingCapacity(){return online()?hostCpuCapacity():0;}
-    private int hostCpuCapacity(){return cpu==null?4:Math.max(0,PowerSystem.status(cpu).workLimit());}
+    private int hostCpuCapacity(){return cpu==null?net.sprocketgames.mainframe.core.StarterPower.MANUFACTURING_MIPS:Math.max(0,PowerSystem.status(cpu).workLimit());}
     public void runManufacturing(){
         if(producers.isEmpty() || !online()){
             if(!lastProduction.isEmpty()){scheduler.retain(Service.MANUFACTURING,Set.of());lastProduction.clear();}
@@ -832,7 +833,7 @@ public final class AdvancedNetwork {
             var job=new Job(Service.MANUFACTURING,id);
             if(m==null || cpu==null && !m.furnace()){scheduler.forget(job);continue;}
             if(cpu!=null){lastProduction.add(id);scheduler.reserve(job,0,Wait.INPUT);}
-            remaining-=m.visit(cpu,cpu==null?"Basic Computer":"Mainframe",wanted->{
+            remaining-=m.visit(cpu,cpu==null?"Basic Computer":"MainFrame",wanted->{
                 if(cpu!=null)return productionWork(job,wanted);
                 var starter=(PoweredStarter)hostBlock;
                 int steps=Math.min(wanted,starter.starterPower().stored());
@@ -857,7 +858,7 @@ public final class AdvancedNetwork {
     }
     AdvancedNetwork destination(UUID actuator,UUID actor) {
         if(localEndpoint(actuator,false,actor)!=null)return this;
-        for(var neighbour:neighbours(actor).keySet())if(neighbour.localEndpoint(actuator,false,actor)!=null)return neighbour;
+        for(var neighbour:neighbours(actor))if(neighbour.localEndpoint(actuator,false,actor)!=null)return neighbour;
         return null;
     }
     public void configurationRestored(){
@@ -898,7 +899,7 @@ public final class AdvancedNetwork {
         ControlEndpoint source=system==null?null:system.find(key.device,actor);
         if(source==null)source=localEndpoint(key.device,true,actor);
         if (source == null) {
-            for (var peer : neighbours(actor).keySet()) {
+            for (var peer : neighbours(actor)) {
                 source = peer.localEndpoint(key.device,true,actor);
                 if (source != null) { host = peer; break; }
             }

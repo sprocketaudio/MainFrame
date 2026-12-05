@@ -6,6 +6,8 @@
     "case": "mainframe:block/case",
     "lid": "mainframe:block/switch_plate",
     "panel": "mainframe:block/broadcast_panel",
+    "side": "mainframe:block/broadcast_side",
+    "rear": "mainframe:block/broadcast_rear",
     "broadcast": "mainframe:block/broadcast_jack"
   },
   "elements": [
@@ -17,8 +19,8 @@
       ],
       "to": [
         13.0,
-        7.5,
-        12.0
+        8,
+        4.25
       ],
       "faces": {
         "down": {
@@ -36,8 +38,34 @@
             16
           ]
         },
+        "west": {
+          "texture": "#case"
+        },
+        "east": {
+          "texture": "#case"
+        }
+      }
+    },
+    {
+      "from": [
+        3.0,
+        0.5,
+        4.25
+      ],
+      "to": [
+        13.0,
+        7.5,
+        12.0
+      ],
+      "faces": {
+        "down": {
+          "texture": "#case"
+        },
+        "up": {
+          "texture": "#case"
+        },
         "south": {
-          "texture": "#panel",
+          "texture": "#rear",
           "uv": [
             0,
             0,
@@ -46,10 +74,22 @@
           ]
         },
         "west": {
-          "texture": "#case"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "east": {
-          "texture": "#case"
+          "texture": "#side",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         }
       }
     },

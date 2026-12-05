@@ -11,7 +11,15 @@ import net.sprocketgames.mainframe.runtime.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-public final class ComputerMenu extends AbstractContainerMenu {
+public final class ComputerMenu extends AbstractContainerMenu implements BasicComputerSync.Menu {
+    BasicComputerSync.Snapshot console;
+    @Override public void receive(BasicComputerSync.Snapshot snapshot){console=snapshot;}
+    @Override public void numbers(ServerPlayer actor,BasicComputerSync.Numbers edit){
+        if(computer==null || !stillValid(actor) || actor.level().getGameTime()==lastEdit)return;
+        lastEdit=actor.level().getGameTime();
+        computer.edit(-1,actor,edit);
+        nextSnapshot=0;
+    }
     private static final int DATA_SIZE = 19;
     final ContainerData data = new SimpleContainerData(DATA_SIZE);
     final PortMenuData portData = new PortMenuData();
@@ -77,6 +85,13 @@ public final class ComputerMenu extends AbstractContainerMenu {
         boolean allowed = (sensor == null || DeviceEntity.mayUseEndpoint(level,sensor,actor.getUUID()))
                 && (actuator == null || DeviceEntity.mayUseEndpoint(level,actuator,actor.getUUID()));
         if (!allowed) { sensor = null; actuator = null; }
+        if(computer.network!=null && actor.containerMenu==this){
+            var state=computer.network.console(containerId,computer.deviceId(),actor.getUUID(),rule,reachable,allowed,computer.power.stored()>0);
+            if(!state.equals(console)){
+                console=state;
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(actor,state);
+            }
+        }
         data.set(0, rule.settings.input().ordinal());
         data.set(1, rule.settings.comparison().ordinal());
         data.set(2, rule.settings.threshold());

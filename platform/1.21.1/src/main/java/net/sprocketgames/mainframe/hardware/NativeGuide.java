@@ -22,7 +22,7 @@ final class NativeGuide extends BoardGuide {
                 VertexFormat.Mode.QUADS,1536,false,false,CompositeState.builder()
                         .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
                         .setTextureState(new RenderStateShard.TextureStateShard(TextureAtlas.LOCATION_BLOCKS,false,false))
-                        .setOverlayState(OVERLAY).setCullState(NO_CULL).createCompositeState(false));
+                        .setOverlayState(OVERLAY).setCullState(CULL).createCompositeState(false));
         private static final RenderType SELECTION=create("mainframe_guide_selection",DefaultVertexFormat.POSITION_COLOR_NORMAL,
                 VertexFormat.Mode.LINES,256,false,false,CompositeState.builder()
                         .setShaderState(RENDERTYPE_LINES_SHADER).setCullState(NO_CULL)
@@ -30,7 +30,9 @@ final class NativeGuide extends BoardGuide {
                         .setLineState(new RenderStateShard.LineStateShard(java.util.OptionalDouble.of(3))).createCompositeState(false));
     }
 
-    NativeGuide(BoardPacket packet){super(packet);}
+    NativeGuide(BoardLayout layout,net.minecraft.core.BlockPos anchor,net.minecraft.client.gui.screens.Screen parent){
+        super(layout,anchor,parent);
+    }
     void transmit(BoardPacket packet){net.neoforged.neoforge.network.PacketDistributor.sendToServer(packet);}
     @Override public boolean mouseClicked(double x,double y,int button){return super.mouseClicked(x,y,button)||pick(x,y,button);}
     @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){return drag(x,y,button,dx,dy)||super.mouseDragged(x,y,button,dx,dy);}
@@ -63,11 +65,26 @@ final class NativeGuide extends BoardGuide {
                 RenderSystem.setShaderLights(KEY_LIGHT,FILL_LIGHT);
                 pose.mulPose(camera.view());
                 for(var cell:layout.cells)if(visible(cell)){
+                    if(cell.fluidSource())continue;
                     pose.pushPose();var p=cell.pos();pose.translate(p.getX(),p.getY(),p.getZ());
                     minecraft.getBlockRenderer().renderSingleBlock(states.get(p),pose,g.bufferSource(),15728880,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,ModelData.EMPTY,PreviewType.BLOCKS);
                     pose.popPose();
                 }
                 g.flush();
+                var fluids=layout.cells.stream().filter(cell->cell.fluidSource() && visible(cell))
+                        .sorted(java.util.Comparator.comparing(cell->cell.id().equals("minecraft:water"))).toList();
+                if(!fluids.isEmpty()){
+                    var view=fluidView();
+                    for(var cell:fluids){
+                        var pos=cell.pos();
+                        var state=view.getBlockState(pos);
+                        var type=state.is(net.minecraft.world.level.block.Blocks.LAVA)?PreviewType.BLOCKS:
+                                RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
+                        var vertices=new GuideFluidVertices(g.bufferSource().getBuffer(type),pose.last(),pos);
+                        minecraft.getBlockRenderer().renderLiquid(pos,view,vertices,state,state.getFluidState());
+                    }
+                    g.flush();
+                }
                 if(selected!=null){
                     var p=selected.pos();
                     LevelRenderer.renderVoxelShape(pose,g.bufferSource().getBuffer(PreviewType.SELECTION),outline(p),p.getX(),p.getY(),p.getZ(),

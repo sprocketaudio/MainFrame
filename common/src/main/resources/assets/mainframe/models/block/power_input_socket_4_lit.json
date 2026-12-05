@@ -17,32 +17,34 @@
   "elements": [
     {
       "from": [
-        11,
+        13,
         0.63,
-        2.4
+        11
       ],
       "to": [
-        13,
+        13.6,
         0.7,
-        3
+        13
       ],
       "faces": {
         "down": {
-          "texture": "#yellow"
+          "texture": "#yellow",
+          "rotation": 270
         },
         "up": {
+          "texture": "#yellow",
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#yellow"
+        },
+        "west": {
           "texture": "#yellow"
         },
         "north": {
           "texture": "#yellow"
         },
         "south": {
-          "texture": "#yellow"
-        },
-        "west": {
-          "texture": "#yellow"
-        },
-        "east": {
           "texture": "#yellow"
         }
       },

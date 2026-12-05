@@ -1526,8 +1526,7 @@
     },
     {
       "when": {
-        "north": "socket",
-        "advanced": "false"
+        "north": "socket"
       },
       "apply": {
         "model": "mainframe:block/power_input_socket_0"
@@ -1536,16 +1535,6 @@
     {
       "when": {
         "north": "socket",
-        "advanced": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_0"
-      }
-    },
-    {
-      "when": {
-        "north": "socket",
-        "advanced": "false",
         "lit": "true"
       },
       "apply": {
@@ -1554,18 +1543,7 @@
     },
     {
       "when": {
-        "north": "socket",
-        "advanced": "true",
-        "lit": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_0_lit"
-      }
-    },
-    {
-      "when": {
-        "south": "socket",
-        "advanced": "false"
+        "south": "socket"
       },
       "apply": {
         "model": "mainframe:block/power_input_socket_1"
@@ -1574,16 +1552,6 @@
     {
       "when": {
         "south": "socket",
-        "advanced": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_1"
-      }
-    },
-    {
-      "when": {
-        "south": "socket",
-        "advanced": "false",
         "lit": "true"
       },
       "apply": {
@@ -1592,18 +1560,7 @@
     },
     {
       "when": {
-        "south": "socket",
-        "advanced": "true",
-        "lit": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_1_lit"
-      }
-    },
-    {
-      "when": {
-        "west": "socket",
-        "advanced": "false"
+        "west": "socket"
       },
       "apply": {
         "model": "mainframe:block/power_input_socket_2"
@@ -1612,16 +1569,6 @@
     {
       "when": {
         "west": "socket",
-        "advanced": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_2"
-      }
-    },
-    {
-      "when": {
-        "west": "socket",
-        "advanced": "false",
         "lit": "true"
       },
       "apply": {
@@ -1630,18 +1577,7 @@
     },
     {
       "when": {
-        "west": "socket",
-        "advanced": "true",
-        "lit": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_2_lit"
-      }
-    },
-    {
-      "when": {
-        "east": "socket",
-        "advanced": "false"
+        "east": "socket"
       },
       "apply": {
         "model": "mainframe:block/power_input_socket_3"
@@ -1650,16 +1586,6 @@
     {
       "when": {
         "east": "socket",
-        "advanced": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_3"
-      }
-    },
-    {
-      "when": {
-        "east": "socket",
-        "advanced": "false",
         "lit": "true"
       },
       "apply": {
@@ -1668,18 +1594,7 @@
     },
     {
       "when": {
-        "east": "socket",
-        "advanced": "true",
-        "lit": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_3_lit"
-      }
-    },
-    {
-      "when": {
-        "down": "socket",
-        "advanced": "false"
+        "down": "socket"
       },
       "apply": {
         "model": "mainframe:block/power_input_socket_4"
@@ -1688,16 +1603,6 @@
     {
       "when": {
         "down": "socket",
-        "advanced": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_4"
-      }
-    },
-    {
-      "when": {
-        "down": "socket",
-        "advanced": "false",
         "lit": "true"
       },
       "apply": {
@@ -1706,18 +1611,7 @@
     },
     {
       "when": {
-        "down": "socket",
-        "advanced": "true",
-        "lit": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_4_lit"
-      }
-    },
-    {
-      "when": {
-        "up": "socket",
-        "advanced": "false"
+        "up": "socket"
       },
       "apply": {
         "model": "mainframe:block/power_input_socket_5"
@@ -1726,30 +1620,10 @@
     {
       "when": {
         "up": "socket",
-        "advanced": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_5"
-      }
-    },
-    {
-      "when": {
-        "up": "socket",
-        "advanced": "false",
         "lit": "true"
       },
       "apply": {
         "model": "mainframe:block/power_input_socket_5_lit"
-      }
-    },
-    {
-      "when": {
-        "up": "socket",
-        "advanced": "true",
-        "lit": "true"
-      },
-      "apply": {
-        "model": "mainframe:block/advanced_power_input_socket_5_lit"
       }
     }
   ]

@@ -54,7 +54,12 @@ public class ReservoirBlock extends net.sprocketgames.mainframe.hardware.Connect
             node.owner=player.getUUID();node.setChanged();ReservoirNetwork.ownerAssigned(node);
         }
     }
+    @Override public boolean hasMachineMenu(BlockState state){
+        return role==Role.SECTION;
+    }
+
     @Override public void openMachineMenu(BlockState state,ServerLevel world,BlockPos pos,ServerPlayer sender){
+        if(!hasMachineMenu(state))return;
         if (world.getBlockEntity(pos) instanceof ReservoirNode node && AccessPolicy.teammate(node.owner, sender.getUUID())
                 && AccessPolicy.allowed(world, pos, sender.getUUID())) {
             var data = ReservoirNetwork.inspect(world, pos, sender.getUUID());

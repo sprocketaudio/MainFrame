@@ -17,6 +17,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.sprocketgames.mainframe.core.StarterRule;
 import net.sprocketgames.mainframe.hardware.HardwareBlocks;
 import net.sprocketgames.mainframe.runtime.ControlEndpoint;
+import net.sprocketgames.mainframe.runtime.BasicComputerSync;
 import net.sprocketgames.mainframe.runtime.AeStock;
 import net.sprocketgames.mainframe.runtime.StarterNetwork;
 import net.sprocketgames.mainframe.runtime.WiredNetwork;
@@ -83,6 +84,9 @@ final class ComputerService {
         return cpu.network;
     }
     static boolean edit(DeviceEntity cpu, UUID actor, int button) {
+        return edit(cpu,actor,button,null);
+    }
+    static boolean edit(DeviceEntity cpu, UUID actor, int button, BasicComputerSync.Numbers numbers) {
         if (!(cpu.getLevel() instanceof ServerLevel level) || !cpu.permits(actor) || cpu.lastEdit == level.getGameTime()) return false;
         cpu.lastEdit = level.getGameTime();
         var network = route(cpu);
@@ -90,8 +94,11 @@ final class ComputerService {
         if (!network.valid(actor) && !(button == 6 && cpu.controller.enabled)) return false;
         var sensor=network.endpoint(cpu.controller.sensor,true,actor);
         var supported=sensor==null ? java.util.Set.<StarterRule.Input>of() : sensor.measurements(actor);
-        if (!cpu.controller.edit(button,new ArrayList<>(network.choices(actor,true).keySet()),
-                new ArrayList<>(network.choices(actor,false).keySet()),supported)) return false;
+        var inputs=new ArrayList<>(network.choices(actor,true).keySet());
+        var outputs=new ArrayList<>(network.choices(actor,false).keySet());
+        boolean edited=numbers==null ? cpu.controller.edit(button,inputs,outputs,supported)
+                : cpu.controller.editNumbers(numbers.threshold(),numbers.margin(),numbers.enable(),inputs,outputs,supported);
+        if(!edited)return false;
         release(cpu);
         cpu.setChanged();
         if (cpu.controller.enabled) schedule(cpu);

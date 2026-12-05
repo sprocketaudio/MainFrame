@@ -144,7 +144,7 @@ public final class JadePlugin implements IWailaPlugin {
                 return;
             }
             if (accessor.getBlockEntity() instanceof MachineEntity machine){
-                if(machine.allowed(viewer))tag.putString("production",machine.overview());
+                if(machine.allowed(viewer))machine.writeInspection(tag);
                 return;
             }
             if (accessor.getBlockEntity() instanceof GraphicsNode card) {
@@ -214,7 +214,8 @@ public final class JadePlugin implements IWailaPlugin {
                     Component.translatable("mainframe.station.production."+(platter[0]==1?"mining_partition":"reporting")),
                     net.sprocketgames.mainframe.core.ComputingResources.memory(platter[1]),
                     net.sprocketgames.mainframe.core.ComputingResources.memory(net.sprocketgames.mainframe.core.SignaturePlatter.CAPACITY)));
-            tag.getString("production").ifPresent(s->tooltip.add(Component.literal(s)));
+            tag.getString("productionHost").ifPresent(host->tooltip.add(net.sprocketgames.mainframe.manufacturing.ProductionText.inspection(
+                    host,tag.getIntOr("productionJobs",0),tag.getIntOr("productionWorking",0))));
             tag.getIntArray("supply_assembly").ifPresent(a -> PowerNode.describe(a, tooltip::add));
             tag.getIntArray("graphics_card").ifPresent(a -> GraphicsNode.describe(a, tooltip::add));
             tag.getIntArray("bc_backup_charge").filter(charge -> charge.length == 2).ifPresent(charge ->

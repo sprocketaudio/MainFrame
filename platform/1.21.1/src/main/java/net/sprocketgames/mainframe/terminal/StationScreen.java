@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.terminal;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 
 final class StationScreen extends StationScreenBase {
@@ -7,6 +8,8 @@ final class StationScreen extends StationScreenBase {
             .map(app->net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+app.name().toLowerCase(java.util.Locale.ROOT)))
             .toArray(net.minecraft.resources.ResourceLocation[]::new);
     private static final java.util.Map<String,net.minecraft.resources.ResourceLocation> SPRITES=new java.util.HashMap<>();
+    private static final net.minecraft.resources.ResourceLocation WATERMARK=net.minecraft.resources.ResourceLocation
+            .fromNamespaceAndPath("mainframe","textures/gui/mainframe_watermark.png");
     // Legacy GUI nine-slices tile even the transparent centre with individual draw calls.
     // The desktop artwork has solid edges; each slice can be drawn just once.
     private static final java.util.Map<String,net.minecraft.resources.ResourceLocation> BORDER_TEXTURES=java.util.Map.of(
@@ -56,7 +59,7 @@ final class StationScreen extends StationScreenBase {
             public void layer(){
                 graphics.flush();
                 // Vanilla buttons and text write GUI depth. Each desktop window owns its layer.
-                com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT,
+                RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT,
                         net.minecraft.client.Minecraft.ON_OSX);
             }
             public void clip(int x,int y,int w,int h){graphics.enableScissor(x,y,x+w,y+h);}
@@ -83,6 +86,14 @@ final class StationScreen extends StationScreenBase {
                 if(texture!=null){border(graphics,texture,id.equals("frame")?9:7,x,y,w,h);return;}
                 var sprite=SPRITES.computeIfAbsent(id,key->net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+key));
                 graphics.blitSprite(sprite,x,y,w,h);
+            }
+            public void watermark(int x,int y,int w,int h){
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
+                graphics.setColor(1,1,1,WATERMARK_ALPHA/255f);
+                graphics.blit(WATERMARK,x,y,w,h,0f,0f,WATERMARK_WIDTH,WATERMARK_HEIGHT,WATERMARK_WIDTH,WATERMARK_HEIGHT);
+                graphics.setColor(1,1,1,1);
+                RenderSystem.disableBlend();
             }
             public void icon(App app,int x,int y,int size){graphics.blitSprite(ICONS[app.ordinal()],x,y,size,size);}
         },mouseX,mouseY);

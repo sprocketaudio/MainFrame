@@ -29,7 +29,7 @@ final class CablePreview {
     private static long refreshHint;
     private static boolean hadDraft;
     private static boolean handledHeldUse;
-    private static boolean disconnectHeldUse;
+    private static boolean wiringHeldUse;
     private static Component lastHint;
 
     static View current() { return view; }
@@ -37,20 +37,26 @@ final class CablePreview {
     @SubscribeEvent static void use(InputEvent.InteractionKeyMappingTriggered event) {
         var mc = Minecraft.getInstance();
         if (!event.isUseItem() || mc.player == null || mc.level == null || mc.screen != null) return;
-        if (disconnectHeldUse) {
+        if (wiringHeldUse) {
             event.setSwingHand(false);
             event.setCanceled(true);
             return;
         }
-        if (!mc.player.isSpectator() && WireRenderer.controlDown()
+        if (!mc.player.isSpectator() && mc.options.keyShift.isDown()
                 && mc.hitResult instanceof BlockHitResult hit && hit.getType()==HitResult.Type.BLOCK
                 && mc.level.hasChunkAt(hit.getBlockPos())) {
-            var port=Wiring.exposedTarget(mc.level.getBlockState(hit.getBlockPos()),hit);
+            var state=mc.level.getBlockState(hit.getBlockPos());
+            if(Wiring.reverseTarget(state,hit)){
+                // Let the first block interaction reach the server, then suppress held-Use repeats.
+                if(event.getHand()==InteractionHand.MAIN_HAND)wiringHeldUse=mc.options.keyUse.isDown();
+                return;
+            }
+            var port=Wiring.exposedTarget(state,hit);
             int socket=port==null ? WirePicture.occupiedRearSocket() : port.index();
             if(socket>=0){
                 if(event.getHand()==InteractionHand.MAIN_HAND){
                     mc.player.connection.send(new ServerboundCustomPayloadPacket(new DisconnectCable(hit.getBlockPos(),socket)));
-                    disconnectHeldUse=mc.options.keyUse.isDown();
+                    wiringHeldUse=mc.options.keyUse.isDown();
                     feedbackUntil=mc.level.getGameTime()+30;
                 }
                 event.setSwingHand(false);
@@ -82,7 +88,7 @@ final class CablePreview {
         var mc = Minecraft.getInstance();
         if (!mc.options.keyUse.isDown()) {
             handledHeldUse=false;
-            disconnectHeldUse=false;
+            wiringHeldUse=false;
         }
         if (world != mc.level) {
             if (world != null && surveyOwner != null) CableTerrain.forget(world,surveyOwner);
@@ -113,7 +119,7 @@ final class CablePreview {
         var state = hit == null ? null : world.getBlockState(hit.getBlockPos());
         var destination = state == null ? null : Wiring.targetPort(state,hit,kind.domain);
         boolean socket = state != null && (CableRoutes.endpoint(state,CableRoutes.Domain.NETWORK)
-                || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY));
+                || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY) || PowerSockets.endpoint(state));
         var surface = hit != null && !socket && !kind.patch() ? CableGeometry.pin(hit,kind) : null;
         if (draft != null) {
             CableTerrain.observe(world,mc.player,draft);
@@ -135,19 +141,19 @@ final class CablePreview {
             localPlan = null;
         }
         if (now < feedbackUntil) return;
-        Component use = mc.options.keyUse.getTranslatedKeyMessage();
+        Component use = net.sprocketgames.mainframe.client.ControlText.action(mc.options.keyUse,true);
         var fault = destination == null ? null : WirePicture.socketFault(destination,WireView.cableContext(stack));
         Component hint;
         if (fault != null && !fault.isEmpty()) hint = message(fault);
         else if (socket && destination == null) {
             hint = CableRoutes.endpoint(state,kind.domain) ? message("aim_socket")
-                    : message(kind.domain == CableRoutes.Domain.NETWORK ? "requires_network" : "requires_display");
+                    : message(kind==CableKind.POWER?"requires_power":kind.display()?"requires_display":"requires_network");
         } else if (draft == null) {
-            hint = destination == null ? message(kind.domain == CableRoutes.Domain.NETWORK ? "choose_network" : "choose_display")
-                    : message(kind.domain == CableRoutes.Domain.NETWORK ? "start_network" : "start_display",use);
+            hint = destination == null ? message(kind==CableKind.POWER?"choose_power":kind.display()?"choose_display":"choose_network")
+                    : message(kind==CableKind.POWER?"start_power":kind.display()?"start_display":"start_network",use);
         } else if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS) hint = message("air_cancel",use);
         else if (hit == null || kind.patch() && destination == null)
-            hint = message(kind.domain == CableRoutes.Domain.NETWORK ? "choose_network" : "choose_display");
+            hint = message(kind==CableKind.POWER?"choose_power":kind.display()?"choose_display":"choose_network");
         else if (destination != null && destination.pos().equals(draft.start().pos())) hint = message("same_socket");
         else if (view.plan().error().equals("hits_wall")) hint = message(kind.patch() ? "patch_blocked" : "hits_wall");
         else if (!view.plan().error().isEmpty()) hint = message(view.plan().error());

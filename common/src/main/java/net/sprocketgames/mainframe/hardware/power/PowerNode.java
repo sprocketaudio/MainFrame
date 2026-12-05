@@ -175,14 +175,14 @@ public abstract class PowerNode extends BlockEntity {
                     new AssemblyLocation.Box(InspectionLocation.block(shape.minimum()),InspectionLocation.block(shape.maximum()))));
         }
         return switch(shape.fault()) {
-            case POLES,SHARED,GAP,EXTRA_CONNECTOR,INTERIOR_INPUT,STANDARD_BATTERY_REQUIRED,ADVANCED_BATTERY_REQUIRED ->
+            case WRONG_INPUT_TIER,POLES,SHARED,GAP,EXTRA_CONNECTOR,INTERIOR_INPUT,STANDARD_BATTERY_REQUIRED,ADVANCED_BATTERY_REQUIRED ->
                     InspectionLocation.fault(host,"power",anchor,InspectionLocation.block(shape.problem()));
             default -> null;
         };
     }
 
     public boolean reportsStorage(UUID actor) {
-        return role() != Part.POWER_INPUT && permits(actor);
+        return !role().powerInput() && permits(actor);
     }
     public StarterRule.Reading readStorage(UUID actor,
             StarterRule.Input input, long tick) {
@@ -202,12 +202,12 @@ public abstract class PowerNode extends BlockEntity {
                 && net.sprocketgames.mainframe.runtime.LoadedWorld.blockEntity(world,worldPosition) == this;
     }
     int exposedFaces(SupplyNetwork.Group group) {
-        if (!group.formed() || role() != Part.POWER_INPUT) return 0;
+        if (!group.formed() || !role().powerInput()) return 0;
         var pos = new Pos(worldPosition.getX(),worldPosition.getY(),worldPosition.getZ());
         return PowerAssembly.exteriorFaces(pos, group.shape.minimum(), group.shape.maximum());
     }
     boolean allowsInput(Direction side) {
-        if (role() != Part.POWER_INPUT || !live() || !AccessPolicy.allowed((ServerLevel)level, worldPosition, owner)) return false;
+        if (!role().powerInput() || !live() || !AccessPolicy.allowed((ServerLevel)level, worldPosition, owner)) return false;
         int exposed = exposedFaces(SupplyNetwork.group(this));
         return side == null ? exposed != 0 : (exposed & 1 << side.ordinal()) != 0;
     }

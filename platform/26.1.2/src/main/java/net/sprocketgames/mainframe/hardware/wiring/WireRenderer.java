@@ -25,14 +25,13 @@ public final class WireRenderer {
     private static final RenderType OVERLAY=RenderType.create("mainframe_concealed_wires",RenderSetup.builder(PIPE).createRenderSetup());
     @SubscribeEvent static void pipelines(RegisterRenderPipelinesEvent event){event.registerPipeline(PIPE);}
     @SubscribeEvent static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
-        if(cycle(event.getScrollDeltaY(),controlDown()))event.setCanceled(true);
+        if(cycle(event.getScrollDeltaY()))event.setCanceled(true);
     }
-    static boolean controlDown(){return net.minecraft.client.Minecraft.getInstance().hasControlDown();}
-    static boolean cycle(double delta,boolean control){
+    private static boolean cycle(double delta){
         var mc=net.minecraft.client.Minecraft.getInstance();
         if(mc.screen!=null || mc.player==null || mc.level==null || mc.player.isSpectator()
                 || !mc.player.getMainHandItem().is(WireRegistration.TOOL.get()) || delta==0
-                || !control)return false;
+                || !mc.options.keyShift.isDown())return false;
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new WireView.Cycle(delta>0?1:-1));
         return true;
     }
@@ -62,7 +61,9 @@ public final class WireRenderer {
         String family=net.minecraft.network.chat.Component.translatable("mainframe.wire.family_"+domain.name().toLowerCase(java.util.Locale.ROOT)).getString();
         String label=name+"  ·  "+family+"  ×"+(reel.is(Wiring.material(domain).getItem())?reel.getCount():0);
         int x=(mc.getWindow().getGuiScaledWidth()-mc.font.width(label))/2;
-        int y=mc.getWindow().getGuiScaledHeight()-89;
+        int width=mc.getWindow().getGuiScaledWidth();
+        var controls=mc.font.split(WirePicture.concealedControls(),width-12);
+        int y=mc.getWindow().getGuiScaledHeight()-87-controls.size()*mc.font.lineHeight;
         g.fill(x-14,y-3,x+mc.font.width(label)+4,y+11,0xdc162327);
         g.fill(x-11,y,x-3,y+8,0xff000000|dye.getTextureDiffuseColor());
         g.text(mc.font,label,x,y,0xffffffff,false);
@@ -71,7 +72,11 @@ public final class WireRenderer {
             String message=net.minecraft.network.chat.Component.translatable("mainframe.wire."+reason).getString();
             g.text(mc.font,message,(mc.getWindow().getGuiScaledWidth()-mc.font.width(message))/2,y-13,0xffffc3ad,true);
         }
-
+        int controlY=y+14;
+        for(var line:controls){
+            g.text(mc.font,line,(width-mc.font.width(line))/2,controlY,0xffcad8d4,true);
+            controlY+=mc.font.lineHeight;
+        }
     }
     @SubscribeEvent static void draw(SubmitCustomGeometryEvent event) {
         var camera=event.getLevelRenderState().cameraRenderState.pos;

@@ -3,6 +3,7 @@ from copy import deepcopy
 from generate_assets import ASSETS, MODERN, custom, element, model, ref, texture, write_json
 from generate_cpu import cabinet_face as panel, chassis_rails
 from generate_panels import CABINET_RECESS, backing_faces, formed_panels, frame_parts
+from generate_legacy_hardware import jack
 
 FACES = ("north", "south", "west", "east", "down", "up")
 
@@ -84,15 +85,27 @@ def power_models():
             write_json(MODERN / "items" / (block + ".json"), {
                 "model": {"type": "minecraft:model", "model": "mainframe:item/" + block}})
 
+    power_input_models(materials)
+
+    connector_models(materials)
+    formed_panels()
+    from generate_graphics import electronics
+    electronics()
+
+
+def power_input_models(materials):
     # The painted collar stands proud of the dark socket well. Show fittings only on exterior faces.
+    port_materials = {**materials, "power": ref("power_jack")}
     housing = [*chassis_rails(), element([1, 1, 1], [15, 15, 15], "dark")]
     item = list(housing)
+    advanced_item = list(housing)
     directions = ("down", "up", "north", "south", "west", "east")
     def socket_condition(required):
         return {directions[side]: "joined" if joined else "socket|closed" for side, joined in required.items()}
 
     sockets = backing_faces("power_module_core", "chassis_dark", CABINET_RECESS, condition=socket_condition)
     sockets.extend(frame_parts(socket_condition))
+    advanced_sockets = list(sockets)
     for side, face in enumerate(FACES):
         fitting = [panel(side,3,3,13,13,.84,1.08,"plate"),
                    panel(side,4,4,12,5,.32,.86,"paint"), panel(side,4,11,12,12,.32,.86,"paint"),
@@ -103,23 +116,59 @@ def power_models():
         fitting.append(panel(side,11,2.4,13,3,.7,1.05,"paint"))
         lamp = panel(side,11,2.4,13,3,.63,.7,"yellow")
         lamp["light_emission"] = 4
-        item.extend(fitting)
+        def socket_pair(height):
+            pieces = []
+            for u in (3.45, 12.55):
+                mount = panel(side, u-1.4, height-1.4, u+1.4, height+1.4, .24, 1, "rail")
+                pieces.append(mount)
+                centre = [(lo + hi) / 2 for lo, hi in zip(mount["from"], mount["to"])]
+                axis = {"north": 2, "south": 2, "west": 0, "east": 0, "down": 1, "up": 1}[face]
+                centre[axis] = mount["from" if face in ("north", "west", "down") else "to"][axis]
+                jack(pieces, face, centre, "power")
+            return pieces
+        standard = fitting + socket_pair(8)
+        # Leave the existing status lens clear below the advanced sockets.
+        advanced = fitting + socket_pair(12.55) + socket_pair(4.5)
+        if face in ("up", "down"):
+            standard = [rotate_input_face(piece) for piece in standard]
+            advanced = [rotate_input_face(piece) for piece in advanced]
+            lamp = rotate_input_face(lamp)
+        item.extend(standard)
+        advanced_item.extend(advanced)
         name = "power_input_socket_" + str(side)
-        custom(name, materials, fitting)
+        custom(name, port_materials, standard)
         custom(name + "_lit", materials, [lamp])
-        for lit_model, base, key, colour in ((False, name, "paint", "oxide"), (True, name + "_lit", "yellow", "red")):
-            advanced_name = "advanced_" + base
-            model(advanced_name, {"parent":ref(base), "textures":{key:materials[colour]}})
-            for is_advanced, applied in ((False, base), (True, advanced_name)):
-                when = {face:"socket", "advanced":str(is_advanced).lower()}
-                if lit_model:
-                    when["lit"] = "true"
-                sockets.append({"when":when, "apply":{"model":ref(applied)}})
-    custom("power_input", materials, item)
+        model("advanced_"+name, {"parent":ref(name), "textures":{"paint":materials["oxide"]},
+                                 "elements":advanced})
+        model("advanced_"+name+"_lit", {"parent":ref(name+"_lit"), "textures":{"yellow":materials["red"]}})
+        sockets.append({"when": {face: "socket"}, "apply": {"model": ref(name)}})
+        sockets.append({"when": {face: "socket", "lit": "true"}, "apply": {"model": ref(name + "_lit")}})
+        advanced_sockets.append({"when":{face:"socket"}, "apply":{"model":ref("advanced_"+name)}})
+        advanced_sockets.append({"when":{face:"socket","lit":"true"}, "apply":{"model":ref("advanced_"+name+"_lit")}})
+    custom("power_input", port_materials, item)
     write_json(ASSETS/"blockstates/power_input.json", {"multipart":sockets})
     write_json(ASSETS/"models/item/power_input.json", {"parent":ref("power_input")})
     write_json(MODERN/"items/power_input.json", {"model":{"type":"minecraft:model","model":"mainframe:item/power_input"}})
+    model("advanced_power_input", {"parent": ref("power_input"), "textures": {"paint": materials["oxide"]},
+                                   "elements": advanced_item})
+    write_json(ASSETS/"blockstates/advanced_power_input.json", {"multipart": advanced_sockets})
+    write_json(ASSETS/"models/item/advanced_power_input.json", {"parent": ref("advanced_power_input")})
+    write_json(MODERN/"items/advanced_power_input.json", {"model": {"type": "minecraft:model",
+                                                                    "model": "mainframe:item/advanced_power_input"}})
 
+def rotate_input_face(piece):
+    # Turn both horizontal fittings a quarter turn around the block centre.
+    x0, y0, z0 = piece["from"]
+    x1, y1, z1 = piece["to"]
+    sides = {"north": "east", "east": "south", "south": "west", "west": "north"}
+    faces = {sides.get(side, side): dict(face) for side, face in piece["faces"].items()}
+    for side, angle in (("up", 90), ("down", 270)):
+        if side in faces:
+            faces[side]["rotation"] = angle
+    return {**piece, "from": [16-z1, y0, x0], "to": [16-z0, y1, x1], "faces": faces}
+
+
+def connector_models(materials):
     multipart = [{"apply": {"model": ref("hardware_connector")}}]
     for pole, suffix in ((1, "minus"), (2, "plus")):
         marks = []
@@ -134,11 +183,6 @@ def power_models():
         custom(mark_model, materials, marks)
         multipart.append({"when": {"pole": str(pole)}, "apply": {"model": ref(mark_model)}})
     write_json(ASSETS / "blockstates/hardware_connector.json", {"multipart": multipart})
-
-
-    formed_panels()
-    from generate_graphics import electronics
-    electronics()
 
 
 if __name__ == "__main__":

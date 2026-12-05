@@ -22,6 +22,6 @@ public final class ThermalReadouts {
     public static String heat(double value) { return measure(value,"HU/t"); }
 
     private static String measure(double value,String unit) {
-        return Double.isFinite(value)?String.format(Locale.ROOT,"%.1f %s",value,unit):"—";
+        return Double.isFinite(value)?String.format(Locale.ROOT,"%.1f %s",value,unit):"·";
     }
 }

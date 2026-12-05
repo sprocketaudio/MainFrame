@@ -70,7 +70,7 @@ public final class HardwareBlocks {
         registrar.accept("terminal", properties -> terminalBlock = identify(CpuPlatform.socketHousing(properties), Part.DESK_TERMINAL));
         for (Part part : Part.values()) {
             if (switch (part) {
-                case OTHER, INACCESSIBLE, DESK_TERMINAL, ADVANCED_POWER_CONTROLLER, POWER_CONTROLLER, POWER_INPUT, BACKUP_BATTERY, ADVANCED_BACKUP_BATTERY, COOLING_FIN,
+                case OTHER, INACCESSIBLE, DESK_TERMINAL, ADVANCED_POWER_CONTROLLER, POWER_CONTROLLER, POWER_INPUT, ADVANCED_POWER_INPUT, BACKUP_BATTERY, ADVANCED_BACKUP_BATTERY, COOLING_FIN,
                         GRAPHICS_CONTROLLER, GRAPHICS_CAPACITY -> true;
                 default -> false;
             }) continue;

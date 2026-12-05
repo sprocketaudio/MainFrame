@@ -59,6 +59,7 @@ public final class Mainframe {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
+        net.sprocketgames.mainframe.runtime.BasicComputerSync.install(bus);
         net.sprocketgames.mainframe.MainframeItems.install(bus);
         bus.addListener(InterfacePorts::register);
         NeoForge.EVENT_BUS.addListener(ComputerService::tick);

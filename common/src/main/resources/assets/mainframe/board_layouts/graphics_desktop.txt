@@ -1,0 +1,5 @@
+# x y z  stage  block  [block properties]
+0 0 0  GRAPHICS  hardware_connector
+1 0 0  GRAPHICS  graphics_controller
+2 0 0  GRAPHICS  graphics_capacity
+3 0 0  GRAPHICS  graphics_output

@@ -100,12 +100,17 @@ final class WireView {
         });
         public Type<Snapshot> type(){return TYPE;}
     }
-    static final int PATCH_CONTEXT=256, RIGID_CONTEXT=257, DISPLAY_PATCH_CONTEXT=258, DISPLAY_RIGID_CONTEXT=259;
+    static final int PATCH_CONTEXT=256, RIGID_CONTEXT=257, DISPLAY_PATCH_CONTEXT=258, DISPLAY_RIGID_CONTEXT=259, POWER_CONTEXT=260;
     static CableRoutes.Domain aimDomain(int context){
+        if(context==POWER_CONTEXT)return CableRoutes.Domain.POWER;
         return context>=DISPLAY_PATCH_CONTEXT?CableRoutes.Domain.DISPLAY:CableRoutes.Domain.NETWORK;
     }
-    static boolean rigidAim(int context){return context==RIGID_CONTEXT || context==DISPLAY_RIGID_CONTEXT;}
-    record RearSockets(Direction mount,int total,int occupied) {}
+    static boolean rigidAim(int context){return context==RIGID_CONTEXT || context==DISPLAY_RIGID_CONTEXT || context==POWER_CONTEXT;}
+    record RearSockets(Direction mount,int total,int occupied,int pending,long colours) {
+        int pendingColour(int slot){
+            return (pending & (1<<slot))==0 ? -1 : (int)(colours>>>(4*slot))&15;
+        }
+    }
     record Aim(String dimension,BlockPos pos,int context,String fault,int freeJacks,int port,List<RearSockets> rear) implements CustomPacketPayload {
         Aim(String dimension,BlockPos pos,int context,String fault,int freeJacks,int port){
             this(dimension,pos,context,fault,freeJacks,port,List.of());
@@ -115,17 +120,21 @@ final class WireView {
             buf.writeUtf(data.dimension,256);buf.writeBlockPos(data.pos);buf.writeShort(data.context);buf.writeUtf(data.fault,24);
             buf.writeShort(data.freeJacks);buf.writeByte(data.port);
             buf.writeByte(data.rear.size());
-            for(var bank:data.rear){buf.writeEnum(bank.mount);buf.writeByte(bank.total);buf.writeShort(bank.occupied);}
+            for(var bank:data.rear){
+                buf.writeEnum(bank.mount);buf.writeByte(bank.total);buf.writeShort(bank.occupied);buf.writeShort(bank.pending);
+                if(bank.pending!=0)buf.writeLong(bank.colours);
+            }
         },buf->{
             String dimension=buf.readUtf(256);var pos=buf.readBlockPos();int context=buf.readUnsignedShort();
             String fault=buf.readUtf(24);int free=buf.readUnsignedShort(),port=buf.readByte(),count=buf.readUnsignedByte();
             if(count>6)throw new IllegalArgumentException("Invalid rear socket bank count");
             var banks=new ArrayList<RearSockets>(count);
             for(int i=0;i<count;i++){
-                var mount=buf.readEnum(Direction.class);int total=buf.readUnsignedByte(),occupied=buf.readUnsignedShort();
-                if(total<1 || total>RearSocketLayout.MAX_SLOTS || (occupied>>>total)!=0)
+                var mount=buf.readEnum(Direction.class);
+                int total=buf.readUnsignedByte(),occupied=buf.readUnsignedShort(),pending=buf.readUnsignedShort();
+                if(total<1 || total>RearSocketLayout.MAX_SLOTS || (occupied>>>total)!=0 || (pending&~occupied)!=0)
                     throw new IllegalArgumentException("Invalid rear socket capacity");
-                banks.add(new RearSockets(mount,total,occupied));
+                banks.add(new RearSockets(mount,total,occupied,pending,pending==0?0:buf.readLong()));
             }
             return new Aim(dimension,pos,context,fault,free,port,List.copyOf(banks));
         });
@@ -142,7 +151,7 @@ final class WireView {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e)->{
             previous.clear();previousAim.clear();changed.clear();CableSections.clear();
         });
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("5")
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6")
                 .playToServer(Cycle.TYPE,Cycle.CODEC,(p,ctx)->{if(ctx.player() instanceof ServerPlayer actor)Wiring.cycle(actor,p.direction());})
                 .playToServer(DisconnectCable.TYPE,DisconnectCable.CODEC,(p,ctx)->{
                     if(ctx.player() instanceof ServerPlayer actor)Wiring.disconnect(actor,p);
@@ -158,6 +167,13 @@ final class WireView {
         if(!(actor instanceof net.neoforged.neoforge.common.util.FakePlayer))changed.add(actor.getUUID());
     }
 
+    static boolean showsReelHint(ServerPlayer actor,BlockPos target){
+        if(!actor.getMainHandItem().is(WireRegistration.TOOL.get()))return false;
+        var aim=previousAim.get(actor.getUUID());
+        return aim!=null && "reel".equals(aim.fault()) && aim.pos().equals(target)
+                && aim.context()==context(actor) && aim.dimension().equals(StationPlatform.dimension((ServerLevel)actor.level()));
+    }
+
     private static void player(PlayerTickEvent.Post event) {
         if(!(event.getEntity() instanceof ServerPlayer actor))return;
         var id=actor.getUUID();
@@ -171,9 +187,6 @@ final class WireView {
             var aim=aim(actor);
             var previous=previousAim.put(id,aim);
             if(!aim.equals(previous) || tick%10==0)PacketDistributor.sendToPlayer(actor,aim);
-            if("reverse_hint".equals(aim.fault) && (!aim.equals(previous) || tick%40==0))
-                net.sprocketgames.mainframe.runtime.PlayerFeedback.actionBar(actor,"mainframe.wire.reverse_hint",
-                        net.minecraft.network.chat.Component.keybind("key.sneak"),net.minecraft.network.chat.Component.keybind("key.use"));
         }else if(!inspect && !selecting)previousAim.remove(id);
         if(!edited && tick%15!=0)return;
         var picture=snapshot(actor);
@@ -192,6 +205,7 @@ final class WireView {
     static int cableContext(net.minecraft.world.item.ItemStack stack){
         var kind=CableKind.of(stack);
         if(kind==null)return 0;
+        if(kind==CableKind.POWER)return POWER_CONTEXT;
         if(kind.patch())return kind.domain==CableRoutes.Domain.DISPLAY?DISPLAY_PATCH_CONTEXT:PATCH_CONTEXT;
         return kind.domain==CableRoutes.Domain.DISPLAY?DISPLAY_RIGID_CONTEXT:RIGID_CONTEXT;
     }
@@ -219,10 +233,10 @@ final class WireView {
                 var data=NativeWireData.at(world);
                 String fault=data.fault();
                 if(fault==null)fault=Wiring.patchFree(world,data,port,state,domain)?"":"occupied";
-                int free=port.jack() && fault.isEmpty()?1<<port.jackIndex():0;
+                int free=port.jack() && !port.power() && fault.isEmpty()?1<<port.jackIndex():0;
                 return new Aim(dimension,pos,context,fault,free,port.index());
             }
-            if(Wiring.mountedDistributor(state) && actor.getOffhandItem().isEmpty()){
+            if(Wiring.reverseTarget(state,hit)){
                 boolean allowed=CableRoutes.permitted(world,pos,actor.getUUID()) && AccessPolicy.mayBuild(actor,world,pos)
                         && AccessPolicy.mayBuild(actor,world,Wiring.overlayWall(pos,state));
                 return new Aim(dimension,pos,context,allowed?"reverse_hint":"denied",0,-1);
@@ -264,10 +278,18 @@ final class WireView {
             if(fixture==null)continue;
             var pos=wall.relative(side);
             int total=fixture.rearCount(world.getBlockState(pos));
-            int occupied=0;
-            for(var binding:data.bindingsAt(pos))
-                if(binding.slot()>=0 && binding.slot()<total)occupied|=1<<binding.slot();
-            banks.add(new RearSockets(side,total,occupied));
+            int occupied=0,pending=0;
+            long colours=0;
+            for(var binding:data.bindingsAt(pos)){
+                int slot=binding.slot();
+                if(slot<0 || slot>=total)continue;
+                occupied|=1<<slot;
+                if(data.cell(wall,domain,binding.color())==null && AccessPolicy.teammate(binding.owner(),actor.getUUID())){
+                    pending|=1<<slot;
+                    colours|=(long)binding.color()<<(4*slot);
+                }
+            }
+            banks.add(new RearSockets(side,total,occupied,pending,colours));
         }
         return List.copyOf(banks);
     }

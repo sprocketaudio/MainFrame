@@ -50,6 +50,31 @@ public final class HousingSocketsTest {
         check(result.status()==WiredNetwork.Status.READY && result.infrastructure().get(2L)==WiredNetwork.Node.ROUTER,
                 "router must be discoverable on each side without merging networks");
     }
+    private static void checkSharedRouterKeepsLocalNetworksSeparate() {
+        var router=BlockPos.ZERO;
+        var networks=List.of(Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST);
+        for(var face:networks){
+            var computer=router.relative(face);
+            var sensor=computer.relative(face);
+            var result=WiredNetwork.discover(computer.asLong(),new WiredNetwork.Access(){
+                public WiredNetwork.Node node(long packed){
+                    var pos=BlockPos.of(packed);
+                    if(pos.equals(router))return WiredNetwork.Node.ROUTER;
+                    for(var port:networks){
+                        if(pos.equals(router.relative(port)))return WiredNetwork.Node.COMPUTER;
+                        if(pos.equals(router.relative(port,2)))return WiredNetwork.Node.SENSOR;
+                    }
+                    return WiredNetwork.Node.EMPTY;
+                }
+                public long neighbor(long packed,int side){
+                    return BlockPos.of(packed).relative(Direction.values()[side]).asLong();
+                }
+            },32);
+            check(result.status()==WiredNetwork.Status.READY && result.sensors().equals(List.of(sensor.asLong()))
+                    && result.infrastructure().get(router.asLong())==WiredNetwork.Node.ROUTER,
+                    "each connected computer discovers its own sensor and the shared router");
+        }
+    }
     private static void checkPreviousHubSockets(Direction facing) {
         var rear=new WireMap.Port(BlockPos.ZERO,facing.getOpposite());
         int rearAnchor=BroadcastHubBlock.previousAnchor(facing,rear.index());
@@ -85,6 +110,30 @@ public final class HousingSocketsTest {
         check(!wires.remove(left) && wires.at(second)==right && wires.at(right.end())==right,
                 "disconnect is idempotent and leaves adjacent cable installed");
     }
+    private static void checkConcealedSocketFirst() {
+        var wall=BlockPos.ZERO;
+        for(var face:Direction.values()){
+            for(int slot=0;slot<12;slot++){
+                var start=RearSocketLayout.centre(wall,face,12,slot);
+                var end=RearSocketLayout.stubTip(wall,face,12,slot);
+                var normal=PortGeometry.normal(face);
+                check(Math.abs(end.subtract(wall.getCenter()).dot(normal)-.25)<1e-8,"stub reaches a quarter block");
+                check(end.subtract(start).cross(normal).lengthSqr()<1e-12,"stub lines up with its socket");
+            }
+        }
+        var socket=new WireView.RearSockets(Direction.NORTH,12,(1<<0)|(1<<2)|(1<<11),(1<<0)|(1<<11),13L<<44);
+        check(socket.pendingColour(0)==0 && socket.pendingColour(2)==-1 && socket.pendingColour(11)==13,
+                "pending socket colours include white and the last row");
+        var wires=new WireMap(()->{});
+        var owner=UUID.randomUUID();
+        var fixture=wall.north();
+        var binding=new WireMap.Binding(WireMap.Port.rear(fixture,13),NETWORK,13,owner,"mainframe:network_switch",false,0);
+        check(wires.bind(binding) && wires.cell(wall,NETWORK,13)==null,"socket reservation needs no wire");
+        var restored=WireMap.load(wires.bytes(),()->{});
+        check(binding.equals(restored.rearBinding(fixture,0)) && restored.cell(wall,NETWORK,13)==null,"stub survives reload");
+        check(restored.add(new WireMap.Cell(wall,NETWORK,13,owner,"minecraft:stone",true))
+                && binding.equals(restored.rearBinding(fixture,0)),"matching wire reuses the reserved socket");
+    }
     public static void main(String[] args) {
         for(var facing:Direction.values()){
             checkRouter(facing);
@@ -102,6 +151,8 @@ public final class HousingSocketsTest {
                     check(LegacySockets.facingSocket("mainframe:terminal",facing,face,DISPLAY)==sideOrRear,"terminal display");
                     check(!LegacySockets.facingSocket("mainframe:terminal",facing,face,NETWORK),"terminal accepted network");
                     check(LegacySockets.facingSocket("mainframe:wireless_bridge",facing,face,NETWORK)==sideOrRear,"bridge network");
+                    check(LegacySockets.facingSocket("mainframe:basic_computer",facing,face,NETWORK)
+                            ==(face!=facing.getOpposite()),"Basic Computer rear network socket");
                 }
             }
             check(pads==4 && !LegacySockets.sidePad(facing,facing) && !LegacySockets.sidePad(facing,facing.getOpposite()),"transfer openings");
@@ -130,6 +181,8 @@ public final class HousingSocketsTest {
         check(wires.fault()==null && saved.equals(wires.attachedLead(pos,NETWORK)),"occupied socket after reload");
         check(wires.remove(saved) && wires.attachedLead(pos,NETWORK)==null,"release on removal");
         checkDisconnectOneSocket();
+        checkConcealedSocketFirst();
+        checkSharedRouterKeepsLocalNetworksSeparate();
         System.out.println("PASS socket families, mounting surfaces, orientations and persistent occupancy");
     }
 }

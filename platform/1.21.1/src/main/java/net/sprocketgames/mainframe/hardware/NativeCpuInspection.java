@@ -10,6 +10,10 @@ final class NativeCpuInspection extends CpuInspectionScreen {
         return pageKey(key) || super.keyPressed(key,scan,modifiers);
     }
     @Override void unsubscribe() { net.neoforged.neoforge.network.PacketDistributor.sendToServer(new CpuInspectionPacket.Close(control)); }
+    @Override void requestGuide() {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new BoardPacket(BoardPacket.Action.OPEN,control,control,BoardLayout.COMPACT.ordinal(),0));
+    }
     @Override void requestLocation(net.minecraft.core.BlockPos fault) {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new CpuInspectionPacket.Locate(control,fault));
     }

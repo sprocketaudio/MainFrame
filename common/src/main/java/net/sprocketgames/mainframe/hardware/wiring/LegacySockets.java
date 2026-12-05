@@ -64,7 +64,7 @@ public final class LegacySockets {
     static boolean allows(BlockState state, Direction face,CableRoutes.Domain domain) {
         String id=CableRoutes.id(state);
         return switch(id){
-            case "mainframe:terminal","mainframe:wireless_bridge" ->
+            case "mainframe:terminal","mainframe:wireless_bridge","mainframe:basic_computer" ->
                     facingSocket(id,state.getValue(BlockStateProperties.HORIZONTAL_FACING),face,domain);
             case "mainframe:display_panel","mainframe:sensor","mainframe:actuator" ->
                     facingSocket(id,state.getValue(BlockStateProperties.FACING),face,domain);
@@ -73,7 +73,7 @@ public final class LegacySockets {
                 yield domain==CableRoutes.Domain.DISPLAY && (joins==0 || ((joins-1)&(1<<face.ordinal()))==0);
             }
             case "mainframe:network_router" -> routerSocket(face,domain);
-            case "mainframe:basic_computer","mainframe:group_hub","mainframe:network_controller" -> domain==CableRoutes.Domain.NETWORK;
+            case "mainframe:group_hub","mainframe:network_controller" -> domain==CableRoutes.Domain.NETWORK;
             default -> true;
         };
     }
@@ -82,6 +82,7 @@ public final class LegacySockets {
             case "mainframe:terminal" -> domain==CableRoutes.Domain.DISPLAY && face.getAxis().isHorizontal() && face!=facing;
             case "mainframe:wireless_bridge" -> domain==CableRoutes.Domain.NETWORK && face.getAxis().isHorizontal()
                     && face!=facing;
+            case "mainframe:basic_computer" -> domain==CableRoutes.Domain.NETWORK && face!=facing.getOpposite();
             case "mainframe:sensor","mainframe:actuator" -> domain==CableRoutes.Domain.NETWORK
                     && face!=facing.getOpposite();
             case "mainframe:display_panel" -> domain==CableRoutes.Domain.DISPLAY
@@ -94,6 +95,10 @@ public final class LegacySockets {
     }
     static Vec3 routerSocketCentre(Direction face) {
         return new Vec3(.5,4.5/16,.5).add(PortGeometry.normal(face).scale(7/16d));
+    }
+    static boolean removedComputerSocket(BlockState state,WireMap.Port port) {
+        return port.physical() && CableRoutes.id(state).equals("mainframe:basic_computer")
+                && !allows(state,port.face(),CableRoutes.Domain.NETWORK);
     }
     static Vec3 housingSocket(BlockState state,Direction face) {
         String id=CableRoutes.id(state);

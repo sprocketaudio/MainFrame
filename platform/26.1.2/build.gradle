@@ -20,6 +20,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly('curse.maven:jei-238222:9729315') { transitive = false }
     def aeJar = providers.gradleProperty('aeJar')
     def ae2 = aeJar.present ? files(aeJar.get()) : 'curse.maven:applied-energistics-2-223794:9022271'
     compileOnly ae2

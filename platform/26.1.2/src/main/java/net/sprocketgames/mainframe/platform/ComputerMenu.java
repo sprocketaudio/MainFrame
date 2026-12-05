@@ -12,7 +12,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.Identifier;
 import net.sprocketgames.mainframe.runtime.*;
 
-public final class ComputerMenu extends AbstractContainerMenu {
+public final class ComputerMenu extends AbstractContainerMenu implements BasicComputerSync.Menu {
+    BasicComputerSync.Snapshot console;
+    @Override public void receive(BasicComputerSync.Snapshot snapshot){console=snapshot;}
+    @Override public void numbers(net.minecraft.server.level.ServerPlayer actor,BasicComputerSync.Numbers edit){
+        if(device!=null && stillValid(actor)){
+            ComputerService.edit(device,actor.getUUID(),-1,edit);
+            nextSnapshot=0;
+        }
+    }
     private static final int COUNT = 12;
     final DeviceEntity device;
     final ContainerData data;
@@ -78,6 +86,14 @@ public final class ComputerMenu extends AbstractContainerMenu {
             nextSnapshot=device.getLevel().getGameTime()+8;
             viewNetwork=ComputerService.route(device);
             updateChoices();
+            if(viewer instanceof net.minecraft.server.level.ServerPlayer actor){
+                var state=viewNetwork.console(containerId,device.deviceId(),actor.getUUID(),device.controller,
+                        viewNetwork.valid(actor.getUUID()),true,device.starterPower().stored()>0);
+                if(!state.equals(console)){
+                    console=state;
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(actor,state);
+                }
+            }
             var port=port();
             var sensor=viewNetwork==null || port==null ? null : viewNetwork.endpoint(device.controller.sensor,true,viewer.getUUID());
             boolean measured=false;

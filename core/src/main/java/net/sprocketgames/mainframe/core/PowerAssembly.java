@@ -20,7 +20,7 @@ public record PowerAssembly(Fault fault, Pos controller, int poles, List<Pos> ba
         }
     }
 
-    public enum Fault { NONE, NO_CONTROLLER, SHARED, POLES, TOO_LARGE, UNAVAILABLE, GAP, EXTRA_CONNECTOR, SURVEY_LIMIT, INTERIOR_INPUT, MISSING_INPUT, STANDARD_BATTERY_REQUIRED, ADVANCED_BATTERY_REQUIRED }
+    public enum Fault { NONE, NO_CONTROLLER, SHARED, POLES, TOO_LARGE, UNAVAILABLE, GAP, EXTRA_CONNECTOR, SURVEY_LIMIT, INTERIOR_INPUT, MISSING_INPUT, STANDARD_BATTERY_REQUIRED, ADVANCED_BATTERY_REQUIRED, WRONG_INPUT_TIER }
     public static final int STANDARD_RATE = 256;
     public static final int ADVANCED_RATE = 4 * STANDARD_RATE;
     public static final int BATTERY_CAPACITY = 64_000;
@@ -33,7 +33,7 @@ public record PowerAssembly(Fault fault, Pos controller, int poles, List<Pos> ba
     public boolean formed() { return fault == Fault.NONE; }
 
     public static boolean material(Part part) {
-        return part.powerController() || part.battery() || part == Part.POWER_INPUT || shared(part);
+        return part.powerController() || part.battery() || part.powerInput() || shared(part);
     }
     public static boolean shared(Part part) {
         return part == Part.HARDWARE_CONNECTOR || part == Part.HARDWARE_CASING || part == Part.HARDWARE_INSPECTION_CASING;
@@ -240,7 +240,7 @@ public record PowerAssembly(Fault fault, Pos controller, int poles, List<Pos> ba
             bounds.add(p,part);
             if(part.battery()) batteries.add(p);
             if(part==Part.HARDWARE_CONNECTOR) connectors.add(p);
-            if(part==Part.POWER_INPUT) inputs.add(p);
+            if(part.powerInput()) inputs.add(p);
         }
         if(points.isEmpty()) return;
         Pos min=new Pos(bounds.x0,bounds.y0,bounds.z0), max=new Pos(bounds.x1,bounds.y1,bounds.z1);
@@ -270,7 +270,11 @@ public record PowerAssembly(Fault fault, Pos controller, int poles, List<Pos> ba
         if (fault == Fault.NONE) {
             boolean advanced = cells.get(core) == Part.ADVANCED_POWER_CONTROLLER;
             Part required = advanced ? Part.ADVANCED_BACKUP_BATTERY : Part.BACKUP_BATTERY;
-            for (Pos battery : batteries) {
+            Part requiredInput = advanced ? Part.ADVANCED_POWER_INPUT : Part.POWER_INPUT;
+            for (Pos input : inputs) {
+                if (cells.get(input) != requiredInput) { fault = Fault.WRONG_INPUT_TIER; problem = input; break; }
+            }
+            for (Pos battery : fault == Fault.NONE ? batteries : List.<Pos>of()) {
                 if (cells.get(battery) != required) {
                     fault = advanced ? Fault.ADVANCED_BATTERY_REQUIRED : Fault.STANDARD_BATTERY_REQUIRED;
                     problem = battery;

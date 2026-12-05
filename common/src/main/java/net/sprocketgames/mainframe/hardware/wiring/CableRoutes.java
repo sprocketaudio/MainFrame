@@ -15,7 +15,7 @@ import net.sprocketgames.mainframe.runtime.WiredNetwork;
 
 /** A physical port has exactly one route within its dimension. Hidden lanes are identified by domain and dye. */
 public final class CableRoutes {
-    public enum Domain { NETWORK, DISPLAY }
+    public enum Domain { NETWORK, DISPLAY, POWER }
     public record Link(BlockPos destination, int arrivalPort, int copperUnits, WiredNetwork.Status status,
                        List<BlockPos> path, Domain domain, int color, long revision, BlockPos start, int departurePort) {
         public boolean special() {return !path.isEmpty();}
@@ -115,6 +115,7 @@ public final class CableRoutes {
     static Direction back(BlockState s){if(machine(s))return s.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();return s.hasProperty(BlockStateProperties.FACING)
             ?s.getValue(BlockStateProperties.FACING).getOpposite():Direction.DOWN;}
     static boolean endpoint(BlockState s,Domain domain) {
+        if(domain==Domain.POWER)return PowerSockets.endpoint(s);
         var name=id(s);
         if(domain==Domain.DISPLAY) return socket(s,domain) || distributor(s,domain) || HardwareBlocks.isTerminal(s.getBlock())
                 || name.equals("mainframe:graphics_output") || name.equals("mainframe:display_panel");
@@ -255,6 +256,7 @@ public final class CableRoutes {
         return new Link(p,arrival.index(),0,WiredNetwork.Status.READY,List.of(),domain,-1,0,source,index);
     }
     private static boolean retiredSocket(BlockState state,WireMap.Port port,WireMap.Lead lead) {
+        if(LegacySockets.removedComputerSocket(state,port))return true;
         if (HardwareBlocks.isTerminal(state.getBlock())) return lead.domain()==Domain.NETWORK;
         if (id(state).equals("mainframe:network_router"))
             return !port.physical() || !LegacySockets.routerSocket(port.face(),lead.domain());

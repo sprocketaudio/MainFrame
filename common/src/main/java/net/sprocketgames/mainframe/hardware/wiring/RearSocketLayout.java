@@ -21,6 +21,10 @@ final class RearSocketLayout {
                 .add(JackFixtureBlock.right(face).scale(x)).add(JackFixtureBlock.up(face).scale(y));
     }
 
+    static Vec3 stubTip(BlockPos wall,Direction face,int total,int slot) {
+        return centre(wall,face,total,slot).subtract(PortGeometry.normal(face).scale(.465-.25));
+    }
+
     static int hit(BlockPos wall, Direction face, int total, Vec3 eye, Vec3 view, double reach) {
         var normal = PortGeometry.normal(face);
         double towardsFace = view.dot(normal);

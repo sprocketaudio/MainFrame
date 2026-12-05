@@ -133,7 +133,7 @@ public final class CpuLifecycle {
         var subscribers=BY_CHUNK.get(new Chunk(level,pos));
         if(subscribers==null)return;
         Part before=HardwareBlocks.part(old), after=HardwareBlocks.part(state);
-        if (old.getBlock()==state.getBlock() && (old.hasProperty(HardwarePanels.JOINS) || before.powerController() || before==Part.POWER_INPUT || before.battery() || net.sprocketgames.mainframe.core.PowerAssembly.shared(before))) return;
+        if (old.getBlock()==state.getBlock() && (old.hasProperty(HardwarePanels.JOINS) || before.powerController() || before.powerInput() || before.battery() || net.sprocketgames.mainframe.core.PowerAssembly.shared(before))) return;
         if (old.getBlock()==state.getBlock() && (old.hasProperty(BlockStateProperties.LIT)
                 && (before==Part.PROCESSOR || before==Part.PARALLEL_UNIT || before==Part.CPU_CONTROL)
                 || before==Part.ANTENNA_ELEMENT || before==Part.QUANTUM_ANTENNA || before==Part.COOLANT_PIPE

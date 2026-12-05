@@ -18,9 +18,11 @@ import net.minecraft.client.renderer.ShapeRenderer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -35,7 +37,8 @@ public final class GuideScene extends PictureInPictureRenderer<GuideScene.Scene>
     private final GpuBuffer lighting;
     record Cell(BlockPos pos,BlockModelRenderState model) {}
     record Selection(BlockPos pos,VoxelShape outline) {}
-    record Scene(List<Cell> cells,Selection selection,int x0,int y0,int x1,int y1,Matrix3x2f pose,ScreenRectangle scissorArea,
+    record Scene(List<Cell> cells,List<BlockPos> fluids,GuideFluidView fluidView,Selection selection,
+                 int x0,int y0,int x1,int y1,Matrix3x2f pose,ScreenRectangle scissorArea,
                  ScreenRectangle bounds,BoardGuide.Camera camera) implements PictureInPictureRenderState {
         public float scale(){return 1;}
     }
@@ -55,8 +58,13 @@ public final class GuideScene extends PictureInPictureRenderer<GuideScene.Scene>
     }
     static void render(BoardGuide guide,GuiGraphicsExtractor graphics){
         var cells=new ArrayList<Cell>();
+        var fluids=new ArrayList<BlockPos>();
         var models=new IdentityHashMap<net.minecraft.world.level.block.state.BlockState,BlockModelRenderState>();
         for(var cell:guide.layout.cells)if(guide.visible(cell)){
+            if(cell.fluidSource()){
+                fluids.add(cell.pos());
+                continue;
+            }
             var model=models.computeIfAbsent(guide.states.get(cell.pos()),state->{
                 var result=new BlockModelRenderState();
                 Minecraft.getInstance().getBlockModelResolver().update(result,state,CONTEXT);return result;
@@ -68,7 +76,9 @@ public final class GuideScene extends PictureInPictureRenderer<GuideScene.Scene>
         var area=new ScreenRectangle(guide.left,guide.top,guide.right-guide.left,guide.bottom-guide.top).transformMaxBounds(pose);
         var bounds=clip==null?area:area.intersection(clip);
         var selection=guide.selected==null?null:new Selection(guide.selected.pos(),guide.outline(guide.selected.pos()));
-        if(bounds!=null)graphics.submitPictureInPictureRenderState(new Scene(cells,selection,guide.left,guide.top,guide.right,guide.bottom,
+        fluids.sort(Comparator.comparing(pos->guide.states.get(pos).is(net.minecraft.world.level.block.Blocks.WATER)));
+        if(bounds!=null)graphics.submitPictureInPictureRenderState(new Scene(cells,List.copyOf(fluids),fluids.isEmpty()?null:guide.fluidView(),
+                selection,guide.left,guide.top,guide.right,guide.bottom,
                 pose,clip,bounds,guide.camera()));
     }
     public Class<Scene> getRenderStateClass(){return Scene.class;}
@@ -96,6 +106,17 @@ public final class GuideScene extends PictureInPictureRenderer<GuideScene.Scene>
             }
             features.renderAllFeatures();
             bufferSource.endBatch();
+            if(!scene.fluids().isEmpty()){
+                var renderer=new FluidRenderer(Minecraft.getInstance().getModelManager().getFluidStateModelSet());
+                for(var pos:scene.fluids()){
+                    var state=scene.fluidView().getBlockState(pos);
+                    var type=state.is(net.minecraft.world.level.block.Blocks.LAVA)?RenderTypes.entitySolid(TextureAtlas.LOCATION_BLOCKS):
+                            RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS);
+                    renderer.tesselate(scene.fluidView(),pos,
+                            layer->new GuideFluidVertices(bufferSource.getBuffer(type),pose.last(),pos),state,state.getFluidState());
+                }
+                bufferSource.endBatch();
+            }
             if(scene.selection()!=null){
                 var p=scene.selection().pos();
                 ShapeRenderer.renderShape(pose,bufferSource.getBuffer(RenderTypes.lines()),scene.selection().outline(),

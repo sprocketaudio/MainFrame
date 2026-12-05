@@ -39,7 +39,8 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     int guideOrientation = net.minecraft.core.Direction.SOUTH.ordinal();
 
     void restoreGuide(int layout, int orientation) {
-        guideLayout = Math.clamp(layout, 0, BoardLayout.values().length - 1);
+        guideLayout = layout>=0 && layout<BoardLayout.values().length && BoardLayout.values()[layout].wholeComputer()
+                ? layout : BoardLayout.COMPACT.ordinal();
         guideOrientation = orientation >= 2 && orientation <= 5 ? orientation : net.minecraft.core.Direction.SOUTH.ordinal();
     }
 

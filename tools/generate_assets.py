@@ -677,3 +677,5 @@ if __name__ == "__main__":
     generate_networking()
     from generate_legacy_hardware import hardware_models as legacy_hardware_models
     legacy_hardware_models()
+    from generate_thermoelectric import generate as power_generation_assets
+    power_generation_assets()

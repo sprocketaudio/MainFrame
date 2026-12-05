@@ -27,7 +27,8 @@ public final class HardwareSurvey {
         OTHER, INACCESSIBLE, MOTHERBOARD_TILE, CPU_CONTROL, PROCESSOR, PARALLEL_UNIT, HARDWARE_CASING, HARDWARE_CONNECTOR, DESK_TERMINAL,
         CIRCUIT_TRACE, CONTACT_BRIDGE, RAM, DENSE_RAM,
         POWER_CONTROLLER, BACKUP_BATTERY, COOLING_FIN, NETWORK_CONTROLLER,
-        GRAPHICS_CONTROLLER, GRAPHICS_CAPACITY, DRIVE_CONTROLLER, DRIVE_PLATTER, COMMUNICATIONS_ARRAY, ANTENNA_ELEMENT, QUANTUM_ANTENNA, HARDWARE_INSPECTION_CASING, THERMAL_CONDUCTOR, COOLANT_PORT, COOLANT_PIPE, ADVANCED_POWER_CONTROLLER, POWER_INPUT, GRAPHICS_PROCESSOR, ADVANCED_BACKUP_BATTERY, GRAPHICS_OUTPUT;
+        GRAPHICS_CONTROLLER, GRAPHICS_CAPACITY, DRIVE_CONTROLLER, DRIVE_PLATTER, COMMUNICATIONS_ARRAY, ANTENNA_ELEMENT, QUANTUM_ANTENNA, HARDWARE_INSPECTION_CASING, THERMAL_CONDUCTOR, COOLANT_PORT, COOLANT_PIPE, ADVANCED_POWER_CONTROLLER, POWER_INPUT, GRAPHICS_PROCESSOR, ADVANCED_BACKUP_BATTERY, GRAPHICS_OUTPUT, ADVANCED_POWER_INPUT;
+        public boolean powerInput() { return this == POWER_INPUT || this == ADVANCED_POWER_INPUT; }
 
         public boolean cpu() {
             return switch (this) {
@@ -320,7 +321,7 @@ public final class HardwareSurvey {
     private void collect(Pos pos, Solid solid, boolean isCpu) {
         Cell candidate = at(pos);
         Part part = candidate.part;
-        if (isCpu && (GraphicsCard.electronic(part) || part.powerController() || part.battery() || part == Part.POWER_INPUT)) discoverPower(pos);
+        if (isCpu && (GraphicsCard.electronic(part) || part.powerController() || part.battery() || part.powerInput())) discoverPower(pos);
         if (isCpu && (graphicsMembers.containsKey(pos) || powerMembers.containsKey(pos))) return;
         if (solid == expansion) {
             if (part != expansionType && part != expansionType.expansionBlock()
@@ -857,7 +858,7 @@ public final class HardwareSurvey {
             switch (assembly.fault()) {
                 case NONE -> {}
                 case GAP -> { stop(Status.POWER_GAP, assembly.problem()); return; }
-                case MISSING_INPUT -> { stop(Status.POWER_INPUT_MISSING, center); return; }
+                case WRONG_INPUT_TIER, MISSING_INPUT -> { stop(Status.POWER_INPUT_MISSING, center); return; }
                 case STANDARD_BATTERY_REQUIRED -> { stop(Status.POWER_STANDARD_BATTERY_REQUIRED, assembly.problem()); return; }
                 case ADVANCED_BATTERY_REQUIRED -> { stop(Status.POWER_ADVANCED_BATTERY_REQUIRED, assembly.problem()); return; }
                 case INTERIOR_INPUT -> { stop(Status.POWER_INPUT_INTERIOR, assembly.problem()); return; }

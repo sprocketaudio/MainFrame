@@ -81,8 +81,9 @@ def electronics():
         parts.extend(backing)
         for side, face in enumerate(faces):
             visible = masks(lambda m: not m & (1 << face_bits[side]))
-            # The standalone mesh has a fixed frame. Formed backings follow their neighbours.
-            skin = cabinet_face(side, 0, 0, 16, 16, 2, 14, "dark")
+            # Keep the recessed skin inside the frame opening. Extending it under the rails
+            # also overlaps the perpendicular faceplates at the same depth.
+            skin = cabinet_face(side, 2, 2, 14, 14, 2, 14, "dark")
             skin["faces"] = {face: skin["faces"][face]}
             detail = []
 

@@ -5,6 +5,7 @@ import java.util.UUID;
 import net.sprocketgames.mainframe.core.StarterRule;
 
 public final class StarterController {
+    public static final int MAX_CONTROL_VALUE=32767;
     public UUID sensor;
     public UUID actuator;
     public StarterRule.Settings settings = new StarterRule.Settings(StarterRule.Input.PLAYER_NEARBY,
@@ -12,6 +13,23 @@ public final class StarterController {
     public boolean enabled;
     public int reading = -1;
     public int status;
+
+    public boolean configured(){
+        return enabled || sensor!=null || actuator!=null || settings.input()!=StarterRule.Input.PLAYER_NEARBY
+                || settings.comparison()!=StarterRule.Comparison.AT_LEAST || settings.threshold()!=1 || settings.hysteresis()!=0;
+    }
+
+    public boolean editNumbers(int threshold,int margin,boolean enable,List<UUID> sensors,List<UUID> outputs,
+                               java.util.Set<StarterRule.Input> supported){
+        if(threshold<0 || threshold>MAX_CONTROL_VALUE || margin<0 || margin>MAX_CONTROL_VALUE)return false;
+        if(enable && (enabled || sensor==null || actuator==null || !sensors.contains(sensor)
+                || !outputs.contains(actuator) || !supported.contains(settings.input())))return false;
+        if(threshold==settings.threshold() && margin==settings.hysteresis() && !enable)return false;
+        settings=new StarterRule.Settings(settings.input(),settings.comparison(),threshold,margin);
+        enabled=enable;
+        fault(enabled?3:0);
+        return true;
+    }
 
     public void fault(int code) {
         reading = -1;
@@ -61,7 +79,7 @@ public final class StarterController {
             case 3 -> comparison = comparison == StarterRule.Comparison.AT_LEAST
                     ? StarterRule.Comparison.AT_MOST : StarterRule.Comparison.AT_LEAST;
             case 4 -> threshold = Math.max(0, threshold - 1);
-            case 5 -> threshold = Math.min(32767, threshold + 1);
+            case 5 -> threshold = Math.min(MAX_CONTROL_VALUE, threshold + 1);
             case 6 -> {
                 if (!enabled && (sensor == null || actuator == null || !supported.contains(input) || !sensors.contains(sensor)
                         || !actuators.contains(actuator))) return false;
@@ -70,7 +88,7 @@ public final class StarterController {
                 return true;
             }
             case 7 -> band = Math.max(0, band - 1);
-            case 8 -> band = Math.min(32767, band + 1);
+            case 8 -> band = Math.min(MAX_CONTROL_VALUE, band + 1);
             default -> { return false; }
         }
         settings = new StarterRule.Settings(input, comparison, threshold, band);

@@ -7,23 +7,28 @@ import net.minecraft.network.chat.Component;
 import net.sprocketgames.mainframe.core.LogicProgram;
 import net.sprocketgames.mainframe.core.ComputingResources;
 import net.sprocketgames.mainframe.core.GraphicsCard;
+import net.sprocketgames.mainframe.core.HardwareSurvey;
+import net.sprocketgames.mainframe.core.BridgeTopology;
 import net.sprocketgames.mainframe.core.StarterRule.Input;
 
 /** Descriptions reference the same input, node and application identities as the running desktop. */
 public final class DesktopReference {
-    enum Section { ALL, SENSORS, ACTUATORS, INTEGRATIONS, NODES, EXAMPLES, APPLICATIONS, HARDWARE }
+    enum Section { ALL, GETTING_STARTED, HARDWARE, APPLICATIONS, SENSORS, ACTUATORS, NODES, EXAMPLES, INTEGRATIONS }
     public record Entry(Section section,String group,String id,String title,String text,Input input,String action,
                  List<String> equipment,List<String> resources,List<Part> parts) {
         String searchText(){
             var words=new StringBuilder(title).append(' ').append(text).append(' ').append(id).append(' ').append(DesktopReference.text(group));
-            for(var part:parts)words.append(' ').append(part.body);
+            for(var part:parts)words.append(' ').append(DesktopReference.text(part.heading)).append(' ').append(part.body);
             for(String item:equipment)words.append(' ').append(DesktopResource.lookup("item",item).label());
             for(String id:resources)words.append(' ').append(DesktopResource.lookup(resourceFamily(this),id).label());
             return words.toString().toLowerCase(Locale.ROOT);
         }
     }
     public record Part(String heading,String body){}
-    private static Part part(String heading,String key){return new Part(heading,text(key));}
+    private static Part part(String heading,String key,Object... values){return new Part(heading,text(key,values));}
+    private static Entry topic(Section section,String id,Part... parts){
+        return new Entry(section,key(section),id,text(id),text(id+".intro"),null,"",List.of(),List.of(),List.of(parts));
+    }
     static String key(Enum<?> value){return value.name().toLowerCase(Locale.ROOT);}
     static String text(String key,Object... args){return Component.translatable("mainframe.help."+key,args).getString();}
     static String measurement(Input input){return Component.translatable("gui.mainframe.input."+input.ordinal()).getString();}
@@ -77,6 +82,21 @@ public final class DesktopReference {
         };
     }
     static final String CPU_HARDWARE = "hardware.cpu";
+    static List<net.sprocketgames.mainframe.hardware.BoardLayout> constructionExamples(String article) {
+        return switch(article) {
+            case CPU_HARDWARE, "start.board" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.COMPACT);
+            case "hardware.ram" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.BANK_SINGLE);
+            case "hardware.power" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.POWER_BASIC,
+                    net.sprocketgames.mainframe.hardware.BoardLayout.POWER_ADVANCED);
+            case "hardware.cooling" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.TANK_SMALL);
+            case "power_generation" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.GENERATOR_BASIC);
+            case "hardware.network" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.NETWORK_SOCKET);
+            case "hardware.graphics" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.GRAPHICS_DESKTOP);
+            case "production.partitions" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.DRIVE_SMALL);
+            case "tablet" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.ARRAY_LOCAL);
+            default -> List.of();
+        };
+    }
     public static Entry cpuHardwareArticle(){
         return new Entry(Section.HARDWARE,"hardware",CPU_HARDWARE,text(CPU_HARDWARE),text("cpu.overview"),
                 null,"",List.of(),List.of(),List.of(part("cpu.construction","cpu.build"),
@@ -102,6 +122,39 @@ public final class DesktopReference {
     }
     static List<Entry> catalog(List<String> providers){
         var entries=new ArrayList<Entry>();
+        entries.add(topic(Section.GETTING_STARTED,"start.first",
+                part("first.workshop","first.rule"),part("first.expand","first.next")));
+        entries.add(topic(Section.GETTING_STARTED,"start.board",
+                part("cpu.construction","board.tiles"),part("board.circuits","board.traces"),part("board.boot","board.desktop")));
+        entries.add(topic(Section.GETTING_STARTED,"start.faults",
+                part("board.boot","faults.boot"),part("faults.devices","faults.cables"),part("faults.limits","faults.work")));
+        entries.add(topic(Section.GETTING_STARTED,"start.access",
+                part("access.team","access.permissions"),part("access.loaded","access.routes")));
+        entries.add(topic(Section.HARDWARE,"hardware.ram",
+                part("cpu.construction","ram.build"),part("upgrade","ram.capacity",ComputingResources.memory(ComputingResources.OS_MB))));
+        entries.add(topic(Section.HARDWARE,"hardware.power",
+                part("cpu.construction","power.cabinet"),part("how","power.supply")));
+        entries.add(topic(Section.HARDWARE,"power_generation",
+                new Part("power_generation.first",text("power_generation.first.body")+"\n\n"+text("power_generation.first.connect")),
+                new Part("power_generation.improve",text("power_generation.improve.body")+"\n\n"+
+                        text("power_generation.improve.fins")+"\n\n"+text("power_generation.improve.ice")),
+                new Part("power_generation.cables",text("power_generation.cables.body")+"\n\n"+text("power_generation.cables.compatibility"))));
+        entries.add(topic(Section.HARDWARE,"hardware.cooling",
+                part("cooling.placement","cooling.conductors"),part("cooling.plumbing","cooling.flow"),
+                part("cooling.readings","cooling.exchange"),part("cooling.water","cooling.reservoir")));
+        entries.add(topic(Section.HARDWARE,"hardware.network",
+                part("cpu.construction","network.build",HardwareSurvey.ADDRESSES_PER_CONTROLLER),part("how","network.devices")));
+        entries.add(topic(Section.HARDWARE,"hardware.cables",part("cables.rules","cables.rules_body"),
+                part("cables.sockets","cables.socket_colours"),part("cables.patch","cables.leads"),
+                part("cables.route","cables.bends"),part("cables.disconnect","cables.remove")));
+        entries.add(topic(Section.HARDWARE,"hardware.concealed",part("cables.install","cables.reel"),
+                part("cables.socket","cables.wall"),part("cables.reverse","cables.reversal")));
+        entries.add(topic(Section.HARDWARE,"hardware.wireless",
+                part("how","wireless.pair",BridgeTopology.RANGE),part("faults.devices","wireless.diagnose")));
+        entries.add(topic(Section.HARDWARE,"hardware.displays",
+                part("how","display.terminal"),part("upgrade","display.panels")));
+        entries.add(topic(Section.HARDWARE,"hardware.devices",
+                part("how","devices.mount"),part("settings_heading","devices.control")));
         entries.add(cpuHardwareArticle());
         entries.add(new Entry(Section.HARDWARE,"hardware","hardware.broadcast",text("group"),
                 text("broadcast.overview"),null,"",List.of("mainframe:group_hub","mainframe:sensor","mainframe:actuator"),
@@ -181,9 +234,28 @@ public final class DesktopReference {
                 List.of(part("how","production.line.use"),part("try","production.line.buffers"))));
         entries.add(new Entry(Section.APPLICATIONS,"applications","tablet",text("tablet"),text("tablet.body"),null,"",
                 List.of("mainframe:tablet","mainframe:communications_array"),List.of(),
-                List.of(part("requires","tablet.requires"),part("upgrade","tablet.upgrade"),part("workload","tablet.demand"))));
+                List.of(part("requires","tablet.requires"),part("cpu.construction","tablet.array"),
+                        part("upgrade","tablet.upgrade",HardwareSurvey.BLOCKS_PER_ANTENNA,
+                                HardwareSurvey.BLOCKS_PER_ANTENNA*HardwareSurvey.MAX_ANTENNAS_PER_ARRAY),part("workload","tablet.demand"))));
         entries.sort(java.util.Comparator.comparing(Entry::title,String.CASE_INSENSITIVE_ORDER).thenComparing(Entry::id));
         return List.copyOf(entries);
+    }
+    static List<String> related(String id){
+        return switch(id){
+            case "start.first" -> List.of("hardware.devices","start.board","start.faults");
+            case "start.board" -> List.of(CPU_HARDWARE,"hardware.ram","hardware.power","hardware.displays");
+            case "start.faults" -> List.of("start.board","hardware.cables","hardware.cooling","app.processes");
+            case "start.access" -> List.of("hardware.router","hardware.wireless","tablet");
+            case CPU_HARDWARE -> List.of("start.board","hardware.cooling","hardware.graphics");
+            case "hardware.network","hardware.cables" -> List.of("hardware.concealed","hardware.freestanding","hardware.wireless","hardware.router");
+            case "hardware.devices" -> List.of("redstone","gate","hardware.broadcast","example.light");
+            case "hardware.displays" -> List.of("hardware.graphics","app.displays","app.monitor","tablet");
+            case "hardware.cooling" -> List.of(CPU_HARDWARE,"hardware.graphics","input.coolant_temperature");
+            case "app.mining","app.manufacturing" -> List.of("production.partitions","production.line","production.material_synthesiser","production.induction_furnace");
+            case "app.analytics" -> List.of("production.partitions","app.monitor","node.trend");
+            case "app.programs","app.edit" -> List.of("hardware.devices","example.light","example.stock");
+            default -> List.of();
+        };
     }
     private DesktopReference(){}
 }

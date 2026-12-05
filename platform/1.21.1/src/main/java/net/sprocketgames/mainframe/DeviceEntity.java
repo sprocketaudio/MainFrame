@@ -282,6 +282,9 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     }
 
     boolean edit(int button, ServerPlayer actor) {
+        return edit(button,actor,null);
+    }
+    boolean edit(int button, ServerPlayer actor, net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers numbers) {
         if (!canUse(actor)) return false;
         if (button == 6 && rule.enabled) {
             rule.enabled = false;
@@ -299,8 +302,9 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         var inputs=network.choices(actor.getUUID(),true).keySet();
         var outputs=network.choices(actor.getUUID(),false).keySet();
         if(button==6 && (!inputs.contains(rule.sensor) || !outputs.contains(rule.actuator)))return false;
-        boolean edited = rule.edit(button, new ArrayList<>(inputs),
-                new ArrayList<>(outputs),sensor==null ? Set.of() : sensor.measurements(actor.getUUID()));
+        var supported=sensor==null ? Set.<StarterRule.Input>of() : sensor.measurements(actor.getUUID());
+        boolean edited = numbers==null ? rule.edit(button,new ArrayList<>(inputs),new ArrayList<>(outputs),supported)
+                : rule.editNumbers(numbers.threshold(),numbers.margin(),numbers.enable(),new ArrayList<>(inputs),new ArrayList<>(outputs),supported);
         if (edited) { closeLast(); setChanged(); }
         return edited;
     }

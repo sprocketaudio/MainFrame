@@ -1,0 +1,7 @@
+# x y z  stage  block  [block properties]
+0 0 0  COOLING  reservoir_input facing=west
+1 0 0  COOLING  reservoir_glass
+2 0 0  COOLING  reservoir_supply facing=east
+0 0 1  COOLING  coolant_reservoir
+1 0 1  COOLING  reservoir_output facing=south
+2 0 1  COOLING  reservoir_return facing=east

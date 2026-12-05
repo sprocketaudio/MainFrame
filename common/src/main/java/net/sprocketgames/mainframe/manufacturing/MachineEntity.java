@@ -77,6 +77,12 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     public AddressBook addressBook(){return book;}
     public DeviceLinks links(){return links;}
     public String type(){return furnace?"induction_furnace":"material_synthesiser";}
+    public String configuredName(){return settings.customName==null?"":settings.customName;}
+    public int activeProductionJobs(){
+        int count=0;
+        for(var job:settings.jobs)if(job!=null && state(job).equals("Working"))count++;
+        return count;
+    }
     public String displayName(CpuEntity cpu){
         if(settings.customName!=null)return settings.customName;
         String typeName=getBlockState().getBlock().getName().getString();
@@ -169,11 +175,12 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         }
     }
     public boolean connected(){return level!=null && lastVisit!=Long.MIN_VALUE && level.getGameTime()-lastVisit<=40;}
-    public String overview(){
+    public void writeInspection(CompoundTag tag){
         int jobs=0,working=0;
         for(var j:settings.jobs)if(j!=null){jobs++;if(state(j).equals("Working"))working++;}
-        if(!connected())return "Disconnected";
-        return working>0?host+" · "+working+" working":jobs==0?host+" · No recipes":host+" · Idle";
+        tag.putString("productionHost",connected()?host:"Disconnected");
+        tag.putInt("productionJobs",jobs);
+        tag.putInt("productionWorking",working);
     }
     String state(Job j){
         var configuration=j.configuration();

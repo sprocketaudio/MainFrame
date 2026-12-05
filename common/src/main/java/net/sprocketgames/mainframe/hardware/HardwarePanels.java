@@ -35,7 +35,7 @@ public final class HardwarePanels {
     }
 
     public static boolean cabinetFrame(Part part) {
-        return part != null && (part.battery() || part == Part.POWER_INPUT
+        return part != null && (part.battery() || part.powerInput()
                 || part == Part.HARDWARE_CASING || part == Part.HARDWARE_INSPECTION_CASING);
     }
 
@@ -75,7 +75,7 @@ public final class HardwarePanels {
             for (int side = 0; side < 6; side++) {
                 Part neighbor = parts.get(p.relative(side));
                 if (neighbor == kind || power && cabinetFrame(kind) && cabinetFrame(neighbor)
-                        && (kind.battery() || neighbor.battery() || neighbor == Part.POWER_INPUT)
+                        && (kind.battery() || neighbor.battery() || neighbor.powerInput())
                         || packageFrame(kind) && packageFrame(neighbor)) mask |= 1 << side;
             }
             Site site = new Site(world, new BlockPos(p.x(), p.y(), p.z()));

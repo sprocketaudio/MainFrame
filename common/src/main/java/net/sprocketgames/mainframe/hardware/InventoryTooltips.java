@@ -1,0 +1,141 @@
+package net.sprocketgames.mainframe.hardware;
+
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.sprocketgames.mainframe.client.ControlText;
+import net.sprocketgames.mainframe.core.BridgeTopology;
+import net.sprocketgames.mainframe.core.ComputingResources;
+import net.sprocketgames.mainframe.core.GraphicsCard;
+import net.sprocketgames.mainframe.core.HardwareSurvey;
+import net.sprocketgames.mainframe.core.PowerAssembly;
+import net.sprocketgames.mainframe.core.RecordingPool;
+import net.sprocketgames.mainframe.hardware.wiring.CableKind;
+import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
+import net.sprocketgames.mainframe.terminal.StationPlatform;
+
+@EventBusSubscriber(modid = "mainframe", value = Dist.CLIENT)
+final class InventoryTooltips {
+    private static final int ACCENT = 0xc4aa78;
+    private static final String TIP = "mainframe.tooltip.";
+    private InventoryTooltips() {}
+
+    @SubscribeEvent
+    static void describe(ItemTooltipEvent event) {
+        var stack = event.getItemStack();
+        var name = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (!name.getNamespace().equals("mainframe")) return;
+        String id = name.getPath();
+        String description = TIP + "purpose." + id;
+        if (!I18n.exists(description)) return;
+
+        var client = Minecraft.getInstance();
+        var lines = event.getToolTip();
+        var cable = CableKind.of(stack);
+        var number = NumberFormat.getIntegerInstance(Locale.UK);
+        Object value = cable == null ? switch (id) {
+            case "graphics_capacity" -> ComputingResources.memory(GraphicsCard.MEMORY_CAPACITY);
+            case "graphics_processor" -> ComputingResources.gpu(GraphicsCard.PROCESSOR_CAPACITY);
+            case "power_controller" -> number.format(PowerAssembly.STANDARD_RATE);
+            case "advanced_power_controller" -> number.format(PowerAssembly.ADVANCED_RATE);
+            case "backup_battery" -> number.format(PowerAssembly.BATTERY_CAPACITY);
+            case "advanced_backup_battery" -> number.format(PowerAssembly.ADVANCED_BATTERY_CAPACITY);
+            case "antenna_element" -> HardwareSurvey.BLOCKS_PER_ANTENNA;
+            case "network_controller" -> HardwareSurvey.ADDRESSES_PER_CONTROLLER;
+            case "wireless_bridge" -> number.format(BridgeTopology.RANGE);
+            case "drive_platter" -> ComputingResources.memory((long) RecordingPool.PER_PLATTER * ComputingResources.RECORD_MB);
+            default -> "";
+        } : number.format(cable.reach());
+        add(client, lines, Component.translatable(description, value, GraphicsCard.DISPLAY_SLOTS_PER_MEMORY)
+                .withStyle(ChatFormatting.GRAY));
+        if (GuideAccess.forItem(stack) != null) add(client, lines, GuideAccess.shortcutHint(ACCENT));
+        if (ConfigurationFloppy.isFloppy(stack)) {
+            add(client, lines, ConfigurationFloppy.description(stack).copy().withStyle(ChatFormatting.GRAY));
+        } else if (id.equals("drive_platter")) {
+            String contents = StationPlatform.text(stack, "platterSummary");
+            if (!contents.isEmpty()) add(client, lines, Component.literal(contents).withStyle(ChatFormatting.GRAY));
+        }
+
+        String usage = "mainframe.hint." + id;
+        String distributor = cable == CableKind.POWER ? null : cable != null ? (cable.display() ? "display_bus" : "network_switch")
+                : switch (id) {
+                    case "concealed_network_cable" -> "network_switch";
+                    case "concealed_display_cable" -> "display_bus";
+                    default -> null;
+                };
+        boolean hasUsage = I18n.exists(usage);
+        var controls = new ArrayList<String>(3);
+        if (I18n.exists(TIP + "controls." + id)) controls.add(id);
+        switch (id) {
+            case "power_controller", "advanced_power_controller",
+                    "drive_controller", "network_controller", "graphics_controller", "communications_array" -> controls.add("inspect");
+            case "coolant_reservoir" -> controls.add("reservoir");
+            case "compact_network_switch", "network_switch", "advanced_network_switch", "compact_display_bus",
+                    "standard_display_bus", "advanced_display_bus" -> controls.add("reverse");
+            case "material_synthesiser", "induction_furnace" -> controls.add("machine");
+        }
+        if (cable != null) controls.add(cable.patch() ? "patch" : "route");
+        switch (id) {
+            case "thermoelectric_generator", "power_input", "advanced_power_input", "basic_computer", "sensor", "actuator", "terminal", "display_panel", "graphics_output",
+                    "network_controller", "network_router", "wireless_bridge", "group_hub", "display_socket",
+                    "compact_network_switch", "network_switch", "advanced_network_switch", "freestanding_network_switch",
+                    "compact_display_bus", "standard_display_bus", "advanced_display_bus", "freestanding_display_bus",
+                    "material_synthesiser", "induction_furnace" -> controls.add("unplug");
+        }
+        if (!hasUsage && distributor == null && controls.isEmpty()) return;
+        // JEI may index stacks on a worker thread, where polling the window and baking font glyphs are unsafe.
+        if (!client.isSameThread() || !TooltipKeys.shiftDown()) {
+            add(client, lines, Component.translatable(TIP + "expand").withColor(ACCENT));
+            return;
+        }
+        var use = ControlText.action(client.options.keyUse, true).withColor(ACCENT);
+        var sneak = ControlText.sneak(client.options.keyShift, true).withColor(ACCENT);
+        var useMid = ControlText.action(client.options.keyUse, false).withColor(ACCENT);
+        var sneakMid = ControlText.sneak(client.options.keyShift, false).withColor(ACCENT);
+        if (hasUsage || distributor != null) {
+            heading(client, lines, "usage");
+            if (hasUsage) add(client, lines, Component.translatable(usage, use, sneak).withStyle(ChatFormatting.GRAY));
+            if (distributor != null) add(client, lines, Component.translatable(TIP + "cable_rule",
+                    Component.translatable("block.mainframe." + distributor)).withStyle(ChatFormatting.GRAY));
+        }
+        if (!controls.isEmpty()) {
+            heading(client, lines, "controls");
+            for (var key : controls)
+                add(client, lines, Component.translatable(TIP + "controls." + key, use, sneak, useMid, sneakMid)
+                        .withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static void heading(Minecraft client, List<Component> lines, String section) {
+        lines.add(Component.empty());
+        add(client, lines, Component.translatable(TIP + section).withColor(ACCENT));
+    }
+
+    private static void add(Minecraft client, List<Component> lines, Component text) {
+        if (!client.isSameThread()) {
+            lines.add(text);
+            return;
+        }
+        int width = Math.clamp(client.getWindow().getGuiScaledWidth() - 20, 80, 240);
+        for (var part : client.font.getSplitter().splitLines(text, width, Style.EMPTY)) {
+            var line = Component.empty();
+            part.visit((style, content) -> {
+                line.append(Component.literal(content).setStyle(style));
+                return Optional.empty();
+            }, Style.EMPTY);
+            lines.add(line);
+        }
+    }
+}

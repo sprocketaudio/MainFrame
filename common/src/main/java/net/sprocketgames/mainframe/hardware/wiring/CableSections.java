@@ -92,7 +92,7 @@ final class CableSections {
         var state = level.getBlockState(port.pos());
         boolean broadcast = state.getBlock() instanceof BroadcastHubBlock;
         if (broadcast || !lead.route().isEmpty()) {
-            if ((!port.physical() && !broadcast) || !PortGeometry.installedAnchor(state,port,saved)) return saved;
+            if ((!port.physical() && !port.power() && !broadcast) || !PortGeometry.installedAnchor(state,port,saved)) return saved;
         }
         if (port.physical() && !LegacySockets.allows(state,port.face(),lead.domain())) return saved;
         int current = CableGeometry.socketAnchor(state,port);

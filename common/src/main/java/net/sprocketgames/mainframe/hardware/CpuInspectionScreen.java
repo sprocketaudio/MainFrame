@@ -53,7 +53,7 @@ abstract class CpuInspectionScreen extends Screen {
     private boolean system, help;
     private int left,top,w,h,scroll,maxScroll;
     private HardwareDiagnosis.Severity diagnosticSeverity=HardwareDiagnosis.Severity.NORMAL;
-    private Button cpuTab,systemTab,helpButton,closeButton;
+    private Button cpuTab,systemTab,guideButton,helpButton,closeButton;
     CpuInspectionScreen(CpuInspectionPacket packet) {
         super(tr("title")); control=packet.control(); rows=packet.rows();
     }
@@ -68,6 +68,7 @@ abstract class CpuInspectionScreen extends Screen {
     }
     abstract void unsubscribe();
     abstract void requestLocation(BlockPos fault);
+    abstract void requestGuide();
     private int locateWidth(){return Math.max(30,font.width(LocateControl.label())+10);}
     @Override public void removed() { if (Minecraft.getInstance().getConnection()!=null) unsubscribe(); super.removed(); }
     @Override public boolean isPauseScreen() { return false; }
@@ -80,6 +81,9 @@ abstract class CpuInspectionScreen extends Screen {
         closeButton=button(w-22,3,16,Component.literal("×"),this::onClose);
         cpuTab=button(7,25,46,tr("cpu"),()->select(false));
         systemTab=button(57,25,Math.max(95,font.width(tr("system"))+12),tr("system"),()->select(true));
+        var guideLabel=BoardGuide.tr("open");
+        int guideWidth=font.width(guideLabel)+12;
+        guideButton=button(w-7-guideWidth,25,guideWidth,guideLabel,this::requestGuide);
         for (var category : net.sprocketgames.mainframe.core.HardwareSurvey.Category.values()) {
             String key=category.name().toLowerCase(Locale.ROOT);
             Button toggle=addWidget(Button.builder(tr(key),b->{
@@ -163,6 +167,7 @@ abstract class CpuInspectionScreen extends Screen {
         systemTab.setX(left+57);
         helpButton.setX(left+w-43);
         closeButton.setX(left+w-22);
+        guideButton.setX(left+w-7-guideButton.getWidth());
         for(var toggle:toggles.values()) {
             toggle.setX(left+9);
             toggle.setWidth(w-22);
@@ -193,7 +198,7 @@ abstract class CpuInspectionScreen extends Screen {
             var label=row.label().isEmpty()?Component.empty():tr(row.label());
             if (split && row.label().equals("rated")) { end=y; y=0; x+=column+gutter; }
             if (row.tone()==Tone.SECTION) {
-                if (y>0) y+=5;
+                if (y>0) y+=help?8:5;
                 var title=row.value().getString().isEmpty()?label:row.value();
                 var heading=font.split(title,column);
                 for(int i=0;i<heading.size();i++){

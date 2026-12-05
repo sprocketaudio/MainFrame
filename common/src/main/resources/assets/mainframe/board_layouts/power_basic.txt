@@ -1,0 +1,5 @@
+# x y z  stage  block  [block properties]
+0 0 0  POWER  power_input
+0 0 1  POWER  hardware_connector
+0 0 2  POWER  power_controller
+0 0 3  POWER  hardware_connector

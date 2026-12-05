@@ -4,6 +4,7 @@ package net.sprocketgames.mainframe.core;
 public final class StarterPower {
     public static final int CAPACITY=64000;
     public static final int EVALUATION_COST=32;
+    public static final int MANUFACTURING_MIPS=4;
     private int stored=CAPACITY;
     public int stored(){return stored;}
     public int accept(int offered,boolean simulate){

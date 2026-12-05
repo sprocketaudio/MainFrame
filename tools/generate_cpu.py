@@ -31,6 +31,49 @@ def chassis_rails():
     return rails
 
 
+def cpu_control_models(materials):
+    def display_texture(draw):
+        # Moulded teal bezel, recessed glass and the button share one 16-pixel atlas.
+        draw.rectangle((0, 0, 15, 10), fill="#366763")
+        draw.line((0, 10, 0, 0, 15, 0), fill="#76b0a7")
+        draw.line((1, 10, 15, 10, 15, 1), fill="#254845")
+        draw.rectangle((2, 2, 13, 8), fill="#101f23")
+        draw.rectangle((3, 3, 12, 7), fill="#192e32")
+        draw.line((4, 4, 7, 4), fill="#223c40")
+
+        draw.rectangle((0, 11, 4, 15), fill="#172326")
+        draw.line((0, 15, 0, 11, 4, 11), fill="#596d6b")
+        draw.point((2, 12), fill="#9acdc2")
+        draw.line((1, 13, 1, 14, 3, 14, 3, 13), fill="#9acdc2")
+
+        draw.rectangle((6, 11, 9, 15), fill="#8ed5c7")
+        draw.rectangle((11, 11, 14, 15), fill="#83cd92")
+
+    texture("cpu_control_display", display_texture, base="#172326")
+    materials = {**materials, "display": ref("cpu_control_display")}
+    base = [*chassis_rails(), element([1, 1, 1], [15, 15, 15], "dark")]
+    diagnostics = []
+    # The four diagnostics lines share a left edge as seen from outside the block.
+    lines = [(11.125-width, y, 11.125, y+.30, [7, 12, 9, 15])
+             for y, width in ((9.6, 4.1), (8.65, 5.6), (7.7, 3.4), (6.75, 4.6))]
+    status = (4.9, 9.48, 5.4, 10, [12, 12, 14, 15])
+    for side, face in enumerate(("north", "south", "west", "east")):
+        bezel = cabinet_face(side, 3, 5, 13, 12, .55, 1, "chip")
+        bezel["faces"][face] = {"texture": "#display", "uv": [0, 0, 16, 11]}
+        button = cabinet_face(side, 6.75, 2.25, 9.25, 4.75, .25, 1, "chip")
+        button["faces"][face] = {"texture": "#display", "uv": [0, 11, 5, 16]}
+        base.extend((bezel, button))
+
+        for left, bottom, right, top, uv in (*lines, status):
+            mark = cabinet_face(side, left, bottom, right, top, .53, .53, "display")
+            mark["faces"] = {face: {"texture": "#display", "uv": uv}}
+            mark["light_emission"] = 5
+            diagnostics.append(mark)
+
+    custom("cpu_control", materials, base)
+    custom("cpu_control_lit", materials, base + diagnostics)
+
+
 def hardware_models():
     palette = {
         "rail": GRAPHITE_RAIL, "steel": "#797979", "plate": GRAPHITE_PANEL,
@@ -87,7 +130,10 @@ def hardware_models():
         upper.insert(axis, 15+depth if high else 1)
         return box(lower,upper,key)
 
-    for name in ("hardware_casing","hardware_inspection_casing","thermal_conductor","cpu_control","hardware_connector"):
+    cpu_control_models(materials)
+    state("cpu_control", {"variants": {"lit=false": {"model": ref("cpu_control")},
+                                      "lit=true": {"model": ref("cpu_control_lit")}}})
+    for name in ("hardware_casing","hardware_inspection_casing","thermal_conductor","hardware_connector"):
         base = list(rails)
         if name != "hardware_inspection_casing":
             base.append(box([1,1,1],[15,15,15],"plate" if name=="hardware_casing" else "dark"))
@@ -97,15 +143,10 @@ def hardware_models():
             for axis in range(3):
                 for high in (False,True):
                     base.append(face_plate(axis,high,[3,12],[6,13],0.25,"steel"))
-        active = []
         for side in range(6):
             if name == "thermal_conductor":
                 for left in (3, 7, 11):
                     base.append(cabinet_face(side, left, 2, left+2, 14, .25, 1, "steel"))
-            elif name == "cpu_control" and side < 4:
-                base.append(cabinet_face(side, 3, 5, 13, 12, .55, 1, "chip"))
-                base.append(cabinet_face(side, 4, 3, 7, 4, .25, 1, "contact"))
-                active.append(cabinet_face(side, 4, 8, 11, 9, .15, 1, "light"))
         if name == "hardware_connector":
             for side in range(6):
                 for u in (3, 7, 11):
@@ -115,13 +156,7 @@ def hardware_models():
                          "textures":{**materials, "steel": ref("chassis_inlay")},"elements":base})
         else:
             mesh(name,base)
-        if active:
-            # Light only the small slit. The housing retains normal world shading.
-            for indicator in active:
-                indicator["light_emission"]=5
-            mesh(name+"_lit",base+active)
-            state(name,{"variants":{"lit=false":{"model":ref(name)},"lit=true":{"model":ref(name+"_lit")}}})
-        elif name != "hardware_connector":
+        if name != "hardware_connector":
             state(name,{"variants":{"":{"model":ref(name)}}})
 
     # Each step meets the previous surface. Only its front and four shoulders can be seen.

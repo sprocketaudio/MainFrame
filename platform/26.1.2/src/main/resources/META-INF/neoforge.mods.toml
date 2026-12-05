@@ -7,9 +7,9 @@ config="mainframe.physical.mixins.json"
 [[mods]]
 modId="mainframe"
 version="0.1"
-displayName="Mainframe"
+displayName="MainFrame"
 authors="sprocketaudio"
-description='''Build a computer, connect sensors and actuators, and use them to automate your base.'''
+description='''Automate your base with a Basic Computer, then build a modular computer to log readings, mine material signatures and run manufacturing machines.'''
 
 [[dependencies.mainframe]]
 modId="minecraft"

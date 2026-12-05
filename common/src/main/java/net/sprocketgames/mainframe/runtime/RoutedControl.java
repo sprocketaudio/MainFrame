@@ -118,14 +118,9 @@ public final class RoutedControl {
                 if(offer.manual && (!offer.source.permits(offer.actor) || endpoint==null || !endpoint.canAct(offer.actor))){
                     it.remove();continue;
                 }
-                int authority;
-                if(offer.source==k.owner)authority=2;
-                else{
-                    var master=offer.source.neighbours(offer.actor).get(k.owner);
-                    if(master==null){it.remove();continue;}
-                    authority=master?3:1;
-                }
-                int score=authority*32+(offer.manual?16:0)+offer.priority;
+                boolean local=offer.source==k.owner;
+                if(!local && !offer.source.neighbours(offer.actor).contains(k.owner)){it.remove();continue;}
+                int score=(local?32:0)+(offer.manual?16:0)+offer.priority;
                 if(best==null || score>rank || score==rank && compare(offer,best)<0){best=offer;rank=score;}
             }
             var device=best==null?null:k.owner.localEndpoint(k.actuator,false,best.actor);
@@ -133,7 +128,7 @@ public final class RoutedControl {
             if(p.last!=null && device!=p.last)p.last.releaseOutput(k.owner.id());
             if(device!=null && (best.manual ? device.manualOutput(best.actor,k.owner.id(),best.on) : device.controlProfile(best.actor,k.owner.id(),best.on,best.profile))){
                 p.last=device;p.effective=best;
-                p.authority=best.source==k.owner?(best.manual?"manual":"local"):(rank/32==3?"master":"routed");
+                p.authority=best.source==k.owner?(best.manual?"manual":"local"):"routed";
                 ACTIVE.put(k,p);
             } else if(p.last!=null)p.last.releaseOutput(k.owner.id());
         }

@@ -2,7 +2,7 @@
 
 import json
 from generate_assets import (
-    ASSETS, ROOT, blockbench_model, element, frame, model, port_arms, ref, rotations,
+    ASSETS, GRAPHITE_PANEL, GRAPHITE_RAIL, GRAPHITE_SHADOW, ROOT, blockbench_model, element, model, port_arms, ref, rotations,
     switch_socket, texture, write_json,
 )
 
@@ -197,10 +197,10 @@ def basic():
     jack(p, "west", (1, 8, 8))
     jack(p, "east", (15, 8, 8))
     jack(p, "north", (8, 3, 1))
-    jack(p, "south", (8, 8, 15))
     jack(p, "up", (8, 13, 8))
     jack(p, "down", (8, 0, 8))
-    export("basic_computer", p, {"instrument": "basic_computer"})
+    jack(p, "south", (12.5, 10.25, 15), "power")
+    export("basic_computer", p, {"instrument": "basic_computer", "power": "power_jack"})
     horizontal_arms("basic_computer", p)
 
 
@@ -245,17 +245,45 @@ def wireless():
 def broadcast():
     name = "group_hub"
     texture("broadcast_jack", lambda d: switch_socket(d, "#be594e", "#ec9c88"))
-    texture("broadcast_panel", frame)
+
+    def front_panel(draw):
+        draw.rectangle((0, 0, 15, 15), fill=GRAPHITE_PANEL)
+        draw.line((0, 15, 0, 0, 15, 0), fill=GRAPHITE_RAIL)
+        draw.line((1, 15, 15, 15, 15, 1), fill=GRAPHITE_SHADOW)
+        draw.rectangle((1, 1, 14, 14), fill="#303436")
+
+    def service_panel(draw, rear=False):
+        draw.rectangle((0, 0, 15, 15), fill=GRAPHITE_PANEL)
+        draw.line((1, 2, 14, 2), fill=GRAPHITE_RAIL)
+        draw.rectangle((1, 3, 14, 12), fill=GRAPHITE_SHADOW)
+        draw.line((2, 12, 13, 12), fill="#414646")
+        draw.rectangle((2, 4, 13, 10), fill="#333737")
+        vents = ((2, 4), (11, 13)) if rear else ((4, 11),)
+        for x0, x1 in vents:
+            for y in (5, 7, 9):
+                draw.line((x0, y, x1, y), fill="#222729")
+                draw.line((x0, y+1, x1, y+1), fill="#414646")
+        for x in (2, 13):
+            draw.point((x, 13), fill="#4a4e4e")
+
+    texture("broadcast_panel", front_panel)
+    texture("broadcast_side", service_panel)
+    texture("broadcast_rear", lambda draw: service_panel(draw, rear=True))
     layout = json.loads((ASSETS / "construction/switch_ports.json").read_text())[name]
     front = (16 - layout["depth"]) / 2
     back = 16 - front
     left = (16 - layout["width"]) / 2
     right = 16 - left
     height = layout["height"]
-    body = element([left, .5, front], [right, height-.5, back], "case")
-    for face in ("north", "south"):
-        body["faces"][face] = {"texture":"#panel", "uv":[0,0,16,16]}
-    p = [body, element([left+.3, height-.5, front+.3], [right-.3, height, back-.3], "lid")]
+    # Centre the fascia vertically on the existing socket grid. The rim sits outside the jacks.
+    p = []
+    box(p, [left, .5, front], [right, height, front+.25], "case", ("north", "panel"))
+    del p[-1]["faces"]["south"]
+    body = element([left, .5, front+.25], [right, height-.5, back], "case")
+    del body["faces"]["north"]
+    for face, finish in (("west", "side"), ("east", "side"), ("south", "rear")):
+        body["faces"][face] = {"texture":"#" + finish, "uv":[0,0,16,16]}
+    p.extend((body, element([left+.3, height-.5, front+.3], [right-.3, height, back-.3], "lid")))
     for x in (left+1, right-3):
         for z in (front+.6, back-2.6):
             box(p, [x, 0, z], [x+2, .5, z+2], "case")
@@ -263,10 +291,11 @@ def broadcast():
         jack(p, "north", (x, y, front), "broadcast")
     jack(p, "south", (8, height/2, back))
     export(name, p, {"case":"case", "lid":"switch_plate", "panel":"broadcast_panel",
+                     "side":"broadcast_side", "rear":"broadcast_rear",
                      "broadcast":"broadcast_jack"}, editable=True)
     write_json(ASSETS/"models/item/group_hub.json",
-               {"parent":ref(name), "display":{"gui":{"rotation":[25,155,0],
-                "translation":[0,2,0], "scale":[1.15,1.15,1.15]}}})
+               {"parent":ref(name), "display":{"gui":{"rotation":[30,225,0],
+                "translation":[0,4.2,0], "scale":[1.15,1.15,1.15]}}})
     for face, centre in (("north", (*layout["normal"][0], front)), ("south", (8, height/2, back))):
         export(name+"_arm_"+face, rigid_extension(centre,face), {"wire": "network_cable"})
     states = []
@@ -302,8 +331,8 @@ def peripherals():
             variant = name + ("_active" if active else "")
             export(variant, p, {"face": variant, "housing": name+"_housing"}, editable=not active)
         write_json(ASSETS / "models/item" / (name + ".json"),
-                   {"parent": ref(name), "display": {"gui": {"rotation": [20, 165, 0],
-                    "translation": [-2.6, -3.4, 0], "scale": [1.6, 1.6, 1.6]}}})
+                   {"parent": ref(name), "display": {"gui": {"rotation": [30, 225, 0],
+                    "translation": [7.15, -3.8, 0], "scale": [1.6, 1.6, 1.6]}}})
 
 
 def interface():

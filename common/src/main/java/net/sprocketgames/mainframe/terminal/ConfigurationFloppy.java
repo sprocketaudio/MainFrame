@@ -99,7 +99,7 @@ public final class ConfigurationFloppy {
         var name=cpu.programs().name(cpu.computerId());
         if(!name.isBlank())return name;
         name=cpu.programs().name(AssemblyIdentity.id(cpu,"cpu",cpu.getBlockPos()));
-        return name.isBlank()?"Mainframe":name;
+        return name.isBlank()?"MainFrame":name;
     }
     static void exportPrograms(ItemStack stack,CpuEntity cpu){
         savePrograms(stack,cpu.programs(),computerName(cpu));

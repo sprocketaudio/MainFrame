@@ -41,7 +41,12 @@ public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
         builder.add(BlockStateProperties.LIT);
     }
 
+    @Override public boolean hasMachineMenu(BlockState state) {
+        return role.powerController();
+    }
+
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer sender) {
+        if (!hasMachineMenu(state)) return;
         if (level.getBlockEntity(pos) instanceof PowerNode node) {
             var values = node.inspection(sender.getUUID());
             if (values.length > 0) {
@@ -59,7 +64,6 @@ public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
             @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
         }
 
-        static final BooleanProperty ADVANCED = BooleanProperty.create("advanced");
         static final Map<Direction, EnumProperty<Face>> FACES = new EnumMap<>(Direction.class);
         static {
             for (Direction side : Direction.values())
@@ -73,17 +77,24 @@ public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
             return mask;
         }
 
-        public Input(Properties properties) {
-            super(properties, Part.POWER_INPUT);
-            var state = defaultBlockState().setValue(ADVANCED, false);
+        public static boolean socket(BlockState state, Direction face) {
+            return state.getValue(FACES.get(face)) == Face.SOCKET;
+        }
+
+        public Input(Properties properties, Part tier) {
+            super(properties.noOcclusion(), tier);
+            var state = defaultBlockState();
             for (var face : FACES.values()) state = state.setValue(face, Face.SOCKET);
             registerDefaultState(state);
         }
 
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
             super.createBlockStateDefinition(builder);
-            builder.add(ADVANCED);
             for (var face : FACES.values()) builder.add(face);
+        }
+
+        @Override protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+            return Block.box(1,1,1,15,15,15);
         }
     }
 

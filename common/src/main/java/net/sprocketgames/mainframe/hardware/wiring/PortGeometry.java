@@ -72,12 +72,15 @@ public final class PortGeometry {
     }
     static boolean isJackAnchor(int anchor){return (anchor&JACK_ANCHOR)!=0;}
     static int anchor(BlockState state,WireMap.Port port){
+        if(port.power())return PowerSockets.anchor(state,port);
         if(port.jack())return state.getBlock() instanceof JackFixtureBlock fixture && fixture.hasJack(state,port.jackIndex())
                 ?fixture.anchor(state,port.jackIndex()):-1;
         return port.physical()?anchor(state,port.face()):-1;
     }
     static boolean installedAnchor(BlockState state, WireMap.Port port, int saved) {
+        if(LegacySockets.removedComputerSocket(state,port))return false;
         if(anchor(state,port)==saved)return true;
+        if(port.power())return PowerSockets.previousInputAnchor(state,port,saved);
         if(state.getBlock() instanceof BroadcastHubBlock)
             return saved>=0 && BroadcastHubBlock.previousAnchor(JackFixtureBlock.front(state),port.index())==saved;
         if(!port.physical())return false;

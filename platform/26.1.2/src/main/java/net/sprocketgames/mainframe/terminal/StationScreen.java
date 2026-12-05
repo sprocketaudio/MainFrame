@@ -7,6 +7,8 @@ final class StationScreen extends StationScreenBase {
             .map(app->net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+app.name().toLowerCase(java.util.Locale.ROOT)))
             .toArray(net.minecraft.resources.Identifier[]::new);
     private static final java.util.Map<String,net.minecraft.resources.Identifier> SPRITES=new java.util.HashMap<>();
+    private static final net.minecraft.resources.Identifier WATERMARK=net.minecraft.resources.Identifier
+            .fromNamespaceAndPath("mainframe","textures/gui/mainframe_watermark.png");
     StationScreen(StationView view) { super(view); }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick) {
         return pointerDown(event.x(),event.y(),event.button(),(event.modifiers()&1)!=0) || super.mouseClicked(event,doubleClick);
@@ -56,6 +58,10 @@ final class StationScreen extends StationScreenBase {
             public void sprite(String id,int x,int y,int w,int h){
                 var sprite=SPRITES.computeIfAbsent(id,key->net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+key));
                 graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,sprite,x,y,w,h);
+            }
+            public void watermark(int x,int y,int w,int h){
+                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,WATERMARK,x,y,0f,0f,w,h,
+                        WATERMARK_WIDTH,WATERMARK_HEIGHT,WATERMARK_WIDTH,WATERMARK_HEIGHT,WATERMARK_ALPHA<<24|0xffffff);
             }
             public void icon(App app,int x,int y,int size){
                 graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,ICONS[app.ordinal()],x,y,size,size);

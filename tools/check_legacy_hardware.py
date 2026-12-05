@@ -1,7 +1,9 @@
 """Verify legacy device models in the shared resources or either packaged mod."""
 
 import argparse
+from itertools import product
 import json
+from math import cos, radians, sin
 import struct
 from pathlib import Path
 from zipfile import ZipFile
@@ -37,7 +39,8 @@ def check(read, version):
         return model
 
     expected = {
-        "basic_computer": {"network": {**RADIO, "up": (8, 13, 8), "down": (8, 0, 8), "north": (8, 3, 1)}},
+        "basic_computer": {"network": {"west": (1, 8, 8), "east": (15, 8, 8),
+                                       "up": (8, 13, 8), "down": (8, 0, 8), "north": (8, 3, 1)}},
         "terminal": {"display": RADIO},
         "wireless_bridge": {"network": RADIO},
         "group_hub": {"network": {"south": (8, 4, 12)}},
@@ -76,7 +79,30 @@ def check(read, version):
             assert len(sockets) == 4 and len({x for _, (x, _, _) in sockets}) == len({y for _, (_, y, _) in sockets}) == 2
             assert block["textures"]["case"] == data("models/block/freestanding_junction")["textures"]["case"]
             assert block["textures"]["lid"] == data("models/block/freestanding_network_switch")["textures"]["lid"]
-            assert block["elements"][0]["faces"]["north"]["texture"] == "#panel"
+            panel = block["elements"][0]
+            assert panel["faces"]["north"]["texture"] == "#panel"
+            side = block["elements"][1]["faces"]
+            assert side["west"]["texture"] == side["east"]["texture"] == "#side"
+            assert side["south"]["texture"] == "#rear"
+            for el in block["elements"]:
+                if el["faces"].get("north", {}).get("texture") != "#broadcast":
+                    continue
+                for axis in (0, 1):
+                    rim = (panel["to"][axis] - panel["from"][axis]) / 16
+                    assert panel["from"][axis] + rim < el["from"][axis]
+                    assert el["to"][axis] < panel["to"][axis] - rim
+            gui = data("models/item/" + name)["display"]["gui"]
+            assert gui["rotation"] == [30, 225, 0]
+            pitch, yaw, roll = map(radians, gui["rotation"])
+            assert roll == 0
+            corners = (point for el in block["elements"] for point in product(*zip(el["from"], el["to"])))
+            projected = []
+            for x, y, z in corners:
+                rotated_z = -sin(yaw) * (x-8) + cos(yaw) * (z-8)
+                projected.append((cos(pitch) * (y-8) - sin(pitch) * rotated_z)
+                                 * gui["scale"][1] + gui["translation"][1])
+            assert abs((min(projected) + max(projected)) / 2) < .5
+            assert max(map(abs, projected)) < 8
         assert data("models/item/" + name)["parent"] == "mainframe:block/" + name
         if version == "26.1.2":
             assert data("items/" + name)["model"]["model"] in ("mainframe:item/" + name, "mainframe:block/" + name)

@@ -4,7 +4,9 @@ import net.sprocketgames.mainframe.client.ScreenFrame;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class NativeGuide extends BoardGuide {
-    NativeGuide(BoardPacket packet){super(packet);}
+    NativeGuide(BoardLayout layout,net.minecraft.core.BlockPos anchor,net.minecraft.client.gui.screens.Screen parent){
+        super(layout,anchor,parent);
+    }
     void transmit(BoardPacket packet){net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(packet);}
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent e,boolean twice){return super.mouseClicked(e,twice)||pick(e.x(),e.y(),e.button());}
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e,double dx,double dy){return drag(e.x(),e.y(),e.button(),dx,dy)||super.mouseDragged(e,dx,dy);}

@@ -145,14 +145,14 @@ final class HardwareAssemblies {
                     var flow=v.flow()==0?Severity.WARNING:Severity.NORMAL;
                     var metrics=new ArrayList<>(List.of(m("volume",v.volume()+" / "+v.capacity()+" mB",v.volume()==0?flow:Severity.NORMAL),
                             m("circulation",v.flow()+" mB/t",flow),m("blocks",v.blocks())));
-                    metrics.add(m("temperature",v.volume()>0?decimal(v.temperature(),"°C"):"—"));
+                    metrics.add(m("temperature",v.volume()>0?decimal(v.temperature(),"°C"):"·"));
                     sections.add(new Section("reservoir",pos(v.anchor()),v.capacity()+" mB",v.flow()>0?"circulating":"no_flow",metrics).severity(flow));
                 }
                 for(var c:cooling.circuits()){
                     var flow=c.flow()==0?Severity.WARNING:Severity.NORMAL;
                     var metrics=new ArrayList<>(List.of(m("segments",c.segments()),m("circulation",c.flow()+" mB/t",flow)));
-                    metrics.add(m("inlet",c.flow()>0?decimal(c.supply(),"°C"):"—"));
-                    metrics.add(m("outlet",c.flow()>0?decimal(c.returned(),"°C"):"—"));
+                    metrics.add(m("inlet",c.flow()>0?decimal(c.supply(),"°C"):"·"));
+                    metrics.add(m("outlet",c.flow()>0?decimal(c.returned(),"°C"):"·"));
                     var groups=c.devices().stream()
                             .sorted(Comparator.comparing(ReservoirNetwork.DeviceCooling::card,
                                     Comparator.nullsFirst(Comparator.comparing(HardwareAssemblies::block))))

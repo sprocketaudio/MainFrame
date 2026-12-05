@@ -3,14 +3,15 @@ package net.sprocketgames.mainframe.hardware.wiring;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
-enum CableKind {
+public enum CableKind {
     NETWORK_PATCH(CableRoutes.Domain.NETWORK, 8, .015625, "patch_lead"),
     DISPLAY_PATCH(CableRoutes.Domain.DISPLAY, 8, .015625, "display_patch_lead"),
     NETWORK(CableRoutes.Domain.NETWORK, 128, .03125, "network_cable"),
     DISPLAY(CableRoutes.Domain.DISPLAY, 128, .03125, "display_cable"),
     FIBRE(CableRoutes.Domain.NETWORK, 1024, .03125, "fibre_cable"),
     // Retain the saved ordinal and reach for installed runs. Dismantling refunds Display Cable.
-    LEGACY_FIBRE_DISPLAY(CableRoutes.Domain.DISPLAY, 1024, .03125, "display_cable");
+    LEGACY_FIBRE_DISPLAY(CableRoutes.Domain.DISPLAY, 1024, .03125, "display_cable"),
+    POWER(CableRoutes.Domain.POWER, 128, .03125, "power_cable");
 
     final CableRoutes.Domain domain;
     final int range;
@@ -23,9 +24,11 @@ enum CableKind {
         this.radius = radius;
         this.itemId = name;
     }
-    boolean patch() { return this == NETWORK_PATCH || this == DISPLAY_PATCH; }
+    public boolean patch() { return this == NETWORK_PATCH || this == DISPLAY_PATCH; }
+    public boolean display() { return domain == CableRoutes.Domain.DISPLAY; }
+    public int reach() { return range; }
     boolean fibre() { return this == FIBRE || this == LEGACY_FIBRE_DISPLAY; }
-    static CableKind of(ItemStack stack) {
+    public static CableKind of(ItemStack stack) {
         if (stack.isEmpty()) return null;
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (!id.getNamespace().equals("mainframe")) return null;
@@ -35,6 +38,7 @@ enum CableKind {
             case "network_cable" -> NETWORK;
             case "display_cable" -> DISPLAY;
             case "fibre_cable" -> FIBRE;
+            case "power_cable" -> POWER;
             default -> null;
         };
     }

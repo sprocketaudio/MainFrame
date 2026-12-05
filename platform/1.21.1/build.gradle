@@ -69,6 +69,7 @@ def embeddedCreateLibraries = tasks.register('extractCreateCompileLibraries', Sy
 }
 dependencies {
     implementation 'net.neoforged:neoforge:21.1.266'
+    compileOnly('curse.maven:jei-238222:9205121') { transitive = false }
     def ae2 = project.findProperty('aeJar') ? files(project.property('aeJar')) :
             (mods.present ? files(new File(mods.get(), 'appliedenergistics2-19.2.18.jar')) : 'curse.maven:applied-energistics-2-223794:8992605')
     compileOnly ae2

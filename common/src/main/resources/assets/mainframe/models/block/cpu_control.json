@@ -11,7 +11,8 @@
     "light": "mainframe:block/chassis_light",
     "tube": "mainframe:block/chassis_tube",
     "particle": "mainframe:block/chassis_rail",
-    "glass": "mainframe:block/chassis_glass"
+    "glass": "mainframe:block/chassis_glass",
+    "display": "mainframe:block/cpu_control_display"
   },
   "elements": [
     {
@@ -449,7 +450,13 @@
           "texture": "#chip"
         },
         "north": {
-          "texture": "#chip"
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            11
+          ]
         },
         "south": {
           "texture": "#chip"
@@ -464,33 +471,39 @@
     },
     {
       "from": [
-        4,
-        3,
+        6.75,
+        2.25,
         0.25
       ],
       "to": [
-        7,
-        4,
+        9.25,
+        4.75,
         1
       ],
       "faces": {
         "down": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "up": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "north": {
-          "texture": "#contact"
+          "texture": "#display",
+          "uv": [
+            0,
+            11,
+            5,
+            16
+          ]
         },
         "south": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "west": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "east": {
-          "texture": "#contact"
+          "texture": "#chip"
         }
       }
     },
@@ -516,7 +529,13 @@
           "texture": "#chip"
         },
         "south": {
-          "texture": "#chip"
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            11
+          ]
         },
         "west": {
           "texture": "#chip"
@@ -528,33 +547,39 @@
     },
     {
       "from": [
-        9,
-        3,
+        6.75,
+        2.25,
         15
       ],
       "to": [
-        12,
-        4,
+        9.25,
+        4.75,
         15.75
       ],
       "faces": {
         "down": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "up": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "north": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "south": {
-          "texture": "#contact"
+          "texture": "#display",
+          "uv": [
+            0,
+            11,
+            5,
+            16
+          ]
         },
         "west": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "east": {
-          "texture": "#contact"
+          "texture": "#chip"
         }
       }
     },
@@ -583,7 +608,13 @@
           "texture": "#chip"
         },
         "west": {
-          "texture": "#chip"
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            11
+          ]
         },
         "east": {
           "texture": "#chip"
@@ -593,32 +624,38 @@
     {
       "from": [
         0.25,
-        3,
-        9
+        2.25,
+        6.75
       ],
       "to": [
         1,
-        4,
-        12
+        4.75,
+        9.25
       ],
       "faces": {
         "down": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "up": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "north": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "south": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "west": {
-          "texture": "#contact"
+          "texture": "#display",
+          "uv": [
+            0,
+            11,
+            5,
+            16
+          ]
         },
         "east": {
-          "texture": "#contact"
+          "texture": "#chip"
         }
       }
     },
@@ -650,39 +687,51 @@
           "texture": "#chip"
         },
         "east": {
-          "texture": "#chip"
+          "texture": "#display",
+          "uv": [
+            0,
+            0,
+            16,
+            11
+          ]
         }
       }
     },
     {
       "from": [
         15,
-        3,
-        4
+        2.25,
+        6.75
       ],
       "to": [
         15.75,
-        4,
-        7
+        4.75,
+        9.25
       ],
       "faces": {
         "down": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "up": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "north": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "south": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "west": {
-          "texture": "#contact"
+          "texture": "#chip"
         },
         "east": {
-          "texture": "#contact"
+          "texture": "#display",
+          "uv": [
+            0,
+            11,
+            5,
+            16
+          ]
         }
       }
     }

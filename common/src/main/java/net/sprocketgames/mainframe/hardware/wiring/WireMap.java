@@ -10,12 +10,13 @@ final class WireMap {
     private static final int FORMAT = 7;
     record Cell(BlockPos pos, CableRoutes.Domain domain, int color, UUID owner, String host,boolean paid) {}
     record Port(BlockPos pos,int index) {
-        static final int FACE_COUNT=6, FRONT=FACE_COUNT+16, COUNT=FRONT+16;
+        static final int FACE_COUNT=6, FRONT=FACE_COUNT+16, POWER=FRONT+16, COUNT=POWER+24;
         static Port rear(BlockPos pos,int color){return new Port(pos,FACE_COUNT+color);}
         static Port jack(BlockPos pos,int jack){return new Port(pos,FRONT+jack);}
         Port(BlockPos pos,Direction face){this(pos,face.ordinal());}
         boolean physical(){return index<FACE_COUNT;}
         boolean jack(){return index>=FRONT;}
+        boolean power(){return index>=POWER;}
         int jackIndex(){return index-FRONT;}
         Direction face(){return Direction.values()[index];}
     }

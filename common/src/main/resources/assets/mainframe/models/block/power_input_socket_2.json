@@ -12,7 +12,8 @@
     "paint": "mainframe:block/supply_paint",
     "oxide": "mainframe:block/supply_oxide",
     "yellow": "mainframe:block/supply_yellow",
-    "red": "mainframe:block/supply_red"
+    "red": "mainframe:block/supply_red",
+    "power": "mainframe:block/power_jack"
   },
   "elements": [
     {
@@ -332,6 +333,116 @@
         },
         "east": {
           "texture": "#paint"
+        }
+      }
+    },
+    {
+      "from": [
+        0.24,
+        6.6,
+        11.15
+      ],
+      "to": [
+        1,
+        9.4,
+        13.95
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "west": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        0.23199999999999998,
+        6.75,
+        11.3
+      ],
+      "to": [
+        0.23199999999999998,
+        9.25,
+        13.8
+      ],
+      "faces": {
+        "west": {
+          "texture": "#power",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0.24,
+        6.6,
+        2.049999999999999
+      ],
+      "to": [
+        1,
+        9.4,
+        4.85
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "west": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        0.23199999999999998,
+        6.75,
+        2.1999999999999993
+      ],
+      "to": [
+        0.23199999999999998,
+        9.25,
+        4.699999999999999
+      ],
+      "faces": {
+        "west": {
+          "texture": "#power",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         }
       }
     }

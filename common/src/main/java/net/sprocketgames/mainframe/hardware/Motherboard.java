@@ -72,17 +72,10 @@ public final class Motherboard {
     private static void use(PlayerInteractEvent.RightClickBlock e) {
         if(e.isCanceled() || e.getHand()!=InteractionHand.MAIN_HAND || e.getEntity().isSpectator() || e.getFace()==null)return;
         var p=e.getEntity(); var pos=e.getPos(); var state=e.getLevel().getBlockState(pos);
-        boolean open=HardwareBlocks.isControl(state.getBlock()) && p.isShiftKeyDown() && HardwareBlocks.bothHandsEmpty(p);
         boolean corner=p.isShiftKeyDown() && p.getMainHandItem().is(tile.asItem()) && !HardwareBlocks.hasMachineMenu(state);
-        if(!open && !corner)return;
+        if(!corner)return;
         e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
         if(!(p instanceof ServerPlayer actor) || !(actor.level() instanceof ServerLevel world))return;
-        if(open){
-            if(!authorised(actor,world,pos)){msg(actor,"denied",pos.toShortString());return;}
-            var cpu=(CpuEntity)world.getBlockEntity(pos);
-            PacketDistributor.sendToPlayer(actor,new BoardPacket(BoardPacket.Action.OPEN,pos,pos,cpu.guideLayout,0,cpu.guideOrientation));
-            return;
-        }
         if(!actor.getAbilities().mayBuild || jobs.containsKey(actor.getUUID()))return;
         var target=state.is(tile)?pos:pos.relative(e.getFace());
         var area=selections.get(actor.getUUID());
@@ -101,14 +94,17 @@ public final class Motherboard {
         PacketDistributor.sendToPlayer(player,new BoardPacket(action,pos,end,layout,stage));
     }
     private static void request(ServerPlayer player,BoardPacket packet) {
-        if(!(player.level() instanceof ServerLevel world) || player.isSpectator() || !player.getAbilities().mayBuild
+        if(!(player.level() instanceof ServerLevel world) || player.isSpectator()
+                || packet.action()!=BoardPacket.Action.OPEN && !player.getAbilities().mayBuild
                 || player.distanceToSqr(packet.anchor().getCenter())>64 || !authorised(player,world,packet.anchor())
-                || packet.layout()>=BoardLayout.values().length || packet.stage()>BoardLayout.Stage.values().length)return;
+                || packet.layout()>=BoardLayout.values().length || !BoardLayout.values()[packet.layout()].wholeComputer()
+                || packet.stage()>BoardLayout.Stage.values().length)return;
         long now=world.getGameTime();
         if(Objects.equals(requests.put(player.getUUID(),now),now))return;
         var cpu=(CpuEntity)world.getBlockEntity(packet.anchor()); var layout=BoardLayout.values()[packet.layout()];
         var origin=packet.anchor();
         switch(packet.action()){
+            case OPEN -> PacketDistributor.sendToPlayer(player,new BoardPacket(BoardPacket.Action.OPEN,origin,origin,cpu.guideLayout,0,cpu.guideOrientation));
             case APPLY -> {
                 var watch=new Watch(world,origin,layout.ordinal(),packet.stage(),cpu.guideOrientation);
                 boolean hide=layout==BoardLayout.CUSTOM || watch.equals(guidance.get(player.getUUID()));

@@ -58,6 +58,8 @@
     "mainframe:reservoir_supply",
     "mainframe:reservoir_return",
     "mainframe:material_synthesiser",
-    "mainframe:induction_furnace"
+    "mainframe:induction_furnace",
+    "mainframe:thermoelectric_generator",
+    "mainframe:advanced_power_input"
   ]
 }

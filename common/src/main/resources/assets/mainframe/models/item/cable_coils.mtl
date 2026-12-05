@@ -1,0 +1,15 @@
+newmtl jacket
+Kd 1 1 1
+map_Kd #jacket
+
+newmtl boot
+Kd 1 1 1
+map_Kd #boot
+
+newmtl metal
+Kd 1 1 1
+map_Kd #metal
+
+newmtl contact
+Kd 1 1 1
+map_Kd #contact

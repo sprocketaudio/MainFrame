@@ -10,6 +10,7 @@ final class CablePath {
     final List<Vec3> points;
     final double length;
     final Set<BlockPos> cells;
+    final List<BlockPos> chunks;
 
     private boolean dirty=true;
     private BlockPos obstruction;
@@ -31,5 +32,6 @@ final class CablePath {
         var touched=new LinkedHashSet<>(CableGeometry.cells(points,kind.radius));
         touched.add(start);touched.add(end);
         cells=Collections.unmodifiableSet(touched);
+        chunks=touched.stream().map(p->new BlockPos(p.getX()&~15,0,p.getZ()&~15)).distinct().toList();
     }
 }

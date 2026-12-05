@@ -50,6 +50,11 @@ final class CableGeometry {
         var controls = new ArrayList<Vec3>();
         for (Pin pin : pins) controls.addAll(pin.approach);
         if (destination != null && !CableTerrain.loaded(world,destination.pos())) return failed("unavailable_route");
+        if (destination != null && kind == CableKind.POWER) {
+            var origin = CableTerrain.loaded(world,start.pos()) ? world.getBlockState(start.pos()) : terrain==null ? null : terrain.origin();
+            if (origin == null || !PowerSockets.compatible(origin, world.getBlockState(destination.pos())))
+                return failed("power_direction");
+        }
         if(destination!=null && kind.domain==CableRoutes.Domain.NETWORK){
             var origin=CableTerrain.loaded(world,start.pos())?world.getBlockState(start.pos()):terrain==null?null:terrain.origin();
             if(origin==null)return failed("unavailable_route");

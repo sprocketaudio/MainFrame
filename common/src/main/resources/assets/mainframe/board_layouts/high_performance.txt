@@ -97,13 +97,9 @@
 11 1  8  GRAPHICS         circuit_trace facing=up,u_minus=1,u_plus=1,v_minus=0,v_plus=0
 12 1  8  GRAPHICS         circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
 13 1  8  GRAPHICS         hardware_connector
-14 1  8  GRAPHICS         display_cable down=false,east=true,north=false,south=true,up=false,west=false
-15 1  8  GRAPHICS         display_cable down=false,east=true,north=false,south=false,up=false,west=true
-16 1  8  GRAPHICS         display_cable down=false,east=false,north=false,south=false,up=false,west=true
 13 1 12  GRAPHICS         graphics_capacity
 13 2 12  GRAPHICS         graphics_capacity
 13 1  9  GRAPHICS         graphics_output
-14 1  9  GRAPHICS         display_cable down=false,east=false,north=true,south=false,up=false,west=true
 13 1 10  GRAPHICS         graphics_capacity
 13 1 11  GRAPHICS         graphics_capacity
 13 2  8  GRAPHICS         graphics_controller
@@ -146,8 +142,6 @@
 12 1  3  NETWORK          circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
 13 1  3  NETWORK          hardware_connector
 14 1  3  NETWORK          network_controller
-15 1  3  NETWORK          network_cable down=false,east=true,north=false,south=false,up=false,west=true
-16 1  3  NETWORK          network_cable down=false,east=false,north=false,south=false,up=false,west=true
 10 1  4  NETWORK          circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
 10 1  5  NETWORK          circuit_trace facing=up,u_minus=2,u_plus=0,v_minus=1,v_plus=0
 10 1  6  NETWORK          motherboard_tile
@@ -159,8 +153,6 @@
 12 2  6  NETWORK          circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
 13 2  6  NETWORK          hardware_connector
 14 2  6  NETWORK          network_controller
-15 2  6  NETWORK          network_cable down=false,east=true,north=false,south=false,up=false,west=true
-16 2  6  NETWORK          network_cable down=false,east=false,north=false,south=false,up=false,west=true
  6 1  1  POWER            hardware_connector
  7 1  1  POWER            power_controller
  8 1  1  POWER            hardware_connector
@@ -205,3 +197,4 @@
 10 2 12  POWER            backup_battery
  9 2 12  POWER            backup_battery
 11 2 12  POWER            power_input
+16 1 10  GRAPHICS         terminal facing=east

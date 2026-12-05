@@ -7,7 +7,8 @@
     "metal": "mainframe:block/chassis_steel",
     "dark": "mainframe:block/chassis_dark",
     "network": "mainframe:block/switch_jack",
-    "instrument": "mainframe:block/basic_computer"
+    "instrument": "mainframe:block/basic_computer",
+    "power": "mainframe:block/power_jack"
   },
   "elements": [
     {
@@ -472,29 +473,6 @@
     {
       "from": [
         6.75,
-        6.75,
-        15.008
-      ],
-      "to": [
-        9.25,
-        9.25,
-        15.008
-      ],
-      "faces": {
-        "south": {
-          "texture": "#network",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        6.75,
         13.008,
         6.75
       ],
@@ -529,6 +507,29 @@
       "faces": {
         "down": {
           "texture": "#network",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11.25,
+        9.0,
+        15.008
+      ],
+      "to": [
+        13.75,
+        11.5,
+        15.008
+      ],
+      "faces": {
+        "south": {
+          "texture": "#power",
           "uv": [
             0,
             0,

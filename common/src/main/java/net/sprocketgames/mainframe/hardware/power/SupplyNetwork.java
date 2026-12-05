@@ -187,11 +187,10 @@ public final class SupplyNetwork {
         if (state.getBlock() instanceof SupplyBlock && LoadedWorld.blockEntity(world, p) instanceof PowerNode node) {
             var g = group(node);
             next = state.setValue(BlockStateProperties.LIT, g.formed() && node.stored() > 0);
-            if (node.role() == Part.POWER_INPUT) {
+            if (node.role().powerInput()) {
                 int sockets = node.exposedFaces(g);
                 boolean charged = g.formed() && (g.controller.stored() > 0 || g.batteries.stream().anyMatch(bank -> bank.stored() > 0));
-                next = next.setValue(BlockStateProperties.LIT, charged).setValue(SupplyBlock.Input.ADVANCED,
-                        g.formed() && g.controller.role() == Part.ADVANCED_POWER_CONTROLLER);
+                next = next.setValue(BlockStateProperties.LIT, charged);
                 for (var entry : SupplyBlock.Input.FACES.entrySet()) {
                     Direction side = entry.getKey();
                     var face = SupplyBlock.Input.Face.SOCKET;

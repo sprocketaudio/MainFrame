@@ -20,26 +20,23 @@ public final class PortPanel {
     private final List<Button> controls = new ArrayList<>();
     private final Button[] families = new Button[Family.values().length];
     private final java.util.function.IntFunction<String> chemicalName;
-    private Button toggle, useHeld, allowAll;
+    private final Button useHeld, allowAll;
     private Family family = Family.ITEM;
     private boolean opened;
 
-    public PortPanel(PortMenuData data, int left,int top,int width, Consumer<Button> register,IntConsumer send) {
-        this(data,left,top,width,register,send,i -> "");
-    }
     public PortPanel(PortMenuData data, int left,int top,int width, Consumer<Button> register,IntConsumer send,
                      java.util.function.IntFunction<String> chemicalName) {
         this.chemicalName=chemicalName;
         this.data=data; this.left=left; this.top=top; this.width=width; this.register=register; this.send=send;
-        toggle = make(width-70,3,63,16,"settings",() -> opened=!opened);
-        for (var f : Family.values()) families[f.ordinal()] = make(8+69*f.ordinal(),28,66,18,f.name().toLowerCase(java.util.Locale.ROOT),() -> family=f);
-        useHeld=make(8,64,114,17,"held",() -> action(0));
-        allowAll=make(width-268,142,76,17,"any",() -> action(1));
-        make(150,84,23,17,"-",() -> action(2)); make(176,84,23,17,"+",() -> action(3));
-        make(150,104,23,17,"-",() -> action(4)); make(176,104,23,17,"+",() -> action(5));
-        make(width-189,142,76,17,"reset",() -> action(6));
-        make(width-113,142,105,17,"release",() -> send.accept(PortMenuData.RELEASE));
-        update();
+        int tabWidth=(width-9)/families.length;
+        for (var f : Family.values()) families[f.ordinal()] = make(f.ordinal()*(tabWidth+3),0,tabWidth,18,f.name().toLowerCase(java.util.Locale.ROOT),() -> family=f);
+        useHeld=make(0,37,114,17,"held",() -> action(0));
+        allowAll=make(118,37,width-118,17,"any",() -> action(1));
+        make(width-46,59,21,17,"-",() -> action(2)); make(width-21,59,21,17,"+",() -> action(3));
+        make(width-46,79,21,17,"-",() -> action(4)); make(width-21,79,21,17,"+",() -> action(5));
+        make(0,118,82,17,"reset",() -> action(6));
+        make(width-105,118,105,17,"release",() -> send.accept(PortMenuData.RELEASE));
+        update(false);
     }
     private Component text(String part,Object... args) { return Component.translatable("gui.mainframe.port."+part,args); }
     private Button make(int x,int y,int w,int h,String label,Runnable click) {
@@ -51,16 +48,15 @@ public final class PortPanel {
         return button;
     }
     private void action(int id) { send.accept(PortMenuData.button(family,id)); }
-    public boolean open() { return opened && data.available(); }
-    public void update() {
-        if (!data.available()) opened=false;
+    public boolean open() { return opened; }
+    public void update(boolean visible) {
+        opened=visible && data.available();
         for (var control : controls) control.visible = open();
         families[Family.CHEMICAL.ordinal()].visible=open() && data.chemicals();
         if (!data.chemicals() && family==Family.CHEMICAL) family=Family.ITEM;
-        toggle.visible=data.available();
-        toggle.setMessage(text(open() ? "back" : "settings"));
         for (var f : Family.values()) families[f.ordinal()].active=f!=family;
         useHeld.active = allowAll.active = family!=Family.ENERGY;
+        useHeld.setMessage(text(family==Family.FLUID?"held_fluid":family==Family.CHEMICAL?"held_chemical":"held"));
     }
     public void labels(DrawLabel draw) {
         int filter=data.number(family,Field.FILTER);
@@ -71,12 +67,19 @@ public final class PortPanel {
                     : BuiltInRegistries.FLUID.getKey(BuiltInRegistries.FLUID.byId(filter)).toString();
             filterText=Component.literal(name);
         }
-        draw.draw(text("filter",filterText),9,50);
-        draw.draw(text("rate",amount(Field.RATE)),9,88);
-        draw.draw(text("batch",amount(Field.BATCH)),9,108);
+        draw.draw(text("filter",filterText),0,23);
+        draw.draw(text("rate",amount(Field.RATE)),0,64);
+        draw.draw(text("batch",amount(Field.BATCH)),0,84);
         int flow=data.number(family,Field.FLOW);
         draw.draw(flow<0 ? text("delivered",data.number(family,Field.DELIVERED))
-                : text("flow",flow,data.number(family,Field.DELIVERED)),9,126);
+                : text("flow",flow,data.number(family,Field.DELIVERED)),0,103);
+    }
+    void paint(ScreenFrame.Surface surface,net.minecraft.client.gui.Font font,int mouseX,int mouseY) {
+        for(var control:controls)if(control.visible){
+            var tone=control==allowAll || control==controls.getLast()?ActionTone.REMOVE:
+                    control==controls.get(controls.size()-2)?ActionTone.DELETE:null;
+            ScreenFrame.button(surface,font,control,mouseX,mouseY,tone,false,false);
+        }
     }
     private Component amount(Field key) {
         int n=data.number(family,key);

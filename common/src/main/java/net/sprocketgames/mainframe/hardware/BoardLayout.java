@@ -23,22 +23,34 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 /** Coordinates describe the unrotated example in its own footprint. */
 public enum BoardLayout {
-    CUSTOM(10,9,"compact",List.of(
-            "..#####...",
-            "..#####...",
-            "########..",
-            "########..",
-            "########..",
-            "##########",
-            "#########.",
-            "....#####.",
-            "......###.")),
+    CUSTOM(9,8,"compact",List.of(
+            "######...",
+            "######...",
+            "######...",
+            "#########",
+            "#########",
+            "#########",
+            "#########",
+            "#########")),
     COMPACT(9,8,"compact",List.of()),
     EXPANDED(11,10,"expanded",List.of()),
-    HIGH_PERFORMANCE(17,15,"high_performance",List.of());
+    HIGH_PERFORMANCE(17,15,"high_performance",List.of()),
+    POWER_BASIC("power",1,4), POWER_BACKUP("power",1,3),
+    POWER_ADVANCED("advanced_power",1,4), POWER_ADVANCED_BACKUP("advanced_power",1,3),
+    GRAPHICS_DESKTOP("graphics",4,1), GRAPHICS_MINING("graphics",3,2),
+    BANK_SINGLE("memory",2,1), BANK_SHARED("memory",3,3),
+    DRIVE_SMALL("storage",3,1), DRIVE_LARGE("storage",3,2),
+    NETWORK_SOCKET("network",2,1),
+    ARRAY_LOCAL("communications",2,1), ARRAY_DIMENSIONAL("communications",2,3),
+    TANK_SMALL("reservoir",1,1), TANK_CIRCULATION("reservoir",3,2),
+    GENERATOR_BASIC("thermoelectric_generator",1,1),
+    GENERATOR_IMPROVED("thermoelectric_generator",3,1),
+    GENERATOR_EXTENDED("thermoelectric_generator",5,2);
 
     public enum Stage { FOUNDATION, CPU, POWER, MEMORY, NETWORK, GRAPHICS, COOLING, STORAGE, COMMUNICATIONS }
     public record Cell(BlockPos pos, String id, Set<Stage> stages, Map<String,String> properties) {
+        boolean fluidSource(){return id.equals("minecraft:water") || id.equals("minecraft:lava");}
+        String materialId(){return fluidSource()?id+"_bucket":id;}
         public boolean inStage(int focus){
             return focus==0 || stages.contains(Stage.values()[focus-1]);
         }
@@ -69,8 +81,9 @@ public enum BoardLayout {
                 return state.getValue(CpuParts.Ram.ALONG_X) == (worldFacing(along,orientation).getAxis()==Direction.Axis.X);
             }
             var face=face();
-            return face==null || state.hasProperty(BlockStateProperties.FACING)
-                    && state.getValue(BlockStateProperties.FACING)==worldFacing(face,orientation);
+            if(face==null)return true;
+            var facing=state.hasProperty(BlockStateProperties.FACING)?BlockStateProperties.FACING:BlockStateProperties.HORIZONTAL_FACING;
+            return state.hasProperty(facing) && state.getValue(facing)==worldFacing(face,orientation);
         }
         int isolatedFaces(Block block,int orientation){
             int stored=HardwareBlocks.SurfaceTrace.isolatedFaces(state(block));
@@ -83,27 +96,68 @@ public enum BoardLayout {
     }
 
     public final int width,depth,height;
+    public final String topic;
     private final BlockPos controlOffset;
     public final List<Cell> cells;
     public final Map<String,Integer> materials;
 
     BoardLayout(int width,int depth,String example,List<String> footprint) {
+        this("computer",width,depth,example,footprint);
+    }
+    BoardLayout(String topic,int width,int depth){
+        this(topic,width,depth,null,List.of());
+    }
+    BoardLayout(String topic,int width,int depth,String example,List<String> footprint){
+        this.topic=topic;
         this.width=width;
         this.depth=depth;
         var parts=new ArrayList<Cell>();
-        for(int z=0;z<depth;z++)for(int x=0;x<width;x++){
+        if(wholeComputer())for(int z=0;z<depth;z++)for(int x=0;x<width;x++){
             char tile=footprint.isEmpty() ? '#' : footprint.get(z).charAt(x);
             if(tile!='.')parts.add(new Cell(new BlockPos(x,0,z),"motherboard_tile",
                     Set.of(Stage.FOUNDATION),Map.of()));
         }
-        loadExample(example,parts);
-        controlOffset=parts.stream().filter(cell->cell.id().equals("cpu_control")).findFirst().orElseThrow().pos();
+        loadExample(example==null?key():example,parts);
+        controlOffset=wholeComputer()?parts.stream().filter(cell->cell.id().equals("cpu_control")).findFirst().orElseThrow().pos():BlockPos.ZERO;
         cells=List.copyOf(parts);
         height=parts.stream().mapToInt(cell->cell.pos().getY()+1).max().orElseThrow();
         var counts=new TreeMap<String,Integer>();
-        parts.forEach(cell->counts.merge(cell.id(),1,Integer::sum));
+        parts.forEach(cell->counts.merge(cell.materialId(),1,Integer::sum));
         materials=Collections.unmodifiableMap(counts);
     }
+
+    public boolean wholeComputer(){return topic.equals("computer");}
+
+    Direction previewFront(){
+        String frontBlock=wholeComputer()?"terminal":
+                topic.equals("thermoelectric_generator")?"thermoelectric_generator":null;
+        if(frontBlock!=null)return cells.stream().filter(cell->cell.id().equals(frontBlock))
+                .map(Cell::face).filter(face->face!=null && face.getAxis().isHorizontal())
+                .findFirst().orElse(Direction.SOUTH);
+        // These layouts run north-south, so the east face shows the full assembly.
+        return switch(this){
+            case POWER_BASIC, POWER_BACKUP, POWER_ADVANCED, POWER_ADVANCED_BACKUP, ARRAY_DIMENSIONAL -> Direction.EAST;
+            default -> Direction.SOUTH;
+        };
+    }
+
+    public static BoardLayout forController(String id){
+        return switch(id){
+            case "cpu_control", "motherboard_tile" -> COMPACT;
+            case "power_controller" -> POWER_BASIC;
+            case "advanced_power_controller" -> POWER_ADVANCED;
+            case "network_controller" -> NETWORK_SOCKET;
+            case "graphics_controller" -> GRAPHICS_DESKTOP;
+            case "drive_controller" -> DRIVE_SMALL;
+            case "communications_array" -> ARRAY_LOCAL;
+            case "ram" -> BANK_SINGLE;
+            case "dense_ram" -> BANK_SHARED;
+            case "coolant_reservoir" -> TANK_SMALL;
+            case "thermoelectric_generator" -> GENERATOR_BASIC;
+            default -> null;
+        };
+    }
+    List<BoardLayout> examples(){return java.util.Arrays.stream(values()).filter(v->v.topic.equals(topic)).toList();}
 
     private static void loadExample(String name,List<Cell> parts){
         String path="/assets/mainframe/board_layouts/"+name+".txt";
