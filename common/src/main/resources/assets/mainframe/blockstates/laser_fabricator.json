@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "mainframe:block/laser_fabricator",
+      "y": 0
+    },
+    "facing=east,lit=false": {
+      "model": "mainframe:block/laser_fabricator",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "mainframe:block/laser_fabricator",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "mainframe:block/laser_fabricator",
+      "y": 270
+    },
+    "facing=north,lit=true": {
+      "model": "mainframe:block/laser_fabricator_lit",
+      "y": 0
+    },
+    "facing=east,lit=true": {
+      "model": "mainframe:block/laser_fabricator_lit",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "mainframe:block/laser_fabricator_lit",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "mainframe:block/laser_fabricator_lit",
+      "y": 270
+    }
+  }
+}

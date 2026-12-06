@@ -18,6 +18,7 @@
     }
   },
   "result": {
-    "id": "mainframe:coolant_pipe"
+    "id": "mainframe:coolant_pipe",
+    "count": 8
   }
 }

@@ -14,14 +14,10 @@
   },
   "rewards": {
     "recipes": [
-      "mainframe:processor",
-      "mainframe:graphics_processor",
-      "mainframe:parallel_unit",
       "mainframe:cpu_control",
       "mainframe:graphics_controller",
       "mainframe:drive_controller",
-      "mainframe:network_controller",
-      "mainframe:dense_ram"
+      "mainframe:network_controller"
     ]
   }
 }

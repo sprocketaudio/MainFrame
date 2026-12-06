@@ -1,0 +1,22 @@
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 6
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 2
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:drive_platter",
+    "count": 2
+  },
+  "work": 800
+}

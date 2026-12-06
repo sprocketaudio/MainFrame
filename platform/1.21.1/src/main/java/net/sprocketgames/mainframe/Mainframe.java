@@ -41,10 +41,14 @@ public final class Mainframe {
             net.sprocketgames.mainframe.manufacturing.NativeInjector.Housing::new);
     private static final DeferredBlock<Block> EXTRACTOR = block("mineral_extractor",
             properties -> new MachineBlock(properties,false,true));
+    private static final DeferredBlock<Block> PRESS = block("industrial_press",
+            properties -> new MachineBlock(properties,net.sprocketgames.mainframe.manufacturing.MachineKind.PRESS));
+    private static final DeferredBlock<Block> LASER = block("laser_fabricator",
+            properties -> new MachineBlock(properties,net.sprocketgames.mainframe.manufacturing.MachineKind.LASER));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<net.sprocketgames.mainframe.manufacturing.NativeInjector>> INJECTOR_ENTITY =
             ENTITIES.register("reagent_injector", () -> BlockEntityType.Builder.of(net.sprocketgames.mainframe.manufacturing.NativeInjector::new,INJECTOR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeMachine>> MACHINES = ENTITIES.register(
-            "manufacturing", () -> BlockEntityType.Builder.of(NativeMachine::new,SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get()).build(null));
+            "manufacturing", () -> BlockEntityType.Builder.of(NativeMachine::new,SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get(),PRESS.get(),LASER.get()).build(null));
     public Mainframe(IEventBus bus, net.neoforged.fml.ModContainer container) {
         net.sprocketgames.mainframe.runtime.NetworkConfig.register(container);
         HardwareBlocks.register(bus, Mainframe::block);

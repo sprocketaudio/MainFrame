@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:integrated_circuit",
+      "count": 2
+    },
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 2
+    },
+    {
+      "item": "minecraft:amethyst_shard",
+      "count": 4
+    }
+  ],
+  "result": {
+    "item": "mainframe:graphics_processor",
+    "count": 2
+  },
+  "work": 1600
+}

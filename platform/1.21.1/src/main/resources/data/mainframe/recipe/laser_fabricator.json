@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IWI",
+    "BAB",
+    "ICI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "mainframe:silicon_wafer"
+    },
+    "B": {
+      "item": "mainframe:circuit_board"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "mainframe:cinderglass"
+    }
+  },
+  "result": {
+    "id": "mainframe:laser_fabricator",
+    "count": 1
+  }
+}

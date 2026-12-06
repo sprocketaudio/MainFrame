@@ -3,16 +3,17 @@
   "category": "redstone",
   "pattern": [
     "ICI",
-    "RQR",
+    "RBR",
     "ICI"
   ],
   "key": {
-    "C": "mainframe:network_cable",
     "I": "minecraft:iron_ingot",
+    "C": "mainframe:network_cable",
     "R": "minecraft:redstone",
-    "Q": "minecraft:quartz"
+    "B": "mainframe:circuit_board"
   },
   "result": {
-    "id": "mainframe:network_switch"
+    "id": "mainframe:network_switch",
+    "count": 1
   }
 }

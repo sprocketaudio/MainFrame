@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "D",
+    "P",
+    "R"
+  ],
+  "key": {
+    "D": "minecraft:redstone",
+    "P": "mainframe:coolant_pipe",
+    "R": "mainframe:coolant_reservoir"
+  },
+  "result": {
+    "id": "mainframe:reservoir_supply",
+    "count": 1
+  }
+}

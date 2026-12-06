@@ -1,0 +1,18 @@
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 3
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 3
+    }
+  ],
+  "result": {
+    "item": "mainframe:hardware_casing",
+    "count": 8
+  },
+  "work": 400
+}

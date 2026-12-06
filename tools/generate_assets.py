@@ -361,12 +361,6 @@ def construction_assets():
     loot = json.loads((SHARED / "data/mainframe/loot_table/blocks/hardware_casing.json").read_text())
     loot["pools"][0]["entries"][0]["name"] = "mainframe:motherboard_tile"
     write_json(SHARED / "data/mainframe/loot_table/blocks/motherboard_tile.json", loot)
-    ingredients = {"C": "minecraft:copper_ingot", "T": "minecraft:smooth_stone"}
-    for version in ("1.21.1", "26.1.2"):
-        keys = {k: {"item": v} for k, v in ingredients.items()} if version == "1.21.1" else ingredients
-        write_json(ROOT / "platform" / version / "src/main/resources/data/mainframe/recipe/motherboard_tile.json",
-                   {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["CCC", "TTT"],
-                    "key": keys, "result": {"id": "mainframe:motherboard_tile", "count": 12}})
     trace_models()
 
 

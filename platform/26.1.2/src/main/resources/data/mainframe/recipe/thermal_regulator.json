@@ -3,12 +3,13 @@
   "category": "redstone",
   "pattern": [
     "ICI",
-    " X ",
+    "WXW",
     "ICI"
   ],
   "key": {
     "I": "minecraft:iron_ingot",
     "C": "minecraft:copper_ingot",
+    "W": "mainframe:silicon_wafer",
     "X": "minecraft:blast_furnace"
   },
   "result": {

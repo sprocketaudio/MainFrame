@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "mainframe:block/industrial_press",
+      "y": 0
+    },
+    "facing=east,lit=false": {
+      "model": "mainframe:block/industrial_press",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "mainframe:block/industrial_press",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "mainframe:block/industrial_press",
+      "y": 270
+    },
+    "facing=north,lit=true": {
+      "model": "mainframe:block/industrial_press_lit",
+      "y": 0
+    },
+    "facing=east,lit=true": {
+      "model": "mainframe:block/industrial_press_lit",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "mainframe:block/industrial_press_lit",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "mainframe:block/industrial_press_lit",
+      "y": 270
+    }
+  }
+}

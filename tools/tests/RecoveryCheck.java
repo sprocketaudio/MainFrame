@@ -53,6 +53,7 @@ public final class RecoveryCheck {
         check(stock==0 && completed==1,"four parallel completions cannot spend the same reagent");
         extraction(gson);
         signatureCompatibility();
+        fabricationRules();
         System.out.println("Recovery modes, recipes and batch accounting checks passed");
     }
 
@@ -122,6 +123,36 @@ public final class RecoveryCheck {
 
     private static void check(boolean value,String message){
         if(!value)throw new AssertionError(message);
+    }
+
+    private static void fabricationRules(){
+        var ingredients=java.util.List.of(new FabricationRecipes.Ingredient(java.util.List.of("mainframe:circuit_board"),2),
+                new FabricationRecipes.Ingredient(java.util.List.of("mainframe:silverspar"),1),
+                new FabricationRecipes.Ingredient(java.util.List.of("minecraft:redstone"),1));
+        var wafer=new FabricationRecipes.Recipe("mainframe:press/logic_wafer","industrial_press",ingredients,
+                "mainframe:silicon_wafer",4,800);
+        var alternate=new FabricationRecipes.Recipe("example:alternate","industrial_press",ingredients,
+                wafer.output(),wafer.count(),wafer.work());
+        var revised=new FabricationRecipes.Recipe(wafer.id(),wafer.machine(),ingredients,
+                wafer.output(),wafer.count(),801);
+        check(!wafer.fingerprint().equals(alternate.fingerprint()),"distinct recipes with the same product keep distinct IDs");
+        check(!wafer.fingerprint().equals(revised.fingerprint()),"recipe reload invalidates old work");
+        int[] stock={5,2,2};
+        check("Missing input".equals(wafer.waiting(i->i==1?0:stock[i],4)),"missing second input");
+        check("Missing input".equals(wafer.waiting(i->i==2?0:stock[i],4)),"missing or incompatible third input");
+        check("Output full".equals(wafer.waiting(i->stock[i],3)),"output must fit a full batch");
+        check("Output full".equals(wafer.waiting(i->stock[i],0)),"incompatible output exposes zero room");
+        long target=wafer.batchTarget(5);
+        check(target==8,"a five-item target rounds to two full batches");
+        int produced=0;
+        while(produced<target && wafer.waiting(i->stock[i],64-produced)==null){
+            for(int i=0;i<stock.length;i++)stock[i]-=ingredients.get(i).count();
+            produced+=wafer.count();
+        }
+        check(produced==8 && java.util.Arrays.equals(stock,new int[]{1,0,0}),"two batches consume each ingredient once per batch");
+        check(MachineKind.PRESS.basic() && MachineKind.LASER.basic() && !MachineKind.SYNTHESISER.basic(),
+                "starter host admits both fabrication machines without admitting synthesis");
+        System.out.println("Fabrication recipe identity, availability, fixed batches and Basic eligibility checked");
     }
 
     private static void signatureCompatibility() throws Exception {

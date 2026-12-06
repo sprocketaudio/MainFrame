@@ -38,7 +38,7 @@ public final class AttachmentShapes {
         }
     }
 
-    private static VoxelShape[] rotate(double[][] boxes){
+    static VoxelShape[] rotate(double[][] boxes){
         var directions=Direction.values();
         var result=new VoxelShape[directions.length];
         for(var front:directions){

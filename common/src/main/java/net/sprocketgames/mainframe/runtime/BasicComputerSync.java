@@ -161,7 +161,7 @@ public final class BasicComputerSync {
                 }
             }
         }
-        if(network!=null)for(var machine:network.furnaces(actor)){
+        if(network!=null)for(var machine:network.manufacturingMachines(actor)){
             int active=powered?machine.activeProductionJobs():0;
             devices.add(row(machine,machine.deviceId(),machine.configuredName(),"",-1,active,usable && powered,false,false));
             furnaces++;jobs+=active;

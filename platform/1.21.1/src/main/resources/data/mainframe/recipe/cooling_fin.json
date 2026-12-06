@@ -15,6 +15,7 @@
     }
   },
   "result": {
-    "id": "mainframe:cooling_fin"
+    "id": "mainframe:cooling_fin",
+    "count": 4
   }
 }

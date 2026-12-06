@@ -17,7 +17,11 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Server-validated production recipes for optional client recipe viewers. */
 public final class ProductionCatalogue {
     public record Row(String machine,String stage,String input,int inputs,String output,int outputs,
-                      String reagent,int reagents,int work) {}
+                      String reagent,int reagents,int work,String recipeId,List<FabricationRecipes.Ingredient> ingredients) {
+        Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work){
+            this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,"",List.of());
+        }
+    }
     private static final int PAGE=16;
     private static final com.google.gson.Gson JSON=new com.google.gson.Gson();
     private static List<Row> visible=List.of();
@@ -45,10 +49,14 @@ public final class ProductionCatalogue {
             var world=event.getPlayerList().getServer().overworld();
             if(event.getPlayer()==null)ManufacturingService.clearRecipes();
             var rows=rows(world);
-            for(int i=0;i==0 || i<rows.size();i+=PAGE){
+            for(int i=0;i==0 || i<rows.size();){
                 int end=Math.min(i+PAGE,rows.size());
-                var packet=new Page(i==0,end==rows.size(),JSON.toJson(rows.subList(i,end)));
+                String json=JSON.toJson(rows.subList(i,end));
+                while(json.length()>32767 && end>i+1)json=JSON.toJson(rows.subList(i,--end));
+                var packet=new Page(i==0,end==rows.size(),json);
                 event.getRelevantPlayers().forEach(player->PacketDistributor.sendToPlayer(player,packet));
+                if(end==0)break;
+                i=end;
             }
         });
     }
@@ -71,6 +79,12 @@ public final class ProductionCatalogue {
 
     private static List<Row> rows(ServerLevel world){
         var rows=new java.util.LinkedHashSet<Row>();
+        for(var recipe:FabricationRecipes.all(world).values()){
+            var row=new Row(recipe.machine(),recipe.machine().equals("industrial_press")?"pressing":"fabrication","",0,
+                    recipe.output(),recipe.count(),"",0,recipe.work(),recipe.id(),recipe.ingredients());
+            if(JSON.toJson(row).length()<32760)rows.add(row);
+            else com.mojang.logging.LogUtils.getLogger().warn("Fabrication recipe {} exceeds the viewer packet limit",recipe.id());
+        }
         for(boolean extract:new boolean[]{false,true}){
             String machine=extract?"mineral_extractor":"induction_furnace";
             var index=FurnaceRecipes.at(world,extract);

@@ -19,7 +19,7 @@ public final class DesktopReference {
     static final List<Chapter> CHAPTERS=List.of(
             new Chapter("help_discovery"),new Chapter("first_steps"),new Chapter("furnaces"),
             new Chapter("power"),new Chapter("basic_automation"),new Chapter("wiring"),
-            new Chapter("hardware"),new Chapter("modular_computer"),new Chapter("peripherals"),
+            new Chapter("electronics"),new Chapter("hardware"),new Chapter("modular_computer"),new Chapter("peripherals"),
             new Chapter("operating_system"),new Chapter("gpu_mining"),new Chapter("material_synthesis"),
             new Chapter("advanced_automation"),new Chapter("monitoring"),new Chapter("beyond_foundations"));
     public record Entry(Section section,String group,String id,String title,String text,Input input,String action,
@@ -63,6 +63,7 @@ public final class DesktopReference {
                 "input.coolant_volume","input.coolant_fill","input.coolant_circulation","input.coolant_temperature","input.coolant_heat",
                 "hardware.cables","hardware.network","hardware.freestanding","hardware.concealed","hardware.broadcast",
                 "hardware.wireless","hardware.router","tablet","start.access","production.induction_furnace",
+                "production.industrial_press","production.laser_fabricator",
                 "app.manufacturing","app.mining","production.partitions","production.material_synthesiser","production.io",
                 "production.line","hardware.devices","redstone","gate","node.sensor",
                 "node.threshold","node.and","node.or","node.not","node.delay",
@@ -312,7 +313,8 @@ public final class DesktopReference {
                     text(id),null,"",switch(app){
                         case ANALYTICS -> List.of("mainframe:drive_controller","mainframe:drive_platter");
                         case MINING -> List.of("mainframe:graphics_processor","mainframe:drive_platter");
-                        case MANUFACTURING -> List.of("mainframe:material_synthesiser","mainframe:induction_furnace");
+                        case MANUFACTURING -> List.of("mainframe:material_synthesiser","mainframe:induction_furnace",
+                                "mainframe:industrial_press","mainframe:laser_fabricator");
                         case EDIT,PROGRAMS -> List.of("mainframe:ram");
                         case DEVICES -> List.of("mainframe:network_controller","mainframe:sensor","mainframe:actuator");
                         case PORT -> List.of("mainframe:resource_interface");default -> List.of();
@@ -334,6 +336,11 @@ public final class DesktopReference {
                     text(id),null,"",List.of("mainframe:"+machine),List.of(),
                     machine.equals("induction_furnace")?List.of(part("how",id+".use"),part("power_processing",id+".work"),
                             part("expanding_production",id+".expand")):List.of(part("how",id+".use"),part("production.material_synthesiser.processing_heading",id+".work"))));
+        }
+        for(String machine:List.of("industrial_press","laser_fabricator")){
+            String id="production."+machine;
+            entries.add(new Entry(Section.HARDWARE,"hardware",id,Component.translatable("block.mainframe."+machine).getString(),
+                    text(id),null,"",List.of("mainframe:"+machine),List.of(),List.of(part("how",id+".use"),part("power_processing",id+".work"))));
         }
         entries.add(new Entry(Section.HARDWARE,"hardware","production.io",text("production.io"),text("production.io.body"),null,"",
                 List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of(),

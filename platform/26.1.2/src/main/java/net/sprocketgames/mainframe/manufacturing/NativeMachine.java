@@ -39,6 +39,9 @@ public final class NativeMachine extends MachineEntity {
         if(level instanceof ServerLevel w && getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT))
             w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
     }
+    static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> fabricationTag(String id){
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,net.minecraft.resources.Identifier.parse(id));
+    }
     static ItemStack itemStack(String name){
         var id=Identifier.tryParse(name);
         return id==null?ItemStack.EMPTY:BuiltInRegistries.ITEM.getOptional(id).map(ItemStack::new).orElse(ItemStack.EMPTY);
@@ -137,7 +140,7 @@ public final class NativeMachine extends MachineEntity {
             set(i,r.toStack(stack(i).getCount()+n));return n;
         }
         public int extract(int i,ItemResource r,int count,TransactionContext tx){
-            var prev=stack(i);if(count<=0 || i%2==0 && !canExtractInput(i) || !permits(face(side),prev,false) || !r.equals(ItemResource.of(prev)))return 0;
+            var prev=stack(i);if(count<=0 || isInput(i) && !canExtractInput(i) || !permits(face(side),prev,false) || !r.equals(ItemResource.of(prev)))return 0;
             int n=Math.min(count,prev.getCount());
             journals.computeIfAbsent(i,SlotJournal::new).record(tx);set(i,prev.copyWithCount(prev.getCount()-n));return n;
         }

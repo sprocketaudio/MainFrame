@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " I ",
+    "CRC",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "mainframe:display_cable",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "mainframe:compact_display_bus",
+    "count": 1
+  }
+}

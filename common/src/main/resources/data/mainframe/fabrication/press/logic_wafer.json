@@ -1,0 +1,22 @@
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {
+      "item": "mainframe:circuit_board",
+      "count": 2
+    },
+    {
+      "item": "mainframe:silverspar",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:silicon_wafer",
+    "count": 4
+  },
+  "work": 800
+}

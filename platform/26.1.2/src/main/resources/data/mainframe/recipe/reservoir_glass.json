@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "mainframe:coolant_reservoir",
+    "minecraft:glass"
+  ],
+  "result": {
+    "id": "mainframe:reservoir_glass",
+    "count": 1
+  }
+}

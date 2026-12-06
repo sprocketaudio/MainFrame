@@ -20,7 +20,7 @@ public final class ManufacturingService {
     }
 
     private ManufacturingService() {}
-    public static void clearRecipes(){FurnaceRecipes.clear();RecoveryRecipes.clear();displayNames.clear();catalogueRevision++;}
+    public static void clearRecipes(){FurnaceRecipes.clear();RecoveryRecipes.clear();FabricationRecipes.clear();displayNames.clear();catalogueRevision++;}
     public static int catalogueRevision(){return catalogueRevision;}
     private static MachineEntity nearby(ServerPlayer p,BlockPos pos){
         if(pos==null || !pos.closerToCenterThan(p.position(),8) || !(p.level() instanceof ServerLevel w))return null;
@@ -71,7 +71,8 @@ public final class ManufacturingService {
             String item=j.id,input="",reagent=""; long goal=0;
             int batchInput=0,batchOutput=0,reagentCount=0;
             boolean sameProcess=true;
-            int inputCount=j.input.getCount(),outputCount=j.output.getCount();
+            int inputCount=j.input.getCount()+j.second.getCount()+j.third.getCount(),outputCount=j.output.getCount();
+            List<ProductionView.Ingredient> ingredients=List.of();
             MachineEntity.Job reading=j;
             if(m.furnace){
                 item=j.selection();
@@ -94,13 +95,22 @@ public final class ManufacturingService {
                         }
                     }
                 }
+            }else if(m.kind.fabrication()){
+                var definition=FabricationRecipes.get(level,m.type(),j.id);
+                if(definition!=null){
+                    item=definition.output();
+                    goal=definition.work();
+                    batchOutput=definition.count();
+                    ingredients=recipeIngredients(definition,j);
+                    sameProcess=definition.fingerprint().equals(j.activeRecipe);
+                }
             }else{
                 var resource=MiningService.resource(j.id);if(resource!=null)goal=resource.synthesisSteps();
             }
             return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
                     inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount,
                     goal>0 && sameProcess && m.state(reading).equals("Working")
-                            ? reading.workRate(level.getGameTime())*20*batchOutput/goal : 0);
+                            ? reading.workRate(level.getGameTime())*20*batchOutput/goal : 0,ingredients);
         }).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();
@@ -131,6 +141,27 @@ public final class ManufacturingService {
         return matches.toList();
     }
     private static boolean matchesItem(String item,String needle){return item.contains(needle) || itemName(item).contains(needle);}
+    private static List<ProductionView.Ingredient> recipeIngredients(FabricationRecipes.Recipe recipe,MachineEntity.Job job){
+        var ingredients=new ArrayList<ProductionView.Ingredient>();
+        for(int slot=0;slot<recipe.ingredients().size();slot++){
+            var ingredient=recipe.ingredients().get(slot);
+            var stack=job==null?ItemStack.EMPTY:job.ingredient(slot);
+            boolean match=ingredient.accepts(stack);
+            ingredients.add(new ProductionView.Ingredient(match?MachineEntity.item(stack):ingredient.items().getFirst(),
+                    ingredient.count(),Math.max(0,ingredient.count()-(match?stack.getCount():0))));
+        }
+        return List.copyOf(ingredients);
+    }
+    public static ProductionView.Choices fabricationChoices(ServerLevel world,String machine,String search,int offset){
+        String term=search.toLowerCase(Locale.ROOT).strip();
+        var matches=FabricationRecipes.all(world).values().stream().filter(r->r.machine().equals(machine))
+                .filter(r->r.id().contains(term) || matchesItem(r.output(),term)
+                        || r.ingredients().stream().anyMatch(i->i.items().stream().anyMatch(name->matchesItem(name,term)))).toList();
+        int from=Math.clamp(offset,0,matches.size());
+        var rows=matches.subList(from,Math.min(from+ProductionView.Choices.LIMIT,matches.size())).stream()
+                .map(r->new ProductionView.Choice(r.id(),r.output(),"",r.count(),r.work(),recipeIngredients(r,null))).toList();
+        return new ProductionView.Choices(search,from,matches.size(),rows);
+    }
     public static boolean edit(CpuEntity cpu,ServerPlayer p,UUID id,BlockPos local,String key,String op,String value){
         var machine=local==null?remote(cpu,id,p.getUUID()):nearby(p,local);
         if(machine==null || !machine.deviceId().equals(id))return false;
@@ -141,9 +172,14 @@ public final class ManufacturingService {
         try {
             switch(op){
                 case "add" -> {
+                    if(machine.kind.fabrication() && job!=null)return true;
                     if(machine.furnace || job!=null || s.jobs.stream().filter(j->j!=null && j.primary==null).count()>=NetworkConfig.MACHINE_RECIPES.get())return false;
-                    var resource=MiningService.resource(key);
-                    if(resource==null || !resource.available())return false;
+                    if(machine.kind.fabrication()){
+                        if(FabricationRecipes.get((ServerLevel)machine.getLevel(),machine.type(),key)==null)return false;
+                    }else{
+                        var resource=MiningService.resource(key);
+                        if(resource==null || !resource.available())return false;
+                    }
                     int vacant=s.jobs.indexOf(null);var added=new MachineEntity.Job(key);
                     if(vacant<0){
                         if(s.jobs.size()>=256)return false;
@@ -162,7 +198,7 @@ public final class ManufacturingService {
                 case "export" -> {if(!value.equals("true") && !value.equals("false"))return false;s.export=Boolean.parseBoolean(value);}
                 case "face" -> {
                     var face=MachineEntity.Face.valueOf(key.toUpperCase(Locale.ROOT));var mode=MachineEntity.Mode.valueOf(value.toUpperCase(Locale.ROOT));
-                    if(!machine.furnace && mode!=MachineEntity.Mode.OUTPUT && mode!=MachineEntity.Mode.DISABLED)return false;
+                    if(!machine.kind.basic() && mode!=MachineEntity.Mode.OUTPUT && mode!=MachineEntity.Mode.DISABLED)return false;
                     s.modes.put(face,mode);
                 }
                 case "filter" -> {
@@ -190,17 +226,20 @@ public final class ManufacturingService {
                     switch(op){
                         case "enabled" -> {if(!value.equals("true") && !value.equals("false"))return false;job.enabled=Boolean.parseBoolean(value);}
                         case "priority" -> {int n=Integer.parseInt(value);if(n<0 || n>2)return false;job.priority=n;}
-                        case "batch" -> {long n=Long.parseLong(value);if(n<0)return false;job.batch=n;}
+                        case "batch" -> {
+                            long n=Long.parseLong(value);
+                            if(n<0)return false;
+                            job.batch=roundFabricationBatch(machine,job,n);
+                        }
                         case "batch_mode","start_batch" -> {
                             var batch=batchEdit(job.batch,job.produced,op,value);
                             if(batch==null)return false;
-                            job.batch=batch.target();
+                            job.batch=roundFabricationBatch(machine,job,batch.target());
                             job.produced=batch.completed();
                         }
                         case "reset" -> job.produced=0;
                         case "remove" -> {
-                            if(s.jobs.stream().anyMatch(buffer->inJob(buffer,job) &&
-                                    (!buffer.input.isEmpty() || !buffer.output.isEmpty())))return false;
+                            if(s.jobs.stream().anyMatch(buffer->inJob(buffer,job) && buffer.buffered()))return false;
                             for(int i=0;i<s.jobs.size();i++)if(inJob(s.jobs.get(i),job))s.jobs.set(i,null);
                             machine.jobsChanged();
                         }
@@ -208,10 +247,17 @@ public final class ManufacturingService {
                     }
                 }
             }
-        }catch(IllegalArgumentException invalid){return false;}
+        }catch(IllegalArgumentException | ArithmeticException invalid){return false;}
         machine.setChanged();return true;
     }
     record BatchEdit(long target,long completed) {}
+
+    static long roundFabricationBatch(MachineEntity machine,MachineEntity.Job job,long target){
+        if(!machine.kind.fabrication() || target==0)return target;
+        var recipe=FabricationRecipes.get((ServerLevel)machine.getLevel(),machine.type(),job.id);
+        if(recipe==null)throw new IllegalArgumentException("Unavailable fabrication recipe");
+        return recipe.batchTarget(target);
+    }
 
     static BatchEdit batchEdit(long previous,long completed,String op,String value){
         if(op.equals("batch_mode") && value.equals("unlimited"))return new BatchEdit(0,completed);

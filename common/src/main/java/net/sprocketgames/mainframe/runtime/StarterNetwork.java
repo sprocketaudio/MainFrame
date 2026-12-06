@@ -254,12 +254,12 @@ public final class StarterNetwork implements WiredNetwork.Access {
     public BasicComputerSync.Snapshot console(int menu,UUID computer,UUID actor,StarterController rule,boolean usable,boolean allowed,net.sprocketgames.mainframe.core.StarterPower.Usage usage){
         return BasicComputerSync.snapshot(this,menu,computer,actor,rule,usable,allowed,usage);
     }
-    java.util.List<net.sprocketgames.mainframe.manufacturing.MachineEntity> furnaces(UUID actor){
+    java.util.List<net.sprocketgames.mainframe.manufacturing.MachineEntity> manufacturingMachines(UUID actor){
         if(fabric==null)return java.util.List.of();
         var result=new ArrayList<net.sprocketgames.mainframe.manufacturing.MachineEntity>();
         for(var id:fabric.machineIds()){
             var machine=fabric.machine(id,actor);
-            if(machine!=null && machine.furnace())result.add(machine);
+            if(machine!=null && machine.supportsBasicComputer())result.add(machine);
         }
         return result;
     }

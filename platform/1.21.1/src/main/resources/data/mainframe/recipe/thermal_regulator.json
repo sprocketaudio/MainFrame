@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "ICI",
-    " X ",
+    "WXW",
     "ICI"
   ],
   "key": {
@@ -12,6 +12,9 @@
     },
     "C": {
       "item": "minecraft:copper_ingot"
+    },
+    "W": {
+      "item": "mainframe:silicon_wafer"
     },
     "X": {
       "item": "minecraft:blast_furnace"

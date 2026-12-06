@@ -9,8 +9,8 @@
   "key": {
     "I": "minecraft:iron_ingot",
     "C": "minecraft:copper_ingot",
-    "R": "minecraft:repeater",
-    "M": "minecraft:quartz"
+    "M": "mainframe:integrated_circuit",
+    "R": "minecraft:repeater"
   },
   "result": {
     "id": "mainframe:material_synthesiser",

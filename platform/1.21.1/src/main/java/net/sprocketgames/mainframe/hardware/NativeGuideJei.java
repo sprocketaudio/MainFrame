@@ -25,6 +25,9 @@ public final class NativeGuideJei extends GuideJei {
     private static final RecipeType<Row> FURNACE=RecipeType.create("mainframe","induction_processing",Row.class);
     private static final RecipeType<Row> EXTRACTOR=RecipeType.create("mainframe","mineral_extraction",Row.class);
 
+    private static final RecipeType<Row> PRESS=RecipeType.create("mainframe","industrial_pressing",Row.class);
+    private static final RecipeType<Row> LASER=RecipeType.create("mainframe","laser_fabrication",Row.class);
+
     @Override public ResourceLocation getPluginUid() {
         return ResourceLocation.fromNamespaceAndPath("mainframe","construction_guide");
     }
@@ -33,12 +36,16 @@ public final class NativeGuideJei extends GuideJei {
         var gui=registration.getJeiHelpers().getGuiHelper();
         registration.addRecipeCategories(
                 new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace"))),
-                new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor"))));
+                new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor"))),
+                new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press"))),
+                new Category(LASER,"laser_fabricator",gui.createDrawableItemStack(stack("laser_fabricator"))));
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){
         registration.addRecipeCatalysts(FURNACE,stack("induction_furnace").getItem());
         registration.addRecipeCatalysts(EXTRACTOR,stack("mineral_extractor").getItem());
+        registration.addRecipeCatalysts(PRESS,stack("industrial_press").getItem());
+        registration.addRecipeCatalysts(LASER,stack("laser_fabricator").getItem());
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime){
@@ -47,7 +54,7 @@ public final class NativeGuideJei extends GuideJei {
         var manager=runtime.getRecipeManager();
         ProductionCatalogue.listen(rows->{
             var visible=new HashSet<>(rows);
-            for(var type:List.of(FURNACE,EXTRACTOR)){
+            for(var type:List.of(FURNACE,EXTRACTOR,PRESS,LASER)){
                 var selected=rows.stream().filter(r->type(r)==type).toList();
                 var additions=selected.stream().filter(r->!registered.contains(r)).toList();
                 var restored=selected.stream().filter(registered::contains).toList();
@@ -65,7 +72,14 @@ public final class NativeGuideJei extends GuideJei {
         super.onRuntimeUnavailable();
     }
 
-    private static RecipeType<Row> type(Row row){return row.machine().equals("mineral_extractor")?EXTRACTOR:FURNACE;}
+    private static RecipeType<Row> type(Row row){
+        return switch(row.machine()){
+            case "industrial_press" -> PRESS;
+            case "laser_fabricator" -> LASER;
+            case "mineral_extractor" -> EXTRACTOR;
+            default -> FURNACE;
+        };
+    }
     private static net.minecraft.world.item.ItemStack stack(String id){return ProductionCatalogue.stack("mainframe:"+id,1);}
 
     private record Category(RecipeType<Row> type,String machine,IDrawable icon) implements IRecipeCategory<Row> {
@@ -75,6 +89,17 @@ public final class NativeGuideJei extends GuideJei {
         @Override public int getWidth(){return 175;}
         @Override public int getHeight(){return 74;}
         @Override public void setRecipe(IRecipeLayoutBuilder layout,Row row,IFocusGroup focuses){
+            if(!row.ingredients().isEmpty()){
+                int x=7;
+                for(var ingredient:row.ingredients()){
+                    layout.addInputSlot(x,23).setStandardSlotBackground().addItemStacks(ingredient.items().stream()
+                            .map(id->ProductionCatalogue.stack(id,ingredient.count())).toList());
+                    x+=22;
+                }
+                layout.addOutputSlot(83,23).setOutputSlotBackground()
+                        .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.outputs())));
+                return;
+            }
             layout.addInputSlot(7,23).setStandardSlotBackground().addItemStack(ProductionCatalogue.stack(row.input(),row.inputs()));
             if(row.reagents()>0)layout.addInputSlot(32,23).setStandardSlotBackground()
                     .addItemStack(ProductionCatalogue.stack(row.reagent(),row.reagents()));
@@ -88,11 +113,11 @@ public final class NativeGuideJei extends GuideJei {
         }
         @Override public void draw(Row row,IRecipeSlotsView slots,GuiGraphics graphics,double mx,double my){
             var font=Minecraft.getInstance().font;
-            var stage="mainframe.station.production."+(type==EXTRACTOR?"extraction.":"recovery.")+row.stage();
+            var stage=!row.ingredients().isEmpty()?"mainframe.jei.production."+row.stage():"mainframe.station.production."+(type==EXTRACTOR?"extraction.":"recovery.")+row.stage();
             graphics.drawString(font,Component.translatable(stage),6,5,0xff333333,false);
-            graphics.drawString(font,Component.literal("→"),62,27,0xff444444,false);
+            graphics.drawString(font,Component.literal("→"),row.ingredients().isEmpty()?62:70,27,0xff444444,false);
             graphics.drawString(font,Component.translatable("mainframe.jei.production.work",row.work()),106,27,0xff444444,false);
-            if(!row.stage().equals("standard"))graphics.drawString(font,
+            if(row.ingredients().isEmpty() && !row.stage().equals("standard"))graphics.drawString(font,
                     Component.translatable("mainframe.jei.production.attachments"),6,59,0xff444444,false);
         }
     }

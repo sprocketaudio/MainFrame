@@ -67,6 +67,8 @@
     "mainframe:silverspar_deposit",
     "mainframe:cinderstone",
     "mainframe:cinderglass_deposit",
-    "mainframe:deepslate_amethyst_ore"
+    "mainframe:deepslate_amethyst_ore",
+    "mainframe:industrial_press",
+    "mainframe:laser_fabricator"
   ]
 }

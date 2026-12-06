@@ -849,7 +849,7 @@ public final class AdvancedNetwork {
     }
     public static boolean operating(net.sprocketgames.mainframe.manufacturing.MachineEntity machine) {
         var host = manufacturingHost(machine, machine.ownerId());
-        return host != null && (host.cpu != null || machine.furnace()) && host.online();
+        return host != null && (host.cpu != null || machine.supportsBasicComputer()) && host.online();
     }
 
     public static AdvancedNetwork manufacturingHost(net.sprocketgames.mainframe.manufacturing.MachineEntity machine,UUID actor){
@@ -891,7 +891,7 @@ public final class AdvancedNetwork {
         for(int i=0;i<count;i++){
             UUID id=ids.get((start+i)%ids.size());var m=installedMachine(id,producers.get(id),owner());
             var job=new Job(Service.MANUFACTURING,id);
-            if(m==null || cpu==null && !m.furnace()){scheduler.forget(job);continue;}
+            if(m==null || cpu==null && !m.supportsBasicComputer()){scheduler.forget(job);continue;}
             if(cpu!=null){lastProduction.add(id);scheduler.reserve(job,0,Wait.INPUT);}
             remaining-=m.visit(cpu,cpu==null?"Basic Computer":"MainFrame",wanted->{
                 if(cpu!=null)return productionWork(job,wanted);

@@ -4,7 +4,7 @@
   "pattern": [
     "ICI",
     "CMC",
-    "IRI"
+    "IBI"
   ],
   "key": {
     "I": {
@@ -13,11 +13,11 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "R": {
-      "item": "minecraft:repeater"
-    },
     "M": {
       "item": "minecraft:furnace"
+    },
+    "B": {
+      "item": "mainframe:circuit_board"
     }
   },
   "result": {

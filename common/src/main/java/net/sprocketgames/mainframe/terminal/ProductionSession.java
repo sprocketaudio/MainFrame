@@ -127,6 +127,8 @@ final class ProductionSession {
     }
     private ProductionView.Choices recipeChoices(net.minecraft.server.level.ServerLevel world,ProductionView.MachineDetail detail,
                                                   CpuEntity cpu,UUID actor){
+        if(net.sprocketgames.mainframe.manufacturing.MachineKind.isFabrication(detail.machine().type()))
+            return ManufacturingService.fabricationChoices(world,detail.machine().type(),recipeSearch,recipeOffset);
         boolean furnace=detail.machine().type().equals("induction_furnace");
         int revision=ManufacturingService.catalogueRevision();
         var mining=MiningCatalogue.resources();

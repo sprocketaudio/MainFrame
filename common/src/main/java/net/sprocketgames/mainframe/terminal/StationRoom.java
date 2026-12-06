@@ -1309,7 +1309,7 @@ public final class StationRoom {
             return;
         }
         if(s.lastMachineSlots==null || s.lastMachineSlots.rows().stream().noneMatch(row->
-                row.job().equals(click.job()) && (row.input().slot()==click.buffer() || row.output().slot()==click.buffer())))return;
+                row.job().equals(click.job()) && row.hasSlot(click.buffer())))return;
         s.inventory.interact(click.job(),click.buffer(),click.action(),click.button(),click.slots());
         sendProduction(player,s,null,4096);
     }

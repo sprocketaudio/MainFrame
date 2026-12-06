@@ -28,6 +28,7 @@ public final class EarlyIndustryCheck {
         var metal=gson.fromJson(Files.readString(root.resolve("metal_recovery/iron.json")),RecoveryRecipes.Stages.class);
         var mineral=gson.fromJson(Files.readString(root.resolve("mineral_extraction/diamond_ore.json")),RecoveryRecipes.Extraction.class);
         cataloguePages(gson);
+        electronicsBudget();
         var smelt=new RecoveryRecipes.Batch(1,1,0,200);
         var ordinary=run("Basic: four ordinary smelting rows",4,List.of(smelt,smelt,smelt,smelt));
         var precision=run("Basic: two precision metal rows",4,List.of(metal.precision(),metal.precision()));
@@ -55,14 +56,38 @@ public final class EarlyIndustryCheck {
         ProductionCatalogue.listen(snapshots::add);
         var row=new ProductionCatalogue.Row("mineral_extractor","assisted","minecraft:diamond_ore",2,
                 "minecraft:diamond",6,"mainframe:cinder_salts",1,1600);
-        ProductionCatalogue.receive(true,false,gson.toJson(List.of(row)));
+        var inputs=List.of(new FabricationRecipes.Ingredient(List.of("mainframe:circuit_board"),2),
+                new FabricationRecipes.Ingredient(List.of("mainframe:silverspar"),1),
+                new FabricationRecipes.Ingredient(List.of("minecraft:redstone"),1));
+        var press=new ProductionCatalogue.Row("industrial_press","pressing","",0,"mainframe:silicon_wafer",4,
+                "",0,800,"mainframe:press/logic_wafer",inputs);
+        ProductionCatalogue.receive(true,false,gson.toJson(List.of(row,press)));
         check(snapshots.size()==1,"a partial catalogue stays invisible");
         ProductionCatalogue.receive(false,true,"[]");
-        check(snapshots.getLast().equals(List.of(row)),"catalogue preserves batch and reagent counts");
+        check(snapshots.getLast().equals(List.of(row,press)),"catalogue preserves ordered counted fabrication ingredients");
         ProductionCatalogue.receive(true,true,"[]");
         check(snapshots.getLast().isEmpty(),"reload removes obsolete recipes");
         ProductionCatalogue.clearClient();
         ProductionCatalogue.listen(rows->{});
+    }
+
+    private static void electronicsBudget(){
+        var power=new StarterPower();
+        int[] progress={0,0};
+        for(int tick=1;tick<=800;tick++){
+            power.worked(tick,1,true);
+            int available=power.availableWork(tick);
+            check(available==3 && MachineKind.PRESS.basic() && MachineKind.LASER.basic(),"automation shares the Basic budget");
+            for(int i=0;i<progress.length;i++){
+                int work=ProductionWork.share(available,progress.length-i,800-progress[i]);
+                check(power.spend(work),"fabrication work draws computer energy");
+                available-=work;
+                progress[i]+=work;
+                power.worked(tick,work,false);
+            }
+        }
+        check(progress[0]==800 && progress[1]==800 && power.stored()==StarterPower.CAPACITY-1600,"both electronics batches finish for exact paid work");
+        System.out.println("Press and Laser work share the four-work Basic budget with automation");
     }
 
     private static Result run(String label,int limit,List<RecoveryRecipes.Batch> batches){

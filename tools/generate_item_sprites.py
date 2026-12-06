@@ -21,12 +21,12 @@ ART = {
 ................
 ..XXXXXXXXXXX...
 .XaajjjjjjjjjX..
-.XatsstjttoujX..
-.XjsXXsttuuttX..
-.XjtkkgtotttjX..
-.XjssssjtjootX..
-.XtttjttjotktX..
-.XjoojtootkgtX..
+.XatctttttoujX..
+.XjtoooctuottX..
+.XjttttototjjX..
+.XjoucjotjootX..
+.XtttoootottX...
+.XjoojttotjttX..
 .XtttttttjjjtX..
 .XbbbbbbbbbbbX..
 ..XucuucuucuX...
@@ -189,12 +189,14 @@ ART.update(
 )
 
 
-def generate():
+def generate(names=None):
     destination = Path(__file__).resolve().parents[1] / "common/src/main/resources/assets/mainframe/textures/item"
     destination.mkdir(parents=True, exist_ok=True)
     colours = {key: (*bytes.fromhex(value[1:]), 255) for key, value in PALETTE.items()}
     colours["."] = (0, 0, 0, 0)
     for name, drawing in ART.items():
+        if names is not None and name not in names:
+            continue
         rows = drawing.strip().splitlines()
         if len(rows) != 16 or any(len(row) != 16 for row in rows):
             raise ValueError(f"{name} must be drawn on a 16 by 16 grid")

@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "ICI",
-    " X ",
+    "BXB",
     "ICI"
   ],
   "key": {
@@ -12,6 +12,9 @@
     },
     "C": {
       "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "mainframe:circuit_board"
     },
     "X": {
       "item": "minecraft:dispenser"

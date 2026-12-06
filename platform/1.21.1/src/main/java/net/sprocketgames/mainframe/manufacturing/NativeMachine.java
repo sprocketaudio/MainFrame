@@ -35,6 +35,9 @@ public final class NativeMachine extends MachineEntity {
         if(level instanceof ServerLevel w && getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT))
             w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
     }
+    static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> fabricationTag(String id){
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,net.minecraft.resources.ResourceLocation.parse(id));
+    }
     static ItemStack itemStack(String name){
         var id=ResourceLocation.tryParse(name);
         return id==null?ItemStack.EMPTY:BuiltInRegistries.ITEM.getOptional(id).map(ItemStack::new).orElse(ItemStack.EMPTY);
@@ -101,7 +104,7 @@ public final class NativeMachine extends MachineEntity {
         }
         public ItemStack extractItem(int i,int count,boolean simulate){
             var prior=stack(i);
-            if(count<=0 || i%2==0 && !canExtractInput(i) || !permits(face(side),prior,false))return ItemStack.EMPTY;
+            if(count<=0 || isInput(i) && !canExtractInput(i) || !permits(face(side),prior,false))return ItemStack.EMPTY;
             int n=Math.min(count,prior.getCount());
             if(!simulate && n>0){
                 set(i,prior.copyWithCount(prior.getCount()-n));

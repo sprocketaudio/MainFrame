@@ -14,8 +14,7 @@
   },
   "rewards": {
     "recipes": [
-      "mainframe:circuit_trace",
-      "mainframe:battery_cell"
+      "mainframe:circuit_trace"
     ]
   }
 }

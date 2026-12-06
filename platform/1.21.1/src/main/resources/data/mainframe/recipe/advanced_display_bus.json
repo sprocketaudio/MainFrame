@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ECE",
+    "RSR",
+    "ECE"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "C": {
+      "item": "mainframe:display_cable"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "S": {
+      "item": "mainframe:standard_display_bus"
+    }
+  },
+  "result": {
+    "id": "mainframe:advanced_display_bus",
+    "count": 1
+  }
+}

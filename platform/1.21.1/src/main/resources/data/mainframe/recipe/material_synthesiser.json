@@ -13,11 +13,11 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
+    "M": {
+      "item": "mainframe:integrated_circuit"
+    },
     "R": {
       "item": "minecraft:repeater"
-    },
-    "M": {
-      "item": "minecraft:quartz"
     }
   },
   "result": {

@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "GGG",
-    "ACA",
+    "ACN",
     "GGG"
   ],
   "key": {
@@ -15,6 +15,9 @@
     },
     "C": {
       "item": "mainframe:network_cable"
+    },
+    "N": {
+      "item": "mainframe:cinderglass"
     }
   },
   "result": {

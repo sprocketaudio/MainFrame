@@ -269,13 +269,6 @@ def production_models():
         write_json(SHARED/"data/mainframe/loot_table/blocks"/(name+".json"),{
             "type":"minecraft:block","pools":[{"rolls":1,"conditions":[{"condition":"minecraft:survives_explosion"}],
             "entries":[{"type":"minecraft:item","name":"mainframe:"+name}]}]})
-        ingredients = {"I":"minecraft:iron_ingot","C":"minecraft:copper_ingot",
-                       "R":"minecraft:repeater","M":"minecraft:quartz" if machine==synthesiser else "minecraft:furnace"}
-        for version in ("1.21.1","26.1.2"):
-            keys = {k:{"item":v} if version=="1.21.1" else v for k,v in ingredients.items()}
-            write_json(ROOT/"platform"/version/"src/main/resources/data/mainframe/recipe"/(name+".json"),
-                       {"type":"minecraft:crafting_shaped","category":"redstone","pattern":["ICI","CMC","IRI"],
-                        "key":keys,"result":{"id":"mainframe:"+name,"count":1}})
 
 
 if __name__ == "__main__":

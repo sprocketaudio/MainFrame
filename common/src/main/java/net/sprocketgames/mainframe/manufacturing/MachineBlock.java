@@ -16,13 +16,18 @@ import net.minecraft.core.Direction;
 public class MachineBlock extends Block implements EntityBlock {
     public final boolean furnace;
     final boolean extractor;
+    final MachineKind kind;
     public MachineBlock(Properties properties,boolean furnace){
         this(properties,furnace,false);
     }
     public MachineBlock(Properties properties,boolean furnace,boolean extractor){
+        this(properties,extractor?MachineKind.EXTRACTOR:furnace?MachineKind.FURNACE:MachineKind.SYNTHESISER);
+    }
+    public MachineBlock(Properties properties,MachineKind kind){
         super(properties.noOcclusion());
-        this.furnace=furnace || extractor;
-        this.extractor=extractor;
+        this.kind=kind;
+        this.furnace=kind.recovery();
+        this.extractor=kind==MachineKind.EXTRACTOR;
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH)
                 .setValue(BlockStateProperties.LIT,false));
     }
@@ -35,6 +40,16 @@ public class MachineBlock extends Block implements EntityBlock {
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){
         builder.add(BlockStateProperties.HORIZONTAL_FACING,BlockStateProperties.LIT);
+    }
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
+            net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){
+        return kind.fabrication()?FabricationShapes.shape(kind,state.getValue(BlockStateProperties.HORIZONTAL_FACING)):
+                super.getShape(state,level,pos,context);
+    }
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state,
+            net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){
+        return kind.fabrication()?FabricationShapes.shape(kind,state.getValue(BlockStateProperties.HORIZONTAL_FACING)):
+                super.getCollisionShape(state,level,pos,context);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx){
         return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,ctx.getHorizontalDirection().getOpposite());
