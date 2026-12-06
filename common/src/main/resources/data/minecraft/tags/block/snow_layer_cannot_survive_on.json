@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "mainframe:ram",
+    "mainframe:dense_ram",
+    "mainframe:circuit_trace",
+    "mainframe:contact_bridge",
+    "mainframe:antenna_element",
+    "mainframe:quantum_antenna",
+    "mainframe:cooling_fin"
+  ]
+}

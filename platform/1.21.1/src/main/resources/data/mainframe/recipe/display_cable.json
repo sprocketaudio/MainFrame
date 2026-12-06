@@ -10,6 +10,7 @@
     }
   },
   "result": {
-    "id": "mainframe:display_cable"
+    "id": "mainframe:display_cable",
+    "count": 16
   }
 }

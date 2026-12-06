@@ -12,7 +12,14 @@ public record StationView(UUID session, UUID worldId, UUID computerId, long revi
                           List<Panel> panels,java.util.Map<Integer,net.sprocketgames.mainframe.core.LogicProgram.Signal> signals,
                           java.util.Map<Integer,Long> windows,List<Policy> policies,String folder,List<String> folders,int recordingChannels,List<String> providers,Inspection inspection,boolean directoryOpen,List<Device> directory,int directoryPage,int directoryPages,Device inspectedDevice,HardwareDetails hardware,Archive archive,List<ProcessRow> processes,
                           List<net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Summary> boards,
-                          net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Board dashboard,List<StarterRule.Reading> widgetValues,java.util.Map<UUID,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.ChartFrame> widgetCharts,Plot plot,Long localDisplay,UUID localSensor,int effectivePoll,net.sprocketgames.mainframe.runtime.ControlRoomLimits controlRoomLimits,int loggingPage,int loggingPages,int displayPage,int displayPages,net.sprocketgames.mainframe.hardware.display.DisplaySystem.Usage graphics,int displayCapacity,boolean directoryPending, ProductionView production, net.sprocketgames.mainframe.runtime.WirelessBridges.View bridge,boolean localBridge) {
+                          net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Board dashboard,List<StarterRule.Reading> widgetValues,java.util.Map<UUID,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.ChartFrame> widgetCharts,Plot plot,Long localDisplay,UUID localSensor,int effectivePoll,net.sprocketgames.mainframe.runtime.ControlRoomLimits controlRoomLimits,int loggingPage,int loggingPages,int displayPage,int displayPages,net.sprocketgames.mainframe.hardware.display.DisplaySystem.Usage graphics,int displayCapacity,boolean directoryPending, ProductionView production, net.sprocketgames.mainframe.runtime.WirelessBridges.View bridge,boolean localBridge,boolean guideOnly,net.sprocketgames.mainframe.core.StorageUsage overallStorage) {
+    static StationView guide(UUID player,UUID world,List<String> providers){
+        return new StationView(UUID.randomUUID(),world,player,0,"",List.of(),List.of(),true,true,0,1,"",0,0,0,0,
+                false,-1,0,0,0,0,null,null,"",0,false,List.of(),0,List.of(),List.of(),java.util.Map.of(),java.util.Map.of(),
+                List.of(),"",List.of(),0,providers,null,false,List.of(),0,1,null,null,null,List.of(),List.of(),null,List.of(),
+                java.util.Map.of(),null,null,null,0,net.sprocketgames.mainframe.runtime.ControlRoomLimits.DEFAULT,0,1,0,1,
+                null,0,false,null,null,false,true,null);
+    }
     public record Plot(List<net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Summary> charts,
                        net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Chart chart,long from,long to,
                        List<List<net.sprocketgames.mainframe.core.RecordingPool.Bucket>> series,int inspected,List<HistoryLog.Point> details,String state){
@@ -27,7 +34,7 @@ public record StationView(UUID session, UUID worldId, UUID computerId, long revi
     }
     public record Inspection(UUID id,String role,String block,String blockName,String face,boolean group,List<String> members,
             List<String> bindings,int signal,Boolean gate,String mode,List<String> items,StarterRule.Input input,
-            String resource,long value,boolean available,long age) {}
+            String resource,long value,boolean available,long age,int detectionRange) {}
     public record Recording(UUID device,StarterRule.Input input,String resource,int ticks,boolean paused,String name,int readings,String status) {}
     public record Policy(String family,String filter,int rate,int batch,long delivered) {}
     public record Panel(long pos,int width,int height,String name,UUID board,net.sprocketgames.mainframe.hardware.display.DisplayProfile profile,net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Picture preview) {}

@@ -30,6 +30,18 @@ import net.sprocketgames.mainframe.terminal.StationPlatform;
 final class InventoryTooltips {
     private static final int ACCENT = 0xc4aa78;
     private static final String TIP = "mainframe.tooltip.";
+    static net.minecraft.network.chat.MutableComponent platterSummary(String contents) {
+        // Older carried platters store an English label in the summary. Keep the stored string readable.
+        for(var assignment:net.sprocketgames.mainframe.core.StorageUsage.Assignment.values()){
+            String id=assignment.id();
+            String prefix=Character.toUpperCase(id.charAt(0))+id.substring(1);
+            if(contents.startsWith(prefix+" · "))
+                return Component.translatable("mainframe.station.production."+assignment.label())
+                        .append(contents.substring(prefix.length()));
+        }
+        return Component.literal(contents);
+    }
+
     private InventoryTooltips() {}
 
     @SubscribeEvent
@@ -65,7 +77,7 @@ final class InventoryTooltips {
             add(client, lines, ConfigurationFloppy.description(stack).copy().withStyle(ChatFormatting.GRAY));
         } else if (id.equals("drive_platter")) {
             String contents = StationPlatform.text(stack, "platterSummary");
-            if (!contents.isEmpty()) add(client, lines, Component.literal(contents).withStyle(ChatFormatting.GRAY));
+            if (!contents.isEmpty()) add(client, lines, platterSummary(contents).withStyle(ChatFormatting.GRAY));
         }
 
         String usage = "mainframe.hint." + id;

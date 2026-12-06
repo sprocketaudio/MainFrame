@@ -28,6 +28,50 @@ public final class HousingSocketsTest {
             }
         },10);
     }
+    private static void checkGraphicsCableExit() {
+        for(var face:Direction.values()){
+            var port=new WireMap.Port(BlockPos.ZERO,face);
+            var outward=PortGeometry.normal(face);
+            int anchor=PortGeometry.faceAnchor(LegacySockets.graphicsOutputSocket(face));
+            var tip=CableGeometry.plugTip(port,anchor);
+            var straight=tip.add(outward.scale(.22));
+            java.util.function.Function<BlockPos,net.minecraft.world.phys.shapes.VoxelShape> terrain=p->
+                    p.equals(BlockPos.ZERO)?net.minecraft.world.phys.shapes.Shapes.block():net.minecraft.world.phys.shapes.Shapes.empty();
+            double radius=CableKind.DISPLAY.radius;
+            check(CableGeometry.hit(List.of(tip,straight),radius,false,terrain)==null,
+                    "Full-size Display Cable must clear its socket housing on "+face);
+            check(CableGeometry.hit(List.of(straight,tip),radius,false,terrain)==null,
+                    "Full-size Display Cable must clear the destination housing on "+face);
+            check(CableGeometry.hit(List.of(tip,BlockPos.ZERO.getCenter()),radius,false,terrain)!=null,
+                    "A cable turning through the housing is still obstructed");
+        }
+        var exit=new Vec3(.5,1.24,.56);
+        var floor=new Vec3(-.5,.05,.56);
+        var shoulder=CableGeometry.topShoulder(exit,floor,new Vec3(0,1,0));
+        check(shoulder.y==exit.y && shoulder.x<exit.x && shoulder.x>floor.x,
+                "Top socket curves sideways before descending");
+        check(CableGeometry.topShoulder(exit,floor,new Vec3(-1,0,0)).equals(exit),
+                "Side socket keeps its original departure");
+    }
+    private static void checkRoutedCableUnits() {
+        var start=new WireMap.Port(BlockPos.ZERO,Direction.EAST);
+        var end=new WireMap.Port(new BlockPos(3,0,0),Direction.WEST);
+        var points=List.of(start.pos().getCenter(),new Vec3(2,.5,.5),new Vec3(3.75,.5,.5));
+        for(var kind:List.of(CableKind.NETWORK,CableKind.DISPLAY,CableKind.POWER,CableKind.FIBRE)){
+            var wires=new WireMap(()->{});
+            var path=new CablePath(kind,points,start.pos(),end.pos());
+            var lead=new WireMap.Lead(start,end,kind.domain,UUID.randomUUID(),true,0,0,path);
+            check(kind.itemsFor(3)==3 && kind.itemsFor(path.length)==4 && kind.itemsFor(kind.range)==kind.range,
+                    "Routed cable cost uses rounded-up path length");
+            check(wires.add(lead),"Record paid cable");
+            var restored=WireMap.load(wires.bytes(),()->{});
+            var saved=restored.at(start);
+            check(saved!=null && saved.paid() && saved.units()==4,"Refund quantity survives save and reload");
+            check(restored.remove(saved) && !restored.remove(saved),"Cable can only be refunded once");
+        }
+        check(CableKind.NETWORK_PATCH.itemsFor(8)==1 && CableKind.DISPLAY_PATCH.itemsFor(8)==1,
+                "Patch Leads retain their one-item cost");
+    }
     private static void checkRouter(Direction face) {
         boolean side=face.getAxis().isHorizontal();
         check(LegacySockets.routerSocket(face,NETWORK)==side,"router socket face");
@@ -281,11 +325,22 @@ public final class HousingSocketsTest {
         check(!CableRoutes.independentStarters(starter,"mainframe:induction_furnace")
                 && !CableRoutes.independentStarters("mainframe:network_cable",starter),
                 "preserve direct machine and rigid cable contacts");
+        check(CableKind.DISPLAY.domain==DISPLAY && !CableKind.DISPLAY.patch()
+                && CableKind.DISPLAY.range==CableKind.NETWORK.range && CableKind.DISPLAY.radius==CableKind.NETWORK.radius,
+                "Full-size display routing uses the same reach and clearance as full-size network routing");
+        checkRoutedCableUnits();
+        checkGraphicsCableExit();
         checkShortCableDetour();
         checkAdjacentComputerLead();
         checkLeadBehindMachineRow();
         for(var facing:Direction.values()){
             checkRouter(facing);
+            var originalCentre=new Vec3(.5,.5,.5);
+            var output=LegacySockets.graphicsOutputSocket(facing);
+            var outputOffset=output.subtract(originalCentre);
+            check(outputOffset.dot(PortGeometry.normal(facing))==7.5/16
+                    && (facing.getAxis().isHorizontal()?outputOffset.y==-.5/16:outputOffset.z==1/16d),
+                    "Graphics Output plug must be recessed and offset from the centre of the face");
             int pads=0;
             for(var face:Direction.values()){
                 if(LegacySockets.sidePad(facing,face))pads++;

@@ -4,13 +4,28 @@ import java.util.List;
 import java.util.UUID;
 
 /** Bounded production pages carried in an authorised station session. */
-public record ProductionView(Mining mining, List<Platter> platters, MachineDirectory machines, MachineDetail detail,
+public record ProductionView(Mining mining, PlatterPage platters, MachineDirectory machines, MachineDetail detail,
                              Choices miningChoices, Choices recipeChoices, boolean local) {
     public record Target(String id, boolean enabled, int priority, long progress, long goal, int vramMb,
                          int signatureMb, long stored, double rate, String status, String card, String cardName, int cap, int additionalVramMb) {}
-    public record Platter(UUID id, String name, long pos, boolean mining, int used, int capacity) {}
+    public record Platter(UUID id, String name, long pos, net.sprocketgames.mainframe.core.StorageUsage.Assignment assignment,
+                          int used, int capacity) {
+        public boolean mining() { return assignment == net.sprocketgames.mainframe.core.StorageUsage.Assignment.MINING; }
+    }
+    public record PlatterPage(List<Platter> rows,int start,int total,Platter selected,
+                              net.sprocketgames.mainframe.core.StorageUsage storage) {}
+    public enum MiningStorage {
+        UNAVAILABLE, NO_DRIVE, UNASSIGNED, FULL, READY;
+
+        public static MiningStorage state(boolean drive,boolean available,int used,int capacity,boolean targetCannotFit){
+            if(!drive)return NO_DRIVE;
+            if(!available)return UNAVAILABLE;
+            if(capacity==0)return UNASSIGNED;
+            return used>=capacity || targetCannotFit?FULL:READY;
+        }
+    }
     public record Mining(List<Target> jobs, int start, int total, int cards, int rated, int available, int allocated, int paid, int reserved, int vram,
-                         int used, int capacity, long requiredVramMb, long additionalVramMb, int unplacedTargets) {}
+                         int used, int capacity, long requiredVramMb, long additionalVramMb, int unplacedTargets, MiningStorage storage) {}
     public record Choice(String id, String item, String input) {}
     public record Choices(String query,int start,int total,List<Choice> rows){
         public static final int LIMIT=64;

@@ -27,6 +27,7 @@ public enum CableKind {
     public boolean patch() { return this == NETWORK_PATCH || this == DISPLAY_PATCH; }
     public boolean display() { return domain == CableRoutes.Domain.DISPLAY; }
     public int reach() { return range; }
+    int itemsFor(double routedLength) { return patch()?1:Math.max(1,(int)Math.ceil(routedLength)); }
     boolean fibre() { return this == FIBRE || this == LEGACY_FIBRE_DISPLAY; }
     public static CableKind of(ItemStack stack) {
         if (stack.isEmpty()) return null;

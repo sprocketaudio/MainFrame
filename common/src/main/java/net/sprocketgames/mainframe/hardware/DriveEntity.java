@@ -20,6 +20,10 @@ public abstract class DriveEntity extends BlockEntity {
     private SignaturePlatter signatures;
     private boolean signatureDirty;
     public boolean mining(){return signatures!=null;}
+    public net.sprocketgames.mainframe.core.StorageUsage.Assignment assignment() {
+        return mining() ? net.sprocketgames.mainframe.core.StorageUsage.Assignment.MINING
+                : net.sprocketgames.mainframe.core.StorageUsage.Assignment.REPORTING;
+    }
     public int usedMb(){return mining()?signatures.used():data.count();}
     SignaturePlatter signatures(){return signatures;}
     void signaturesChanged(){signatureDirty=true;setChanged();}

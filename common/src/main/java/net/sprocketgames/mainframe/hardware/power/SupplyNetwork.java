@@ -43,6 +43,7 @@ public final class SupplyNetwork {
         final Set<Chunk> chunks = new HashSet<>();
         final ServerLevel world;
         final PowerNode start;
+        private boolean invalidated;
 
         Group(ServerLevel world, PowerNode start) {
             this.world = world;
@@ -72,10 +73,15 @@ public final class SupplyNetwork {
             }
             if (formed()) {
                 controller.remember(shape);
+                if (invalidated) return;
                 var materials = new HashMap<Pos,Part>();
                 for (var point : shape.members()) materials.put(point, HardwareBlocks.part(world.getBlockState(block(point))));
                 panels.form(world, materials, controller.role() == Part.ADVANCED_POWER_CONTROLLER
                         ? HardwarePanels.ADVANCED_POWER : HardwarePanels.POWER);
+            }
+            if (invalidated) {
+                panels.clear();
+                return;
             }
             start.group = this;
             if (shape.members().contains(new Pos(p.getX(),p.getY(),p.getZ()))) {
@@ -88,7 +94,7 @@ public final class SupplyNetwork {
             }
         }
 
-        boolean formed() { return shape.formed() && controller != null && batteries.size() == shape.batteries().size() && inputs.size() == shape.inputs().size(); }
+        boolean formed() { return !invalidated && shape.formed() && controller != null && batteries.size() == shape.batteries().size() && inputs.size() == shape.inputs().size(); }
 
         int storage(boolean maximum) {
             int total = maximum ? controller.capacity() : controller.stored();
@@ -108,7 +114,8 @@ public final class SupplyNetwork {
         }
 
         void invalidate() {
-            panels.clear();
+            if (invalidated) return;
+            invalidated = true;
             for (var chunk : chunks) {
                 var groups = watching.get(chunk);
                 groups.remove(this);
@@ -124,6 +131,7 @@ public final class SupplyNetwork {
                 release(input);
                 portChanged(world,input.getBlockPos());
             }
+            panels.clear();
         }
         private void release(PowerNode node) {
             if (node.group == this) node.group = null;

@@ -16,8 +16,8 @@ import net.sprocketgames.mainframe.manufacturing.ManufacturingService;
 
 /** Viewer-owned pagination and selection. All mutations resolve the authorised device again. */
 final class ProductionSession {
-    UUID machine;
-    int miningOffset, platterPage, machinesOffset, miningChoiceOffset, recipeOffset;
+    UUID machine, selectedPlatter;
+    int miningOffset, platterOffset, machinesOffset, miningChoiceOffset, recipeOffset;
     String miningSearch, recipeSearch;
     String machineSearch="",miningSort="",inspectedTarget="";
     boolean miningDescending;
@@ -39,13 +39,13 @@ final class ProductionSession {
                 c.id().length()>256 || c.value().length()>256 || packet.page()<0)return "invalid";
         String section=c.section(), op=c.action();
         int page=packet.page();
-        if(page>4095 && !section.equals("recipes"))return "invalid";
+        if(page>4095 && !Set.of("recipes","platters").contains(section))return "invalid";
         var subject=packet.target();
         if(local!=null && !(section.equals("jobs") || section.equals("recipes")))return "invalid";
         if(op.equals("page")){
             switch(section){
                 case "mining" -> {miningOffset=page;miningSort=c.id();miningDescending=c.value().equals("desc");inspectedTarget="";}
-                case "platters" -> platterPage=page;
+                case "platters" -> {platterOffset=page;selectedPlatter=subject;}
                 case "machines" -> {
                     machinesOffset=page;
                     machineSearch=c.value().strip();
@@ -68,7 +68,7 @@ final class ProductionSession {
         }
         if(section.equals("platters") && op.equals("locate"))return "platter_locate";
         boolean applied=switch(section){
-            case "platters" -> Set.of("mining","reporting","clear").contains(op) &&
+            case "platters" -> (op.equals("clear") || net.sprocketgames.mainframe.core.StorageUsage.Assignment.byId(op)!=null) &&
                     MiningService.partition(cpu,player.getUUID(),subject,op);
             case "mining" -> Set.of("add","enabled","priority","card","cap","remove").contains(op) &&
                     MiningService.edit(cpu,player.getUUID(),c.id(),op,c.value());
@@ -96,8 +96,8 @@ final class ProductionSession {
         var detail=!manufacturing || machine==null?null:local!=null?ManufacturingService.local(player,local):
                 ManufacturingService.view(cpu,player,machine);
         if(detail!=null && !detail.machine().id().equals(machine))detail=null;
-        return new ProductionView(mining || storage?MiningService.view(cpu,actor,miningOffset,miningSort,miningDescending,inspectedTarget):null,
-                storage?MiningService.platters(cpu,actor,platterPage):List.of(),
+        return new ProductionView(mining?MiningService.view(cpu,actor,miningOffset,miningSort,miningDescending,inspectedTarget):null,
+                storage?MiningService.platters(cpu,actor,platterOffset,selectedPlatter):null,
                 directory,detail,
                 choices && mining && miningSearch!=null?signatureChoices(cpu,actor):null,
                 choices && detail!=null && !detail.machine().type().equals("induction_furnace") && recipeSearch!=null?recipeChoices((net.minecraft.server.level.ServerLevel)player.level(),detail):null,

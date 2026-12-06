@@ -18,6 +18,7 @@ public final class WorkloadScheduler {
     public record Allocation(int automationCount, int recordingCount, int memoryMb) {}
     public static final class MemoryBudget {
         private int remaining;
+        private final Map<Service,Integer> allocations = new java.util.EnumMap<>(Service.class);
         public MemoryBudget(int capacityMb) { remaining = Math.max(0, capacityMb); }
         public boolean reserve(int mb) {
             if (mb < 0) throw new IllegalArgumentException("Negative memory request");
@@ -25,6 +26,13 @@ public final class WorkloadScheduler {
             remaining -= mb;
             return true;
         }
+        public boolean reserve(Service service,int mb) {
+            allocations.putIfAbsent(service,0);
+            if (!reserve(mb)) return false;
+            allocations.merge(service,mb,Integer::sum);
+            return true;
+        }
+        public Map<Service,Integer> allocations() { return Map.copyOf(allocations); }
         public int remaining() { return remaining; }
     }
     private static final class Account {

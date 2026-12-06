@@ -64,12 +64,14 @@ def electronics():
         texture("package_" + label, painter)
         package_materials[label] = ref("package_" + label)
 
+    output_materials = {**package_materials, "socket": ref("display_jack")}
     faces = ("north", "south", "west", "east", "down", "up")
     face_bits = (2, 3, 4, 5, 0, 1)
     rails = frame_parts()
     backing = backing_faces("package_wall", "chassis_dark", 2)
     for name in ("processor", "parallel_unit", "graphics_processor", "graphics_controller", "graphics_output"):
         cpu = name in ("processor", "parallel_unit")
+        face_materials = output_materials if name == "graphics_output" else package_materials
         package = chassis_rails()
         lights = []
         if cpu:
@@ -93,8 +95,7 @@ def electronics():
                 detail.append(piece)
 
             if name == "graphics_output":
-                # The faceplate is open in the centre. A 4 x 4 cable lands on the
-                # exposed contact tongue between the two stepped shoulders.
+                # Seat the blue socket below the decorative contacts in the dark recess.
                 layer(2, 3, 14, 13, 1.76, 2, "graphics_carrier")
                 layer(2.4, 4.7, 13.6, 5.8, .16, 1.76, "steel")
                 layer(2.4, 5.8, 3.4, 10.35, .16, 1.76, "steel")
@@ -102,9 +103,12 @@ def electronics():
                 layer(3.4, 10.35, 13.6, 11.3, .16, 1.76, "steel")
                 layer(12.6, 5.8, 13.6, 10.35, .16, 1.76, "steel")
                 layer(4.25, 5.8, 12.6, 10.35, 1.55, 1.76, "chip")
-                layer(4.3, 6.5, 11.7, 7.5, .10, 1.55, "dark")
+                contact_y = 6.5 if face in ("up", "down") else 8.9
+                socket_y = 9 if face in ("up", "down") else 7.5
+                layer(4.3, contact_y, 11.7, contact_y+1, .10, 1.55, "dark")
                 for u in (4.75, 6.25, 7.75, 9.25, 10.75):
-                    layer(u, 6.7, u+.55, 7.4, .035, .10, "contact")
+                    layer(u, contact_y+.2, u+.55, contact_y+.9, .035, .10, "contact")
+                layer(6.75, socket_y-1.25, 9.25, socket_y+1.25, .5, 1.55, "socket")
             elif name == "graphics_controller":
                 layer(2.3, 2.3, 13.7, 13.7, 1.45, 2, "rail")
                 layer(3.1, 5.0, 12.9, 12.7, .80, 1.45, "steel")
@@ -136,7 +140,7 @@ def electronics():
                     layer(u+.55, v+.6, u2-.55, v2-.6, .28, .62, "spreader")
 
             face_model = name + "_face_" + face
-            custom(face_model, package_materials, detail)
+            custom(face_model, face_materials, detail)
             package.append(skin)
             package.extend(detail)
             parts.append({"when": {"joins": visible}, "apply": {"model": ref(face_model)}})
@@ -146,7 +150,7 @@ def electronics():
                 lamp = name + "_lamp_" + face
                 custom(lamp, package_materials, [indicator])
                 parts.append({"when": {"lit": "true", "joins": visible}, "apply": {"model": ref(lamp)}})
-        custom(name, package_materials, package)
+        custom(name, face_materials, package)
         if lights:
             custom(name + "_lit", package_materials, package + lights)
         state(name, {"multipart": parts})

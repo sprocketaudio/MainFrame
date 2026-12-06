@@ -25,10 +25,13 @@ def network():
     # A rigid cable has a four-pixel square cross-section. The jack lip meets it at the block edge.
     p.rect((5, 4, 10, 11), 0, "#858585")
     p.rect((4, 5, 11, 10), 0, "#858585")
-    p.rect((5, 5, 10, 10), .55, "#374443")
+    p.rect((5, 5, 10, 10), .55, "#aa6844")
+    p.draw.line((5, 5, 10, 5), fill="#df9b67")
+    p.draw.line((5, 6, 5, 9), fill="#c68453")
+    p.draw.line((5, 10, 10, 10), fill="#774b35")
     p.rect((6, 6, 9, 9), 2.5, "#182324")
-    for x in (6, 8):
-        p.draw.point((x, 9), fill="#af8964")
+    for x in (6, 7, 8):
+        p.draw.point((x, 7), fill="#c89a65")
     for y in (4, 7):
         p.rect((2, y, 3, y+1), 1.0, "#242f2f")
     p.draw.line((2, 4, 3, 4), fill="#a3d98c")
@@ -151,11 +154,42 @@ def surface(panel, face, tex):
     return quads
 
 
+def network_controller_socket(face):
+    # Raise the matching switch jack from the controller's panel plane instead of burying it in the recess.
+    def bounds(u0, v0, d0, u1, v1, d1):
+        corners = zip(point(face, u0, v0, d0), point(face, u1, v1, d1))
+        lo, hi = zip(*[(min(a, b), max(a, b)) for a, b in corners])
+        return lo, hi
+
+    floor_lo, floor_hi = bounds(6, 6, 1.75, 9, 9, 1.75)
+    floor = {"from": floor_lo, "to": floor_hi, "faces": {face: {
+        "texture": "#side", "cullface": face, "uv": [6, 6, 9, 9]
+    }}}
+    jack_lo, jack_hi = bounds(6.75, 6.75, 1, 9.25, 9.25, 1.75)
+    opposite = {"down": "up", "up": "down", "north": "south", "south": "north",
+                "west": "east", "east": "west"}[face]
+    sides = {side: {"texture": "#wall"} for side in FACES if side not in (face, opposite)}
+    sides[face] = {"texture": "#jack", "cullface": face, "uv": [0, 0, 16, 16]}
+    return [floor, {"from": jack_lo, "to": jack_hi, "faces": sides}]
+
+
+def network_texture(panel, path):
+    # Only the small activity lens changes. Both frames share the same UVs and mesh.
+    on = panel.art.copy()
+    on.putpixel((2, 7), (139, 186, 128))
+    strip = Image.new("RGB", (16, 32))
+    strip.paste(panel.art, (0, 0))
+    strip.paste(on, (0, 16))
+    strip.save(path)
+
+
 def peripheral_models():
     for name, side, end in (("network_controller", network, network),
                             ("drive_controller", backplane, backplane),
                             ("drive_platter", cartridges, spindle)):
         materials = {"particle": ref("chassis_rail"), "wall": ref("chassis_dark")}
+        if name == "network_controller":
+            materials["jack"] = ref("switch_jack")
         elements = []
         for key, painter, faces in (("side", side, FACES if side == end else FACES[2:]),
                                     ("end", end, () if side == end else FACES[:2])):
@@ -165,13 +199,7 @@ def peripheral_models():
             texture_name = name if key == "side" else name + "_spindle"
             path = ASSETS / "textures/block" / (texture_name + ".png")
             if name == "network_controller":
-                # Only the small activity lens changes. Both frames share the same UVs and mesh.
-                on = panel.art.copy()
-                on.putpixel((2, 7), (139, 186, 128))
-                strip = Image.new("RGB", (16, 32))
-                strip.paste(panel.art, (0, 0))
-                strip.paste(on, (0, 16))
-                strip.save(path)
+                network_texture(panel, path)
                 write_json(path.with_suffix(".png.mcmeta"), {"animation": {
                     "frames": [{"index": 0, "time": 38}, {"index": 1, "time": 4}]}})
             else:
@@ -179,6 +207,8 @@ def peripheral_models():
             materials[key] = ref(texture_name)
             for face in faces:
                 elements.extend(surface(panel, face, key))
+                if name == "network_controller":
+                    elements.extend(network_controller_socket(face))
         model(name, {"parent": "minecraft:block/block", "ambientocclusion": False,
                      "textures": materials, "elements": elements})
         write_json(ROOT / "model-source" / (name + ".bbmodel"), blockbench_model(name, materials, elements))

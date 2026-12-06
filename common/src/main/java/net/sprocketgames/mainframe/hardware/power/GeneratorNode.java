@@ -71,6 +71,9 @@ abstract class GeneratorNode extends BlockEntity {
         boolean lit=heated && (generated>0 || exported>0);
         if(getBlockState().getValue(BlockStateProperties.LIT)!=lit)
             world.setBlock(worldPosition,getBlockState().setValue(BlockStateProperties.LIT,lit),3);
+        if (net.sprocketgames.mainframe.hardware.SnowMelt.due(world,worldPosition)
+                && (heated || hot.temperature >= net.sprocketgames.mainframe.core.SnowSweep.MELT_TEMPERATURE))
+            net.sprocketgames.mainframe.hardware.SnowMelt.above(world,worldPosition);
     }
 
     abstract int push(ServerLevel world,BlockPos pos,Direction face);

@@ -102,8 +102,13 @@ final class CableGeometry {
         } else if (surfacePins && nearby && (wallStart && to.y >= from.y-.05 || wallEnd && from.y >= to.y-.05)) {
             // Go around the outside of a ledge before crossing onto its upper surface.
             add(leg,wallStart?new Vec3(from.x,to.y,from.z):new Vec3(to.x,from.y,to.z));
-        } else if (!floorLeg(world,kind,leg,from,to,terrain)) {
-            return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
+        } else {
+            var floorStart = topShoulder(from,to,forward);
+            var floorEnd = topShoulder(to,from,back);
+            add(leg,floorStart);
+            if (!floorLeg(world,kind,leg,floorStart,floorEnd,terrain))
+                return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
+            add(leg,floorEnd);
         }
         add(leg,to);
         add(leg,end);
@@ -171,6 +176,13 @@ final class CableGeometry {
     }
 
     private static Plan failed(String reason) { return new Plan(List.of(),0,null,-1,reason,List.of()); }
+    static Vec3 topShoulder(Vec3 exit,Vec3 target,Vec3 outward){
+        if(outward.y!=1 || target.y>=exit.y)return exit;
+        var across=new Vec3(target.x-exit.x,0,target.z-exit.z);
+        double distance=across.horizontalDistance();
+        // Leave space for the cable to turn sideways before descending onto a surface.
+        return distance<1e-6?exit:exit.add(across.scale(Math.min(.32,distance/3)/distance));
+    }
     private static boolean floorLeg(Level w,CableKind kind,List<Vec3> leg,Vec3 from,Vec3 to,CableTerrain terrain) {
         int n=Math.max(1,(int)Math.ceil(Math.hypot(to.x-from.x,to.z-from.z)/SAMPLE));
         double[] heights=new double[n+1];
@@ -267,7 +279,7 @@ final class CableGeometry {
     private static Hit hit(Level world,List<Vec3> points,double radius,boolean allowUnloaded,CableTerrain terrain){
         return hit(points,radius,allowUnloaded,pos->CableTerrain.shape(world,pos,terrain));
     }
-    private static Hit hit(List<Vec3> points,double radius,boolean allowUnloaded,
+    static Hit hit(List<Vec3> points,double radius,boolean allowUnloaded,
                            Function<BlockPos,VoxelShape> shapeAt){
         Hit[] first={null};
         walk(points,radius,(pos,a,b,index)->{
@@ -276,8 +288,14 @@ final class CableGeometry {
                 if(allowUnloaded)return true;
                 first[0]=new Hit(pos.immutable(),index,true);return false;
             }
+            var delta=b.subtract(a);
+            boolean tip=index==0 || index==points.size()-2;
+            // A straight plug exit has a flat end. Its radius is transverse to the cable.
+            double x=tip && delta.y==0 && delta.z==0 && delta.x!=0?0:radius;
+            double y=tip && delta.x==0 && delta.z==0 && delta.y!=0?0:radius;
+            double z=tip && delta.x==0 && delta.y==0 && delta.z!=0?0:radius;
             for(var local:shape.toAabbs()){
-                var box=local.move(pos).inflate(radius);
+                var box=local.move(pos).inflate(x,y,z);
                 if(box.contains(a) || box.contains(b) || box.clip(a,b).isPresent()){
                     first[0]=new Hit(pos.immutable(),index,false);return false;
                 }

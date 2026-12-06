@@ -14,6 +14,14 @@ import net.sprocketgames.mainframe.core.StarterRule.Input;
 /** Descriptions reference the same input, node and application identities as the running desktop. */
 public final class DesktopReference {
     enum Section { ALL, GETTING_STARTED, HARDWARE, APPLICATIONS, SENSORS, ACTUATORS, NODES, EXAMPLES, INTEGRATIONS }
+    enum HelpGroup { GETTING_STARTED, COMPUTING_HARDWARE, POWER_AND_COOLING, WIRING_AND_NETWORKING, PRODUCTION, AUTOMATION, MAINFRAME_OS, MONITORING, INTEGRATIONS }
+    record Chapter(String slug) {}
+    static final List<Chapter> CHAPTERS=List.of(
+            new Chapter("help_discovery"),new Chapter("first_steps"),new Chapter("furnaces"),
+            new Chapter("power"),new Chapter("basic_automation"),new Chapter("wiring"),
+            new Chapter("hardware"),new Chapter("modular_computer"),new Chapter("peripherals"),
+            new Chapter("operating_system"),new Chapter("gpu_mining"),new Chapter("material_synthesis"),
+            new Chapter("advanced_automation"),new Chapter("monitoring"),new Chapter("beyond_foundations"));
     public record Entry(Section section,String group,String id,String title,String text,Input input,String action,
                  List<String> equipment,List<String> resources,List<Part> parts) {
         String searchText(){
@@ -30,8 +38,95 @@ public final class DesktopReference {
         return new Entry(section,key(section),id,text(id),text(id+".intro"),null,"",List.of(),List.of(),List.of(parts));
     }
     static String key(Enum<?> value){return value.name().toLowerCase(Locale.ROOT);}
+    static HelpGroup helpGroup(Entry entry){
+        String id=entry.id();
+        if(id.startsWith("integration."))return HelpGroup.INTEGRATIONS;
+        if(id.equals("hardware.devices"))return HelpGroup.AUTOMATION;
+        if(id.startsWith("input.coolant"))return HelpGroup.POWER_AND_COOLING;
+        if(id.startsWith("input.") || id.startsWith("redstone") || id.startsWith("gate") || id.startsWith("node.") || id.startsWith("example."))return HelpGroup.AUTOMATION;
+        if(id.startsWith("production.") || id.equals("app.manufacturing") || id.equals("app.mining"))return HelpGroup.PRODUCTION;
+        if(id.startsWith("power_") || id.equals("hardware.power") || id.equals("hardware.cooling"))return HelpGroup.POWER_AND_COOLING;
+        if(id.equals("tablet") || id.equals("hardware.broadcast") || id.startsWith("hardware.cable") || id.startsWith("hardware.concealed") || id.startsWith("hardware.network") || id.startsWith("hardware.router") || id.startsWith("hardware.wireless") || id.startsWith("hardware.freestanding"))return HelpGroup.WIRING_AND_NETWORKING;
+        if(id.equals("start.faults") || id.equals("app.monitor") || id.equals("app.analytics") || id.equals("app.processes"))return HelpGroup.MONITORING;
+        if(id.equals("start.access"))return HelpGroup.WIRING_AND_NETWORKING;
+        if(id.startsWith("chapter."))return HelpGroup.GETTING_STARTED;
+        if(id.startsWith("app."))return HelpGroup.MAINFRAME_OS;
+        return HelpGroup.COMPUTING_HARDWARE;
+    }
+    private static final java.util.Map<String,Integer> REFERENCE_RANKS = referenceRanks();
+
+    private static java.util.Map<String,Integer> referenceRanks(){
+        var ranks=new java.util.HashMap<String,Integer>();
+        var ordered=List.of(
+                "start.first","start.board","hardware.cpu","hardware.ram","hardware.graphics",
+                "hardware.displays","power_generation","hardware.power","hardware.cooling","input.coolant_capacity",
+                "input.coolant_volume","input.coolant_fill","input.coolant_circulation","input.coolant_temperature","input.coolant_heat",
+                "hardware.cables","hardware.network","hardware.freestanding","hardware.concealed","hardware.broadcast",
+                "hardware.wireless","hardware.router","tablet","start.access","production.induction_furnace",
+                "app.manufacturing","app.mining","production.partitions","production.material_synthesiser","production.io",
+                "production.line","hardware.devices","redstone","gate","node.sensor",
+                "node.threshold","node.and","node.or","node.not","node.delay",
+                "node.clock","node.trend","node.action","example.light","example.generator",
+                "example.stock","example.filter","example.cycle","example.fall","input.player_nearby",
+                "input.redstone_input","input.item_count","input.item_flow","input.ae2_monitor_items","input.stored_fe",
+                "input.fe_capacity","input.fe_percent","input.energy_flow","input.mekanism_joules","input.stored_fluid",
+                "input.fluid_capacity","input.fluid_percent","input.fluid_flow","input.mekanism_chemical","input.chemical_capacity",
+                "input.chemical_percent","input.mekanism_chemical_flow","input.create_rpm","input.cpu_work","input.cpu_utilisation",
+                "input.cpu_temperature","input.cpu_supply","input.cpu_backup_draw","input.cpu_free_addresses","input.ram_installed",
+                "input.ram_reserved","input.cpu_free_rules","input.gpu_effective_capacity","input.gpu_work","input.gpu_utilisation",
+                "input.gpu_throttling","input.gpu_peak_temperature","input.vram_installed","input.vram_reserved","input.storage_installed",
+                "input.storage_occupied","input.cpu_free_storage","input.stored_signatures","input.mining_work","input.manufacturing_jobs",
+                "input.manufacturing_inputs","input.manufacturing_outputs","app.hardware","app.devices","app.port",
+                "app.programs","app.edit","app.displays","app.settings","app.help",
+                "app.processes","app.monitor","app.analytics","start.faults","integration.ae2",
+                "integration.create","integration.mekanism");
+        for(int i=0;i<ordered.size();i++)ranks.put(ordered.get(i),i);
+        return java.util.Map.copyOf(ranks);
+    }
+
+    static boolean ranked(Entry entry){return REFERENCE_RANKS.containsKey(entry.id());}
+    static boolean showsLiveSummary(Entry entry){return entry.id().equals("app.hardware") || entry.id().equals("app.processes");}
+    static boolean showsIntroEquipment(Entry entry){
+        return switch(entry.id()){
+            case "hardware.broadcast","hardware.graphics","hardware.router" -> true;
+            default -> false;
+        };
+    }
+    static String groupKey(HelpGroup group){return "group."+key(group);}
+    static String chapterTitle(int chapter){return text("guide.chapter."+CHAPTERS.get(chapter).slug());}
+    static List<Entry> chapters(){
+        return java.util.stream.IntStream.range(0,CHAPTERS.size()).mapToObj(DesktopReference::guidedChapter).toList();
+    }
+    static Entry guidedChapter(int chapter){
+        var topic=CHAPTERS.get(chapter);
+        String id="chapter."+topic.slug();
+        return new Entry(Section.GETTING_STARTED,"getting_started",id,chapterTitle(chapter),
+                text("guide.chapter."+topic.slug()+".body"),null,"",List.of(),List.of(),List.of());
+    }
     static String text(String key,Object... args){return Component.translatable("mainframe.help."+key,args).getString();}
     static String measurement(Input input){return Component.translatable("gui.mainframe.input."+input.ordinal()).getString();}
+    static String measurementArticleKey(Input input){
+        return switch(input){
+            case CPU_UTILISATION -> "cpu_utilisation";
+            case RAM_USED -> "ram_reserved";
+            case RAM_CAPACITY -> "ram_installed";
+            case GPU_WORK -> "gpu_work";
+            case GPU_CAPACITY -> "gpu_effective_capacity";
+            case GPU_UTILISATION -> "gpu_utilisation";
+            case VRAM_USED -> "vram_reserved";
+            case VRAM_CAPACITY -> "vram_installed";
+            case GPU_TEMPERATURE -> "gpu_peak_temperature";
+            case GPU_THROTTLING -> "gpu_throttling";
+            case STORAGE_USED -> "storage_occupied";
+            case STORAGE_CAPACITY -> "storage_installed";
+            case MINING_WORK -> "mining_work";
+            case MINING_STORAGE -> "stored_signatures";
+            case MANUFACTURING_WORKING -> "manufacturing_jobs";
+            case MANUFACTURING_INPUT -> "manufacturing_inputs";
+            case MANUFACTURING_OUTPUT -> "manufacturing_outputs";
+            default -> key(input);
+        };
+    }
     static String provider(Input input){
         return switch(input){
             case AE2_MONITOR_ITEMS -> "ae2";
@@ -60,7 +155,7 @@ public final class DesktopReference {
             case STORED_FE,FE_CAPACITY,FE_PERCENT -> providers.contains("mekanism")?List.of("mainframe:power_controller","mekanism:basic_energy_cube"):List.of("mainframe:power_controller");
             case MEKANISM_JOULES -> List.of("mekanism:basic_energy_cube");
             case COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_TEMPERATURE,COOLANT_CIRCULATION,COOLANT_HEAT -> List.of("mainframe:coolant_reservoir","mainframe:reservoir_glass");
-            case STORED_FLUID,FLUID_CAPACITY,FLUID_PERCENT -> List.of("minecraft:water_bucket");
+            case STORED_FLUID,FLUID_CAPACITY,FLUID_PERCENT -> List.of();
             case ITEM_FLOW,FLUID_FLOW,ENERGY_FLOW,MEKANISM_CHEMICAL_FLOW -> List.of("mainframe:resource_interface");
             case MEKANISM_CHEMICAL,CHEMICAL_PERCENT,CHEMICAL_CAPACITY -> List.of("mekanism:basic_chemical_tank");
             case AE2_MONITOR_ITEMS -> List.of("ae2:storage_monitor");
@@ -116,7 +211,6 @@ public final class DesktopReference {
         };
         parts.add(part("how",instructions));
         parts.add(part("try",id+".try"));
-        if(!mod.isEmpty())parts.add(part("requires","integration."+mod));
         List<String> resources=input.fluid()?List.of("minecraft:water","minecraft:lava"):input.chemical()?List.of("mekanism:oxygen"):List.of();
         return new Entry(Section.SENSORS,group,id,measurement(input),text(id),input,"",equipment(input,providers),resources,List.copyOf(parts));
     }
@@ -173,7 +267,12 @@ public final class DesktopReference {
                         ComputingResources.memory(GraphicsCard.MEMORY_CAPACITY),GraphicsCard.DISPLAY_SLOTS_PER_MEMORY)),
                 part("cpu.thermal","gpu.cooling"))));
         for(var input:Input.values()){
-            if(input.systemOnly())continue;
+            if(input.systemOnly()){
+                String id="input."+measurementArticleKey(input);
+                entries.add(new Entry(Section.SENSORS,group(input),id,measurement(input),text(id),null,"",
+                        List.of(),List.of(),List.of(part("how",id+".how"),part("try",id+".try"))));
+                continue;
+            }
             String mod=provider(input);
             if(!mod.isEmpty() && !providers.contains(mod))continue;
             entries.add(sensorArticle(input,providers));
@@ -217,7 +316,15 @@ public final class DesktopReference {
                         case EDIT,PROGRAMS -> List.of("mainframe:ram");
                         case DEVICES -> List.of("mainframe:network_controller","mainframe:sensor","mainframe:actuator");
                         case PORT -> List.of("mainframe:resource_interface");default -> List.of();
-                    },List.of(),List.of(part("requires",id+".requires"),part("upgrade",id+".upgrade"),part("workload","demand."+name))));
+                    },List.of(),app==StationScreenBase.App.HELP?List.of(part("app.help.opening","app.help.opening.body"),
+                            part("app.help.readings","app.help.readings.body")):
+                    List.of(part("requires",id+".requires"),
+                            part(app==StationScreenBase.App.MANUFACTURING?"app.manufacturing.transfer_heading":"upgrade",id+".upgrade"),
+                            part(switch(app){
+                                case HARDWARE -> "app.hardware.fault_heading";
+                                case MINING -> "app.mining.progress_heading";
+                                default -> "workload";
+                            },"demand."+name))));
         }
         entries.add(new Entry(Section.HARDWARE,"hardware","production.partitions",text("production.partitions"),text("production.partitions.body"),null,"",
                 List.of("mainframe:drive_controller","mainframe:drive_platter"),List.of(),List.of(part("how","production.partitions.use"))));
@@ -226,11 +333,11 @@ public final class DesktopReference {
             entries.add(new Entry(Section.HARDWARE,"hardware",id,Component.translatable("block.mainframe."+machine).getString(),
                     text(id),null,"",List.of("mainframe:"+machine),List.of(),
                     machine.equals("induction_furnace")?List.of(part("how",id+".use"),part("power_processing",id+".work"),
-                            part("expanding_production",id+".expand")):List.of(part("how",id+".use"),part("workload",id+".work"))));
+                            part("expanding_production",id+".expand")):List.of(part("how",id+".use"),part("production.material_synthesiser.processing_heading",id+".work"))));
         }
         entries.add(new Entry(Section.HARDWARE,"hardware","production.io",text("production.io"),text("production.io.body"),null,"",
                 List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of(),
-                List.of(part("how","production.io.use"),part("try","production.io.buffers"))));
+                List.of(part("how","production.io.use"),part("production.io.buffer_heading","production.io.buffers"))));
         entries.add(new Entry(Section.EXAMPLES,"examples","production.line",text("production.line"),text("production.line.body"),null,"",
                 List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of("minecraft:raw_iron","minecraft:raw_copper"),
                 List.of(part("how","production.line.use"),part("try","production.line.buffers"))));
@@ -238,26 +345,10 @@ public final class DesktopReference {
                 List.of("mainframe:tablet","mainframe:communications_array"),List.of(),
                 List.of(part("requires","tablet.requires"),part("cpu.construction","tablet.array"),
                         part("upgrade","tablet.upgrade",HardwareSurvey.BLOCKS_PER_ANTENNA,
-                                HardwareSurvey.BLOCKS_PER_ANTENNA*HardwareSurvey.MAX_ANTENNAS_PER_ARRAY),part("workload","tablet.demand"))));
-        entries.sort(java.util.Comparator.comparing(Entry::title,String.CASE_INSENSITIVE_ORDER).thenComparing(Entry::id));
+                                HardwareSurvey.BLOCKS_PER_ANTENNA*HardwareSurvey.MAX_ANTENNAS_PER_ARRAY))));
+        entries.sort(java.util.Comparator.comparingInt((Entry entry)->REFERENCE_RANKS.getOrDefault(entry.id(),Integer.MAX_VALUE))
+                .thenComparing(Entry::title,String.CASE_INSENSITIVE_ORDER).thenComparing(Entry::id));
         return List.copyOf(entries);
-    }
-    static List<String> related(String id){
-        return switch(id){
-            case "start.first" -> List.of("hardware.devices","start.board","start.faults");
-            case "start.board" -> List.of(CPU_HARDWARE,"hardware.ram","hardware.power","hardware.displays");
-            case "start.faults" -> List.of("start.board","hardware.cables","hardware.cooling","app.processes");
-            case "start.access" -> List.of("hardware.router","hardware.wireless","tablet");
-            case CPU_HARDWARE -> List.of("start.board","hardware.cooling","hardware.graphics");
-            case "hardware.network","hardware.cables" -> List.of("hardware.concealed","hardware.freestanding","hardware.wireless","hardware.router");
-            case "hardware.devices" -> List.of("redstone","gate","hardware.broadcast","example.light");
-            case "hardware.displays" -> List.of("hardware.graphics","app.displays","app.monitor","tablet");
-            case "hardware.cooling" -> List.of(CPU_HARDWARE,"hardware.graphics","input.coolant_temperature");
-            case "app.mining","app.manufacturing" -> List.of("production.partitions","production.line","production.material_synthesiser","production.induction_furnace");
-            case "app.analytics" -> List.of("production.partitions","app.monitor","node.trend");
-            case "app.programs","app.edit" -> List.of("hardware.devices","example.light","example.stock");
-            default -> List.of();
-        };
     }
     private DesktopReference(){}
 }

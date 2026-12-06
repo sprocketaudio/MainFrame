@@ -114,6 +114,17 @@ public final class CpuLifecycle {
         }
         return null;
     }
+    public static boolean graphicsOnline(ServerLevel level, HardwareSurvey.Pos point) {
+        var candidates = BY_CHUNK.get(new Chunk(level, new BlockPos(point.x(), point.y(), point.z())));
+        if (candidates == null) return false;
+        for (var cpu : candidates) {
+            var formation = cpu.formation();
+            if (formation != null && formation.graphicsControllers().containsKey(point)
+                    && net.sprocketgames.mainframe.hardware.power.PowerSystem.canRun(level, cpu.getBlockPos())) return true;
+        }
+        return false;
+    }
+
     static boolean quantumOnline(ServerLevel level, BlockPos pos) {
         var candidates=BY_CHUNK.get(new Chunk(level,pos));
         if(candidates==null)return false;

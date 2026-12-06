@@ -14,7 +14,8 @@
     "particle": "mainframe:block/chassis_rail",
     "graphics_carrier": "mainframe:block/package_graphics_carrier",
     "graphics_lid": "mainframe:block/package_graphics_lid",
-    "controller_display": "mainframe:block/package_controller_display"
+    "controller_display": "mainframe:block/package_controller_display",
+    "socket": "mainframe:block/display_jack"
   },
   "elements": [
     {
@@ -286,12 +287,12 @@
     {
       "from": [
         4.3,
-        6.5,
+        8.9,
         0.1
       ],
       "to": [
         11.7,
-        7.5,
+        9.9,
         1.55
       ],
       "faces": {
@@ -324,12 +325,12 @@
     {
       "from": [
         4.75,
-        6.7,
+        9.1,
         0.035
       ],
       "to": [
         5.3,
-        7.4,
+        9.8,
         0.1
       ],
       "faces": {
@@ -362,12 +363,12 @@
     {
       "from": [
         6.25,
-        6.7,
+        9.1,
         0.035
       ],
       "to": [
         6.8,
-        7.4,
+        9.8,
         0.1
       ],
       "faces": {
@@ -400,12 +401,12 @@
     {
       "from": [
         7.75,
-        6.7,
+        9.1,
         0.035
       ],
       "to": [
         8.3,
-        7.4,
+        9.8,
         0.1
       ],
       "faces": {
@@ -438,12 +439,12 @@
     {
       "from": [
         9.25,
-        6.7,
+        9.1,
         0.035
       ],
       "to": [
         9.8,
-        7.4,
+        9.8,
         0.1
       ],
       "faces": {
@@ -476,12 +477,12 @@
     {
       "from": [
         10.75,
-        6.7,
+        9.1,
         0.035
       ],
       "to": [
         11.3,
-        7.4,
+        9.8,
         0.1
       ],
       "faces": {
@@ -508,6 +509,44 @@
         },
         "east": {
           "texture": "#contact"
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        6.25,
+        0.5
+      ],
+      "to": [
+        9.25,
+        8.75,
+        1.55
+      ],
+      "faces": {
+        "down": {
+          "texture": "#socket"
+        },
+        "up": {
+          "texture": "#socket"
+        },
+        "north": {
+          "texture": "#socket",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#socket"
+        },
+        "west": {
+          "texture": "#socket"
+        },
+        "east": {
+          "texture": "#socket"
         }
       }
     }

@@ -19,6 +19,7 @@ public final class StationPlatform {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("mainframe");
     static final DeferredItem<Item> DISK = ITEMS.registerSimpleItem("configuration_floppy",new Item.Properties().stacksTo(1));
     static final DeferredItem<Item> TABLET = ITEMS.registerSimpleItem("tablet",new Item.Properties().stacksTo(1));
+    static final DeferredItem<Item> GUIDE_TABLET = ITEMS.registerSimpleItem("guide_tablet",new Item.Properties().stacksTo(1));
     public static java.util.Set<ResourceLocation> resources(net.sprocketgames.mainframe.core.StarterRule.Input input) {
         if(input.chemical()) return net.sprocketgames.mainframe.MachineMeasurements.chemicalKeys();
         return input.fluid()?net.minecraft.core.registries.BuiltInRegistries.FLUID.keySet():net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet();

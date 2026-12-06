@@ -86,6 +86,7 @@ public final class PortGeometry {
         // Existing worlds store the approved endpoint on the previous housing.
         return switch(CableRoutes.id(state)){
             case "mainframe:sensor","mainframe:actuator" -> saved==centredAnchor(state,port.face(),new int[]{3,1});
+            case "mainframe:graphics_output" -> saved==centredAnchor(state,port.face(),null);
             case "mainframe:network_router" -> port.face().getAxis().isHorizontal() && saved==centredAnchor(state,port.face(),null);
             case "mainframe:basic_computer" -> saved==centredAnchor(state,port.face(),null)
                     || port.face()==state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()

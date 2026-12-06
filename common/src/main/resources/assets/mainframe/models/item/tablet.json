@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "mainframe:item/tablet"
+    "layer0": "mainframe:item/wireless_terminal"
   }
 }

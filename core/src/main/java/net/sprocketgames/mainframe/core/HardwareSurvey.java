@@ -131,6 +131,7 @@ public final class HardwareSurvey {
     private final Map<AssemblyKey,Fault> assemblyFaults = new HashMap<>();
     private boolean boardChecked, modulesInspected;
     private Pos unavailableExpansion;
+    private final Set<Pos> formedModules = new HashSet<>();
     private final Set<Pos> moduleConnections = new HashSet<>();
     private Fault cpuFault;
 
@@ -139,7 +140,7 @@ public final class HardwareSurvey {
                          List<Pos> powerControllers, List<Pos> coolingFins, List<Pos> coolantPorts,
                          List<Pos> networkControllers, Map<Pos,Integer> graphicsControllers,
                          Map<Pos,Integer> drives, Map<Pos,Integer> communications, Set<Pos> quantumAntennas,
-                         int processors, int parallelUnits, boolean denseRam, Map<Pos,Integer> bankMemoryMb,List<Pos> platters, CpuThermals.Layout thermal, Inspection inspection) {
+                         int processors, int parallelUnits, boolean denseRam, Map<Pos,Integer> bankMemoryMb,List<Pos> platters, CpuThermals.Layout thermal, Inspection inspection, List<Pos> hardwarePositions) {
         public boolean quantumCommunications() { return !quantumAntennas.isEmpty(); }
     }
 
@@ -238,6 +239,7 @@ public final class HardwareSurvey {
     private Pos diagnostic;
     private CpuThermals.Layout layout;
     private final Map<Pos,Integer> ports = new HashMap<>();
+    private final Set<Pos> mountedFins = new HashSet<>();
     private final Map<Pos,Integer> finFaces = new HashMap<>();
     private Part tier;
     private Pos terminal;
@@ -274,7 +276,7 @@ public final class HardwareSurvey {
                 retryCpuBoundary = false;
                 footprint.removeAll(cpu.blocks.keySet());
                 cpu = new Solid();
-                terminals.clear(); fins.clear(); finFaces.clear();
+                terminals.clear(); fins.clear(); finFaces.clear(); mountedFins.clear();
                 work.add(() -> collect(control, cpu, true));
             } else if (!boardChecked) {
                 boardChecked = true;
@@ -288,6 +290,22 @@ public final class HardwareSurvey {
         return used;
     }
 
+    private List<Pos> hardwarePositions() {
+        if (status != Status.FORMED) return List.of();
+        var members = new HashSet<>(board);
+        members.addAll(footprint);
+        members.removeAll(wireOwners.keySet().stream().map(WirePath::pos).toList());
+        members.addAll(claimedRam);
+        members.addAll(mountedFins);
+        members.addAll(formedModules);
+        for (var controller : graphicsControllers.keySet()) {
+            var card = cards.get(controller);
+            members.addAll(card.parts().keySet());
+            members.addAll(card.fins());
+        }
+        return SnowSweep.ordered(members);
+    }
+
     public Result result() {
         if(cpu.full() && !cpu.blocks.isEmpty())rememberBounds(control,cpu,false);
         return new Result(status, diagnostic, cpu.width(), cpu.blocks.size(),
@@ -299,7 +317,7 @@ public final class HardwareSurvey {
                 new Inspection(cpu.blocks.isEmpty() ? 0 : cpu.height(), cpu.blocks.isEmpty() ? 0 : cpu.depth(),
                         cpu.count(Part.THERMAL_CONDUCTOR), cpu.count(Part.COOLANT_PIPE), cpu.count(Part.COOLANT_PORT), boardContact,
                         cpuFault, modulesInspected, Map.copyOf(warnings), Map.copyOf(diagnostics), Map.copyOf(assemblyFaults), Map.copyOf(cards),
-                        Map.copyOf(driveBanks), Map.copyOf(bankModules), Map.copyOf(assemblyBounds)));
+                        Map.copyOf(driveBanks), Map.copyOf(bankModules), Map.copyOf(assemblyBounds)), hardwarePositions());
     }
 
     public Status status() { return status; }
@@ -346,6 +364,7 @@ public final class HardwareSurvey {
                     if (isCpu) {
                         Cell cell = at(next);
                         if (cell.facing == outward) {
+                            if (cell.part == Part.COOLING_FIN) mountedFins.add(next);
                             if(cell.part == Part.COOLING_FIN && at(next.relative(outward)).usable && at(next.relative(outward)).part==Part.OTHER) finFaces.put(next,outward);
                             if (finFaces.containsKey(next) && fins.add(next) && fins.size() > MAX_COOLING_FINS) {
                                 fins.remove(next);
@@ -614,7 +633,7 @@ public final class HardwareSurvey {
                 networkControllers.remove(controller);
                 var site=supported?controller:new Pos(controller.x,cpu.minY-1,controller.z);
                 warnAssembly(Category.NETWORKING,controller,supported?Status.NETWORK_CONTROLLER_LIMIT:Status.BOARD_SUPPORT,site);
-            }
+            } else formedModules.addAll(peripheralSockets);
             nextPort();
             return;
         }
@@ -661,6 +680,7 @@ public final class HardwareSurvey {
         int contribution = modules * (bankTier == Part.DENSE_RAM ? 4 : 1) * ComputingResources.MB_PER_GB;
         tier = bankTier;
         banks++;
+        formedModules.add(socket);
         slots += contribution;
         bankMemoryMb.put(anchor,contribution);
         assemblyBounds.put(anchor,List.of(new PowerAssembly.Bounds(anchor,anchor.equals(start)?end:start),
@@ -716,6 +736,8 @@ public final class HardwareSurvey {
         if (expansionType == Part.COMMUNICATIONS_ARRAY && blocks > MAX_ANTENNAS_PER_ARRAY) {
             warnAssembly(category,expansionRoot,Status.ANTENNA_LIMIT,expansionRoot); nextPort(); return;
         }
+        formedModules.addAll(expansion.blocks.keySet());
+        formedModules.addAll(peripheralSockets);
         rememberBounds(expansionRoot,expansion,true);
         expansionMap().put(expansionRoot, expansionType == Part.GRAPHICS_CONTROLLER ? 2 * blocks : blocks);
         if(expansionType==Part.DRIVE_CONTROLLER){

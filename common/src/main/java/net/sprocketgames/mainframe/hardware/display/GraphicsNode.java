@@ -45,7 +45,9 @@ public class GraphicsNode extends BlockEntity {
     private final HardwarePanels panels=new HardwarePanels();
     private GraphicsCard card;
     private CpuThermals thermal;
-    private boolean tripped,dirtyHeat;
+    private java.util.List<Pos> snowPositions = java.util.List.of();
+    private static GraphicsNode[] snowCards;
+    private boolean tripped,dirtyHeat,previousTrip,previousThermalLimit;
     private int used,reserved,dispatchCapacity,previousWork,previousCapacity,previousReserved;
     private long budgetTick=Long.MIN_VALUE;
     GraphicsNode(BlockPos p,BlockState state){super(DisplayRegistration.CARDS.get(),p,state);}
@@ -67,9 +69,10 @@ public class GraphicsNode extends BlockEntity {
     private void invalidate(){
         if(thermal!=null && level instanceof ServerLevel world)ReservoirNetwork.graphicsChanged(world);
         if(thermal!=null && used>0){thermal.tick(0,used);used=0;dirtyHeat=true;}
-        saveHeat();thermalCards.remove(this);panels.clear();card=null;thermal=null;
+        saveHeat();if (thermalCards.remove(this)) snowCards = null;panels.clear();card=null;thermal=null;
         used=reserved=dispatchCapacity=previousWork=previousCapacity=previousReserved=0;
         budgetTick=Long.MIN_VALUE;
+        previousTrip=previousThermalLimit=false;
     }
     void saveHeat(){
         if(thermal==null || !dirtyHeat)return;
@@ -96,13 +99,17 @@ public class GraphicsNode extends BlockEntity {
         thermal=new CpuThermals(card.layout(),balance.ambient(),balance);
         thermal.restoreCard(root(),DisplayRegistration.heat(this));
         tripped=getPersistentData().contains("gpuTrip");
-        dirtyHeat=false;thermalCards.add(this);
+        snowPositions = net.sprocketgames.mainframe.core.SnowSweep.ordered(card.parts().keySet());
+        dirtyHeat=false;
+        if (thermalCards.add(this)) snowCards = null;
     }
     private void step(long tick){
         if(budgetTick==tick)return;
         previousWork=used;
         previousReserved=reserved;
         previousCapacity=used>0?dispatchCapacity:effective();
+        previousTrip=tripped;
+        previousThermalLimit=tripped || thermal.hottest()>PowerSystem.THROTTLE_START && previousCapacity<card.rated();
         thermal.tick(0,used);
         double heat=thermal.hottest();
         tripped=tripped?heat>PowerSystem.RESTART_TEMPERATURE:heat>=PowerSystem.CRITICAL_TEMPERATURE;
@@ -139,7 +146,11 @@ public class GraphicsNode extends BlockEntity {
     }
     public record Reading(String name,int x,int y,int z,int width,int height,int depth,int processors,int memory,int rated,int vram,
                           int effective,int used,int reservedMb,boolean online,boolean trip,double average,double hottest,double passive,
-                          int circuits,int flow,double active,double generated) {}
+                          int circuits,int flow,double active,double generated,double inlet,double outlet,boolean thermalLimited) {
+        public long throttling() {
+            return !thermalLimited || rated<=0 ? 0 : Math.round(100d*(rated-effective)/rated);
+        }
+    }
     public Reading reading(CpuEntity cpu){
         boolean online=cpu!=null && PowerSystem.canRun((ServerLevel)level,cpu.getBlockPos());
         var loop=cpu==null?null:ReservoirNetwork.circulation(cpu,root());
@@ -147,10 +158,11 @@ public class GraphicsNode extends BlockEntity {
         String name=cpu==null?"":net.sprocketgames.mainframe.hardware.AssemblyIdentity.name(cpu,"graphics",getBlockPos());
         return new Reading(name,root().x(),root().y(),root().z(),card.max().x()-card.min().x()+1,
                 card.max().y()-card.min().y()+1,card.max().z()-card.min().z()+1,card.processors(),card.memory(),
-                card.rated(),card.vram(),online?previousCapacity:0,online?previousWork:0,online?previousReserved:0,online,tripped,
+                card.rated(),card.vram(),online?previousCapacity:0,online?previousWork:0,online?previousReserved:0,online,previousTrip,
                 heat==null?0:heat.average(),heat==null?0:heat.hottest(),
                 heat==null?0:heat.passiveHeat(),loop==null?0:loop.circuits(),loop==null?0:loop.flow(),loop==null?0:loop.transferred(),
-                heat==null?0:heat.generatedHeat());
+                heat==null?0:heat.generatedHeat(),loop==null || loop.flow()==0?0:loop.inlet(),loop==null || loop.flow()==0?0:loop.outlet(),
+                online && previousThermalLimit);
     }
     public int[] inspect(UUID actor){
         if(card==null || !permitted(actor))return new int[0];
@@ -198,6 +210,16 @@ public class GraphicsNode extends BlockEntity {
             if(nodes!=null)for(var n:List.copyOf(nodes))queue(n);
         }
     }
+    private void clearResidualSnow() {
+        var current = thermal;
+        double minimum = net.sprocketgames.mainframe.core.SnowSweep.MELT_TEMPERATURE;
+        if (current == null || isRemoved() || !(level instanceof ServerLevel world)) return;
+        net.sprocketgames.mainframe.hardware.SnowMelt.sweep(world, worldPosition, snowPositions,
+                point -> current.warmAt(point, minimum)
+                        && !net.sprocketgames.mainframe.hardware.CpuLifecycle.graphicsOnline(world, root()),
+                () -> thermal == current && !isRemoved());
+    }
+
     static void install(){
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e)->chunk(e));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload e)->chunk(e));
@@ -209,6 +231,11 @@ public class GraphicsNode extends BlockEntity {
             long tick=e.getServer().getTickCount();
             for(var n:thermalCards)n.step(tick);
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{watchers.clear();pending.clear();thermalCards.clear();});
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (!e.getServer().isRunning()) return;
+            if (snowCards == null) snowCards = thermalCards.toArray(GraphicsNode[]::new);
+            for (var node : snowCards) node.clearResidualSnow();
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{watchers.clear();pending.clear();thermalCards.clear();snowCards=null;});
     }
 }

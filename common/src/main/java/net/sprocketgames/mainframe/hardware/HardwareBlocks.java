@@ -90,7 +90,7 @@ public final class HardwareBlocks {
                     case COOLANT_PIPE -> new CpuParts.Pipe(properties);
                     case COOLANT_PORT -> new CpuParts.Port(properties);
                     case CPU_CONTROL -> controlBlock = new CpuControlBlock.Control(properties);
-                    case NETWORK_CONTROLLER -> networkController = new CpuControlBlock(properties);
+                    case NETWORK_CONTROLLER -> networkController = new NetworkControllerBlock(properties);
                     case DRIVE_CONTROLLER -> driveBlock = new DriveBlock(properties);
                     case DRIVE_PLATTER -> platterBlock = new DriveBlock(properties);
                     default -> new Block(properties);

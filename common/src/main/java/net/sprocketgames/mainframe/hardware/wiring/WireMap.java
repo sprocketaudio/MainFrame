@@ -32,7 +32,8 @@ final class WireMap {
         }
         CableKind kind(){return path!=null?path.kind:domain==CableRoutes.Domain.DISPLAY?CableKind.DISPLAY_PATCH:CableKind.NETWORK_PATCH;}
         List<net.minecraft.world.phys.Vec3> route(){return path==null?List.of():path.points;}
-        int units(){return kind().patch()?1:Math.max(1,(int)Math.ceil(path.length));}
+        // The installed route keeps its exact coordinates, so a reload preserves the quantity charged.
+        int units(){return kind().itemsFor(path==null?0:path.length);}
         int networkCost(){
             double blocks=kind().patch()?from().distanceTo(to()):path.length;
             return Math.max(1,(int)Math.ceil(blocks))*(kind().fibre()?1:8);

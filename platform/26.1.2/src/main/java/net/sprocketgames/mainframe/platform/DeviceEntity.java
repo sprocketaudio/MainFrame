@@ -20,7 +20,12 @@ import net.sprocketgames.mainframe.runtime.ControlEndpoint;
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
 
 public final class DeviceEntity extends BlockEntity implements ControlEndpoint, MenuProvider,
-        net.sprocketgames.mainframe.runtime.ConfiguredPort, net.sprocketgames.mainframe.runtime.PoweredStarter {
+        net.sprocketgames.mainframe.runtime.ConfiguredPort, net.sprocketgames.mainframe.runtime.PoweredStarter,
+        net.sprocketgames.mainframe.runtime.PeripheralSettings.Proximity {
+    private final net.sprocketgames.mainframe.core.PlayerDetectionRange detection =
+            new net.sprocketgames.mainframe.core.PlayerDetectionRange();
+    @Override public net.sprocketgames.mainframe.core.PlayerDetectionRange playerDetectionRange(){return detection;}
+    @Override public boolean supportsPlayerDetection(){return getBlockState().is(Mainframe.SENSOR.get());}
     static final String POWER_KEY="mainframe_starter_fe";
     private final net.sprocketgames.mainframe.core.StarterPower starterPower=new net.sprocketgames.mainframe.core.StarterPower();
     private boolean migratePower;
@@ -115,7 +120,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         var target = worldPosition.relative(face.getOpposite());
         if (!AccessPolicy.allowed(world,target,actor)) return StarterRule.Reading.missing();
         return net.sprocketgames.mainframe.runtime.PeripheralIndicator.sampled(this,
-                ComputerService.sample(world,target,face,worldPosition,input,actor,world.getGameTime(),resource,inventorySample));
+                ComputerService.sample(world,target,face,worldPosition,input,actor,world.getGameTime(),resource,inventorySample,detection.blocks()));
     }
     @Override public boolean canAct(UUID actor) {
         if (!getBlockState().is(Mainframe.ACTUATOR.get()) || !permits(actor) || !(level instanceof ServerLevel world)) return false;
@@ -337,6 +342,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     }
     @Override protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        detection.restore(input.getIntOr(net.sprocketgames.mainframe.core.PlayerDetectionRange.SAVE_KEY,
+                net.sprocketgames.mainframe.core.PlayerDetectionRange.DEFAULT));
         if(peripheralName()!=null)peripheralName.restore(input.getIntOr("peripheralNumber",0),
                 input.getStringOr("peripheralName",""),input.getBooleanOr("peripheralNamed",false));
         input.read("links", com.mojang.serialization.Codec.BYTE_BUFFER).filter(b -> b.remaining()<=8192).ifPresent(b -> { byte[] bytes=new byte[b.remaining()]; b.get(bytes); links().restore(bytes); });
@@ -374,6 +381,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     }
     @Override protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        if(supportsPlayerDetection())output.putInt(net.sprocketgames.mainframe.core.PlayerDetectionRange.SAVE_KEY,detection.blocks());
         if(peripheralName()!=null){
             output.putInt("peripheralNumber",peripheralName.number());
             output.putString("peripheralName",peripheralName.custom());

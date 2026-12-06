@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PBP",
+    "PPP"
+  ],
+  "key": {
+    "P": "mainframe:patch_lead",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "mainframe:guide_tablet",
+    "count": 1
+  }
+}

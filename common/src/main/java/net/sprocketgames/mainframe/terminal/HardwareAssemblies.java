@@ -17,18 +17,20 @@ import static net.sprocketgames.mainframe.core.ComputingResources.*;
 final class HardwareAssemblies {
     record Metric(String label,String value,Severity severity) {}
     record MetricGroup(String name,List<Metric> metrics) {}
-    record Section(String kind,Pos anchor,String summary,String status,List<Metric> metrics,String name,Severity severity,Fault unformed,List<MetricGroup> groups) {
+    record Section(String kind,Pos anchor,String summary,String status,List<Metric> metrics,String name,Severity severity,Fault unformed,List<MetricGroup> groups,StorageUsage storage,String advice) {
         Section { if(groups==null)groups=List.of(); }
-        Section(String kind,Pos anchor,String summary,String status,List<Metric> metrics){this(kind,anchor,summary,status,metrics,"",Severity.NORMAL,null,List.of());}
-        Section named(CpuEntity cpu){return new Section(kind,anchor,summary,status,metrics,AssemblyIdentity.name(cpu,kind,block(anchor)),severity,unformed,groups);}
-        Section severity(Severity value){return new Section(kind,anchor,summary,status,metrics,name,value,unformed,groups);}
-        Section withGroups(List<MetricGroup> value){return new Section(kind,anchor,summary,status,metrics,name,severity,unformed,value);}
+        Section(String kind,Pos anchor,String summary,String status,List<Metric> metrics){this(kind,anchor,summary,status,metrics,"",Severity.NORMAL,null,List.of(),null,"");}
+        Section named(CpuEntity cpu){return new Section(kind,anchor,summary,status,metrics,AssemblyIdentity.name(cpu,kind,block(anchor)),severity,unformed,groups,storage,advice);}
+        Section severity(Severity value){return new Section(kind,anchor,summary,status,metrics,name,value,unformed,groups,storage,advice);}
+        Section withGroups(List<MetricGroup> value){return new Section(kind,anchor,summary,status,metrics,name,severity,unformed,value,storage,advice);}
+        Section withStorage(StorageUsage value){return new Section(kind,anchor,summary,status,metrics,name,severity,unformed,groups,value,advice);}
+        Section withAdvice(String value){return new Section(kind,anchor,summary,status,metrics,name,severity,unformed,groups,storage,value);}
         Section withFault(Fault fault,boolean installed){
             var severity=HardwareDiagnosis.severity(fault.reason());
             var updated=new ArrayList<>(metrics);
             updated.addFirst(m("fault",HardwareDiagnosis.text(fault.reason()).getString(),severity));
             String status=installed?this.status:severity==Severity.ERROR?"invalid":"limited";
-            return new Section(kind,anchor,summary,status,List.copyOf(updated),name,this.severity.highest(severity),installed?null:fault,groups);
+            return new Section(kind,anchor,summary,status,List.copyOf(updated),name,this.severity.highest(severity),installed?null:fault,groups,storage,advice);
         }
     }
     record Page(String dimension,Category category,List<Section> sections,Fault warning) {}
@@ -44,8 +46,17 @@ final class HardwareAssemblies {
     private static Section section(String kind,Pos p,String summary,String status,Metric... metrics){
         return new Section(kind,p,summary,status,List.of(metrics));
     }
+    static String storageRatio(StorageUsage disk) {
+        String used = disk.complete() ? memory(disk.usedMb()) : disk.accessible()==0
+                ? net.minecraft.network.chat.Component.translatable("mainframe.station.unavailable").getString()
+                : net.minecraft.network.chat.Component.translatable("mainframe.hardware.ui.storage.at_least",memory(disk.usedMb())).getString();
+        String capacity = memory(disk.capacityMb());
+        if (!disk.layoutComplete()) capacity = net.minecraft.network.chat.Component.translatable(disk.capacityMb()==0
+                ? "mainframe.station.unavailable" : "mainframe.hardware.ui.storage.at_least",capacity).getString();
+        return used+" / "+capacity;
+    }
     static Page read(CpuEntity cpu,UUID actor,int selection,List<GraphicsNode.Reading> cards,HardwareAlerts alerts,PowerSystem.Status power,
-                     ReservoirNetwork.Installation cooling){
+                     ReservoirNetwork.Installation cooling,StorageSnapshot storage){
         if(selection<1 || selection>Category.values().length || !CpuLifecycle.structureAllowed(cpu,actor))return null;
         var category=Category.values()[selection-1];
         var f=cpu.formation();
@@ -75,7 +86,11 @@ final class HardwareAssemblies {
             }
             case RAM -> f.bankMemoryMb().forEach((p,capacity)->{
                 int modules=info.bankModules().get(p);
-                sections.add(section("ram",p,memory(capacity),"connected",m("modules",modules),m("module_capacity",memory(capacity/modules))));
+                int each = capacity / modules;
+                String type = net.minecraft.network.chat.Component.translatable(each==ComputingResources.MB_PER_GB
+                        ? "block.mainframe.ram" : "block.mainframe.dense_ram").getString();
+                sections.add(section("ram",p,memory(capacity),"connected",m("memory_type",type),m("modules",modules),
+                        m("module_capacity",memory(each)),m("total_capacity",memory(capacity))));
             });
             case POWER -> {
                 for(var p:f.powerControllers()){
@@ -97,43 +112,46 @@ final class HardwareAssemblies {
                     sections.add(new Section("power",p,data[3]+" FE/t",status,metrics).severity(severity));
                 }
             }
-            case STORAGE -> {
-                var disks=new HashMap<Pos,DriveEntity>();
-                for(var disk:cpu.mountedPlatters(actor))disks.put(pos(disk.getBlockPos()),disk);
-                info.driveBanks().forEach((p,bank)->{
-                    int used=0,mining=0,mounted=0;
-                    for(var member:bank){
-                        var disk=disks.get(member);
-                        if(disk!=null){mounted++;used+=disk.usedMb();if(disk.mining())mining++;}
-                    }
-                    var severity=mounted==bank.size()?Severity.NORMAL:Severity.WARNING;
-                    sections.add(section("storage",p,memory((long)bank.size()*SignaturePlatter.CAPACITY),mounted==bank.size()?"connected":mounted==0?"unavailable":"limited",
-                            m("available_platters",mounted+" / "+bank.size(),severity),m("occupied",memory(used)),
-                            m("mining_disks",mining),m("recording_disks",mounted-mining)).severity(severity));
-                });
-            }
+            case STORAGE -> storage.drives().forEach((p, disk) -> {
+                var severity = disk.complete() ? Severity.NORMAL : Severity.WARNING;
+                String status = disk.complete() ? "connected" : disk.accessible()==0 ? "unavailable" : "limited";
+                sections.add(section("storage",p,memory(disk.capacityMb()),status,
+                        m("accessible_platters",disk.accessible()+" / "+disk.installed(),severity),
+                        m("occupied",storageRatio(disk),severity)).severity(severity).withStorage(disk));
+            });
             case GRAPHICS -> {
                 for(var c:cards){
                     var p=new Pos(c.x(),c.y(),c.z());
                     var shape=info.cards().get(p);
                     var heat=HardwareAlerts.graphicsThermal(c);
+                    boolean measured = c.processors()>0;
                     var metrics=new ArrayList<>(List.of(m("dimensions",dims(c.width(),c.height(),c.depth())),m("processors",c.processors()),
-                            m("vram_modules",c.memory()),m("effective",gpu(c.effective()),heat),m("work",gpu(c.used())),
-                            m("vram",memory(c.reservedMb())+" / "+memory(c.vram())),m("power_draw",c.used()+" FE/t")));
-                    if(c.processors()>0 && c.online()){
-                        long throttling=Math.round(100d*(c.rated()-c.effective())/c.rated());
-                        addThermalMetrics(metrics,ThermalReadouts.assembly(c.average(),c.hottest(),throttling,c.generated(),c.passive()),heat);
-                        if(c.circuits()>0)metrics.add(m("active",ThermalReadouts.heat(c.active())));
+                            m("vram_modules",c.memory()),m("power_draw",c.used()+" FE/t"),
+                            m("rated",gpu(c.rated())),m("effective",gpu(c.effective()),heat),
+                            m("work",gpu(c.used())),m("vram",memory(c.reservedMb())+" / "+memory(c.vram())),
+                            m("average",measured?ThermalReadouts.temperature(c.average()):"·",heat),
+                            m("hottest",measured?ThermalReadouts.temperature(c.hottest()):"·",heat),
+                            m("throttling",c.throttling()+"%",heat),
+                            m("generated",measured?ThermalReadouts.heat(c.generated()):"·"),
+                            m("passive",measured?ThermalReadouts.heat(c.passive()):"·"),
+                            m("active",c.circuits()>0?ThermalReadouts.heat(c.active()):"·"),
+                            m("outputs",shape==null?"·":shape.displayOutputs().size()),
+                            m("display_capacity",shape==null?"·":shape.displaySlots())));
+                    if(c.circuits()>0){
+                        metrics.add(m("circulation",c.flow()+" mB/t"));
+                        metrics.add(m("cooling_circuits",c.circuits()));
+                        metrics.add(m("coolant_inlet",c.flow()>0?ThermalReadouts.temperature(c.inlet()):"·"));
+                        metrics.add(m("coolant_outlet",c.flow()>0?ThermalReadouts.temperature(c.outlet()):"·"));
                     }
-                    if(shape!=null){metrics.add(m("outputs",shape.displayOutputs().size()));metrics.add(m("display_capacity",shape.displaySlots()));}
                     var displays=DisplaySystem.cardDisplays(cpu,block(p),actor);
                     boolean displayWarning=displays.fault()!=null || displays.waiting()>0;
                     if(displays.waiting()>0)metrics.add(m("waiting_displays",displays.waiting(),Severity.WARNING));
                     if(displays.fault()!=null)metrics.addFirst(m("fault",net.minecraft.network.chat.Component.translatable("mainframe.graphics."+displays.fault()).getString(),Severity.WARNING));
                     String status=c.trip()?"thermal_trip":heat==Severity.WARNING?"throttled":
                             displayWarning?"limited":c.online()?"online":"unavailable";
-                    sections.add(new Section("graphics",p,gpu(c.rated())+" · "+memory(c.vram()),status,metrics)
-                            .severity(displayWarning?heat.highest(Severity.WARNING):heat));
+                    var section = new Section("graphics",p,gpu(c.rated())+" · "+memory(c.vram()),status,metrics)
+                            .severity(displayWarning?heat.highest(Severity.WARNING):heat);
+                    sections.add(c.thermalLimited()?section.withAdvice("graphics.card_cooling_advice"):section);
                 }
             }
             case NETWORKING -> f.networkControllers().forEach(p->sections.add(section("networking",p,

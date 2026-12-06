@@ -100,8 +100,13 @@ public final class LegacySockets {
         return new Vec3(.5,10.25/16,.5).add(PortGeometry.normal(rear).scale(7/16d))
                 .add(JackFixtureBlock.right(rear).scale(4.5/16));
     }
+    static Vec3 graphicsOutputSocket(Direction face) {
+        var centre = new Vec3(.5,.5,.5).add(PortGeometry.normal(face).scale(7.5/16));
+        return face.getAxis().isHorizontal() ? centre.add(0,-.5/16,0) : centre.add(0,0,1/16d);
+    }
     static Vec3 housingSocket(BlockState state,Direction face) {
         String id=CableRoutes.id(state);
+        if(id.equals("mainframe:graphics_output"))return graphicsOutputSocket(face);
         if(id.equals("mainframe:network_router") && face.getAxis().isHorizontal())return routerSocketCentre(face);
         boolean computer=id.equals("mainframe:basic_computer");
         boolean terminal=id.equals("mainframe:terminal");

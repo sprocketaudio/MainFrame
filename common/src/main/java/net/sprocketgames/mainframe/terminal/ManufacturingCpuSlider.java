@@ -46,7 +46,7 @@ final class ManufacturingCpuSlider {
         p.rect(x+thumb+2,track-2,6,7,hover?DesktopPalette.TEXT:accent);
         String label=value+"%";
         if(detail.effectiveCpu()>=0){
-            String mips=BigDecimal.valueOf((long)detail.effectiveCpu()*value,2).stripTrailingZeros().toPlainString();
+            String mips=net.sprocketgames.mainframe.core.NumberText.compact(BigDecimal.valueOf((long)detail.effectiveCpu()*value,2));
             label=Component.translatable("mainframe.station.production.cpu_equivalent",label,mips).getString();
         }
         p.text(font.plainSubstrByWidth(label,w),x,y+1,DesktopPalette.TEXT);

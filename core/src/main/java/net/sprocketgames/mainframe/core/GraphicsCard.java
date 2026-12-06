@@ -8,7 +8,7 @@ import net.sprocketgames.mainframe.core.HardwareSurvey.*;
 
 /** Physical graphics resources, independent of the display connections a card serves. */
 public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts, int processors, int memory,
-                           Fault fault, CpuThermals.Layout layout, java.util.List<Pos> ports, Map<Pos,Integer> displayOutputs) {
+                           Fault fault, CpuThermals.Layout layout, java.util.List<Pos> ports, Map<Pos,Integer> displayOutputs, java.util.Set<Pos> fins) {
     public static final int PROCESSOR_CAPACITY=16;
     public static final int MEMORY_CAPACITY=ComputingResources.GRAPHICS_MEMORY_MB;
     public static final int DISPLAY_SLOTS_PER_MEMORY=2;
@@ -30,7 +30,7 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
         var region=regions.get(root);
         if(region==null) return new GraphicsCard(root,root,root,Map.of(),0,0,
                 new Fault(surveyed.containsKey(root) && surveyed.get(root).fault()==PowerAssembly.Fault.SURVEY_LIMIT
-                        ? Status.SAFETY_LIMIT : Status.GRAPHICS_SHAPE,root),null,java.util.List.of(),Map.of());
+                        ? Status.SAFETY_LIMIT : Status.GRAPHICS_SHAPE,root),null,java.util.List.of(),Map.of(),java.util.Set.of());
         return inspect(root,region,reader);
     }
 
@@ -57,6 +57,7 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
         var outputs=new HashMap<Pos,Integer>();
         var fins=new HashMap<Pos,Integer>();
         var ports=new HashMap<Pos,Integer>();
+        var mountedFins=new HashSet<Pos>();
         if(fault==null){
             scan:for(int x=x0;x<=x1;x++)for(int y=y0;y<=y1;y++)for(int z=z0;z<=z1;z++){
                 Pos p=new Pos(x,y,z);
@@ -79,6 +80,7 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
                     Pos q=p.relative(face);
                     Cell outside=reader.read(q);
                     if(outside.part()==Part.COOLING_FIN && outside.facing()==face){
+                        mountedFins.add(q);
                         Cell air=reader.read(q.relative(face));
                         if(air.part()==Part.OTHER && air.usable())fins.put(q,face);
                     }
@@ -100,6 +102,6 @@ public record GraphicsCard(Pos controller, Pos min, Pos max, Map<Pos,Part> parts
         CpuThermals.Layout layout=fault==null && processors>0 ? new CpuThermals.Layout(parts,fins,ports,p->{
             Cell cell=reader.read(p);return cell.part()==Part.OTHER && cell.usable();
         }):null;
-        return new GraphicsCard(root,min,max,Map.copyOf(parts),processors,memory,fault,layout,java.util.List.copyOf(ports.keySet()),Map.copyOf(outputs));
+        return new GraphicsCard(root,min,max,Map.copyOf(parts),processors,memory,fault,layout,java.util.List.copyOf(ports.keySet()),Map.copyOf(outputs),java.util.Set.copyOf(mountedFins));
     }
 }

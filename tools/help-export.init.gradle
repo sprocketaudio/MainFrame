@@ -1,0 +1,35 @@
+allprojects {
+    if (project.path == ':') {
+        afterEvaluate {
+            def output = layout.buildDirectory.dir('help-export/classes')
+            def root = rootProject.file('../..')
+            def compileHelp = tasks.register('compileHelpExport', JavaCompile) {
+                source new File(root, 'tools/HelpExport.java'), new File(root, 'tools/tests/HelpCatalogueTest.java')
+                classpath = sourceSets.main.compileClasspath + sourceSets.main.output
+                javaCompiler.set(tasks.named('compileJava').get().javaCompiler.get())
+                destinationDirectory.set(output)
+                options.encoding = 'UTF-8'
+                dependsOn tasks.named('classes')
+            }
+            ['exportHelp', 'validateHelpExport', 'checkHelpCatalogue'].each { name ->
+                tasks.register(name, JavaExec) {
+                    dependsOn compileHelp
+                    javaLauncher.set(javaToolchains.launcherFor {
+                        languageVersion.set(java.toolchain.languageVersion)
+                    })
+                    classpath = files(output) + sourceSets.main.runtimeClasspath
+                    if (name == 'checkHelpCatalogue') {
+                        mainClass = 'net.sprocketgames.mainframe.terminal.HelpCatalogueTest'
+                    } else {
+                        mainClass = 'net.sprocketgames.mainframe.terminal.HelpExport'
+                        args root.absolutePath, projectDir.name, name
+                        doFirst {
+                            args sourceSets.main.compileClasspath.files.findAll { it.name.endsWith('.jar') }
+                                    .collect { it.absolutePath }.sort()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

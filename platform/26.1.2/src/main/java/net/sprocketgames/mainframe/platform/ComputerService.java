@@ -11,7 +11,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.sprocketgames.mainframe.core.StarterRule;
@@ -139,7 +138,7 @@ final class ComputerService {
         cpu.routedOutput=network.linked();
     }
     static StarterRule.Reading sample(ServerLevel level, BlockPos target, Direction face, BlockPos sensor,
-            StarterRule.Input input, UUID actor,long now,String resource,net.sprocketgames.mainframe.runtime.InventorySample inventorySample) {
+            StarterRule.Input input, UUID actor,long now,String resource,net.sprocketgames.mainframe.runtime.InventorySample inventorySample,int range) {
         if (!level.hasChunkAt(target) || level.isEmptyBlock(target)) return StarterRule.Reading.missing();
         if(level.getBlockState(target).is(Mainframe.INTERFACE.get()) && (input==StarterRule.Input.ITEM_COUNT
                 || input==StarterRule.Input.STORED_FE || input==StarterRule.Input.FE_CAPACITY || input==StarterRule.Input.FE_PERCENT || input.fluid() || input.chemical()))return StarterRule.Reading.missing();
@@ -179,8 +178,7 @@ final class ComputerService {
                     net.sprocketgames.mainframe.hardware.CpuMeasurements.read(level,target,actor,input);
             case AE2_MONITOR_ITEMS -> AeStock.read(level,target,face,actor,now);
             case ITEM_FLOW, FLUID_FLOW, ENERGY_FLOW -> net.sprocketgames.mainframe.runtime.PortProbe.read(level,target,actor,input);
-            case PLAYER_NEARBY -> StarterRule.Reading.of(level.getEntitiesOfClass(ServerPlayer.class,new AABB(sensor).inflate(6),
-                    player -> !player.isSpectator()).size(),now);
+            case PLAYER_NEARBY -> net.sprocketgames.mainframe.runtime.PeripheralSettings.samplePlayers(level,sensor,range,now);
             case REDSTONE_INPUT -> StarterRule.Reading.of(level.getSignal(target,face.getOpposite()),now);
             case ITEM_COUNT -> {
                 var handler = level.getCapability(Capabilities.Item.BLOCK,target,face);

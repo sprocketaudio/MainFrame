@@ -117,6 +117,7 @@ public final class DesktopTable<T> {
     public int visibleRows(){return visibleRows;}
     public int verticalMax(){return Math.max(0,rowCount-visibleRows);}
     int horizontalMax(){return totalWidth-width;}
+    int columnStart(int index){return starts[index];}
     int columnCenter(String key){
         for(int i=0;i<columns.size();i++)if(columns.get(i).key.equals(key))return (starts[i]+starts[i+1])/2;
         return -1;

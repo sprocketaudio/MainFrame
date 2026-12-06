@@ -24,14 +24,8 @@ final class DisplayCable extends Block {
         PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(property -> builder.add(property));
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        var state = defaultBlockState();
-        for (var side : Direction.values()) {
-            var pos = context.getClickedPos().relative(side);
-            boolean connected = context.getLevel().hasChunkAt(pos)
-                    && connects(context.getLevel().getBlockState(pos)) && net.sprocketgames.mainframe.hardware.wiring.PortGeometry.allows(context.getLevel().getBlockState(pos),side.getOpposite(),net.sprocketgames.mainframe.hardware.wiring.CableRoutes.Domain.DISPLAY);
-            state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(side), connected);
-        }
-        return state;
+        // Retain this block for existing worlds. New runs are installed by Wiring.
+        return null;
     }
     private boolean connects(BlockState state) {
         return DisplaySystem.connects(state);

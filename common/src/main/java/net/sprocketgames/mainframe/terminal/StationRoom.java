@@ -390,7 +390,8 @@ public final class StationRoom {
         return ItemStack.EMPTY;
     }
     private static void tablet(PlayerInteractEvent.RightClickItem event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getItemStack().is(StationPlatform.TABLET.get())) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if(!event.getItemStack().is(StationPlatform.TABLET.get()))return;
         var cpu=paired(player,event.getItemStack());var network=cpu==null?null:AdvancedNetwork.remote(cpu,player);
         if(network==null) player.sendSystemMessage(Component.translatable("mainframe.station.no_signal"));
         else {
@@ -450,7 +451,7 @@ public final class StationRoom {
         if(s.localSensor!=null){
             boolean renamePort=p.action()==StationPacket.Action.PORT_RENAME && s.localSensor.equals(s.inspected);
             if(!renamePort && p.action()!=StationPacket.Action.REFRESH && (p.action()!=StationPacket.Action.INSPECT && p.action()!=StationPacket.Action.RENAME &&
-                    p.action()!=StationPacket.Action.POLL || !s.localSensor.equals(p.target())))return;
+                    p.action()!=StationPacket.Action.POLL && p.action()!=StationPacket.Action.DETECTION_RANGE || !s.localSensor.equals(p.target())))return;
             s.views=0;
         }else if(s.panelSession){
             var anchor=DisplaySystem.anchor(s.level,s.terminal,player.getUUID());
@@ -460,7 +461,7 @@ public final class StationRoom {
                     p.target().getLeastSignificantBits()!=anchor.asLong()))return;
             s.views=64;
         }else if(!productionLive){
-            s.views=p.views() & (0x3ffff|StationPacket.FLOPPY_VIEW|StationPacket.LOGGER_VIEW);
+            s.views=p.views() & (0x3ffff|StationPacket.FLOPPY_VIEW|StationPacket.LOGGER_VIEW|StationPacket.HELP_STORAGE_VIEW);
             if(p.action()==StationPacket.Action.REFRESH && (s.views&32)!=0 && !p.text().isEmpty())
                 s.processQuery=ProcessReport.Query.parse(p.text());
         }
@@ -611,7 +612,7 @@ public final class StationRoom {
                         && !RoutedControl.authority(network,p.target(),player.getUUID()).isEmpty()) s.notice="active_port";
                 else {
                     boolean edited=p.text().isEmpty()
-                            ?net.sprocketgames.mainframe.runtime.PortEditor.edit(port,p.page(),player.getMainHandItem(),()->{})
+                            ?net.sprocketgames.mainframe.runtime.PortEditor.edit(port,p.page(),player.getMainHandItem(),player.getUUID(),()->{})
                             :net.sprocketgames.mainframe.runtime.PortEditor.setLimit(port,p.page(),p.text());
                     if(!edited)s.notice="bindings";
                 }
@@ -854,21 +855,13 @@ public final class StationRoom {
                             if(!cpu.readable() || AssemblyLocation.boxes(cpu,kind,pos,player.getUUID()).isEmpty())s.notice="device_inaccessible";
                             else result=book.renameResult(AssemblyIdentity.id(cpu,kind,pos),p.text());
                         }
+                        case DETECTION_RANGE -> {
+                            var endpoint=network.endpoint(p.target(),true,player.getUUID());
+                            s.notice=net.sprocketgames.mainframe.runtime.PeripheralSettings.updateRange(endpoint,player,p.page());
+                        }
                         case PORT_RENAME -> {
-                            var actor=player.getUUID();
-                            var endpoint=s.inspected==null?null:network.endpoint(s.inspected,s.inspectingSensor,actor);
-                            if(endpoint instanceof CpuEntity || !(endpoint instanceof net.minecraft.world.level.block.entity.BlockEntity device)
-                                    || !endpoint.inspectionVisible(actor) || !(device.getLevel() instanceof ServerLevel world)){
-                                s.notice="device_inaccessible";break;
-                            }
-                            var facing=net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
-                            if(!device.getBlockState().hasProperty(facing)){s.notice="device_inaccessible";break;}
-                            var pos=device.getBlockPos().relative(device.getBlockState().getValue(facing).getOpposite());
-                            var gate=world.hasChunkAt(pos)?net.sprocketgames.mainframe.runtime.PortProbe.at(world,pos,actor):null;
-                            if(!(gate instanceof net.minecraft.world.level.block.entity.BlockEntity block) || !gate.deviceId().equals(p.target())){
-                                s.notice="device_inaccessible";break;
-                            }
-                            if(!gate.portName().rename(p.text(),block::setChanged))s.notice="invalid_device_name";
+                            var endpoint=s.inspected==null?null:network.endpoint(s.inspected,s.inspectingSensor,player.getUUID());
+                            s.notice=net.sprocketgames.mainframe.runtime.PeripheralSettings.renamePort(endpoint,player,p.target(),p.text());
                         }
                         case RENAME -> {
                             var endpoint = network.endpoint(p.target(),true,player.getUUID());
@@ -881,8 +874,7 @@ public final class StationRoom {
                         }
                         case POLL -> {
                             var endpoint=network.endpoint(p.target(),true,player.getUUID());
-                            if(endpoint!=null && endpoint.inspectionVisible(player.getUUID())) result = book.setPollInterval(p.target(),p.page());
-                            else s.notice = "device_inaccessible";
+                            s.notice=net.sprocketgames.mainframe.runtime.PeripheralSettings.updatePolling(network,endpoint,player,p.page());
                         }
                         case EXPORT, IMPORT -> {
                             ItemStack disk = ConfigurationFloppy.held(player);
@@ -983,7 +975,7 @@ public final class StationRoom {
                 List.of(),List.of(),true,true,0,1,selected.encode(false),cpu.formation().memoryMb(),AdvancedNetwork.usedMemoryMb(cpu),0,0,
                 power.online(),PowerSystem.observed(cpu)?power.temperature():-1,power.workDone(),power.workLimit(),
                 0,0,null,null,"",0,false,List.of(),0,List.of(),List.of(),java.util.Map.of(),java.util.Map.of(),
-                List.of(),"",List.of(),0,providers(),null,s.directoryOpen,List.of(),0,1,null,null,null,List.of(),List.of(),null,List.of(),java.util.Map.of(),null,null,null,0,NetworkConfig.controlRoom(),0,1,0,1,null,0,false,null,null,false);
+                List.of(),"",List.of(),0,providers(),null,s.directoryOpen,List.of(),0,1,null,null,null,List.of(),List.of(),null,List.of(),java.util.Map.of(),null,null,null,0,NetworkConfig.controlRoom(),0,1,0,1,null,0,false,null,null,false,false,null);
         PacketDistributor.sendToPlayer(player,new StationPacket.View(JSON.toJson(empty),s.windowRequest));
     }
     private static StationView.Plot plotView(Session s,CpuEntity cpu,AdvancedNetwork network,UUID actor){
@@ -1154,7 +1146,8 @@ public final class StationRoom {
         }
         return new StationView.Device(id,entry.role(),entry.address(),network.deviceName(endpoint,player.getUUID()),
                 pos.getX(),pos.getY(),pos.getZ(),inputs,0,false,entry.routed(),entry.dimension(),
-                book.pollTicks(id),sensor?"":RoutedControl.authority(network,id,player.getUUID()),
+                entry.routed() && sensor?network.configuredPoll(id,player.getUUID()):book.pollTicks(id),
+                sensor?"":RoutedControl.authority(network,id,player.getUUID()),
                 !sensor && network.port(id,player.getUUID())!=null,sensor?0:endpoint.profileSupport(player.getUUID()),block,blockName,face,group,usable,targetName,targetPort);
     }
     private static StationView.Inspection inspect(ServerPlayer player,AdvancedNetwork network,Session s,StationView.Device row){
@@ -1175,7 +1168,8 @@ public final class StationRoom {
             return new StationView.Inspection(id,row.role(),row.block(),row.blockName(),row.face(),group,members,bindings,
                     sensor || !usable || gate!=null?-1:endpoint.inspectionSignal(),gate==null?null:gate.inspectionOpen(),
                     profile==null?"":profile.mode().name(),profile==null?List.of():profile.items().stream().sorted().toList(),
-                    input,resource,value.value(),value.available(),value.available()?s.level.getGameTime()-value.sampledAt():0);
+                    input,resource,value.value(),value.available(),value.available()?s.level.getGameTime()-value.sampledAt():0,
+                    net.sprocketgames.mainframe.runtime.PeripheralSettings.range(endpoint));
     }
     private static StationView.Device disconnected(ServerPlayer player,Session session,AdvancedNetwork network,AdvancedNetwork.Entry e){
         var actor=player.getUUID();
@@ -1219,7 +1213,7 @@ public final class StationRoom {
                 List.of(),List.of(),true,true,0,1,new ProgramBook().encode(false),0,0,0,0,false,-1,0,0,
                 0,0,null,null,"",0,false,List.of(),0,List.of(),List.of(),java.util.Map.of(),java.util.Map.of(),
                 List.of(),"",List.of(),0,providers(),null,false,List.of(),0,1,bridge==null?null:bridgeRow(bridge),null,null,List.of(),List.of(),
-                null,List.of(),java.util.Map.of(),null,null,null,0,NetworkConfig.controlRoom(),0,1,0,1,null,0,false,production,bridge==null?null:WirelessBridges.view(bridge,player.getUUID()),bridge!=null);
+                null,List.of(),java.util.Map.of(),null,null,null,0,NetworkConfig.controlRoom(),0,1,0,1,null,0,false,production,bridge==null?null:WirelessBridges.view(bridge,player.getUUID()),bridge!=null,false,null);
         PacketDistributor.sendToPlayer(player,new StationPacket.View(snapshotJson(view),s.windowRequest));
         if(production!=null)sendMachineSlots(player,s,null,production.detail());
     }
@@ -1428,9 +1422,9 @@ public final class StationRoom {
         var folders=book.programs().stream().map(LogicProgram::folder).filter(f->!f.isEmpty()).distinct().sorted().toList();
         if(!s.folder.isEmpty() && !folders.contains(s.folder))s.folder="";
         var library=book.programs().stream().filter(p->s.folder.isEmpty() || p.folder().equals(s.folder)).toList();
-        int programPages = Math.max(1,Math.ceilDiv(library.size(),PAGE));
-        s.programPage = Math.min(s.programPage,programPages-1);
-        var entries = library.stream().skip((long)s.programPage*PAGE).limit(PAGE)
+        int programPages = 1;
+        s.programPage = 0;
+        var entries = library.stream().limit(ProgramBook.MAX_PROGRAMS)
                 .map(p -> new StationView.Entry(p.id(),p.name(),p.folder(),p.enabled())).toList();
         var single = new ProgramBook();
         if (s.selected != null && book.get(s.selected) != null) single.save(book.get(s.selected),Integer.MAX_VALUE);
@@ -1500,6 +1494,9 @@ public final class StationRoom {
         var graphics=(s.views&64)==0?null:DisplaySystem.usage(cpu,player.getUUID());
         network.subscribe(s.previewTicket,selectedBoard==null?null:selectedBoard.id());
         var hardware=(s.views&36)==0?null:HardwareDetails.read(cpu,player.getUUID(),power,(s.views >>> 14)&15);
+        var overallStorage = (s.views & StationPacket.HELP_STORAGE_VIEW)==0 ? null
+                : hardware != null ? hardware.storage()
+                : net.sprocketgames.mainframe.hardware.StorageSnapshot.read(cpu,player.getUUID(),false).total();
         var result = new StationView(s.ticket,DesktopWorld.id(s.level.getServer()),s.computer,book.revision(),s.notice,
                 devices,entries,resetDevices,devicesComplete,
                 s.programPage,programPages,single.encode(false),cpu.formation().memoryMb(),AdvancedNetwork.usedMemoryMb(cpu),
@@ -1521,7 +1518,7 @@ public final class StationRoom {
                 !monitorLive || board==null?List.of():network.dashboardValues(monitorWork,player.getUUID()),!monitorLive?java.util.Map.of():network.chartWidgets(board,player.getUUID(),monitorWork),(s.views&2)!=0?plotView(s,cpu,network,player.getUUID()):(s.views&641)!=0?new StationView.Plot(cpu.controlRoom.charts(),(s.views&512)!=0?cpu.controlRoom.chart(s.chart):null,0,0,List.of()):null,s.panelSession && s.previewPanel!=null?s.previewPanel.asLong():null,s.localSensor,s.inspected==null?0:network.effectivePoll(s.inspected),
                 NetworkConfig.controlRoom(),s.loggingPage,loggingPages,s.displayPage,displayPages,graphics,
                 graphics==null?0:cpu.formation().graphicsControllers().values().stream().mapToInt(Integer::intValue).sum(),directoryPending,s.industry.view(cpu,player,null,s.views),
-                inspectedWireless==null?null:WirelessBridges.view(inspectedWireless,player.getUUID()),false);
+                inspectedWireless==null?null:WirelessBridges.view(inspectedWireless,player.getUUID()),false,false,overallStorage);
         PacketDistributor.sendToPlayer(player,new StationPacket.View(snapshotJson(result),s.windowRequest));
         if((s.views&StationPacket.LOGGER_VIEW)!=0){
             if(s.loggerDirectory==null)s.loggerDirectory=new LoggerDirectory();

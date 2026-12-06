@@ -470,7 +470,7 @@ public final class BasicConsole {
         if(snapshot.portAvailable())paragraph(ui("interface_hint"));
     }
     private static String rate(int total){
-        return java.math.BigDecimal.valueOf(total*5L,2).stripTrailingZeros().toPlainString();
+        return net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(total*5L,2));
     }
     private void pair(Component first,Component second){
         int half=(contentWidth-7)/2;

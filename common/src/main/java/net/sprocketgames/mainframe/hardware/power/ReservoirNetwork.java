@@ -26,6 +26,7 @@ public final class ReservoirNetwork {
     private static final Map<ServerLevel,Long> surveyed=new IdentityHashMap<>();
     private static final Map<ServerLevel,List<Link>> networks=new IdentityHashMap<>();
     private static final Set<Group> running=new LinkedHashSet<>();
+    private static Group[] snowGroups;
     private static final Map<ServerLevel,LinkedHashSet<BlockPos>> changedTanks=new IdentityHashMap<>();
     private static final Map<ServerLevel,Long> revisions=new IdentityHashMap<>();
     private static final Map<ServerLevel,Set<Long>> watchedChunks=new IdentityHashMap<>();
@@ -36,7 +37,7 @@ public final class ReservoirNetwork {
         NeoForge.EVENT_BUS.addListener(ReservoirNetwork::tick);
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e)->chunk(e));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload e)->chunk(e));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{computers.clear();surveyed.clear();networks.clear();running.clear();revisions.clear();openPipes.clear();changedTanks.clear();watchedChunks.clear();});
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{computers.clear();surveyed.clear();networks.clear();running.clear();snowGroups=null;revisions.clear();openPipes.clear();changedTanks.clear();watchedChunks.clear();});
     }
     private static void chunk(ChunkEvent e){
         if(e.getLevel() instanceof ServerLevel w && w.getServer().isSameThread()){
@@ -89,7 +90,7 @@ public final class ReservoirNetwork {
     static void invalidate(ReservoirNode n){
         var group=n.formed;
         if(group==null)return;
-        group.valid=false;running.remove(group);
+        group.valid=false;if (running.remove(group)) snowGroups=null;
         for(var member:group.members){member.saveShare();member.formed=null;member.failedEpoch=Long.MIN_VALUE;}
         // Live inventory changes already dirtied the owning chunks. Re-dirtying a saved
         // neighbour during unload can overwrite its chunk after its entities have cleared.
@@ -106,6 +107,9 @@ public final class ReservoirNetwork {
         int cursor,actualFlow,minY,height,lastBand=-1;
         double conversionLoss,absorbed;
         final Map<BlockPos,Segment> samples=new HashMap<>();
+        List<HardwareSurvey.Pos> snowPositions = List.of();
+        Set<CpuEntity> connectedComputers = Set.of();
+        Set<HardwareSurvey.Pos> snowVessel = Set.of();
         int uniquePipes;
         int lastVisual=-1;
         long reserve(){return (long)uniquePipes*NetworkConfig.reservePerPipe();}
@@ -116,7 +120,31 @@ public final class ReservoirNetwork {
             samples.clear();
             for(var link:links)samples.putAll(link.segments);
             uniquePipes=(int)samples.values().stream().filter(s->s.fraction()>0).count();
+            var positions = new HashSet<HardwareSurvey.Pos>();
+            var attached = new HashSet<CpuEntity>();
+            for (var member : members) positions.add(snowPosition(member.getBlockPos()));
+            snowVessel = Set.copyOf(positions);
+            for (var link : links) {
+                for (var device : link.devices.keySet()) attached.add(device.cpu());
+                for (var position : link.cells) positions.add(snowPosition(position));
+            }
+            snowPositions = net.sprocketgames.mainframe.core.SnowSweep.ordered(positions);
+            connectedComputers = Set.copyOf(attached);
             lastVisual=-1;
+        }
+        private static HardwareSurvey.Pos snowPosition(BlockPos pos) {
+            return new HardwareSurvey.Pos(pos.getX(), pos.getY(), pos.getZ());
+        }
+        private boolean computerOnline() {
+            if (!valid) return false;
+            for (var cpu : connectedComputers) if (PowerSystem.canRun(world, cpu.getBlockPos())) return true;
+            return false;
+        }
+        void clearSnow() {
+            boolean warm = tank.volume() > 0 && tank.temperature() >= SnowSweep.MELT_TEMPERATURE;
+            if (!valid || !warm && !computerOnline()) return;
+            SnowMelt.sweep(world, members.getFirst().getBlockPos(), snowPositions,
+                    point -> warm && snowVessel.contains(point) || computerOnline(), () -> valid);
         }
         void visual(BlockPos p,int mode,int inward,int outward){
             if(!LoadedWorld.loaded(world,p))return;
@@ -430,6 +458,7 @@ public final class ReservoirNetwork {
         long revision=epoch(world);
         if(Objects.equals(surveyed.get(world),revision))return;
         surveyed.put(world,revision);
+        snowGroups = null;
         var old=networks.getOrDefault(world,List.of());
         var groups=new LinkedHashSet<Group>();
         for(var link:old)groups.add(link.group);
@@ -457,5 +486,7 @@ public final class ReservoirNetwork {
         changedTanks.clear();
         for(var world:e.getServer().getAllLevels())refresh(world);
         for(var g:running)g.run(e.getServer().getTickCount());
+        if (snowGroups == null) snowGroups = running.toArray(Group[]::new);
+        for (var group : snowGroups) group.clearSnow();
     }
 }

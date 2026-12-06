@@ -103,6 +103,23 @@ public final class ConstructionGuideTest {
         check(result.drives().size()==count("drive_controller") && result.platters().size()==count("drive_platter"),"drive or platter missing");
         check(result.communications().size()==count("communications_array") && result.quantumAntennas().size()==count("quantum_antenna"),"array missing");
         check(result.memoryMb()==1024*(count("ram")+4*count("dense_ram")),"RAM absent from survey");
+        var protectedParts = EnumSet.of(Part.MOTHERBOARD_TILE, Part.CPU_CONTROL, Part.PROCESSOR,
+                Part.HARDWARE_CASING, Part.HARDWARE_INSPECTION_CASING, Part.HARDWARE_CONNECTOR,
+                Part.RAM, Part.DENSE_RAM, Part.POWER_CONTROLLER, Part.ADVANCED_POWER_CONTROLLER,
+                Part.DRIVE_CONTROLLER, Part.DRIVE_PLATTER, Part.NETWORK_CONTROLLER, Part.COMMUNICATIONS_ARRAY,
+                Part.ANTENNA_ELEMENT, Part.QUANTUM_ANTENNA, Part.GRAPHICS_CONTROLLER,
+                Part.GRAPHICS_OUTPUT, Part.GRAPHICS_CAPACITY, Part.GRAPHICS_PROCESSOR, Part.COOLING_FIN);
+        var snowMembers = Set.copyOf(result.hardwarePositions());
+        for (var entry : world.entrySet()) {
+            var part = entry.getValue().part();
+            boolean motherboardSupport = part != Part.MOTHERBOARD_TILE
+                    || entry.getKey().y() == result.inspection().motherboard().y();
+            if (protectedParts.contains(part) && motherboardSupport)
+                check(snowMembers.contains(entry.getKey()), "snow protection missing for " + part + " at " + entry.getKey());
+            if (!motherboardSupport || part == Part.OTHER || part == Part.DESK_TERMINAL
+                    || part == Part.CIRCUIT_TRACE || part == Part.CONTACT_BRIDGE)
+                check(!snowMembers.contains(entry.getKey()), "unrelated block in snow sweep " + entry.getKey());
+        }
         check(result.coolingFins().size()==count("cooling_fin"),"CPU fins not dissipating");
         if(layout.wholeComputer()){
             check(result.processing()>0 && result.memoryMb()>=128 && !result.powerControllers().isEmpty(),"boot requirements");

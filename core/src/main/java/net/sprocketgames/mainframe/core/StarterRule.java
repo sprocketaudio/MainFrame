@@ -18,7 +18,7 @@ public final class StarterRule {
                 || this == MEKANISM_CHEMICAL || this == CHEMICAL_CAPACITY || this == CHEMICAL_PERCENT; }
         public boolean fluid() { return this==STORED_FLUID || this==FLUID_CAPACITY || this==FLUID_PERCENT; }
         public boolean chemical() { return this==MEKANISM_CHEMICAL || this==CHEMICAL_CAPACITY || this==CHEMICAL_PERCENT; }
-        public String format(long value) { return percentage() ? java.math.BigDecimal.valueOf(value,2).stripTrailingZeros().toPlainString()+"%" : Long.toString(value); }
+        public String format(long value) { return percentage() ? NumberText.compact(java.math.BigDecimal.valueOf(value,2))+"%" : Long.toString(value); }
     }
     public enum Comparison { AT_LEAST, AT_MOST }
     public enum Result { ON, OFF, UNAVAILABLE }

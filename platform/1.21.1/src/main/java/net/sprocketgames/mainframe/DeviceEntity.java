@@ -8,12 +8,16 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.sprocketgames.mainframe.core.StarterRule;
 import net.sprocketgames.mainframe.runtime.*;
 
-public final class DeviceEntity extends BlockEntity implements ControlEndpoint, ConfiguredPort, PoweredStarter {
+public final class DeviceEntity extends BlockEntity implements ControlEndpoint, ConfiguredPort, PoweredStarter,
+        net.sprocketgames.mainframe.runtime.PeripheralSettings.Proximity {
+    private final net.sprocketgames.mainframe.core.PlayerDetectionRange detection =
+            new net.sprocketgames.mainframe.core.PlayerDetectionRange();
+    @Override public net.sprocketgames.mainframe.core.PlayerDetectionRange playerDetectionRange(){return detection;}
+    @Override public boolean supportsPlayerDetection(){return role()==DeviceBlock.Role.SENSOR;}
     final net.sprocketgames.mainframe.core.StarterPower power=new net.sprocketgames.mainframe.core.StarterPower();
     private boolean writeMigratedCharge;
     @Override public net.sprocketgames.mainframe.core.StarterPower starterPower() { return power; }
@@ -395,8 +399,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
             case ITEM_FLOW, FLUID_FLOW, ENERGY_FLOW, MEKANISM_CHEMICAL_FLOW -> PortProbe.read(server,target,actor,input);
             default -> StarterRule.Reading.missing();
             case AE2_MONITOR_ITEMS -> AeStock.read(server, target, facing(), actor, now);
-            case PLAYER_NEARBY -> StarterRule.Reading.of(server.getEntitiesOfClass(ServerPlayer.class,
-                    new AABB(worldPosition).inflate(6), p -> !p.isSpectator()).size(), now);
+            case PLAYER_NEARBY -> net.sprocketgames.mainframe.runtime.PeripheralSettings.samplePlayers(server,worldPosition,detection.blocks(),now);
             case REDSTONE_INPUT -> StarterRule.Reading.of(server.getSignal(target, facing().getOpposite()), now);
             case ITEM_COUNT -> {
                 var inv = server.getCapability(Capabilities.ItemHandler.BLOCK, target, facing());
@@ -483,6 +486,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     @Override protected void saveAdditional(CompoundTag n, HolderLookup.Provider registries) {
         super.saveAdditional(n, registries);
+        if(supportsPlayerDetection())n.putInt(net.sprocketgames.mainframe.core.PlayerDetectionRange.SAVE_KEY,detection.blocks());
         if(peripheralName()!=null){
             n.putInt("PeripheralNumber",peripheralName.number());
             n.putString("PeripheralName",peripheralName.custom());
@@ -511,6 +515,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     @Override protected void loadAdditional(CompoundTag n, HolderLookup.Provider registries) {
         super.loadAdditional(n, registries);
+        detection.restore(n.getInt(net.sprocketgames.mainframe.core.PlayerDetectionRange.SAVE_KEY));
         if(peripheralName()!=null)peripheralName.restore(n.getInt("PeripheralNumber"),
                 n.getString("PeripheralName"),n.getBoolean("PeripheralNamed"));
         links().restore(n.getByteArray("links"));

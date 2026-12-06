@@ -221,20 +221,37 @@ public abstract class PowerNode extends BlockEntity {
             if (group != null) for (PowerNode input : group.inputs) SupplyNetwork.queue(world, input.worldPosition);
         }
     }
-    int add(int request) {
-        int accepted = Math.min(Math.max(request, 0), capacity() - amount);
-        if (accepted > 0) { if (amount == 0) refreshIndicator(); amount += accepted; setChanged(); }
-        return accepted;
-    }
-    int drain(int request) {
+    private int drain(int request) {
         int used = Math.min(amount, Math.max(0, request));
         if (used > 0) { amount -= used; if (amount == 0) refreshIndicator(); setChanged(); }
         return used;
     }
+    int drawFrom(PowerNode source, int request, long tick) {
+        int used = Math.min(source.amount, Math.min(request, deliverable(tick)));
+        if (used <= 0) return 0;
+        delivered += used;
+        source.drain(used);
+        return used;
+    }
+
+    int charge(PowerNode battery, long tick) {
+        int moved = Math.min(Math.min(amount, remainingPrevious(tick)), battery.capacity() - battery.amount);
+        if (moved <= 0) return 0;
+        boolean wasEmpty = battery.amount == 0;
+        // Commit both balances and the delivery budget before either node notifies the world.
+        amount -= moved;
+        battery.amount += moved;
+        delivered += moved;
+        if (amount == 0) refreshIndicator();
+        if (wasEmpty) battery.refreshIndicator();
+        setChanged();
+        battery.setChanged();
+        return moved;
+    }
+
     int deliverable(long tick) {
         if (tick != deliveryTick) { deliveryTick = tick; delivered = 0; }
         return rate() - delivered;
     }
     int remainingPrevious(long tick) { return deliveryTick == tick ? rate() - delivered : 0; }
-    void deliver(int spent) { delivered += spent; }
 }

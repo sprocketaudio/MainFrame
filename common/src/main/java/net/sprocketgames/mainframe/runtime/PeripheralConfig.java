@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.sprocketgames.mainframe.core.ProgramBook;
 import net.sprocketgames.mainframe.core.StarterRule;
 import net.sprocketgames.mainframe.hardware.wiring.CableRoutes;
 
@@ -24,7 +23,7 @@ public final class PeripheralConfig {
     private static final WeakHashMap<ServerPlayer,Session> SESSIONS=new WeakHashMap<>();
     private static final int PORT_FIELDS=new PortMenuData().getCount();
 
-    public enum Operation { REFRESH, RENAME, READING, POLL, PORT, CLOSE }
+    public enum Operation { REFRESH, RENAME, READING, POLL, PORT, CLOSE, RANGE, PORT_RENAME }
 
     public record Request(UUID session,Operation operation,int value,String name) implements CustomPacketPayload {
         public static final Type<Request> TYPE=NativePeripheralConfig.type("peripheral_config_request");
@@ -36,18 +35,18 @@ public final class PeripheralConfig {
 
     public record View(UUID session,BlockPos pos,boolean open,boolean sensor,String name,String attached,
                        boolean linked,int signal,List<Integer> inputs,int input,boolean available,long reading,
-                       int poll,List<Integer> port,String notice) implements CustomPacketPayload {
+                       int poll,List<Integer> port,String notice,int range,String portName) implements CustomPacketPayload {
         public static final Type<View> TYPE=NativePeripheralConfig.type("peripheral_config_view");
         public static final StreamCodec<RegistryFriendlyByteBuf,View> CODEC=StreamCodec.of((b,p)->{
             b.writeUUID(p.session);b.writeBlockPos(p.pos);b.writeBoolean(p.open);b.writeBoolean(p.sensor);
             b.writeUtf(p.name,128);b.writeUtf(p.attached,256);b.writeBoolean(p.linked);b.writeVarInt(p.signal);
             b.writeCollection(p.inputs,(out,value)->out.writeVarInt(value));b.writeVarInt(p.input);
             b.writeBoolean(p.available);b.writeLong(p.reading);b.writeVarInt(p.poll);
-            b.writeCollection(p.port,(out,value)->out.writeVarInt(value));b.writeUtf(p.notice,64);
+            b.writeCollection(p.port,(out,value)->out.writeVarInt(value));b.writeUtf(p.notice,64);b.writeVarInt(p.range);b.writeUtf(p.portName,128);
         },b->new View(b.readUUID(),b.readBlockPos(),b.readBoolean(),b.readBoolean(),b.readUtf(128),b.readUtf(256),
                 b.readBoolean(),b.readVarInt(),List.copyOf(b.<Integer,ArrayList<Integer>>readCollection(ArrayList::new,in->in.readVarInt())),
                 b.readVarInt(),b.readBoolean(),b.readLong(),b.readVarInt(),
-                List.copyOf(b.<Integer,ArrayList<Integer>>readCollection(ArrayList::new,in->in.readVarInt())),b.readUtf(64)));
+                List.copyOf(b.<Integer,ArrayList<Integer>>readCollection(ArrayList::new,in->in.readVarInt())),b.readUtf(64),b.readVarInt(),b.readUtf(128)));
         @Override public Type<View> type(){return TYPE;}
     }
 
@@ -120,26 +119,28 @@ public final class PeripheralConfig {
                 if(!AccessPolicy.mayBuild(player,session.world,session.pos))notice="device_inaccessible";
                 else if(!endpoint.peripheralName().rename(request.name,block::setChanged))notice="invalid_device_name";
             }
+            case RANGE -> notice=PeripheralSettings.updateRange(endpoint,player,request.value);
+            case PORT_RENAME -> notice=PeripheralSettings.renamePort(endpoint,player,null,request.name);
             case READING -> {
                 if(session.sensor && request.value>=0 && request.value<StarterRule.Input.values().length)
                     session.input=request.value;
             }
             case POLL -> {
                 var network=session.sensor?AdvancedNetwork.atPeripheral(session.world,session.pos,actor,true):null;
-                if(network==null || !AccessPolicy.mayBuild(player,session.world,session.pos))notice="device_inaccessible";
-                else{
-                    var cpu=network.cpu();
-                    var result=cpu.programs().setPollInterval(session.device,request.value);
-                    if(result==ProgramBook.EditResult.APPLIED)network.settingsChanged();
-                    else notice=result.noticeKey();
-                }
+                notice=PeripheralSettings.updatePolling(network,endpoint,player,request.value);
             }
             case PORT -> {
                 var port=port(session,endpoint,actor,target);
                 if(port==null || !AccessPolicy.mayBuild(player,session.world,session.pos)
                         || !AccessPolicy.mayBuild(player,session.world,target)
-                        || request.value==PortMenuData.RELEASE
-                        || !PortEditor.edit(port,request.value,player.getMainHandItem(),actor,()->{}))notice="bindings";
+                        )notice="bindings";
+                else if(request.value==PortMenuData.RELEASE){
+                    var network=AdvancedNetwork.atPeripheral(session.world,session.pos,actor,false);
+                    if(network==null || !RoutedControl.authority(network,session.device,actor).isEmpty())notice="active_port";
+                    else if(!PortEditor.edit(port,request.value,player.getMainHandItem(),actor,()->{}))notice="bindings";
+                }else if(!(request.name.isEmpty()
+                        ? PortEditor.edit(port,request.value,player.getMainHandItem(),actor,()->{})
+                        : PortEditor.setLimit(port,request.value,request.name)))notice="bindings";
             }
             default -> { }
         }
@@ -168,7 +169,7 @@ public final class PeripheralConfig {
     private static void publish(ServerPlayer player,Session session,ControlEndpoint endpoint,boolean open,String notice){
         if(endpoint==null){
             PacketDistributor.sendToPlayer(player,new View(session.token,session.pos,false,session.sensor,"","",false,-1,
-                    List.of(),-1,false,0,0,List.of(),notice));
+                    List.of(),-1,false,0,0,List.of(),notice,0,""));
             return;
         }
         var actor=player.getUUID();
@@ -188,10 +189,12 @@ public final class PeripheralConfig {
         var gate=port(session,endpoint,actor,target);
         if(gate!=null)data.snapshot(gate.limits(),session.world.getGameTime(),false,gate.supportsChemicals(),
                 (family,id)->NativePeripheralConfig.resourceId(family,id));
+        var namedPort=PeripheralSettings.attachedPort(endpoint,actor);
         var fields=new ArrayList<Integer>(PORT_FIELDS);
         if(gate!=null)for(int i=0;i<PORT_FIELDS;i++)fields.add(data.get(i));
         PacketDistributor.sendToPlayer(player,new View(session.token,session.pos,open,session.sensor,name,attached,link(session,endpoint,actor),
                 !session.sensor && visible?endpoint.inspectionSignal():-1,inputs,session.input,reading.available(),reading.value(),
-                network==null || !session.sensor?0:network.cpu().programs().pollTicks(session.device),List.copyOf(fields),notice==null?"":notice));
+                network==null || !session.sensor?0:network.configuredPoll(session.device,actor),List.copyOf(fields),notice==null?"":notice,
+                PeripheralSettings.range(endpoint),namedPort==null?"":namedPort.portName().displayName()));
     }
 }

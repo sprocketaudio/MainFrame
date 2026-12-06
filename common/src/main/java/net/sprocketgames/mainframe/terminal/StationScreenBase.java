@@ -118,7 +118,8 @@ abstract class StationScreenBase extends Screen {
     }
     private App notificationSource(String notice){
         return switch(notice){
-            case "assembly_located","assembly_locate_unavailable","platter_located","platter_cleared","platter_assigned" -> App.HARDWARE;
+            case "assembly_located","assembly_locate_unavailable" -> App.HARDWARE;
+            case "platter_located","platter_cleared","platter_assigned" -> productionSource==null?App.HARDWARE:productionSource;
             case "located_device","locate_unavailable" -> App.DEVICES;
             case "configuration_saved","configuration_restored","backup_changed","backup_refused","restore_refused" -> App.SETTINGS;
             case "logger_started","logger_exists","logger_unavailable" -> App.ANALYTICS;
@@ -195,7 +196,8 @@ abstract class StationScreenBase extends Screen {
     private String deviceRole="";
     private UUID bridgeDraftId;
     private String bridgeNameDraft,bridgeFrequencyDraft;
-    private boolean standalone(){return localMachine() || view.localBridge();}
+    private int windowAreaHeight(){return view.guideOnly()?height:height-BAR;}
+    private boolean standalone(){return localMachine() || view.localBridge() || view.guideOnly();}
     private UUID portDevice;
     private int portFamily;
     private net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Chart chartDraft;
@@ -377,6 +379,7 @@ abstract class StationScreenBase extends Screen {
     private List<AbstractWidget> building;
     private App focused;
     private DesktopPositions positions;
+    private GuideProgress guideProgress;
     private boolean workspaceDirty,resizing,pressed,workspaceRestoring;
     private int saveAfter;
     private double scrollDistance,resizeX,resizeY;
@@ -399,9 +402,11 @@ abstract class StationScreenBase extends Screen {
     StationScreenBase(StationView view) {
         super(Component.translatable("block.mainframe.terminal"));
         this.view = view;
-        deviceChoices.update(view);
-        loadDraft();
-        updateProductionProgress(view.production());
+        if(!view.guideOnly()){
+            deviceChoices.update(view);
+            loadDraft();
+            updateProductionProgress(view.production());
+        }
     }
     UUID session() { return view.session(); }
     private static String tr(String key,Object... args) { return Component.translatable("mainframe.station."+key,args).getString(); }
@@ -487,12 +492,17 @@ abstract class StationScreenBase extends Screen {
         send(action,target,page,label,data,revision);
     }
     private void send(Action action,UUID target,int page,String label,byte[] data,long revision){
+        if(view.guideOnly())return;
         if(action!=Action.PRODUCTION_LIVE)lastSnapshotRequest=age;
         transmit(new StationPacket.Edit(view.session(),revision,action,
-                target == null ? StationPacket.EMPTY : target,page,label,data,(visible(App.SETTINGS) && backupPage?StationPacket.FLOPPY_VIEW:0) | (visible(App.MONITOR) && boardDraft==null?1:0) | (visible(App.DISPLAYS)?64:0) | (visible(App.MONITOR) && boardDraft!=null?128:0) | (visible(App.ANALYTICS)?16|(sourceMode==SourceMode.LOG?StationPacket.LOGGER_VIEW:0)|(chart()?(sourceMode==null?2:512):analyticPage.equals("logging") && selectedLog!=null && sourceMode==null?1024:0):0) | (visible(App.PROCESSES)?32:0) | (visible(App.MINING)?2048|4:0) | (visible(App.MANUFACTURING)?4096:0) | (visible(App.HARDWARE) && hardwarePage==HardwarePage.STORAGE?8192:0) | (visible(App.HARDWARE)?4 | ((hardwarePage.ordinal()+1)<<14):0) | (visible(App.DEVICES) && detailTab.equals("readings")?8:0),windowRequest));
+                target == null ? StationPacket.EMPTY : target,page,label,data,(visible(App.SETTINGS) && backupPage?StationPacket.FLOPPY_VIEW:0) | (visible(App.MONITOR) && boardDraft==null?1:0) | (visible(App.DISPLAYS)?64:0) | (visible(App.MONITOR) && boardDraft!=null?128:0) | (visible(App.ANALYTICS)?16|(sourceMode==SourceMode.LOG?StationPacket.LOGGER_VIEW:0)|(chart()?(sourceMode==null?2:512):analyticPage.equals("logging") && selectedLog!=null && sourceMode==null?1024:0):0) | (visible(App.PROCESSES)?32:0) | (visible(App.MINING)?2048|4:0) | (visible(App.MANUFACTURING)?4096:0) | ((platterOrigin!=null && visible(platterOrigin))?8192:0) | (helpStorageVisible()?StationPacket.HELP_STORAGE_VIEW:0) | (visible(App.HARDWARE)?4 | ((hardwarePage.ordinal()+1)<<14):0) | (visible(App.DEVICES) && detailTab.equals("readings")?8:0),windowRequest));
     }
     private int windowRequest, lastSnapshotRequest=-100, lastProductionRequest=-100;
-    private boolean liveApp(App item){return item!=App.HELP && item!=App.SETTINGS;}
+    private boolean helpStorageVisible(){
+        return !view.guideOnly() && view.powered() && visible(App.HELP) && liveHelpArticle();
+    }
+    private boolean liveHelpArticle(){return article.equals("app.hardware") || article.equals("app.processes");}
+    private boolean liveApp(App item){return item==App.HELP?helpStorageVisible():item!=App.SETTINGS;}
     private boolean awaitingSnapshot(App item){
         var window=windows.get(item);
         return window!=null && window.waitingForSnapshot>0;
@@ -522,6 +532,7 @@ abstract class StationScreenBase extends Screen {
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() {
+        if(view.guideOnly()){super.onClose();return;}
         confirmDesktopExit(this::closeDesktop);
     }
     private void confirmDesktopExit(Runnable exit){
@@ -541,9 +552,13 @@ abstract class StationScreenBase extends Screen {
     private void closeSession(){
         if(sessionClosed)return;
         sessionClosed=true;StationClient.closed(session());
-        if(minecraft.getConnection()!=null)request(Action.CLOSE);
+        if(!view.guideOnly() && minecraft.getConnection()!=null)request(Action.CLOSE);
     }
     @Override public void removed(){
+        if(view.guideOnly()){
+            super.removed();
+            return;
+        }
         if(standalone())closeSession();
         else if(backupPage && !sessionClosed && minecraft.getConnection()!=null)releaseFloppy();
         persistWorkspace();
@@ -617,6 +632,7 @@ abstract class StationScreenBase extends Screen {
         else if(windows.values().stream().anyMatch(win->win.waitingForSnapshot>0))request(Action.REFRESH);
     }
     @Override public void tick() {
+        if(view.guideOnly())return;
         ++age;
         if(awaitingLogger && age-loggerRequestAge>=80){
             awaitingLogger=false;request(Action.REFRESH);rebuildWidgets();
@@ -651,7 +667,8 @@ abstract class StationScreenBase extends Screen {
         }else if(visibleCatalog!=null && visibleCatalog.advance()!=null){
             visibleCatalog=null;
         }
-        if(focused==App.MINING && targetPicker)refreshChoicePicker(true);
+        if(platterOrigin!=null && focused==platterOrigin)refreshPlatters();
+        else if(focused==App.MINING && targetPicker)refreshChoicePicker(true);
         else if(focused==App.MINING && miningTarget.isEmpty())refreshMiningTargets();
         else if(focused==App.MANUFACTURING){
             if(recipePicker)refreshChoicePicker(false);
@@ -673,7 +690,7 @@ abstract class StationScreenBase extends Screen {
             if(visible(App.DEVICES) && deviceDetail && device!=null)inspectDevice();
             else request(Action.REFRESH);
         }else if(age>lastSnapshotRequest && age-lastProductionRequest>=3 &&
-                (visible(App.MINING) || visible(App.MANUFACTURING) || visible(App.HARDWARE) && hardwarePage==HardwarePage.STORAGE)){
+                (visible(App.MINING) || visible(App.MANUFACTURING) || platterOrigin!=null && visible(platterOrigin))){
             lastProductionRequest=age;
             request(Action.PRODUCTION_LIVE);
         }
@@ -865,6 +882,8 @@ abstract class StationScreenBase extends Screen {
         windows.get(item).hidden=true;openDropdown=null;revealTask=item;focusFront();changedLayout();rebuildWidgets();if(item==App.PROCESSES || item==App.MONITOR || item==App.ANALYTICS || item==App.DISPLAYS)request(Action.REFRESH);
     }
     private void closeWindow(App item){
+        if(item==platterOrigin)leavePlatters();
+        if(view.guideOnly() && item==App.HELP){onClose();return;}
         if(localMachine() && item==App.MANUFACTURING || view.localBridge() && item==App.DEVICES){onClose();return;}
         if(item==App.DISPLAYS){leaveDisplay(()->{
             selectedPanel=null;closeApp(item);
@@ -948,10 +967,16 @@ abstract class StationScreenBase extends Screen {
     @Override protected void init(){
         measuredDraft=null;
         if(positions==null){
-            positions=new DesktopPositions(minecraft.gameDirectory.toPath(),minecraft.player==null?minecraft.getUser().getProfileId():minecraft.player.getUUID(),view.worldId(),view.computerId());
+            UUID playerId=minecraft.player==null?minecraft.getUser().getProfileId():minecraft.player.getUUID();
+            positions=new DesktopPositions(minecraft.gameDirectory.toPath(),playerId,view.worldId(),view.computerId());
+            guideProgress=new GuideProgress(minecraft.gameDirectory.toPath(),playerId);
+            article=guideProgress.article();
             loginStarted=clockMillis();
             processMask=positions.coordinate("processResourceColumns",31)&127;
-            if(localMachine()){
+            if(view.guideOnly()){
+                loginComplete=true;app=App.HELP;
+                windows.put(App.HELP,initialWindow(App.HELP));order.add(App.HELP);focused=App.HELP;
+            }else if(localMachine()){
                 loginComplete=true;windows.put(App.MANUFACTURING,initialWindow(App.MANUFACTURING));
                 order.add(App.MANUFACTURING);focused=App.MANUFACTURING;
             }else if(view.localBridge()){
@@ -975,13 +1000,13 @@ abstract class StationScreenBase extends Screen {
             var win=windows.get(item);
             int preferredWidth=switch(item){
                 case MINING -> 496; case MANUFACTURING -> localFurnace()?528:localMachine()?456:560; case SETTINGS -> settingsWidth(); case HARDWARE -> 470; case PROCESSES -> 462; case DISPLAYS -> 458; case MONITOR -> 465;
-                case PORT -> 300; case ANALYTICS -> 472; case PROGRAMS -> 325; case DEVICES -> view.localSensor()!=null || view.localBridge()?255:390;case HELP -> 390; case EDIT -> 460;
+                case PORT -> 300; case ANALYTICS -> 472; case PROGRAMS -> 325; case DEVICES -> view.localSensor()!=null || view.localBridge()?255:390;case HELP -> 548; case EDIT -> 460;
             };
             int preferredHeight=switch(item){
                 case SETTINGS -> settingsHeight(win.normalW>0?win.normalW:preferredWidth); case HARDWARE -> 288; case PROCESSES -> 242;
                 case MINING -> 240; case MANUFACTURING -> localFurnace()?306:localMachine()?284:240; case MONITOR -> 285; case DISPLAYS -> 286;
                 case PROGRAMS -> 202;
-                case DEVICES -> view.localSensor()!=null || view.localBridge()?180:232;case HELP -> 232;
+                case DEVICES -> view.localSensor()!=null || view.localBridge()?180:232;case HELP -> 324;
                 case PORT -> 225; case ANALYTICS -> 278; case EDIT -> 264;
             };
             win.preferredW=preferredWidth;win.preferredH=preferredHeight;
@@ -993,15 +1018,16 @@ abstract class StationScreenBase extends Screen {
             int gutter=switch(item){case EDIT,PROGRAMS,ANALYTICS->16;default->0;};
             int footerHeight=win.footerLines.isEmpty()?0:win.footerLines.size()*(font.lineHeight+2)+6;
             win.footerInset=Math.max(0,footerHeight-gutter);
-            win.height=win.maximized?height-BAR-3:Math.min(height-BAR-3,Math.max(minHeight(item)+win.footerInset,win.normalH>0?win.normalH:preferredHeight+win.footerInset));
-            if(win.centreOnOpen){
+            int windowArea=windowAreaHeight();
+            win.height=win.maximized?windowArea-3:Math.min(windowArea-3,Math.max(minHeight(item)+win.footerInset,win.normalH>0?win.normalH:preferredHeight+win.footerInset));
+            if(win.centreOnOpen || view.guideOnly()){
                 win.x=(width-win.width)/2;
                 win.y=(height-win.height)/2;
                 win.centreOnOpen=false;
             }
             win.listMax=0;
             win.x=Math.clamp(win.x,2,Math.max(2,width-win.width-2));
-            win.y=Math.clamp(win.y,1,Math.max(1,height-BAR-win.height));
+            win.y=Math.clamp(win.y,1,Math.max(1,windowArea-win.height));
             if(win.hidden)continue;
             String priorText=win.field==null?null:win.field.getValue();
             boolean editing=win.field!=null && win.field.isFocused();
@@ -1172,14 +1198,19 @@ abstract class StationScreenBase extends Screen {
                 directory==null?0:directory.total(),ProductionView.Choices.LIMIT);
     }
     private Track sidebarTrack(){
-        var sidebar=app==App.HARDWARE && !platterList?hardwareSidebar(w,h):
+        if(app==App.HELP){
+            int extent=h-9-HELP_NAV_TOP;
+            return helpNavMax<=0 || extent<=0?null:new Track(left+helpPaneX(w)-8,top+HELP_NAV_TOP,
+                    extent,extent,helpNavMax,helpNavigationOffset(),false,null,true);
+        }
+        var sidebar=app==App.HARDWARE && platterOrigin!=app?hardwareSidebar(w,h):
                 app==App.MANUFACTURING && !localMachine()?manufacturingSidebar(w,h):null;
         int first=app==App.HARDWARE?hardwareFirst:machineFirst;
         return sidebar==null || !sidebar.scrolls()?null:new Track(left+sidebar.trackX(),top+sidebar.contentTop(),sidebar.contentHeight(),
                 sidebar.rows,sidebar.total-sidebar.rows,first,false,null,true);
     }
     private void chooseHardware(HardwarePage page){
-        hardwarePage=page;platterList=false;windows.get(App.HARDWARE).offset=0;refreshWindow(App.HARDWARE);rebuildWidgets();
+        hardwarePage=page;windows.get(App.HARDWARE).offset=0;refreshWindow(App.HARDWARE);rebuildWidgets();
     }
     private String hardwareSummary(HardwarePage page,HardwareDetails d){
         if(d==null)return tr("unavailable");
@@ -1187,7 +1218,7 @@ abstract class StationScreenBase extends Screen {
             case CPU -> hw("work_short",number(view.work()),number(view.capacity()));
             case RAM -> d.banks()==0?hw("missing"):hw("slots_short",memory(d.usedMemoryMb()),memory(view.memoryMb()));
             case POWER -> hw("rate",number(d.supplied()));
-            case STORAGE -> d.drives()==0?hw("missing"):view.diskSize()==0?tr("unavailable"):hw("readings_short",memory(view.stored()),memory(view.diskSize()));
+            case STORAGE -> d.drives()==0?hw("missing"):HardwareAssemblies.storageRatio(d.storage());
             case GRAPHICS -> d.cards().isEmpty()?hw("missing"):gpuRatio(d.gpuWork(),d.gpuCapacity());
             case NETWORKING -> d.networkControllers()==0?hw("missing"):hw("address_row",number(d.addresses()),number(d.effectiveAddresses()));
             case COMMUNICATIONS -> d.arrays()==0?hw("missing"):hw("range",number(d.range()));
@@ -1195,7 +1226,9 @@ abstract class StationScreenBase extends Screen {
         };
     }
     private static Severity hardwareSeverity(HardwarePage page,HardwareDetails details){
-        return details==null?Severity.NORMAL:details.alerts().category(HardwareSurvey.Category.valueOf(page.name()));
+        if(details==null)return Severity.NORMAL;
+        var severity=details.alerts().category(HardwareSurvey.Category.valueOf(page.name()));
+        return page==HardwarePage.STORAGE && !details.storage().complete()?severity.highest(Severity.WARNING):severity;
     }
     private static String hardwareMissingText(HardwarePage page,HardwareDetails details){
         return details.alerts().fault(HardwareSurvey.Category.valueOf(page.name()))==Severity.NORMAL?hw("missing"):hw("assembly.unavailable");
@@ -1220,7 +1253,7 @@ abstract class StationScreenBase extends Screen {
             case CPU -> usage(view.work(),view.capacity());
             case RAM -> usage(d.usedMemoryMb(),view.memoryMb());
             case POWER -> usage(d.supplied(),d.delivery());
-            case STORAGE -> usage(view.stored(),view.diskSize());
+            case STORAGE -> d.storage().complete()?usage(d.storage().usedMb(),d.storage().capacityMb()):null;
             case GRAPHICS -> new Gauge(d.gpuWork(),d.gpuCapacity(),positions.chrome.accent);
             case NETWORKING -> usage(d.addresses(),d.effectiveAddresses());
             default -> null;
@@ -1374,10 +1407,13 @@ abstract class StationScreenBase extends Screen {
             });x+=width+3;
         }
         var columns=new ArrayList<DesktopTable.Column>();
+        int statusWidth=PROCESS_WIDTHS[1];
+        for(var row:view.processes())
+            statusWidth=Math.max(statusWidth,font.width(processValue("status",row))+12);
         for(int i=0;i<ProcessReport.COLUMNS.size();i++)if(processColumn(i)){
             String key=ProcessReport.COLUMNS.get(i);
             String title=processTitle(key)+(processSorted && processSort.equals(key)?(processDescending?" ↓":" ↑"):"");
-            columns.add(new DesktopTable.Column(key,title,PROCESS_WIDTHS[i],i>=2));
+            columns.add(new DesktopTable.Column(key,title,i==1?statusWidth:PROCESS_WIDTHS[i],i>=2));
         }
         var parents=new ArrayList<StationView.ProcessRow>();
         var children=new java.util.HashMap<String,List<StationView.ProcessRow>>();
@@ -1577,6 +1613,8 @@ abstract class StationScreenBase extends Screen {
                     y=faultDetail(x+6,y+1,width-6,page,section.unformed(),metric.value(),metric.severity().colourOr(DesktopPalette.TEXT));
                 var metrics=section.metrics().stream().filter(metric->!metric.label().equals("fault")).toList();
                 y=assemblyMetrics(x,y,width,metrics);
+                if(section.storage()!=null)y=driveAllocation(x+6,y,width-6,section.storage());
+                if(!section.advice().isEmpty())y=hwText(x+6,y,width-6,hw(section.advice()),section.severity().colourOr(DesktopPalette.TEXT));
                 for(var group:section.groups()){
                     y=hwText(x+6,hardwareSection(y),group.name(),positions.chrome.accent);
                     y=assemblyMetrics(x,y,width,group.metrics());
@@ -1587,8 +1625,9 @@ abstract class StationScreenBase extends Screen {
         return y;
     }
     private int assemblyMetrics(int x,int y,int width,List<HardwareAssemblies.Metric> metrics){
-        int labelWidth=metrics.stream().mapToInt(metric->font.width(hw("assembly.metric."+metric.label()))).max().orElse(0);
-        int columns=width>=224 && (width-8)/2>=labelWidth+4?2:1;
+        int requiredWidth=metrics.stream().mapToInt(metric->
+                Math.max(font.width(hw("assembly.metric."+metric.label())),font.width(metric.value()))).max().orElse(0);
+        int columns=width>=224 && (width-8)/2>=requiredWidth+4?2:1;
         int stride=(width-8)/columns;
         for(int i=0;i<metrics.size();i++){
             var metric=metrics.get(i);int col=i%columns,atX=x+6+stride*col;
@@ -1599,12 +1638,67 @@ abstract class StationScreenBase extends Screen {
         }
         return y;
     }
+    private static String assignmentLabel(net.sprocketgames.mainframe.core.StorageUsage.Assignment assignment) {
+        return prod(assignment.label());
+    }
+    private int compactMetric(int x,int y,int width,String caption,String value,int color){
+        int valueWidth=font.width(value);
+        if(font.width(caption)+valueWidth+10>width){
+            y=hwText(x,y,width,caption,DesktopPalette.MUTED);
+            return hwText(x,y,width,value,color);
+        }
+        var labels=windows.get(app).labels;
+        labels.add(new Label(x,y,caption,DesktopPalette.MUTED));
+        labels.add(new Label(x+width-valueWidth,y,value,color));
+        return y+font.lineHeight+3;
+    }
+    private int driveAllocation(int x,int y,int width,net.sprocketgames.mainframe.core.StorageUsage storage){
+        if(!storage.complete())y=hwText(x,y,width,hw("storage.partial"),AMBER);
+        var assignments=net.sprocketgames.mainframe.core.StorageUsage.Assignment.values();
+        int labelWidth=java.util.Arrays.stream(assignments).mapToInt(a->font.width(assignmentLabel(a))).max().orElse(0);
+        int first=Math.max(labelWidth,font.width(tr("library.assignment")))+10;
+        String[] headings={tr("library.assignment"),hw("storage.platters"),tr("library.used"),tr("library.capacity")};
+        int column=(width-first)/3;
+        String unknown=tr("unavailable");
+        boolean table=column>=java.util.Arrays.stream(headings).skip(1).mapToInt(font::width).max().orElse(0)+5;
+        if(table)y=allocationRow(x,y,width,first,column,headings,DesktopPalette.MUTED);
+        for(var assignment:assignments){
+            var allocation=storage.allocation(assignment);
+            String count=number(allocation.platters()),used=memory(allocation.usedMb()),cap=memory(allocation.capacityMb());
+            if(!storage.complete()){
+                if(allocation.platters()==0)count=used=cap=unknown;
+                else {
+                    count=hw("storage.at_least",count);
+                    used=hw("storage.at_least",used);
+                    cap=hw("storage.at_least",cap);
+                }
+            }
+            if(table)y=allocationRow(x,y,width,first,column,new String[]{assignmentLabel(assignment),count,used,cap},DesktopPalette.TEXT);
+            else {
+                y=hwText(x,y,width,assignmentLabel(assignment),positions.chrome.accent);
+                y=compactMetric(x,y,width,headings[1],count,DesktopPalette.TEXT);
+                y=compactMetric(x,y,width,headings[2],used,DesktopPalette.TEXT);
+                y=compactMetric(x,y,width,headings[3],cap,DesktopPalette.TEXT);
+            }
+        }
+        return y+4;
+    }
+    private int allocationRow(int x,int y,int width,int first,int column,String[] cells,int color){
+        var labels=windows.get(app).labels;
+        labels.add(new Label(x,y,fit(cells[0],first-5),color,cells[0]));
+        for(int i=1;i<cells.length;i++){
+            int right=x+Math.min(width,first+i*column)-4;
+            int space=column-5;
+            var text=fit(cells[i],space);
+            labels.add(new Label(right-font.width(text),y,text,color,cells[i]));
+        }
+        return y+font.lineHeight+3;
+    }
     private void hardware(){
         HardwareDetails d=age-hardwareSampleAge<=100?view.hardware():null;
         var sidebar=hardwareSidebar(w,h);
         int start=24;
         hardwareDividers.clear();hardwareMeters.clear();hardwareFigures.clear();hardwareCategories.clear();assemblyHeaders.clear();
-        if(hardwarePage==HardwarePage.STORAGE && platterList){platters();return;}
         if(sidebar==null){
             Function<HardwarePage,StationDropdown.StatusLabel> status=page->{
                 var severity=hardwareSeverity(page,d);
@@ -1627,8 +1721,6 @@ abstract class StationScreenBase extends Screen {
                 String shortValue=hardwareSummary(page,d);
                 boolean noCapacity=d!=null && shortValue.equals(hw("missing"));
                 if(noCapacity)shortValue=hardwareMissingText(page,d);
-                if(page==HardwarePage.STORAGE && d!=null && view.diskSize()>0 && font.width(shortValue)>b.getWidth()-26)
-                    shortValue=hw("ratio",memory(view.stored()),memory(view.diskSize()));
                 hardwareRows.put(b,new HardwareRow(shortValue,d==null?null:usage(page,d),
                         noCapacity,hardwareSeverity(page,d)));
             }
@@ -1655,9 +1747,15 @@ abstract class StationScreenBase extends Screen {
                 if(meter!=null)y=gauge(x,y,hw("automation_slots"),memory(d.usedMemoryMb())+" / "+memory(view.memoryMb()),meter);
                 var wait=alerts.severity(RAM_QUEUE);
                 if(wait!=Severity.NORMAL)y=hwText(x,y,d.ramPaused()>0?hw("ram_paused",number(d.ramPaused())):hw("ram_work_wait"),wait.colour());
-                y=stats(x,hardwareSection(y),hw("configured_jobs"),number(d.configured()),hw("running_jobs"),number(d.running()),
-                        hw("paused_jobs"),number(d.paused()),hw("limited_jobs"),number(d.limited()));
-                y=stats(x,y,hw("active_automations"),number(d.admittedGraphs()),hw("active_recordings"),number(d.admittedLogs()));
+                y=hwText(x,hardwareSection(y),hw("memory_allocation"),positions.chrome.accent);
+                for(var service:net.sprocketgames.mainframe.core.WorkloadScheduler.Service.values()){
+                    Integer reserved=d.memoryReservations().get(service);
+                    if(reserved==null)continue;
+                    String label=service==net.sprocketgames.mainframe.core.WorkloadScheduler.Service.SYSTEM
+                            ?hw("operating_system"):tr("service."+service.name().toLowerCase(java.util.Locale.ROOT));
+                    y=compactMetric(x,y,w-x-18,label,memory(reserved),color);
+                }
+                y=compactMetric(x,y+4,w-x-18,hw("available_memory"),memory(d.availableMemoryMb()),color);
                 if(!missing)y=stats(x,hardwareSection(y),hw("banks_label"),number(d.banks()),hw("total_memory"),memory(view.memoryMb()));
             }
             case POWER -> {
@@ -1680,22 +1778,28 @@ abstract class StationScreenBase extends Screen {
                 if(reserve.complete() && reserve.count()>0)y=stats(x,y,hw("charging"),hw("rate",reserve.charged()),hw("discharging"),hw("rate",d.backupUsed()));
             }
             case STORAGE -> {
-                button(x,y,w-x-18,tr("production.platters"),()->{platterList=true;selectedPlatter=null;resetScroll();refreshWindow(App.HARDWARE);rebuildWidgets();});y+=20;
+                var storage=d.storage();
+                if(!missing || !storage.complete())y=gauge(x,y,hw("storage.total_used"),HardwareAssemblies.storageRatio(storage),meter);
+                button(x,y,w-x-18,tr("production.platters"),this::openPlatters);y+=20;
+                if(!storage.complete())y=hwText(x,y,hw("storage.partial"),AMBER);
+                if(meter!=null && meter.value>=meter.capacity)y=hwText(x,y,tr("production.storage_full"),DesktopPalette.MUTED);
                 var recordings=alerts.severity(STORAGE_READINGS);
                 var mining=alerts.severity(MINING_STORAGE);
                 if(recordings!=Severity.NORMAL)y=hwText(x,y,hw("recording_storage_wait"),recordings.colour());
                 if(mining!=Severity.NORMAL)y=hwText(x,y,hw("mining_storage_wait"),mining.colour());
-                if(!missing){
-                    if(meter!=null){
-                        y=gauge(x,y,hw("readings"),memory(view.stored())+" / "+memory(view.diskSize()),meter);
-                        if(meter.value>=meter.capacity)y=hwText(x,y,hw("retention"),DesktopPalette.MUTED);
-                    }else y=hwText(x,y,hw("storage_unknown"),DesktopPalette.MUTED);
-                    y=stats(x,hardwareSection(y),hw("controllers"),number(d.drives()),hw("platter_count"),number(d.platterCount()),
-                            hw("recording_count"),meter!=null?number(view.recordingChannels()):tr("unavailable"));
-                    if(meter!=null){
-                        button(x,y,w-x-18,label(App.ANALYTICS),()->tab(App.ANALYTICS));y+=20;
+                y=hwText(x,hardwareSection(y),hw("storage.allocation"),positions.chrome.accent);
+                for(var assignment:net.sprocketgames.mainframe.core.StorageUsage.Assignment.values()){
+                    var allocation=storage.allocation(assignment);
+                    if(allocation.capacityMb()==0){
+                        y=compactMetric(x,y,w-x-18,assignmentLabel(assignment),
+                                storage.complete()?hw("storage.no_assignment"):tr("unavailable"),DesktopPalette.MUTED);
+                    } else {
+                        String value=memory(allocation.usedMb())+" / "+memory(allocation.capacityMb());
+                        if(!storage.complete())value=hw("storage.accessible_only",value);
+                        y=gauge(x,y,assignmentLabel(assignment),value,usage(allocation.usedMb(),allocation.capacityMb()));
                     }
                 }
+                y=stats(x,hardwareSection(y),hw("controllers"),number(d.drives()),hw("platter_count"),number(d.platterCount()));
             }
             case GRAPHICS -> {
                 var gpuHeat=alerts.severity(GPU_TEMPERATURE);
@@ -1712,7 +1816,7 @@ abstract class StationScreenBase extends Screen {
                     if(rated>0){
                         double peak=d.cards().stream().filter(c->c.processors()>0).mapToDouble(c->c.hottest()).max().orElse(0);
                         y=stats(x,y,i->gpuHeat.colourOr(color),hw("gpu_peak"),hw("temperature",String.format(java.util.Locale.ROOT,"%.1f",peak)),
-                                hw("gpu_throttling"),processRate(100.0*(rated-available)/rated)+"%");
+                                hw("gpu_throttling"),processRate(100.0*d.thermallyLostGpuCapacity()/rated)+"%");
                     }
                 }else if(gpuMemory!=Severity.NORMAL)y=hwText(x,y,hw("gpu_memory_wait"),gpuMemory.colour());
                 y=hwText(x,hardwareSection(y),hw("display_slots"),positions.chrome.accent);
@@ -1758,6 +1862,8 @@ abstract class StationScreenBase extends Screen {
             case COMMUNICATIONS -> d.range()>=HardwareSurvey.MAX_ANTENNAS_PER_ARRAY*HardwareSurvey.BLOCKS_PER_ANTENNA?hw("antenna_limit_advice"):hw("communications.advice");
             default -> hw(hardwarePage.key+".advice");
         };
+        if(hardwarePage==HardwarePage.GRAPHICS && d.cards().stream().anyMatch(card->card.thermalLimited()))
+            y=hwText(x,y,hw("graphics.cooling_advice"),alerts.severity(GPU_TEMPERATURE).colourOr(color));
         y=hwText(x,y,advice,color);
         int partX=x;
         List<String> upgradeParts=cpuThrottled?HardwarePage.COOLING.parts:expandWithRouter?List.of("network_router"):hardwarePage.parts;
@@ -1779,10 +1885,12 @@ abstract class StationScreenBase extends Screen {
         endBody(y,h-9);
     }
     private App productionSource;
-    private boolean platterList,targetPicker,recipePicker,showMachineSettings,showCardSettings;
+    private App platterOrigin;
+    private int platterReturnOffset,platterReturnPan,lastPlatterRequest=-10;
+    private boolean targetPicker,recipePicker,showMachineSettings,showCardSettings;
     private UUID selectedPlatter,productionMachine;
     private String miningTarget="",recipeJob="",targetSearch="",recipeSearch="",selectedFace="FRONT";
-    private int lastMiningRequest,lastTargetRequest,platterPage,lastMachineRequest;
+    private int lastMiningRequest,lastTargetRequest,lastMachineRequest;
     private String machineSearch="";
     private int machineFirst,machineSearchAt=-1;
     private int targetSearchAt=-1,recipeSearchAt=-1;
@@ -2023,7 +2131,7 @@ abstract class StationScreenBase extends Screen {
     }
     private void miningApp(){
         var data=productionData();
-        if(data==null || data.mining()==null){productionHeader(tr("unavailable"),null);return;}
+        if(data==null || data.mining()==null){productionHeader(tr("unavailable"),prod("platters"),this::openPlatters);return;}
         if(targetPicker){miningPicker(data);return;}
         var m=data.mining();
         var selected=m.jobs().stream().filter(j->j.id().equals(miningTarget)).findFirst().orElse(null);
@@ -2041,20 +2149,34 @@ abstract class StationScreenBase extends Screen {
             if(j.vramMb()>0)tip+="\n"+prod("vram_requirement",memory(j.vramMb()));
             if(j.additionalVramMb()>0)tip+="\n"+prod("vram_additional",memory(j.additionalVramMb()));
             else if(j.additionalVramMb()<0)tip+="\n"+prod("vram_no_card");
-            rows.add(productionRow(j.id(),tip,values,
-                    ()->{miningTarget=j.id();showCardSettings=false;productionDrafts.remove("gpu");production("mining","inspect",j.id(),"",null,0);productionPage();},true,productionProgress.get(new ProgressKey(null,j.id()))));
+            int statusColor=storageWaiting(j.status())?AMBER:DesktopPalette.TEXT;
+            var row=productionRow(j.id(),tip,values,
+                    ()->{miningTarget=j.id();showCardSettings=false;productionDrafts.remove("gpu");production("mining","inspect",j.id(),"",null,0);productionPage();},true,productionProgress.get(new ProgressKey(null,j.id())));
+            rows.add(new DesktopTable.Row<>(row.target(),row.cells(),row.indent(),row.arrow(),statusColor,
+                    row.tip(),row.icon(),row.signature(),row.progressColumn(),row.progress()));
         }
         buildDirectoryTable(top+3,h-5,List.of("signature","enabled","priority","progress","vram","stored","rate","status"),
-                List.of(89,24,40,42,42,34,43,Math.max(66,font.width(prod("waiting_vram"))+8)),rows,"signature",m.start(),m.total(),ProductionView.Choices.LIMIT);
+                List.of(89,24,40,42,42,34,43,Math.max(66,font.width(prod("waiting_storage"))+8)),rows,"signature",m.start(),m.total(),ProductionView.Choices.LIMIT);
         if(m.total()==0)propertyLabel(11,top+23,prod("no_targets"));
     }
+    static boolean storageWaiting(String reason){
+        return reason.equals("Needs a Mining platter") || reason.equals("Mining storage full");
+    }
+    static String miningStatusKey(String reason){
+        return switch(reason){
+            case "Needs a Mining platter" -> "waiting_storage";
+            case "Mining storage full" -> "storage_full";
+            case "Resource unavailable","Signature exceeds platter capacity" -> "failed";
+            default -> "";
+        };
+    }
     private static String miningStatusLabel(String reason){
+        String key=miningStatusKey(reason);
+        if(!key.isEmpty())return prod(key);
         if(reason.contains("VRAM on one card"))return prod("waiting_vram");
         return switch(reason){
             case "Working","Paused","Offline" -> ProductionText.state(reason);
-            case "Mining storage full" -> ProductionText.state(reason);
-            case "Resource unavailable","Signature exceeds platter capacity","Needs a Mining platter" -> prod("failed");
-            default -> prod(reason.startsWith("Waiting ") || reason.equals("GPU usage limit")?"waiting":"paused");
+            default -> ProductionText.miningState(reason,"");
         };
     }
     private record MiningGpuMeter(Meter meter,String tip){}
@@ -2078,8 +2200,29 @@ abstract class StationScreenBase extends Screen {
         if(m.unplacedTargets()>0)tip+="\n"+prod("vram_unplaced",m.unplacedTargets());
         tip+="\n"+prod("vram_pools");
         win.miningVramTip=new MiningVramTip(new Bounds(9,y,miningReadingWidth(vram),font.lineHeight),tip);
-        y=miningReadoutLine(y,vram,
-                new MiningReading(prod("mining_storage"),memory(m.used()),miningNumberWidth(m.capacity(),1024,"MB","GB")," / "+memory(m.capacity()),DesktopPalette.TEXT));
+        var storage=new MiningReading(prod("mining_storage"),memory(m.used()),miningNumberWidth(m.capacity(),1024,"MB","GB")," / "+memory(m.capacity()),DesktopPalette.TEXT);
+        int manageWidth=font.width(prod("platters"))+14;
+        if(29+miningReadingWidth(vram)+miningReadingWidth(storage)+manageWidth<=w){
+            button(w-8-manageWidth,y-3,manageWidth,prod("platters"),this::openPlatters);
+            y=miningReadoutLine(y,vram,storage);
+        }else{
+            y=miningReadoutLine(y,vram);
+            button(w-8-manageWidth,y-3,manageWidth,prod("platters"),this::openPlatters);
+            y=miningReadoutLine(y,storage);
+        }
+        String warning=switch(m.storage()==null?ProductionView.MiningStorage.UNAVAILABLE:m.storage()){
+            case NO_DRIVE -> "storage_no_drive";
+            case UNASSIGNED -> "storage_unassigned";
+            case FULL -> "storage_full_warning";
+            default -> "";
+        };
+        if(!warning.isEmpty()){
+            for(var line:font.getSplitter().splitLines(prod(warning),w-16,net.minecraft.network.chat.Style.EMPTY)){
+                win.labels.add(new Label(8,y,line.getString(),AMBER));
+                y+=font.lineHeight+2;
+            }
+            y+=4;
+        }
         return productionGuidance(y,"mining_speed","mining_capacity");
     }
     private int productionGuidance(int y,String... keys){
@@ -2710,34 +2853,128 @@ abstract class StationScreenBase extends Screen {
                 StationPacket.InventoryAction.DRAG:StationPacket.InventoryAction.PICKUP;
         transmitInventory(new StationPacket.InventoryClick(session(),f.machine,f.job,f.buffer,action,f.button,slots));
     }
-    private void platters(){
-        var data=productionData();var m=data==null?null:data.mining();
-        var list=data==null?List.<ProductionView.Platter>of():data.platters();
-        var selected=list.stream().filter(p->p.id().equals(selectedPlatter)).findFirst().orElse(null);
-        if(selected!=null){
-            productionHeader(selected.name(),()->{selectedPlatter=null;productionPage();});
-            int y=beginBody(45);
-            y=paragraph(y,memory(selected.used())+" / "+memory(selected.capacity()));
-            dropdown(9,y,w-31,"production.partition",List.of(false,true),selected.mining(),"",b->prod(b?"mining_partition":"reporting"),
-                    b->{if(b!=selected.mining())production("platters",b?"mining":"reporting","","",selected.id(),0);}).active=selected.used()==0;y+=21;
-            if(selected.used()>0)y=paragraph(y,prod("partition_busy"));
-            locateButton(9,y,font.width(tr("locate"))+16,net.minecraft.core.BlockPos.of(selected.pos()),
-                    ()->production("platters","locate","","",selected.id(),platterPage));y+=21;
-            endBody(y,h-27);
-            rightAction(ActionTone.DELETE,h-23,tr("clear_data"),()->confirm(ActionTone.DELETE,"clear_data",prod("clear_platter"),selected.name(),
-                    ()->production("platters","clear","","",selected.id(),0))).active=selected.used()>0;
-            return;
+    private void openPlatters(){
+        App origin=app;
+        if(platterOrigin!=null)leavePlatters();
+        var win=windows.get(origin);
+        platterOrigin=origin;
+        platterReturnOffset=win.offset;
+        platterReturnPan=win.tablePan;
+        win.offset=0;
+        win.tablePan=0;
+        requestPlatters(0);
+        rebuildWidgets();
+    }
+    private void leavePlatters(){
+        var win=windows.get(platterOrigin);
+        if(win!=null){
+            win.offset=platterReturnOffset;
+            win.tablePan=platterReturnPan;
         }
-        productionHeader(prod("platters"),()->{platterList=false;productionPage();});
-        int y=paragraph(45,prod("disk_totals",memory(view.stored()),memory(view.diskSize()),m==null?tr("unavailable"):memory(m.used()),m==null?tr("unavailable"):memory(m.capacity())));
-        var rows=new ArrayList<DesktopTable.Row<Runnable>>();
-        for(var p:list)rows.add(productionRow("mainframe:drive_platter",locationText(p.pos())+" · "+prod("identity",p.id().toString()),List.of(p.name(),prod(p.mining()?"mining_partition":"reporting"),memory(p.used()),memory(p.capacity())),()->{
-            selectedPlatter=p.id();productionPage();
-        }));
-        industryTable(y+2,"no_platters",List.of("device","assignment","used","capacity"),List.of(100,70,50,50),rows);
-        industryPager(platterPage,list.size(),n->{platterPage=n;production("platters","page","","",null,n);});
+        platterOrigin=null;
+        openDropdown=null;
+    }
+    private void requestPlatters(int offset){
+        lastPlatterRequest=age;
+        production("platters","page","","",selectedPlatter,offset);
+    }
+    private void refreshPlatters(){
+        var data=productionData();
+        if(data==null || data.platters()==null || age-lastPlatterRequest<4)return;
+        var page=data.platters();
+        int offset=requestedOffset(windows.get(platterOrigin),page.start(),page.rows().size(),page.total());
+        if(offset>=0)requestPlatters(offset);
+    }
+    static String platterClearKey(boolean mining){return mining?"clear_signatures":"clear_data";}
+    private void platters(){
+        var win=windows.get(app);
+        var data=productionData();
+        var page=data==null?null:data.platters();
+        productionHeader(prod("platters"),()->{leavePlatters();rebuildWidgets();});
+        int y=44;
+        if(page!=null && page.storage()!=null){
+            var storage=page.storage();
+            var totals=new ArrayList<String>();
+            for(var assignment:net.sprocketgames.mainframe.core.StorageUsage.Assignment.values()){
+                var allocation=storage.allocation(assignment);
+                String used=memory(allocation.usedMb())+" / "+memory(allocation.capacityMb());
+                if(!storage.complete())used=allocation.platters()==0?tr("unavailable"):hw("storage.accessible_only",used);
+                totals.add(assignmentLabel(assignment)+" "+used);
+            }
+            y=paragraph(y,String.join(" · ",totals));
+            if(!storage.complete())y=paragraph(y,hw("storage.partial"));
+        }
+        var note=font.getSplitter().splitLines(prod("platter_explanation"),w-18,net.minecraft.network.chat.Style.EMPTY);
+        int noteY=h-29-note.size()*(font.lineHeight+2);
+        int lineY=noteY;
+        for(var line:note){
+            win.labels.add(new Label(8,lineY,line.getString(),DesktopPalette.MUTED));
+            lineY+=font.lineHeight+2;
+        }
+        win.dividers.add(h-28);
+        var list=page==null?List.<ProductionView.Platter>of():page.rows();
+        var selected=list.stream().filter(p->p.id().equals(selectedPlatter)).findFirst().orElse(null);
+        if(selected==null && page!=null && page.selected()!=null && page.selected().id().equals(selectedPlatter))
+            selected=page.selected();
+        final var platter=selected;
+
+        int assignmentWidth=Math.max(font.width(tr("library.assignment")),
+                java.util.Arrays.stream(net.sprocketgames.mainframe.core.StorageUsage.Assignment.values())
+                        .mapToInt(assignment->font.width(assignmentLabel(assignment))).max().orElse(0))+24;
+        var columns=List.of(
+                new DesktopTable.Column("device",tr("library.device"),42,false),
+                new DesktopTable.Column("assignment",tr("library.assignment"),assignmentWidth,false),
+                new DesktopTable.Column("used",tr("library.used"),42,true),
+                new DesktopTable.Column("capacity",tr("library.capacity"),47,true));
+        var rows=new ArrayList<DesktopTable.Row<UUID>>();
+        for(var disk:list){
+            var icon=DesktopResource.lookup("item","mainframe:drive_platter");
+            rows.add(new DesktopTable.Row<>(disk.id(),List.of(disk.name(),"",memory(disk.used()),memory(disk.capacity())),
+                    14,"",DesktopPalette.TEXT,disk.name()+" · "+locationText(disk.pos()),icon));
+        }
+        int first=page==null?0:page.start(), count=page==null?0:page.total();
+        int rowHeight=20;
+        var table=new DesktopTable<>(font,w-16,Math.max(DesktopTable.HEADER,noteY-y-4),columns,rows,
+                "device",first,count,Integer.MAX_VALUE,rowHeight,9,true);
+        win.directoryTable=table;
+        win.tableX=8;
+        win.tableY=y;
+        win.tableSelection=selectedPlatter;
+        win.listTop=y+DesktopTable.HEADER;
+        win.listRows=table.visibleRows;
+        win.listMax=table.verticalMax();
+        win.offset=Math.clamp(win.offset,0,win.listMax);
+        for(int row=0;row<table.visibleRows;row++){
+            int index=win.offset+row-first;
+            if(index<0 || index>=list.size())continue;
+            var disk=list.get(index);
+            int x=8+table.columnStart(1);
+            int bw=table.columnStart(2)-table.columnStart(1);
+            var choice=dropdown(x+2,win.listTop+row*rowHeight+2,bw-4,"platter."+disk.id(),List.of(net.sprocketgames.mainframe.core.StorageUsage.Assignment.values()),
+                    disk.assignment(),"",b->prod(b.label()),
+                    b->{if(b!=disk.assignment())production("platters",b.id(),"","",disk.id(),0);});
+            if(choice!=null && disk.used()>0){
+                choice.active=false;
+                buttonTips.put(choice,prod("partition_busy"));
+            }
+        }
+        if(count==0 && win.listTop+font.lineHeight<noteY)
+            propertyLabel(11,win.listTop+4,prod(page==null?"searching":"no_platters"));
+        int locateWidth=font.width(tr("locate"))+16;
+        var locate=platter==null?button(8,h-23,locateWidth,tr("locate"),()->{}):
+                locateButton(8,h-23,locateWidth,net.minecraft.core.BlockPos.of(platter.pos()),
+                        ()->production("platters","locate","","",platter.id(),0));
+        locate.active=platter!=null;
+        boolean mining=platter!=null && platter.mining();
+        rightAction(ActionTone.DELETE,h-23,mining?prod(platterClearKey(true)):tr(platterClearKey(false)),()->{
+            if(platter!=null && platter.used()>0)
+                confirm(ActionTone.DELETE,"production.clear",prod(mining?"clear_signatures_title":"clear_readings_title"),
+                        prod(mining?"clear_signatures_message":"clear_readings_message"),
+                        ()->production("platters","clear","","",platter.id(),0));
+        }).active=platter!=null && platter.used()>0;
     }
     private void buildContents(){
+        if(app==platterOrigin){platters();return;}
         switch (app) {
             case PROGRAMS -> programs();
             case EDIT -> editor();
@@ -2852,7 +3089,7 @@ abstract class StationScreenBase extends Screen {
         changedLayout();rebuildWidgets();
     }
     private void programs() {
-        int footer=h-23;
+        int footer=h-8;
         int newWidth=font.width(tr("new"))+16;
         int createX=w-8-newWidth;
         var folders=new ArrayList<String>();
@@ -2872,7 +3109,7 @@ abstract class StationScreenBase extends Screen {
             default->java.util.Comparator.comparing(StationView.Entry::name,String.CASE_INSENSITIVE_ORDER);
         };
         var rows=new ArrayList<DesktopTable.Row<StationView.Entry>>();
-        for(var entry:sortedPage(view.programs(),win,sort.thenComparing(StationView.Entry::name))){
+        for(var entry:sortedRows(view.programs(),win,sort.thenComparing(StationView.Entry::name))){
             String status=tr(entry.enabled()?"automation_enabled":"automation_disabled");
             rows.add(new DesktopTable.Row<>(entry,List.of(entry.name(),entry.folder().isBlank()?"·":entry.folder(),status),0,"",
                     entry.enabled()?positions.chrome.accent:DesktopPalette.MUTED,entry.name()+" · "+status));
@@ -2880,10 +3117,6 @@ abstract class StationScreenBase extends Screen {
         buildDirectoryTable(tableY,footer,List.of("automation","folder","status"),List.of(95,65,62),rows);
         if(draft!=null && windows.containsKey(App.EDIT))win.tableSelection=view.programs().stream().filter(entry->entry.id().equals(draft.id())).findFirst().orElse(null);
         if(rows.isEmpty())paragraph(tableY+23,tr("no_automations"));
-        int current=view.programPage(),pages=view.programPages();
-        pageControls(footer,current,pages,tr("program_page",current+1,pages),page->send(Action.PROGRAMS,null,page,"",new byte[0]));
-        buttonIcons.put(button(w-56,footer,22,tr("export"),()->request(Action.EXPORT)),"disk_save");
-        buttonIcons.put(button(w-30,footer,22,tr("import"),()->request(Action.IMPORT)),"disk_load");
     }
     private void openAutomation(UUID id,String name){
         if(id!=null && draft!=null && draft.id().equals(id) && windows.containsKey(App.EDIT)){tab(App.EDIT);return;}
@@ -2900,7 +3133,7 @@ abstract class StationScreenBase extends Screen {
         button(32,y,21,"›",()->{resetScroll();go.accept(current+1);}).active=current+1<pages;
         propertyLabel(59,y+4,summary);
     }
-    private static <T> List<T> sortedPage(List<T> source,Window win,java.util.Comparator<T> sort){
+    private static <T> List<T> sortedRows(List<T> source,Window win,java.util.Comparator<T> sort){
         return win.tableSort.isEmpty()?source:source.stream().sorted(win.tableDescending?sort.reversed():sort).toList();
     }
     private <T> void buildDirectoryTable(int y,int footer,List<String> keys,List<Integer> widths,List<DesktopTable.Row<T>> rows){
@@ -2936,6 +3169,14 @@ abstract class StationScreenBase extends Screen {
         var win=windows.get(app);
         var table=win.directoryTable;
         if(table==null)return false;
+        if(app==platterOrigin){
+            var row=table.row(x-win.tableX,y-win.tableY,win.offset);
+            if(row==null)return false;
+            selectedPlatter=(UUID)row.target();
+            requestPlatters(Math.max(0,win.offset-12));
+            rebuildWidgets();
+            return true;
+        }
         var column=table.header(x-win.tableX,y-win.tableY,win.tablePan);
         if(column!=null){
             if(app==App.MANUFACTURING && recipePicker || app==App.MINING && targetPicker)return false;
@@ -3107,7 +3348,9 @@ abstract class StationScreenBase extends Screen {
         boolean storage=analyticPage.equals("storage");
         int y=45;
         if(storage){
-            propertyLabel(8,y,tr("disk_summary",memory(view.stored()),memory(view.diskSize())));
+            int manageWidth=font.width(prod("platters"))+14;
+            button(w-8-manageWidth,y-4,manageWidth,prod("platters"),this::openPlatters);
+            propertyLabel(8,y,fit(tr("disk_summary",memory(view.stored()),memory(view.diskSize())),w-manageWidth-24));
             y+=19;
             int free=Math.max(0,view.diskSize()-view.stored());
             String remaining=tr("free_readings",number(free));
@@ -3582,9 +3825,9 @@ abstract class StationScreenBase extends Screen {
         var axis=axisRight?chartDraft.right():chartDraft.left();
         manualAxis=!axis.automatic();referenceLine=axis.threshold()!=null;axisInvalid=false;
         var scale=axisPercent()?2:0;
-        axisLow=axis.automatic()?"":java.math.BigDecimal.valueOf(axis.low(),scale).stripTrailingZeros().toPlainString();
-        axisHigh=axis.automatic()?"":java.math.BigDecimal.valueOf(axis.high(),scale).stripTrailingZeros().toPlainString();
-        axisLabel=axis.label();axisThreshold=axis.threshold()==null?"":java.math.BigDecimal.valueOf(axis.threshold(),scale).stripTrailingZeros().toPlainString();
+        axisLow=axis.automatic()?"":net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(axis.low(),scale));
+        axisHigh=axis.automatic()?"":net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(axis.high(),scale));
+        axisLabel=axis.label();axisThreshold=axis.threshold()==null?"":net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(axis.threshold(),scale));
     }
     private boolean axisPercent(){return chartDraft.series().stream().anyMatch(s->s.right()==axisRight && s.key().input().percentage());}
     private void axisField(int x,int y,int width,String key,String value,Consumer<String> edit){
@@ -3894,7 +4137,7 @@ abstract class StationScreenBase extends Screen {
         return inputLabel(input);
     }
     private static String widgetNumber(Long value,int scale){
-        return value==null?"":java.math.BigDecimal.valueOf(value,scale).stripTrailingZeros().toPlainString();
+        return value==null?"":net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(value,scale));
     }
     private static long parseWidgetNumber(String value,int scale){
         String text=value.strip();
@@ -4125,6 +4368,7 @@ abstract class StationScreenBase extends Screen {
         return Math.clamp(requested,Math.min(32,maximum),maximum);
     }
     private boolean hasDivider(){
+        if(app==platterOrigin)return false;
         return app==App.ANALYTICS?chart() && chartDraft!=null && sourceMode==null && !chartCollapsed:app==App.MONITOR && boardDraft!=null && !propertiesCollapsed;
     }
     private int dividerY(){return app==App.ANALYTICS?chartGraphEnd()+13:boardTop()+boardHeight();}
@@ -4519,11 +4763,20 @@ abstract class StationScreenBase extends Screen {
     private StarterRule.Input previewInput;
     private boolean deviceDetail,directoryRequested,directoryPending;
     private int queryAt;
-    private String helpQuery="",article="",helpGroup="";
-    private final java.util.ArrayDeque<String> helpHistory=new java.util.ArrayDeque<>();
+    private String helpQuery="",article="";
+    private int helpNavOffset, helpSearchOffset, helpNavMax;
+    private boolean revealHelpSelection=true;
+    private final java.util.Map<Button,HelpNavRow> helpNavButtons=new java.util.IdentityHashMap<>();
+    private record HelpNavRow(String title,List<String> lines,boolean category,boolean selected,int y,int height,Runnable action){}
+    private static final int HELP_NAV_TOP=47;
+    private static int helpPaneX(int width){return Math.clamp(width*2/5,1,206);}
+    private int helpNavigationOffset(){return helpQuery.isBlank()?helpNavOffset:helpSearchOffset;}
+    private void scrollHelpNavigation(int value){
+        if(helpQuery.isBlank())helpNavOffset=value;
+        else helpSearchOffset=value;
+    }
     private final java.util.Map<String,String> helpIndex=new java.util.HashMap<>();
-    private DesktopReference.Section section=DesktopReference.Section.ALL;
-    private List<DesktopReference.Entry> reference=List.of();
+    private List<DesktopReference.Entry> reference=List.of(), helpChapters=List.of();
     private List<String> indexedProviders=List.of();
     private net.minecraft.locale.Language indexedLanguage;
     private int bodyStart,firstWidget,firstLabel,firstBadge;
@@ -4580,13 +4833,20 @@ abstract class StationScreenBase extends Screen {
     }
     private int healthBadges(int x,int y){
         thermalBadge(x,y,view.temperature());
-        int[] used={view.work(),view.usedMemoryMb(),view.stored()}, limits={view.capacity(),view.memoryMb(),view.diskSize()};
-        String[] names={"usage","slots","storage"},icons={"work","ram","drive"},tips={"work_tip","slots_tip","storage_tip"};
-        for(int i=0;i<3;i++){
-            int color=(i==0 && view.waitingForWork()>0 || i>0 && limits[i]>0 && used[i]>=limits[i] || i==1 && limits[i]==0)
+        int[] used={view.work(),view.usedMemoryMb()}, limits={view.capacity(),view.memoryMb()};
+        String[] names={"usage","slots"},icons={"work","ram"},tips={"work_tip","slots_tip"};
+        for(int i=0;i<2;i++){
+            int color=(i==0 && view.waitingForWork()>0 || i==1 && (limits[i]==0 || used[i]>=limits[i]))
                     ?RED:limits[i]>0 && (long)used[i]*5>=4L*limits[i]?AMBER:NEUTRAL;
-            badge(x,y+14*(i+1),icons[i],i==2 && limits[i]==0?guide("no_drive"):i==0?guide(names[i],used[i],limits[i]):guide(names[i],memory(used[i]),memory(limits[i])),color,guide(tips[i]));
+            badge(x,y+14*(i+1),icons[i],i==0?guide(names[i],used[i],limits[i]):guide(names[i],memory(used[i]),memory(limits[i])),color,guide(tips[i]));
         }
+        var storage=view.overallStorage();
+        String stored=storage==null?tr("unavailable"):storage.installed()==0 && storage.complete()?guide("no_drive"):
+                hw("storage.help_summary",HardwareAssemblies.storageRatio(storage));
+        int state=storage==null?NEUTRAL:!storage.complete()?AMBER:
+                storage.capacityMb()>0 && storage.usedMb()>=storage.capacityMb()?RED:
+                storage.capacityMb()>0 && storage.usedMb()*5>=4*storage.capacityMb()?AMBER:NEUTRAL;
+        badge(x,y+42,"drive",stored,state,guide("storage_tip"));
         return y+59;
     }
     private void searchField(int y,int width,String key,String value,Consumer<String> changed){
@@ -4602,8 +4862,25 @@ abstract class StationScreenBase extends Screen {
         directoryRequested=true;
         if(device!=null)send(Action.INSPECT,device,deviceRole.equals("bridge")?-2:deviceRole.equals("sensor")?(detailTab.equals("readings") && previewInput!=null?previewInput.ordinal():StarterRule.Input.values().length):-1,previewResource,new byte[0]);
     }
+    private static List<StationView.Device> uniqueHubRows(List<StationView.Device> rows){
+        var result=new ArrayList<StationView.Device>();
+        var groupRows=new java.util.HashMap<UUID,Integer>();
+        for(var row:rows){
+            if(!row.group()){result.add(row);continue;}
+            Integer prior=groupRows.get(row.id());
+            if(prior==null){groupRows.put(row.id(),result.size());result.add(row);continue;}
+            var existing=result.get(prior);
+            boolean prefer=row.connected()&&!existing.connected()
+                    || row.connected()==existing.connected()&&!row.inputs().isEmpty()&&existing.inputs().isEmpty()
+                    || row.connected()==existing.connected()&&row.inputs().isEmpty()==existing.inputs().isEmpty()
+                    && row.role().equals("sensor")&&!existing.role().equals("sensor");
+            if(prefer)result.set(prior,row);
+        }
+        return List.copyOf(result);
+    }
     private void devices(){
         var rows=view.directoryOpen()?view.directory():deviceChoices.values().stream().filter(d->!d.role().equals("system")).toList();
+        if(roleFilter.isEmpty() || roleFilter.equals("group"))rows=uniqueHubRows(rows);
         if(deviceDetail && deviceRole.equals("bridge")){
             var bridge=view.bridge();
             int y=23;
@@ -4668,7 +4945,7 @@ abstract class StationScreenBase extends Screen {
             default->java.util.Comparator.comparing(this::deviceTitle,String.CASE_INSENSITIVE_ORDER);
         };
         var lines=new ArrayList<DesktopTable.Row<StationView.Device>>();
-        for(var d:sortedPage(rows,win,sort.thenComparing(this::deviceTitle))){
+        for(var d:sortedRows(rows,win,sort.thenComparing(this::deviceTitle))){
             String status=guide(d.connected()?"online":"offline");
             var icon=equipment(d);
             String tip=deviceTitle(d)+" · "+deviceType(d)+" · "+status+(icon==null?"":" · "+icon.id());
@@ -4676,7 +4953,9 @@ abstract class StationScreenBase extends Screen {
                     d.connected()?DesktopPalette.MUTED:AMBER,tip,icon));
         }
         int footer=h-23;
-        buildDirectoryTable(y,footer,List.of("device","role","status"),List.of(85,77,62),lines);
+        int roleColumn=Math.max(77,font.width(guide("group"))+10);
+        int statusColumn=Math.max(62,font.width(guide("offline"))+10);
+        buildDirectoryTable(y,footer,List.of("device","role","status"),List.of(85,roleColumn,statusColumn),lines);
         if(rows.isEmpty())paragraph(y+23,view.notice().equals("network_rechecking")?tr("network_rechecking"):!view.powered()?tr("offline"):
                 view.directoryPending()?tr("devices_searching"):guide(matching && directoryQuery().isBlank()?(match.input()!=null?"no_measurement":"no_action"):"no_devices"));
         int page=view.directoryPage(),pages=Math.max(1,view.directoryPages());
@@ -4715,7 +4994,7 @@ abstract class StationScreenBase extends Screen {
         return d.name().isEmpty() && !d.blockName().isEmpty()?Component.translatable(d.blockName()).getString():name(d);
     }
     private String deviceType(StationView.Device d){
-        return d.group()?guide("group")+" / "+tr(d.role()):tr(d.role());
+        return d.group()?guide("group"):tr(d.role());
     }
     private int deviceDetailWidth(){
         // Eight pixels at the left, eleven at the right for the scroll track and its gap.
@@ -4776,10 +5055,28 @@ abstract class StationScreenBase extends Screen {
                 y+=21;
             }
             if(d.role().equals("sensor")){
-                propertyLabel(8,y,tr("poll_interval_label"));y+=11;
-                dropdown(8,y,Math.min(130,width),"poll_interval",ProgramBook.POLL_INTERVALS,d.pollTicks(),"",interval->tr("poll",duration(interval)),
-                        interval->send(Action.POLL,device,interval,"",new byte[0]));y+=20;
-                if(view.effectivePoll()>0 && view.effectivePoll()!=d.pollTicks())y=paragraph(y,tr("logging_poll",duration(d.pollTicks()),duration(view.effectivePoll())));
+                if(inspection!=null && inspection.detectionRange()>0
+                        && inspection.input()!=net.sprocketgames.mainframe.core.StarterRule.Input.REDSTONE_INPUT){
+                    var rangeLabel=Component.translatable(net.sprocketgames.mainframe.runtime.PeripheralSettings.RANGE_LABEL).getString();
+                    propertyLabel(8,y,rangeLabel);y+=11;
+                    var range=dropdown(8,y,Math.min(130,width),"detection_range",
+                            net.sprocketgames.mainframe.core.PlayerDetectionRange.OPTIONS,inspection.detectionRange(),"",
+                            value->net.sprocketgames.mainframe.runtime.PeripheralSettings.rangeText(value).getString(),
+                            value->send(Action.DETECTION_RANGE,d.id(),value,"",new byte[0]));
+                    if(range!=null){
+                        var tip=Component.translatable(net.sprocketgames.mainframe.runtime.PeripheralSettings.RANGE_TOOLTIP);
+                        buttonTips.put(range,tip.getString());
+                        range.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tip));
+                    }
+                    y+=20;
+                }
+                if(d.connected() && d.pollTicks()>0){
+                    propertyLabel(8,y,tr("poll_interval_label"));y+=11;
+                    dropdown(8,y,Math.min(130,width),"poll_interval",ProgramBook.POLL_INTERVALS,d.pollTicks(),"",interval->tr("poll",duration(interval)),
+                            interval->send(Action.POLL,device,interval,"",new byte[0]));y+=20;
+                    if(view.effectivePoll()>0 && view.effectivePoll()!=d.pollTicks())
+                        y=paragraph(y,tr("logging_poll",duration(d.pollTicks()),duration(view.effectivePoll())));
+                }
             }else if(d.connected()){
                 if(d.hasPort()){button(8,y,font.width(tr("port"))+16,tr("port"),()->{portDevice=device;portFamily=0;portRateDraft=portBatchDraft=null;send(Action.PORT_SELECT,portDevice,0,"",new byte[0]);tab(App.PORT);});y+=20;}
             }
@@ -4866,133 +5163,191 @@ abstract class StationScreenBase extends Screen {
         };
     }
     private void showArticle(String id){
-        article=id;helpHistory.clear();
-        var win=windows.get(App.HELP);
-        if(win!=null)win.offset=0;
+        selectHelpEntry(id,-1,true);
         tab(App.HELP);
     }
-    private void openArticle(String id){article=id;resetScroll();rebuildWidgets();}
-    private void followArticle(String id){helpHistory.push(article);openArticle(id);}
-    private void helpSection(DesktopReference.Section value){
-        section=value;helpGroup="";helpQuery="";article="";helpHistory.clear();resetScroll();rebuildWidgets();
+    private void selectHelpEntry(String id,int chapter,boolean reveal){
+        var win=windows.get(App.HELP);
+        boolean wasLive=liveHelpArticle();
+        if(!article.equals(id) && win!=null)win.offset=0;
+        article=id;
+        if(win!=null && visible(App.HELP) && !view.guideOnly() && view.powered() && wasLive!=liveHelpArticle())
+            request(Action.REFRESH);
+        guideProgress.select(id,chapter);
+        if(reveal){
+            helpQuery="";
+            helpReference().stream().filter(entry->entry.id().equals(id)).findFirst().ifPresent(entry->{
+                var group=DesktopReference.helpGroup(entry);
+                if(!guideProgress.expanded(group))guideProgress.toggle(group);
+            });
+            revealHelpSelection=true;
+        }
+        if(focused==App.HELP && win!=null)rebuildWidgets();
     }
-    private int helpRow(int y,String title,Runnable action){return helpRow(y,title,action,null);}
     private int helpHeading(int y,String title){
         return heading(y+font.lineHeight+2,title);
     }
-    private int helpRow(int y,String title,Runnable action,ActionTone tone){
-        if(y>=bodyStart && y+16<=h-9)tint(row(8,y,w-30,title,false,action),tone);
+    private int helpRow(int y,String title,Runnable action){
+        if(y>=bodyStart && y+16<=h-9)row(8,y,w-30,fit(title,w-38),false,action);
         return y+18;
     }
     private void findDevices(DesktopReference.Entry entry){
         match=new DeviceCapability(entry.input(),entry.action());equipmentQuery="";roleFilter="";statusFilter="";
         deviceDetail=false;tab(App.DEVICES);resetScroll();requestDirectory(0);rebuildWidgets();
     }
-    private void help(){
+    private List<DesktopReference.Entry> helpReference(){
         var language=net.minecraft.locale.Language.getInstance();
         if(language!=indexedLanguage || !view.providers().equals(indexedProviders)){
             reference=DesktopReference.catalog(view.providers());indexedLanguage=language;indexedProviders=view.providers();
-            helpIndex.clear();for(var entry:reference)helpIndex.put(entry.id(),entry.searchText());
+            helpIndex.clear();
+            for(var entry:reference)helpIndex.put(entry.id(),entry.searchText());
+            helpChapters=DesktopReference.chapters();
+            for(var entry:helpChapters)helpIndex.put(entry.id(),entry.searchText());
         }
-        var selected=reference.stream().filter(entry->entry.id().equals(article)).findFirst().orElse(null);
-        if(selected!=null){
-            String back=guide("back");
-            int backWidth=font.width(back)+16,backX=w-8-backWidth;
-            button(backX,23,backWidth,back,()->{
-                openArticle(helpHistory.isEmpty()?"":helpHistory.pop());
-            });
-            int titleY=27;
-            for(var line:font.getSplitter().splitLines(selected.title(),Math.max(30,backX-16),net.minecraft.network.chat.Style.EMPTY)){
-                windows.get(app).labels.add(new Label(8,titleY,line.getString(),positions.chrome.accent));
-                titleY+=font.lineHeight+2;
-            }
-            int headerEnd=Math.max(43,titleY+3);
-            if(selected.input()!=null || !selected.action().isEmpty()){
-                button(8,headerEnd,Math.min(w-16,font.width(guide("matches"))+16),guide("matches"),()->findDevices(selected));
-                headerEnd+=21;
-            }
-            int y=beginBody(headerEnd);
-            y=paragraph(y,selected.text());
-            if(!standalone()){
-                var examples=DesktopReference.constructionExamples(selected.id());
-                for(var example:examples){
-                    var label=examples.size()==1?guide("construction_guide"):guide("construction_example",
-                            Component.translatable("mainframe.board."+example.key()).getString());
-                    y=helpRow(y,label,()->net.sprocketgames.mainframe.hardware.GuideAccess.openReference(example));
-                }
-            }
-            if(selected.section()==DesktopReference.Section.INTEGRATIONS){
-                y=helpHeading(y,guide("mod_readings"));
-                for(var entry:reference)if(entry.input()!=null && selected.id().equals("integration."+DesktopReference.provider(entry.input())))
-                    y=helpRow(y,entry.title(),()->followArticle(entry.id()));
-            }
-            if(selected.section()==DesktopReference.Section.APPLICATIONS){
-                y=helpHeading(y,guide("actual"));y=healthBadges(8,y);
-            }
-            for(var part:selected.parts()){
-                y=helpHeading(y,guide(part.heading()));y=paragraph(y,part.body());
-                if(part.heading().equals("compatible") && !selected.equipment().isEmpty())
-                    y=helpHeading(y,guide("equipment_examples"));
-                if(part.heading().equals("compatible") || part.heading().equals("needs") || part.heading().equals("requires") && selected.section()==DesktopReference.Section.APPLICATIONS)
-                    for(String id:selected.equipment())y=resourceInfo(y,DesktopResource.lookup("item",id));
-                if(part.heading().equals("how"))for(String id:selected.resources())y=resourceInfo(y,DesktopResource.lookup(DesktopReference.resourceFamily(selected),id));
-                if(part.heading().equals("settings_heading"))y=helpDiagram(y,selected.id());
-                if(part.heading().equals("cables.rules")){
-                    windows.get(app).cableDiagram=y+4;
-                    y+=86;
-                }
-            }
-            var links=DesktopReference.related(selected.id());
-            if(!links.isEmpty()){
-                y=helpHeading(y,guide("related"));
-                for(String id:links)for(var entry:reference)if(entry.id().equals(id)){
-                    y=helpRow(y,entry.title(),()->followArticle(id));break;
-                }
-            }
-            if(selected.section()==DesktopReference.Section.APPLICATIONS){
-                button(8,y,font.width(label(App.HARDWARE))+16,label(App.HARDWARE),()->tab(App.HARDWARE));y+=20;
-            }
-            endBody(y,h-9);return;
+        return reference;
+    }
+    private void help(){
+        helpReference();
+        var win=windows.get(app);
+        int paneX=helpPaneX(w);
+        buildHelpNavigation(paneX);
+        int firstLabel=win.labels.size();
+        var selected=java.util.stream.Stream.concat(helpChapters.stream(),reference.stream())
+                .filter(entry->entry.id().equals(article)).findFirst().orElse(null);
+        left+=paneX;w-=paneX;
+        try{
+            buildHelpReading(win,selected);
+        }finally{
+            left-=paneX;w+=paneX;
         }
-        int sectionWidth=Math.min(w/2,java.util.Arrays.stream(DesktopReference.Section.values())
-                .mapToInt(section->font.width(guide(DesktopReference.key(section)))).max().orElse(80)+19);
-        int searchWidth=w-sectionWidth-21;
-        searchField(23,searchWidth,"search_help",helpQuery,value->helpQuery=value);
-        dropdown(w-sectionWidth-8,23,sectionWidth,"help_section",List.of(DesktopReference.Section.values()),section,"",
-                value->guide(DesktopReference.key(value)),this::helpSection);
-        boolean nested=section!=DesktopReference.Section.ALL;
-        if(nested)button(8,42,56,guide("back"),()->{
-            if(helpGroup.isEmpty())helpSection(DesktopReference.Section.ALL);
-            else{helpGroup="";resetScroll();rebuildWidgets();}
-        });
-        int y=beginBody(nested?63:45);
-        String query=helpQuery.strip().toLowerCase(java.util.Locale.ROOT);
-        if(query.isEmpty() && !nested){
-            for(var category:DesktopReference.Section.values())if(category!=DesktopReference.Section.ALL)
-                y=helpRow(y,guide(DesktopReference.key(category)),()->helpSection(category));
-        }else if(query.isEmpty() && section==DesktopReference.Section.SENSORS && helpGroup.isEmpty()){
-            for(String group:List.of("energy","items","fluids","chemicals","environment","computer","rotation")){
-                if(reference.stream().anyMatch(e->e.section()==section && e.group().equals(group)))
-                    y=helpRow(y,guide(group),()->{helpGroup=group;resetScroll();rebuildWidgets();});
-            }
-        }else{
-            boolean any=false;
-            if(!helpGroup.isEmpty())y=heading(y,guide(helpGroup));
-            if(section==DesktopReference.Section.INTEGRATIONS && query.isEmpty()){
-                y=heading(y,guide("standard"));y=paragraph(y,guide("standard_info"));
-            }
-            var results=query.isEmpty()?reference:reference.stream().filter(e->helpIndex.get(e.id()).contains(query))
-                    .sorted(java.util.Comparator.comparingInt(e->{
-                        String title=e.title().toLowerCase(java.util.Locale.ROOT);
-                        return title.equals(query)?0:title.startsWith(query)?1:title.contains(query)?2:3;
-                    })).toList();
-            for(var entry:results){
-                if(nested && entry.section()!=section || !helpGroup.isEmpty() && !entry.group().equals(helpGroup))continue;
-                any=true;y=helpRow(y,entry.title(),()->openArticle(entry.id()));
-            }
-            if(!any)y=paragraph(y,guide(view.providers().isEmpty() && section==DesktopReference.Section.INTEGRATIONS && query.isEmpty()?"no_integrations":"none"));
+        win.labels.subList(firstLabel,win.labels.size()).replaceAll(l->new Label(l.x+paneX,l.y,l.text,l.color,l.tip));
+        win.resources.replaceAll(icon->new ResourceIcon(icon.x+paneX,icon.y,icon.resource,icon.signature));
+        win.badges.replaceAll(badge->new Badge(badge.x+paneX,badge.y,badge.icon,badge.text,badge.color,badge.tip));
+    }
+    private void buildHelpReading(Window win,DesktopReference.Entry selected){
+        int firstReadingWidget=building.size(),firstReadingLabel=win.labels.size(),offset=win.offset;
+        renderHelpReading(selected);
+        if(win.offset!=offset){
+            building.subList(firstReadingWidget,building.size()).clear();
+            win.labels.subList(firstReadingLabel,win.labels.size()).clear();
+            win.resources.clear();win.badges.clear();win.diagram.clear();win.cableDiagram=-1;
+            renderHelpReading(selected);
         }
+    }
+    private void renderHelpReading(DesktopReference.Entry selected){
+        if(selected==null){endBody(beginBody(24),h-9);return;}
+        boolean guidedArticle=selected.id().startsWith("chapter.");
+        int y=heading(beginBody(24),selected.title());
+        if(!standalone() && !guidedArticle && (selected.input()!=null || !selected.action().isEmpty()))
+            y=helpRow(y,guide("matches"),()->findDevices(selected));
+        for(String paragraph:selected.text().split("\n\n",-1)){
+            y=paragraph(y,paragraph)+3;
+        }
+        if(!guidedArticle){
+            var examples=DesktopReference.constructionExamples(selected.id());
+            for(var example:examples){
+                var label=examples.size()==1?guide("construction_guide"):guide("construction_example",
+                        Component.translatable("mainframe.board."+example.key()).getString());
+                y=helpRow(y,label,()->net.sprocketgames.mainframe.hardware.GuideAccess.openReference(example));
+            }
+        }
+        if(!guidedArticle && selected.section()==DesktopReference.Section.INTEGRATIONS){
+            y=helpHeading(y,guide("mod_readings"));
+            for(var entry:reference)if(entry.input()!=null && selected.id().equals("integration."+DesktopReference.provider(entry.input())))
+                y=helpRow(y,entry.title(),()->selectHelpEntry(entry.id(),-1,true));
+        }
+        if(DesktopReference.showsIntroEquipment(selected)){
+            y=helpHeading(y,guide("equipment_examples"));
+            for(String id:selected.equipment())y=resourceInfo(y,DesktopResource.lookup("item",id));
+        }
+        for(var part:selected.parts()){
+            y=helpHeading(y,guide(part.heading()));y=paragraph(y,part.body());
+            if(part.heading().equals("compatible") && !selected.equipment().isEmpty())
+                y=helpHeading(y,guide("equipment_examples"));
+            if(part.heading().equals("compatible") || part.heading().equals("needs") || part.heading().equals("requires") && selected.section()==DesktopReference.Section.APPLICATIONS)
+                for(String id:selected.equipment())y=resourceInfo(y,DesktopResource.lookup("item",id));
+            if(part.heading().equals("how"))for(String id:selected.resources())y=resourceInfo(y,DesktopResource.lookup(DesktopReference.resourceFamily(selected),id));
+            if(part.heading().equals("settings_heading"))y=helpDiagram(y,selected.id());
+            if(part.heading().equals("cables.rules")){
+                windows.get(app).cableDiagram=y+4;
+                y+=86;
+            }
+        }
+        if(!standalone() && DesktopReference.showsLiveSummary(selected)){
+            y=helpHeading(y,guide("actual"));y=healthBadges(8,y);
+        }
+        if(!standalone() && selected.section()==DesktopReference.Section.APPLICATIONS)
+            y=helpRow(y,label(App.HARDWARE),()->tab(App.HARDWARE));
         endBody(y,h-9);
+    }
+
+    private void buildHelpNavigation(int paneX){
+        helpNavButtons.clear();
+        var searchField=field(10,25,paneX-22,guide("search_help"),helpQuery);
+        searchField.setHint(Component.literal(guide("search_help")).withStyle(style->style.withColor(0x829194)));
+        numberBoxes.put(new NumberKey(null,-1,"search_help",false),searchField);
+        searchField.setResponder(value->{helpQuery=value;helpSearchOffset=0;rebuildWidgets();});
+        String query=helpQuery.strip().toLowerCase(java.util.Locale.ROOT);
+        boolean searching=!query.isEmpty();
+        List<HelpNavRow> navigation=new ArrayList<>();
+        int y=HELP_NAV_TOP;
+        for(var group:DesktopReference.HelpGroup.values()){
+            boolean chapters=group==DesktopReference.HelpGroup.GETTING_STARTED;
+            List<DesktopReference.Entry> entries=chapters?helpChapters:
+                    reference.stream().filter(entry->DesktopReference.helpGroup(entry)==group).toList();
+            var matches=entries.stream().filter(entry->!searching || helpIndex.get(entry.id()).contains(query)).toList();
+            if(searching && matches.isEmpty())continue;
+            boolean expanded=searching || guideProgress.expanded(group);
+            String header=(expanded?"− ":"+ ")+guide(DesktopReference.groupKey(group));
+            var category=helpNavRow(header,true,false,y,paneX,()->{
+                guideProgress.toggle(group);
+                rebuildWidgets();
+            });
+            navigation.add(category);y+=category.height();
+            if(!expanded)continue;
+            for(var entry:matches){
+                int chapter=chapters?entries.indexOf(entry):-1;
+                String title=chapters?(chapter+1)+". "+entry.title():entry.title();
+                var item=helpNavRow(title,false,entry.id().equals(article),y,paneX,
+                        ()->selectHelpEntry(entry.id(),chapter,false));
+                navigation.add(item);y+=item.height();
+            }
+            if(matches.isEmpty() && group==DesktopReference.HelpGroup.INTEGRATIONS){
+                var empty=helpNavRow(guide("no_integrations"),false,false,y,paneX,null);
+                navigation.add(empty);y+=empty.height();
+            }
+        }
+        if(navigation.isEmpty()){
+            var empty=helpNavRow(guide("none"),false,false,y,paneX,null);
+            navigation.add(empty);y+=empty.height();
+        }
+        int bottom=Math.max(HELP_NAV_TOP,h-9);
+        helpNavMax=Math.max(0,y-bottom);
+        if(revealHelpSelection && !searching){
+            for(var item:navigation)if(item.selected()){
+                if(item.y()<HELP_NAV_TOP+helpNavOffset)helpNavOffset=item.y()-HELP_NAV_TOP;
+                else if(item.y()+item.height()>bottom+helpNavOffset)helpNavOffset=item.y()+item.height()-bottom;
+                break;
+            }
+            revealHelpSelection=false;
+        }
+        int offset=Math.clamp(helpNavigationOffset(),0,helpNavMax);
+        scrollHelpNavigation(offset);
+        for(var item:navigation){
+            int first=Math.max(HELP_NAV_TOP,item.y()-offset);
+            int last=Math.min(bottom,item.y()+item.height()-offset);
+            if(first>=last)continue;
+            var widget=button(7,first,paneX-17,item.title(),item.action()==null || searching && item.category()?()->{}:item.action());
+            if(widget==null)continue;
+            widget.setHeight(last-first);
+            widget.active=item.action()!=null && (!searching || !item.category());
+            helpNavButtons.put(widget,item);
+        }
+    }
+    private HelpNavRow helpNavRow(String title,boolean category,boolean selected,int y,int paneX,Runnable action){
+        var lines=font.getSplitter().splitLines(title,Math.max(12,paneX-(category?25:34)),net.minecraft.network.chat.Style.EMPTY)
+                .stream().map(line->line.getString()).toList();
+        return new HelpNavRow(title,lines,category,selected,y,Math.max(16,lines.size()*(font.lineHeight+1)+6),action);
     }
     private Button row(int x,int y,int width,String title,boolean selected,Runnable action){
         var b=button(x,y,width,title,action);
@@ -5417,7 +5772,7 @@ abstract class StationScreenBase extends Screen {
         var source=source(node);
         boolean percent=compare && source!=null && source.input().percentage();
         boolean signed=compare && label.equals(tr("compare_to")) && source!=null && source.kind()==LogicProgram.Kind.TREND;
-        String formatted=seconds?seconds(value):percent?java.math.BigDecimal.valueOf(value,2).stripTrailingZeros().toPlainString():Long.toString(value);
+        String formatted=seconds?seconds(value):percent?net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(value,2)):Long.toString(value);
         var box=field(x+labelSpace,y+(inline?0:11),width-labelSpace,label,formatted);
         var key=new NumberKey(draft.id(),chosen,label,seconds);
         numberBoxes.put(key,box);
@@ -5457,7 +5812,7 @@ abstract class StationScreenBase extends Screen {
         return Component.translatable("gui.mainframe.input."+input.ordinal()).getString();
     }
     private static String seconds(long ticks) {
-        return java.math.BigDecimal.valueOf(ticks*5L,2).stripTrailingZeros().toPlainString();
+        return net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(ticks*5L,2));
     }
     private String duration(long ticks) {
         return timeUnit==TimeUnit.SECONDS?tr("short_seconds",seconds(ticks)):tr("ticks",ticks);
@@ -5540,7 +5895,7 @@ abstract class StationScreenBase extends Screen {
                 p.nodeText(line,left+7,lineY,AMBER);
                 lineY+=font.lineHeight+2;
             }
-            p.sprite("grip",left+w-9,top+win.height-9,7,7);
+            if(!view.guideOnly())p.sprite("grip",left+w-9,top+win.height-9,7,7);
             paintTracks(p);
             if(win.furnaceLayout!=null)paintFurnaceInventory(p,win,mouseX,mouseY);
             var selectors=windows.get(item).selectors;
@@ -5701,7 +6056,7 @@ abstract class StationScreenBase extends Screen {
                 var line=displayTable.row(mx-win.x-8,my-win.y-DISPLAY_TABLE_Y,win.offset);
                 if(line!=null){tooltip(p,font,line.tip(),mx,my,width,height);return;}
             }
-            if(focused==App.ANALYTICS && analyticsTable!=null && openDropdown==null && confirmation==null){
+            if(focused==App.ANALYTICS && focused!=platterOrigin && analyticsTable!=null && openDropdown==null && confirmation==null){
                 var win=windows.get(focused);
                 if(!chart() && (analyticPage.equals("storage")?storagePaged || view.archive().more():view.loggingPages()>1)
                         && analyticsTable.header(mx-win.x-7,my-win.y-analyticsTableY,analyticsPan)!=null){
@@ -5780,6 +6135,20 @@ abstract class StationScreenBase extends Screen {
             p.widget(widget,interactive);return;
         }
         if(!(widget instanceof Button b)){p.widget(widget,interactive);return;}
+        var helpRow=app==App.HELP?helpNavButtons.get(b):null;
+        if(helpRow!=null){
+            p.clip(x,y,ww,hh);
+            if(helpRow.category() || helpRow.selected() || hover || focus)
+                p.rect(x,y,ww,hh,helpRow.selected() || hover || focus?theme.title:DesktopPalette.CONTROL);
+            if(helpRow.selected())p.rect(x,y,2,hh,theme.accent);
+            int lineY=top+helpRow.y()-helpNavigationOffset()+4;
+            for(String line:helpRow.lines()){
+                p.text(line,x+(helpRow.category()?4:12),lineY,helpRow.category()?theme.accent:0xffe8efde);
+                lineY+=font.lineHeight+1;
+            }
+            p.unclip();
+            return;
+        }
         if(cpuSlider.owns(b)){cpuSlider.paint(p,font,positions.chrome.accent,hover||focus);return;}
         var assembly=assemblyHeaders.get(b);
         if(assembly!=null){
@@ -5867,16 +6236,16 @@ abstract class StationScreenBase extends Screen {
         }
         if(contents.directoryTable!=null){
             Object selected=contents.tableSelection;
-            if(app==App.MINING && app==focused && !launcher && confirmation==null && dropdownMenu==null && !movingWindow && !resizing){
+            if(app==App.MINING && app!=platterOrigin && app==focused && !launcher && confirmation==null && dropdownMenu==null && !movingWindow && !resizing){
                 var hovered=contents.directoryTable.row(chartMouseX-left-contents.tableX,chartMouseY-top-contents.tableY,contents.offset);
                 if(hovered!=null)selected=hovered.target();
             }
-            contents.directoryTable.paint(p,left+contents.tableX,top+contents.tableY,contents.offset,contents.tablePan,positions.chrome.accent,selected,2);
+            contents.directoryTable.paint(p,left+contents.tableX,top+contents.tableY,contents.offset,contents.tablePan,positions.chrome.accent,selected,app==App.MINING && app!=platterOrigin?7:2);
         }
         if(app==App.SETTINGS && backupPage || app==App.MANUFACTURING && !contents.machineRows.isEmpty())paintInventorySlots(p,contents);
         for(int line:contents.dividers)p.rect(left+8,top+line,w-24,1,0xff43595b);
         if(app==App.PROCESSES)paintProcesses(p);
-        if(app==App.ANALYTICS && analyticsTable!=null){
+        if(app==App.ANALYTICS && app!=platterOrigin && analyticsTable!=null){
             boolean storage=analyticPage.equals("storage");
             if(storage)p.progress(left+8,top+57,w-23,4,view.stored(),view.diskSize(),positions.chrome.accent);
             analyticsTable.paint(p,left+7,top+analyticsTableY,windows.get(app).offset,analyticsPan,positions.chrome.accent,storage?storageSelection:chart()?null:selectedLog,storage || chart()?-1:4);
@@ -5894,9 +6263,15 @@ abstract class StationScreenBase extends Screen {
             p.rect(divider,top+43,1,footer-43,0xff43595b);
             p.rect(left+7,top+footer,w-14,1,0xff43595b);
         }
-        if(app==App.HELP)drawHelpDiagram(p);
+        if(app==App.HELP){
+            int paneX=helpPaneX(w);
+            p.rect(left+5,top+21,paneX-5,h-26,SIDEBAR_FILL);
+            p.rect(left+paneX,top+21,1,h-26,SIDEBAR_EDGE);
+            left+=paneX;w-=paneX;
+            try{drawHelpDiagram(p);}finally{left-=paneX;w+=paneX;}
+        }
         if(app==App.MANUFACTURING && !localMachine())paintSidebar(p,manufacturingSidebar(w,h));
-        if(app==App.HARDWARE && !platterList){
+        if(app==App.HARDWARE && platterOrigin!=app){
             var sidebar=hardwareSidebar(w,h);
             int x=sidebar==null?8:sidebar.detailsX();
             if(sidebar!=null)paintSidebar(p,sidebar);
@@ -6283,12 +6658,12 @@ abstract class StationScreenBase extends Screen {
         }
         if(desktop.stream().anyMatch(widget->widget.isMouseOver(x,y)))return false;
         if(launcher){showLauncher(false);rebuildWidgets();return true;}
-        if(y>=height-BAR)return true;
+        if(y>=windowAreaHeight())return true;
         App target=null;
         for(var item:order.reversed())if(visible(item) && windows.get(item).contains(x,y)){target=item;break;}
         if(target==null)return true;
         if(target!=focused)tab(target);
-        if(button==0 && !windows.get(target).maximized && x>=left+w-11 && y>=top+windows.get(target).height-11){
+        if(button==0 && !view.guideOnly() && !windows.get(target).maximized && x>=left+w-11 && y>=top+windows.get(target).height-11){
             resizing=true;resizeX=w;resizeY=windows.get(target).height;return true;
         }
         if(button==0 && target==App.MANUFACTURING && cpuSlider.begin(x,y))return true;
@@ -6306,11 +6681,13 @@ abstract class StationScreenBase extends Screen {
         }
         var targetWindow=windows.get(target);
         int titleControls=targetWindow.helpControl==null?55:72;
-        if(button==0 && !targetWindow.maximized && x<left+w-titleControls && y<top+18){
+        if(button==0 && !view.guideOnly() && !targetWindow.maximized && x<left+w-titleControls && y<top+18){
             movingWindow=true;return true;
         }
         if((target==App.MANUFACTURING || target==App.SETTINGS) && inventoryClick(targetWindow,x,y,button,shift))return true;
+        if(target==platterOrigin && targetWindow.widgets.stream().anyMatch(widget->widget.isMouseOver(x,y)))return false;
         if(windows.get(target).directoryTable!=null && button==0 && directoryClick((int)x-left,(int)y-top))return true;
+        if(target==platterOrigin)return false;
         if(target==App.DISPLAYS && button==0 && displayClick((int)x-left,(int)y-top))return true;
         if(target==App.ANALYTICS && button==0 && analyticsClick((int)x-left,(int)y-top))return true;
         if(target==App.PROCESSES && processClick((int)x-left,(int)y-top,button))return true;
@@ -6482,7 +6859,7 @@ abstract class StationScreenBase extends Screen {
             return true;
         }
         if(loginActive() || launcher)return true;
-        if(y>=height-BAR){
+        if(y>=windowAreaHeight()){
             if(x>=48 && x<width-TRAY){
                 double delta=horizontal!=0?horizontal:-vertical;
                 if(delta<0 && taskFirst>0)scrollTasks(-1);
@@ -6505,6 +6882,22 @@ abstract class StationScreenBase extends Screen {
             if((target==App.MONITOR?propertiesCollapsed:chartCollapsed) || y<win.y+win.listTop || y>=win.y+win.listTop+win.scrollHeight)return true;
         }
         var listWindow=windows.get(target);
+        if(target==platterOrigin){
+            int first=listWindow.y+listWindow.listTop;
+            if(y>=first && y<first+listWindow.listRows*20){
+                listWindow.offset=Math.clamp(listWindow.offset-(int)Math.signum(vertical),0,listWindow.listMax);
+                rebuildWidgets();
+            }
+            return true;
+        }
+        if(target==App.HELP){
+            if(x<listWindow.x+helpPaneX(listWindow.width)){
+                if(y>=listWindow.y+HELP_NAV_TOP)
+                    scrollSections(target,Math.clamp(helpNavigationOffset()-(int)Math.signum(vertical)*24,0,helpNavMax));
+                return true;
+            }
+            if(y<listWindow.y+listWindow.listTop || y>=listWindow.y+listWindow.listTop+listWindow.scrollHeight)return true;
+        }
         if(listWindow.furnaceLayout!=null && (y<listWindow.y+listWindow.furnaceLayout.tableTop()+DesktopTable.HEADER
                 || y>=listWindow.y+listWindow.furnaceLayout.intakeTop()))return true;
         if(listWindow.directoryTable!=null && horizontal!=0){
@@ -6519,7 +6912,7 @@ abstract class StationScreenBase extends Screen {
             changedLayout();return true;
         }
         int bodyHeight=listWindow.height-listWindow.footerInset;
-        var sectionPane=target==App.HARDWARE && !platterList?hardwareSidebar(listWindow.width,bodyHeight):
+        var sectionPane=target==App.HARDWARE && platterOrigin!=target?hardwareSidebar(listWindow.width,bodyHeight):
                 target==App.MANUFACTURING && !localMachine()?manufacturingSidebar(listWindow.width,bodyHeight):null;
         if(sectionPane!=null && x>=listWindow.x+SIDEBAR_LEFT && x<listWindow.x+sectionPane.right
                 && y>=listWindow.y+SIDEBAR_TOP && y<listWindow.y+sectionPane.bottom){
@@ -6546,6 +6939,11 @@ abstract class StationScreenBase extends Screen {
         changeGraphZoom(zoom*(vertical>0?1.2:1/1.2),x,y);return true;
     }
     private void scrollSections(App target,int next){
+        if(target==App.HELP){
+            scrollHelpNavigation(next);
+            rebuildWidgets();
+            return;
+        }
         int first=target==App.HARDWARE?hardwareFirst:machineFirst;
         if(first==next)return;
         if(target==App.HARDWARE)hardwareFirst=next;

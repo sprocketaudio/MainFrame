@@ -19,7 +19,11 @@ public final class AccessPolicy {
     }
 
     public static boolean mayBuild(net.minecraft.server.level.ServerPlayer actor,ServerLevel level,BlockPos pos) {
-        return actor.level()==level && actor.getAbilities().mayBuild && !actor.isSpectator()
+        return actor.level()==level && mayConfigure(actor,level,pos);
+    }
+
+    static boolean mayConfigure(net.minecraft.server.level.ServerPlayer actor,ServerLevel level,BlockPos pos) {
+        return actor.getAbilities().mayBuild && !actor.isSpectator()
                 && LoadedWorld.loaded(level,pos) && level.mayInteract(actor,pos)
                 && (!ModList.get().isLoaded("ftbchunks") || Claims.build(actor,level,pos));
     }

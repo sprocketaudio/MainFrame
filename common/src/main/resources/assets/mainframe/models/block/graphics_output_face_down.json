@@ -14,7 +14,8 @@
     "particle": "mainframe:block/chassis_rail",
     "graphics_carrier": "mainframe:block/package_graphics_carrier",
     "graphics_lid": "mainframe:block/package_graphics_lid",
-    "controller_display": "mainframe:block/package_controller_display"
+    "controller_display": "mainframe:block/package_controller_display",
+    "socket": "mainframe:block/display_jack"
   },
   "elements": [
     {
@@ -508,6 +509,44 @@
         },
         "east": {
           "texture": "#contact"
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        0.5,
+        7.75
+      ],
+      "to": [
+        9.25,
+        1.55,
+        10.25
+      ],
+      "faces": {
+        "down": {
+          "texture": "#socket",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#socket"
+        },
+        "north": {
+          "texture": "#socket"
+        },
+        "south": {
+          "texture": "#socket"
+        },
+        "west": {
+          "texture": "#socket"
+        },
+        "east": {
+          "texture": "#socket"
         }
       }
     }

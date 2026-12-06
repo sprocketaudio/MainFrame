@@ -799,28 +799,34 @@ public final class Wiring {
         for(var cell:path.cells)if(!AccessPolicy.passiveRouteAllowed(world,cell,actor)
                 || LoadedWorld.loaded(world,cell) && !AccessPolicy.mayBuild(player,world,cell))return "denied";
         var lead=new WireMap.Lead(start,end,kind.domain,actor,!player.getAbilities().instabuild,draft.anchor(),PortGeometry.anchor(state,end),path);
-        if(lead.paid() && inventoryUnits(player,stack,lead.units(),false)<lead.units()){
-            PlayerFeedback.actionBar(player,"mainframe.wire.more_cable",lead.units());return "";
+        int needed=kind.itemsFor(plan.length());
+        if(lead.paid() && inventoryUnits(player,stack,needed,false)<needed){
+            PlayerFeedback.actionBar(player,"mainframe.wire.more_cable",needed);return "";
         }
         if(!data.add(lead))return "occupied";
         CableDraft.clear(player,stack);
-        if(lead.paid())inventoryUnits(player,stack,lead.units(),true);
+        if(lead.paid())inventoryUnits(player,stack,needed,true);
         DisplaySystem.wiringChanged(world,start.pos());DisplaySystem.wiringChanged(world,end.pos());WireView.changed(player);
         return "joined";
     }
 
-    private static int inventoryUnits(ServerPlayer player,ItemStack hand,int needed,boolean charge){
+    static int inventoryUnits(net.minecraft.world.entity.player.Player player,ItemStack hand,int needed,boolean charge){
         var item=hand.getItem();
-        int used=Math.min(needed,hand.getCount());
-        if(charge)hand.shrink(used);
+        int used=takeUnits(hand,needed,charge);
+        var offhand=player.getOffhandItem();
+        if(offhand!=hand && offhand.is(item))used+=takeUnits(offhand,needed-used,charge);
         var inventory=player.getInventory();
         for(int slot=0;slot<inventory.getContainerSize() && used<needed;slot++){
             var stack=inventory.getItem(slot);
-            if(stack==hand || !stack.is(item))continue;
-            int take=Math.min(needed-used,stack.getCount());used+=take;
-            if(charge)stack.shrink(take);
+            if(stack!=hand && stack!=offhand && stack.is(item))used+=takeUnits(stack,needed-used,charge);
         }
         return used;
+    }
+
+    private static int takeUnits(ItemStack stack,int limit,boolean charge){
+        int count=Math.min(limit,stack.getCount());
+        if(charge && count>0)stack.shrink(count);
+        return count;
     }
     private static void refund(WireMap.Lead lead,java.util.function.Consumer<ItemStack> deliver){
         if(!lead.paid())return;
@@ -829,7 +835,8 @@ public final class Wiring {
             deliver.accept(item.copyWithCount(Math.min(left,item.getMaxStackSize())));
     }
     private static void give(ServerPlayer player,ItemStack material) {
-        if(!player.addItem(material))player.drop(material,false);
+        player.addItem(material);
+        if(!material.isEmpty())player.drop(material,false);
     }
     static ItemStack material(CableRoutes.Domain d) {return WireRegistration.cable(d);}
 }

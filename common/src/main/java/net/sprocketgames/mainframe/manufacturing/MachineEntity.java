@@ -105,7 +105,21 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         return unreadable==null && level instanceof ServerLevel w && !isRemoved() && LoadedWorld.blockEntity(w,worldPosition)==this
                 && AccessPolicy.teammate(ownerId(),actor) && AccessPolicy.allowed(w,worldPosition,actor) && AccessPolicy.allowed(w,worldPosition,ownerId());
     }
-    @Override public void onLoad(){super.onLoad();if(level instanceof ServerLevel)AdvancedNetwork.seenRadio();}
+    @Override public void onLoad(){
+        super.onLoad();
+        if (level instanceof ServerLevel) {
+            AdvancedNetwork.seenRadio();
+            net.sprocketgames.mainframe.hardware.SnowMelt.watch(this);
+        }
+    }
+    @Override public void setRemoved() {
+        if (level instanceof ServerLevel) net.sprocketgames.mainframe.hardware.SnowMelt.forget(this);
+        super.setRemoved();
+    }
+    @Override public void onChunkUnloaded() {
+        if (level instanceof ServerLevel) net.sprocketgames.mainframe.hardware.SnowMelt.forget(this);
+        super.onChunkUnloaded();
+    }
     void placed(UUID actor,ItemStack stack){
         settings.owner=actor;
         var custom=stack.get(DataComponents.CUSTOM_DATA);
@@ -412,7 +426,8 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                 settings.turn=cursorAtLane[lane];settings.phase=phaseAtLane[lane];postponed=true;
             }
             if(work>0){paid+=work;j.progress+=work;setChanged();lastProductive=now;j.lastWork=now;}
-            j.status=work>0?"Working":"Waiting for CPU";
+            if(work>0)j.status="Working";
+            else if(!j.status.equals("Working") || now-j.lastWork>5)j.status="Waiting for CPU";
             if(j.progress<goal)continue;
             if(!furnace && !MiningService.consume(cpu,ownerId(),j.id)){j.status="Waiting for signatures";continue;}
             if(furnace)j.input.shrink(1);

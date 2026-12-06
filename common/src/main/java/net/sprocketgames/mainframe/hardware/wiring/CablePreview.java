@@ -1,6 +1,7 @@
 package net.sprocketgames.mainframe.hardware.wiring;
 
 import java.util.Objects;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
@@ -157,11 +158,18 @@ final class CablePreview {
         else if (destination != null && destination.pos().equals(draft.start().pos())) hint = message("same_socket");
         else if (view.plan().error().equals("hits_wall")) hint = message(kind.patch() ? "patch_blocked" : "hits_wall");
         else if (!view.plan().error().isEmpty()) hint = message(view.plan().error());
-        else if (destination != null) {
-            var name = state.getBlock().getName();
-            hint = kind.patch() ? message("patch_connect",use,name)
-                    : message("connect",use,name,(int)Math.ceil(view.plan().length()),kind.range);
-        } else hint = message("pin_bend",use,Math.max(0,kind.range-(int)Math.ceil(view.plan().length())));
+        else if (kind.patch()) hint = message("patch_connect",use,state.getBlock().getName());
+        else {
+            int blocks = (int)Math.ceil(view.plan().length());
+            hint = destination != null ? message("connect",use,state.getBlock().getName(),blocks,kind.range)
+                    : message("pin_bend",use,Math.max(0,kind.range-blocks));
+            if (!mc.player.getAbilities().instabuild) {
+                int needed = kind.itemsFor(view.plan().length());
+                var cost = message(needed==1?"one_cable_needed":"cables_needed",needed);
+                if (Wiring.inventoryUnits(mc.player,stack,needed,false)<needed) cost.withStyle(ChatFormatting.RED);
+                hint = message("route_cost",hint,cost);
+            }
+        }
         if (!Objects.equals(hint,lastHint) || now >= refreshHint) {
             mc.gui.setOverlayMessage(hint,false);
             lastHint = hint;
@@ -169,7 +177,7 @@ final class CablePreview {
         }
     }
 
-    private static Component message(String key,Object... args) {
+    private static net.minecraft.network.chat.MutableComponent message(String key,Object... args) {
         return Component.translatable("mainframe.wire."+key,args);
     }
 

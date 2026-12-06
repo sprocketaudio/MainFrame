@@ -164,6 +164,25 @@ final class DriveMounts {
         for (var disk : platters) if (!allowed(world, disk, actor)) return List.of();
         return platters;
     }
+    List<DriveEntity> readablePlatters(UUID actor) {
+        if (!access(actor)) return List.of();
+        var world = (ServerLevel) cpu.getLevel();
+        var banks = cpu.formation().inspection().driveBanks();
+        var accessibleBanks = new HashSet<HardwareSurvey.Pos>();
+        for (var controller : drives) {
+            if (allowed(world,controller,actor)) accessibleBanks.add(position(controller));
+        }
+        var accessiblePositions = new HashSet<HardwareSurvey.Pos>();
+        for (var bank : accessibleBanks) accessiblePositions.addAll(banks.getOrDefault(bank,List.of()));
+        var counts = new HashMap<UUID,Integer>();
+        for (var disk : platters) counts.merge(disk.identity(),1,Integer::sum);
+        return platters.stream().filter(disk -> counts.get(disk.identity())==1
+                && accessiblePositions.contains(position(disk)) && allowed(world,disk,actor)).toList();
+    }
+    private static HardwareSurvey.Pos position(DriveEntity disk) {
+        var p = disk.getBlockPos();
+        return new HardwareSurvey.Pos(p.getX(),p.getY(),p.getZ());
+    }
     void repartition(){pooled=null;indexDirty=true;}
     RecordingPool pool(UUID actor){
         if(unreadableSchedule!=null || !online(actor))return null;

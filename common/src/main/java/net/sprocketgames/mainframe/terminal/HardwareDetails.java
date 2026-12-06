@@ -1,6 +1,10 @@
 package net.sprocketgames.mainframe.terminal;
 
 import java.util.UUID;
+import java.util.Map;
+import net.sprocketgames.mainframe.core.StorageUsage;
+import net.sprocketgames.mainframe.core.WorkloadScheduler.Service;
+import net.sprocketgames.mainframe.hardware.StorageSnapshot;
 import net.sprocketgames.mainframe.core.HardwareSurvey.Category;
 import net.sprocketgames.mainframe.core.HardwareSurvey.Pos;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
@@ -16,10 +20,11 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
                        int drives,int gpus,int displayCapacity,DisplaySystem.Usage displays,
                        int networkControllers,int addresses,int networkLimit,int effectiveAddresses,boolean invalidCableRoute,
                        int arrays,int range,boolean quantum,int fins,int coolantPorts,int waterUsed,int platterCount,
-                       int configured,int running,int paused,int limited,int usedMemoryMb,int ramPaused,int admittedGraphs,int admittedLogs,java.util.List<net.sprocketgames.mainframe.hardware.display.GraphicsNode.Reading> cards,
+                       int usedMemoryMb,int availableMemoryMb,int ramPaused, Map<Service,Integer> memoryReservations,StorageUsage storage,java.util.List<net.sprocketgames.mainframe.hardware.display.GraphicsNode.Reading> cards,
                        HardwareAssemblies.Page assemblies,HardwareAlerts alerts){
     int gpuWork(){return cards.stream().mapToInt(card->card.used()).sum();}
     int gpuCapacity(){return cards.stream().mapToInt(card->card.effective()).sum();}
+    int thermallyLostGpuCapacity(){return cards.stream().filter(c->c.thermalLimited()).mapToInt(c->Math.max(0,c.rated()-c.effective())).sum();}
     int gpuRated(){return cards.stream().mapToInt(card->card.rated()).sum();}
     int vramMb(){return cards.stream().mapToInt(card->card.vram()).sum();}
     int reservedVramMb(){return cards.stream().mapToInt(card->card.reservedMb()).sum();}
@@ -30,9 +35,6 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
         if(network==null)return null;
         var allocation=network.allocation();
         int enabled=cpu.programs().enabledCount(), channels=cpu.recordingChannels().size();
-        int configured=cpu.programs().programs().size()+cpu.loggingSettings().schedules().size();
-        int admitted=allocation.automationCount()+allocation.recordingCount();
-        int limited=network.programsWaitingForWork()+network.workloads().limited(net.sprocketgames.mainframe.core.WorkloadScheduler.Service.RECORDING);
         int ramPaused=enabled-allocation.automationCount()+(cpu.storageCapacity(actor)>0?channels-allocation.recordingCount():0);
         var cards=f.graphicsControllers().keySet().stream()
                         .sorted(java.util.Comparator.comparingInt(net.sprocketgames.mainframe.core.HardwareSurvey.Pos::x)
@@ -42,6 +44,9 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
                         .filter(n->n!=null && n.shape()!=null && n.shape().valid() && n.permitted(actor)).map(n->n.reading(cpu)).toList();
         var reserve=PowerSystem.reserve(cpu,actor);
         var displays=DisplaySystem.usage(cpu,actor);
+        var storage = StorageSnapshot.read(cpu, actor, selection==Category.STORAGE.ordinal()+1);
+        var memory = network.memoryReservations();
+        int usedMemory = AdvancedNetwork.usedMemoryMb(cpu);
         var alerts=HardwareAlerts.read(cpu,actor,network,power,reserve,cards,displays,ramPaused);
         var cooling=selection==Category.COOLING.ordinal()+1?ReservoirNetwork.installation(cpu,actor):null;
         int coolantPorts=f.coolantPorts().size();
@@ -57,7 +62,7 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
                 f.networkControllers().size(),cpu.addressBook().size(),NetworkConfig.addressLimit(),AdvancedNetwork.addressCapacity(cpu),network.invalidCableRoute(),
                 f.communications().size(),AdvancedNetwork.tabletRange(f.communications().values().stream().mapToInt(Integer::intValue).max().orElse(0)),
                 f.quantumCommunications(),f.coolingFins().size(),coolantPorts,circulation,f.platters().size(),
-                configured,Math.max(0,admitted-limited),configured-admitted,limited,AdvancedNetwork.usedMemoryMb(cpu),ramPaused,
-                allocation.automationCount(),allocation.recordingCount(),cards,HardwareAssemblies.read(cpu,actor,selection,cards,alerts,power,cooling),alerts);
+                usedMemory,Math.max(0,f.memoryMb()-usedMemory),ramPaused,memory,storage.total(),
+                cards,HardwareAssemblies.read(cpu,actor,selection,cards,alerts,power,cooling,storage),alerts);
     }
 }

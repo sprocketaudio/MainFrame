@@ -18,7 +18,7 @@ public final class MainframeItems {
     private static final Set<String> LEGACY = Set.of("display_bus", "display_socket");
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     static final List<String> ORDER = List.of(
-            "basic_computer", "induction_furnace", "material_synthesiser", "thermoelectric_generator",
+            "guide_tablet", "basic_computer", "induction_furnace", "material_synthesiser", "thermoelectric_generator",
             "sensor", "actuator", "resource_interface", "terminal", "display_panel", "tablet", "configuration_floppy",
 
             "power_cable", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",

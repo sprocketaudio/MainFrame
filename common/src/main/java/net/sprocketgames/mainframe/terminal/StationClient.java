@@ -13,6 +13,14 @@ final class StationClient {
     }
     private StationClient() {}
     static void closed(UUID session) { lastClosed=session; }
+    static void openGuide() {
+        var game=Minecraft.getInstance();
+        if(game.player==null || game.level==null)return;
+        var providers=java.util.stream.Stream.of("ae2","create","mekanism")
+                .filter(StationPlatform::provider).toList();
+        var world=UUID.nameUUIDFromBytes("mainframe:portable-guide".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        game.setScreen(new StationScreen(StationView.guide(game.player.getUUID(),world,providers)));
+    }
     static void receive(String json) {
         receive(new StationPacket.View(json));
     }

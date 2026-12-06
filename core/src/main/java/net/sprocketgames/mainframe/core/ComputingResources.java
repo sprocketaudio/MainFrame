@@ -25,8 +25,7 @@ public final class ComputingResources {
         return gflops < 1000 ? gflops + " GFLOPS" : scaled(gflops, 1000) + " TFLOPS";
     }
     private static String scaled(long value, int divisor) {
-        return BigDecimal.valueOf(value).divide(BigDecimal.valueOf(divisor), 2, RoundingMode.HALF_UP)
-                .stripTrailingZeros().toPlainString();
+        return NumberText.compact(BigDecimal.valueOf(value).divide(BigDecimal.valueOf(divisor), 2, RoundingMode.HALF_UP));
     }
     private ComputingResources() {}
 }

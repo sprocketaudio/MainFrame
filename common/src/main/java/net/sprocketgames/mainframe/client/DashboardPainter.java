@@ -57,8 +57,9 @@ public final class DashboardPainter {
         if(options.abbreviated() && !storage)while(scale<4 && number.abs().compareTo(java.math.BigDecimal.valueOf(1000))>=0){
             number=number.movePointLeft(3);scale++;
         }
-        String digits=options.digits()<0?(scale==0?number:number.setScale(1,java.math.RoundingMode.HALF_UP)).stripTrailingZeros().toPlainString()
-                :number.setScale(options.digits(),java.math.RoundingMode.HALF_UP).toPlainString();
+        String digits=options.digits()<0?net.sprocketgames.mainframe.core.NumberText.compact(
+                scale==0?number:number.setScale(1,java.math.RoundingMode.HALF_UP))
+                :net.sprocketgames.mainframe.core.NumberText.plain(number.setScale(options.digits(),java.math.RoundingMode.HALF_UP));
         String suffix=switch(scale){case 1->"k";case 2->"M";case 3->"G";case 4->"T";default->"";};
         return digits+suffix+(options.units()?(percent?"%":units.isEmpty()?"":" "+units):"");
     }

@@ -181,6 +181,11 @@ public final class CpuThermals {
     }
 
     public double hottest(){return hottest;}
+    public boolean warmAt(Pos p, double minimum) {
+        Integer index = layout.index.get(p);
+        return index != null && temperature[index] >= minimum;
+    }
+
     public double temperature(Pos p){return temperature[layout.index.get(p)];}
 
     public void tick(int idlePower,int paidWork){

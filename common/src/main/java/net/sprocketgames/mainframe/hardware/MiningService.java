@@ -108,10 +108,19 @@ public final class MiningService {
         }
         cpu.setChanged();return true;
     }
-    public static List<ProductionView.Platter> platters(CpuEntity cpu,UUID actor,int page){
-        if(!allowed(cpu,actor))return List.of();
-        return cpu.mounts.mounted(actor).stream().skip((long)Math.max(0,page)*PAGE).limit(PAGE)
-                .map(d->new ProductionView.Platter(d.identity(),d.displayName(cpu),d.getBlockPos().asLong(),d.mining(),d.usedMb(),SignaturePlatter.CAPACITY)).toList();
+    public static ProductionView.PlatterPage platters(CpuEntity cpu,UUID actor,int offset,UUID selection){
+        if(!allowed(cpu,actor))return new ProductionView.PlatterPage(List.of(),0,0,null,null);
+        var disks=cpu.mounts.mounted(actor);
+        int start=Math.clamp(offset,0,Math.max(0,disks.size()-ProductionView.Choices.LIMIT));
+        var rows=disks.subList(start,Math.min(start+ProductionView.Choices.LIMIT,disks.size())).stream()
+                .map(disk->platter(cpu,disk)).toList();
+        var selected=disks.stream().filter(disk->disk.identity().equals(selection)).findFirst()
+                .map(disk->platter(cpu,disk)).orElse(null);
+        return new ProductionView.PlatterPage(rows,start,disks.size(),selected,StorageSnapshot.read(cpu,actor,false).total());
+    }
+    private static ProductionView.Platter platter(CpuEntity cpu,DriveEntity disk){
+        return new ProductionView.Platter(disk.identity(),disk.displayName(cpu),disk.getBlockPos().asLong(),
+                disk.assignment(),disk.usedMb(),SignaturePlatter.CAPACITY);
     }
     public static int occupiedMb(CpuEntity cpu,UUID actor){
         return cpu.mounts.mounted(actor).stream().filter(DriveEntity::mining).mapToInt(DriveEntity::usedMb).sum();
@@ -124,11 +133,12 @@ public final class MiningService {
     public static boolean partition(CpuEntity cpu,UUID actor,UUID id,String action){
         if(!allowed(cpu,actor))return false;
         for(var disk:cpu.mounts.mounted(actor))if(disk.identity().equals(id)){
-            boolean changed=switch(action){
-                case "clear" -> disk.partition(disk.mining(),true);
-                case "mining","reporting" -> disk.partition(action.equals("mining"),false);
-                default -> false;
-            };
+            var assignment = net.sprocketgames.mainframe.core.StorageUsage.Assignment.byId(action);
+            boolean changed = action.equals("clear") ? disk.partition(disk.mining(),true)
+                    : assignment != null && switch (assignment) {
+                        case REPORTING -> disk.partition(false,false);
+                        case MINING -> disk.partition(true,false);
+                    };
             if(changed)cpu.mounts.repartition();
             return changed;
         }
@@ -160,7 +170,7 @@ public final class MiningService {
     public static ProductionView.Mining view(CpuEntity cpu,UUID actor,int offset,String sort,boolean descending,String inspected){
         var rows=new ArrayList<ProductionView.Target>();
         int cards=0,rated=0,available=0,vram=0,capacity=0,used=0;
-        if(!allowed(cpu,actor))return new ProductionView.Mining(rows,0,0,0,0,0,0,0,0,0,0,0,0,0,0);
+        if(!allowed(cpu,actor))return new ProductionView.Mining(rows,0,0,0,0,0,0,0,0,0,0,0,0,0,0,ProductionView.MiningStorage.UNAVAILABLE);
         var disks=cpu.mounts.mounted(actor);
         for(var d:disks)if(d.mining()){capacity+=SignaturePlatter.CAPACITY;used+=d.usedMb();}
         var world=(ServerLevel)cpu.getLevel();
@@ -204,9 +214,17 @@ public final class MiningService {
             rows.sort(descending?order.reversed():order);
             rows=new ArrayList<>(rows.subList(start,Math.min(start+ProductionView.Choices.LIMIT,rows.size())));
         }
+        boolean mounted=cpu.storageAccessible(actor);
+        boolean targetCannotFit=mounted && capacity>0 && m.jobs.values().stream().anyMatch(job->{
+            var resource=resource(job.id);
+            return job.enabled && resource!=null && resource.available()
+                    && resource.signatureSizeMb()<=SignaturePlatter.CAPACITY
+                    && cpu.mounts.destination(actor,resource.signatureSizeMb())==null;
+        });
+        var storage=ProductionView.MiningStorage.state(!cpu.formation().drives().isEmpty(),mounted,used,capacity,targetCannotFit);
         int workCapacity=recent && m.paid>0?m.sampledCapacity:available;
         return new ProductionView.Mining(rows,start,m.jobs.size(),cards,rated,workCapacity,recent?m.allocated:0,recent?m.paid:0,recent?m.reserved:0,
-                vram,used,capacity,plan.required(),plan.additional(),plan.unplaced());
+                vram,used,capacity,plan.required(),plan.additional(),plan.unplaced(),storage);
     }
 
     private record VramPlan(long required,long additional,int unplaced,Map<Target,Integer> shortfall){}

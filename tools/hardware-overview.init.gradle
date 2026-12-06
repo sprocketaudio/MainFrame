@@ -1,0 +1,22 @@
+allprojects {
+    if (project.path == ':') {
+        afterEvaluate {
+            def output = layout.buildDirectory.dir('hardware-overview-check/classes')
+            def compileCheck = tasks.register('compileHardwareOverviewCheck', JavaCompile) {
+                source rootProject.file('../../tools/tests/HardwareOverviewCheck.java')
+                classpath = sourceSets.main.compileClasspath + sourceSets.main.output
+                javaCompiler.set(tasks.named('compileJava').get().javaCompiler.get())
+                destinationDirectory.set(output)
+                dependsOn tasks.named('classes')
+            }
+            tasks.register('checkHardwareOverview', JavaExec) {
+                dependsOn compileCheck
+                javaLauncher.set(javaToolchains.launcherFor {
+                    languageVersion.set(java.toolchain.languageVersion)
+                })
+                classpath = files(output) + sourceSets.main.runtimeClasspath
+                mainClass = 'net.sprocketgames.mainframe.terminal.HardwareOverviewCheck'
+            }
+        }
+    }
+}

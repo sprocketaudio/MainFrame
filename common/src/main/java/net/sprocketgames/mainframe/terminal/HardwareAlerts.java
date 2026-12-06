@@ -39,7 +39,7 @@ record HardwareAlerts(Map<Category,Severity> faults, Map<Reading,Severity> readi
     }
 
     static Severity graphicsThermal(GraphicsNode.Reading card){
-        return HardwareDiagnosis.thermal(card.trip(),card.online() && card.effective()<card.rated());
+        return HardwareDiagnosis.thermal(card.trip(),card.thermalLimited());
     }
     static boolean lowReserve(long stored,long capacity){return capacity>0 && stored*5<=capacity;}
 

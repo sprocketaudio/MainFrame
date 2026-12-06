@@ -8,6 +8,7 @@
     "C": "mainframe:patch_lead"
   },
   "result": {
-    "id": "mainframe:network_cable"
+    "id": "mainframe:network_cable",
+    "count": 16
   }
 }

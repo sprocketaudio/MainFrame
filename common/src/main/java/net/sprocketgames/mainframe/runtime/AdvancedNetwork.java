@@ -39,6 +39,9 @@ import net.sprocketgames.mainframe.hardware.power.PowerSystem;
 public final class AdvancedNetwork {
     private record Terminal(ServerLevel level, BlockPos pos) {}
     private record SampleKey(UUID device,StarterRule.Input input,String resource) {}
+    static void invalidateProximity(ControlEndpoint endpoint) {
+        SAMPLES.remove(new PhysicalKey(endpoint,StarterRule.Input.PLAYER_NEARBY,"",null));
+    }
     private record PhysicalKey(ControlEndpoint endpoint,StarterRule.Input input,String resource,UUID viewer) {}
     private record CachedSample(long polled,Object target,StarterRule.Reading value,UUID unavailableTo) {}
     // Each lookup rechecks the requesting route, sensor, target and measurement permissions.
@@ -93,6 +96,7 @@ public final class AdvancedNetwork {
     private final Map<UUID,GraphRun> runs = new HashMap<>();
     private final Map<UUID,Observation> observations = new HashMap<>();
     private final WorkloadScheduler scheduler = new WorkloadScheduler();
+    private Map<Service,Integer> admittedMemory = Map.of();
     private WorkloadScheduler.Allocation allocation = new WorkloadScheduler.Allocation(0,0,0);
     private List<LogicProgram> admittedGraphs = List.of();
     private long admissionRevision = -1, scheduleRevision = -1;
@@ -253,6 +257,17 @@ public final class AdvancedNetwork {
         WidgetQuery(long revision,net.sprocketgames.mainframe.core.RecordingPool pool){this.revision=revision;this.pool=pool;}
     }
     private final Map<UUID,WidgetQuery> widgetQueries=new HashMap<>();
+    AdvancedNetwork sensorSettingsHost(UUID device,UUID actor) {
+        if(system!=null && system.find(device,actor)!=null || localEndpoint(device,true,actor)!=null)return this;
+        for(var peer:neighbours(actor))if(peer.localEndpoint(device,true,actor)!=null)return peer;
+        return null;
+    }
+
+    public int configuredPoll(UUID device,UUID actor) {
+        var host=sensorSettingsHost(device,actor);
+        return host==null || host.cpu==null?0:host.cpu.programs().pollTicks(device);
+    }
+
     public int effectivePoll(UUID device){
         if(system!=null && system.find(device,owner())!=null || localEndpoint(device,true,owner())!=null)return localCadence(device);
         for(var peer:neighbours(owner()))if(peer.localEndpoint(device,true,owner())!=null)
@@ -335,20 +350,23 @@ public final class AdvancedNetwork {
         scheduleRevision = cpu.scheduleVersion();
         var channels = cpu.recordingChannels();
         var budget = new WorkloadScheduler.MemoryBudget(slots);
-        budget.reserve(ComputingResources.OS_MB);
+        budget.reserve(Service.SYSTEM,ComputingResources.OS_MB);
+        budget.reserve(Service.AUTOMATION,0);
+        budget.reserve(Service.RECORDING,0);
         var previous = admittedGraphs;
         admittedGraphs = book.active(net.sprocketgames.mainframe.core.ProgramBook.MAX_PROGRAMS).stream()
-                .filter(graph -> budget.reserve(ComputingResources.automationMb(graph.nodes().size()))).toList();
+                .filter(graph -> budget.reserve(Service.AUTOMATION,ComputingResources.automationMb(graph.nodes().size()))).toList();
         var sensors = new HashSet<UUID>();
         int count = 0;
         if (storage) for (var channel : channels) {
             int amount = (count == 0 ? ComputingResources.LOGGER_MB : 0)
                     + (sensors.contains(channel.device()) ? 0 : ComputingResources.SENSOR_MB);
-            if (!budget.reserve(amount)) break;
+            if (!budget.reserve(Service.RECORDING,amount)) break;
             sensors.add(channel.device());
             count++;
         }
         allocation = new WorkloadScheduler.Allocation(admittedGraphs.size(),count,slots-budget.remaining());
+        admittedMemory = budget.allocations();
         loggingCadence.clear();
         for(var channel:channels.subList(0,allocation.recordingCount()))
             loggingCadence.merge(channel.device(),cpu.loggingSettings().interval(channel),Math::min);
@@ -419,8 +437,12 @@ public final class AdvancedNetwork {
     long time(){return level.getGameTime();}
     boolean removed(){return hostBlock.isRemoved();}
     public static void seenRadio(){radioPresent=true;}
-    public static void watchStarter(BlockEntity block){STARTER_WATCH.put(block,0L);}
+    public static void watchStarter(BlockEntity block){
+        STARTER_WATCH.put(block,0L);
+        net.sprocketgames.mainframe.hardware.SnowMelt.watch(block);
+    }
     public static void forgetStarter(BlockEntity block){
+        net.sprocketgames.mainframe.hardware.SnowMelt.forget(block);
         STARTER_WATCH.remove(block);var previous=STARTERS.remove(block);
         if(previous!=null)previous.clear();
     }
@@ -708,6 +730,14 @@ public final class AdvancedNetwork {
         return network;
     }
     public CpuEntity cpu() { return cpu; }
+    public Map<Service,Integer> memoryReservations() {
+        var reserved = new java.util.EnumMap<Service,Integer>(Service.class);
+        reserved.putAll(admittedMemory);
+        reserved.put(Service.HISTORY, queryMemoryMb);
+        reserved.put(Service.DASHBOARD, dashboardMemoryMb);
+        reserved.put(Service.MANUFACTURING, productionMemoryMb);
+        return reserved;
+    }
     public static int usedMemoryMb(CpuEntity cpu) {
         var network=NETWORKS.get(cpu);
         return network==null?0:network.allocation.memoryMb()+network.dashboardMemoryMb+network.queryMemoryMb+network.productionMemoryMb;
@@ -817,6 +847,11 @@ public final class AdvancedNetwork {
         for(var device:devices(actor))if(device.role.equals(sensor?"sensor":"actuator"))result.putIfAbsent(device.id,device.pos);
         return result;
     }
+    public static boolean operating(net.sprocketgames.mainframe.manufacturing.MachineEntity machine) {
+        var host = manufacturingHost(machine, machine.ownerId());
+        return host != null && (host.cpu != null || machine.furnace()) && host.online();
+    }
+
     public static AdvancedNetwork manufacturingHost(net.sprocketgames.mainframe.manufacturing.MachineEntity machine,UUID actor){
         if(!(machine.getLevel() instanceof ServerLevel level))return null;
         var hosts=productionHosts.get(new Terminal(level,machine.getBlockPos()));
