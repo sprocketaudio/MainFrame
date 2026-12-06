@@ -20,9 +20,15 @@
     "particle": "mainframe:block/chassis_rail",
     "glass": "mainframe:block/induction_glass",
     "network": "mainframe:block/switch_jack",
+    "power": "mainframe:block/power_jack",
     "chamber": "mainframe:block/induction_off"
   },
   "elements": [
+    {
+      "from": [11.25, 11.25, 16.015],
+      "to": [13.75, 13.75, 16.015],
+      "faces": {"south": {"texture": "#power", "uv": [0, 0, 16, 16]}}
+    },
     {
       "from": [
         1,

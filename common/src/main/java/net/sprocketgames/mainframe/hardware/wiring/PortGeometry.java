@@ -73,6 +73,10 @@ public final class PortGeometry {
     static boolean isJackAnchor(int anchor){return (anchor&JACK_ANCHOR)!=0;}
     static int anchor(BlockState state,WireMap.Port port){
         if(port.power())return PowerSockets.anchor(state,port);
+        if(net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)){
+            return port.physical() && port.face()==CableRoutes.back(state)
+                    ? faceAnchor(CableGeometry.machineSocket(port.face(),false)) : -1;
+        }
         if(port.jack())return state.getBlock() instanceof JackFixtureBlock fixture && fixture.hasJack(state,port.jackIndex())
                 ?fixture.anchor(state,port.jackIndex()):-1;
         return port.physical()?anchor(state,port.face()):-1;

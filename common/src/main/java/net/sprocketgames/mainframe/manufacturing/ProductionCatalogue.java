@@ -1,0 +1,113 @@
+package net.sprocketgames.mainframe.manufacturing;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/** Server-validated production recipes for optional client recipe viewers. */
+public final class ProductionCatalogue {
+    public record Row(String machine,String stage,String input,int inputs,String output,int outputs,
+                      String reagent,int reagents,int work) {}
+    private static final int PAGE=16;
+    private static final com.google.gson.Gson JSON=new com.google.gson.Gson();
+    private static List<Row> visible=List.of();
+    private static List<Row> incoming;
+    private static Consumer<List<Row>> listener=rows->{};
+    private ProductionCatalogue() {}
+
+    public static void listen(Consumer<List<Row>> next){
+        listener=next;
+        listener.accept(visible);
+    }
+
+    public static void clearClient(){
+        incoming=null;
+        visible=List.of();
+        listener.accept(visible);
+    }
+
+    public static ItemStack stack(String id,int count){return NativeMachine.itemStack(id).copyWithCount(count);}
+
+    public static void install(IEventBus bus){
+        bus.addListener((RegisterPayloadHandlersEvent event)->event.registrar("1")
+                .playToClient(Page.TYPE,Page.CODEC,(packet,context)->receive(packet.first,packet.last,packet.json)));
+        NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event)->{
+            var world=event.getPlayerList().getServer().overworld();
+            if(event.getPlayer()==null)ManufacturingService.clearRecipes();
+            var rows=rows(world);
+            for(int i=0;i==0 || i<rows.size();i+=PAGE){
+                int end=Math.min(i+PAGE,rows.size());
+                var packet=new Page(i==0,end==rows.size(),JSON.toJson(rows.subList(i,end)));
+                event.getRelevantPlayers().forEach(player->PacketDistributor.sendToPlayer(player,packet));
+            }
+        });
+    }
+
+    static void receive(boolean first,boolean last,String json){
+        if(first)incoming=new ArrayList<>();
+        if(incoming==null)return;
+        Row[] rows;
+        try{rows=JSON.fromJson(json,Row[].class);}
+        catch(com.google.gson.JsonParseException error){clearClient();return;}
+        if(rows==null || rows.length>PAGE || incoming.size()+rows.length>8192
+                || java.util.Arrays.stream(rows).anyMatch(java.util.Objects::isNull)){clearClient();return;}
+        incoming.addAll(List.of(rows));
+        if(last){
+            visible=List.copyOf(incoming);
+            incoming=null;
+            listener.accept(visible);
+        }
+    }
+
+    private static List<Row> rows(ServerLevel world){
+        var rows=new java.util.LinkedHashSet<Row>();
+        for(boolean extract:new boolean[]{false,true}){
+            String machine=extract?"mineral_extractor":"induction_furnace";
+            var index=FurnaceRecipes.at(world,extract);
+            for(var variants:index.outputs().values())for(var recipe:variants)for(var input:recipe.inputs()){
+                if(input.length()>256 || recipe.output().length()>256)continue;
+                var item=stack(input,1);
+                if(index.match(world,recipe.output(),item)!=recipe)continue;
+                if(extract){
+                    var definition=recipe.extraction();
+                    add(rows,machine,"standard",input,recipe.output(),"",definition.base());
+                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision());
+                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted());
+                }else{
+                    var ordinary=NativeMachine.result(world,recipe.recipe(),item);
+                    if(!ordinary.isEmpty())rows.add(new Row(machine,"standard",input,1,recipe.output(),
+                            ordinary.getCount(),"",0,NativeMachine.steps(recipe.recipe())));
+                    var definition=RecoveryRecipes.metal(world,item,recipe.output());
+                    if(definition==null)continue;
+                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision());
+                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted());
+                }
+            }
+        }
+        return rows.stream().limit(8192).toList();
+    }
+
+    private static void add(java.util.Set<Row> rows,String machine,String stage,String input,String output,
+                            String reagent,RecoveryRecipes.Batch batch){
+        if(reagent.length()<=256)rows.add(new Row(machine,stage,input,batch.inputs(),output,batch.outputs(),
+                reagent,batch.reagent(),batch.work()));
+    }
+
+    record Page(boolean first,boolean last,String json) implements CustomPacketPayload {
+        static final Type<Page> TYPE=NativeMachine.productionCatalogueType();
+        static final StreamCodec<RegistryFriendlyByteBuf,Page> CODEC=StreamCodec.of((buf,page)->{
+            buf.writeBoolean(page.first);buf.writeBoolean(page.last);buf.writeUtf(page.json,32767);
+        },buf->new Page(buf.readBoolean(),buf.readBoolean(),buf.readUtf(32767)));
+        @Override public Type<Page> type(){return TYPE;}
+    }
+}

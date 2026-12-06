@@ -100,7 +100,9 @@ final class ProductionSession {
                 storage?MiningService.platters(cpu,actor,platterOffset,selectedPlatter):null,
                 directory,detail,
                 choices && mining && miningSearch!=null?signatureChoices(cpu,actor):null,
-                choices && detail!=null && !detail.machine().type().equals("induction_furnace") && recipeSearch!=null?recipeChoices((net.minecraft.server.level.ServerLevel)player.level(),detail):null,
+                choices && detail!=null && !detail.machine().type().equals("induction_furnace")
+                        && !detail.machine().type().equals("mineral_extractor") && recipeSearch!=null
+                        ?recipeChoices((net.minecraft.server.level.ServerLevel)player.level(),detail):null,
                 local!=null);
     }
     private ProductionView.Choices signatureChoices(CpuEntity cpu,UUID actor){

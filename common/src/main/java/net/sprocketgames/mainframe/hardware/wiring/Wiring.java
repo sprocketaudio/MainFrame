@@ -219,6 +219,13 @@ public final class Wiring {
         var offhand=e.getEntity().getOffhandItem();
         boolean menu=HardwareBlocks.hasMachineMenu(state);
         boolean sneaking=e.getEntity().isShiftKeyDown();
+        if(sneaking && tool.isEmpty() && e.getHand()==InteractionHand.MAIN_HAND
+                && state.getBlock() instanceof PowerDistributor && PowerSockets.target(state,e.getHitVec())==null){
+            if(e.getEntity() instanceof ServerPlayer player && e.getLevel() instanceof ServerLevel world){
+                finish(e,player,reversePowerDistributor(player,world,e.getPos(),state));
+            }else consume(e);
+            return;
+        }
         if(sneaking && reverseTarget(state,e.getHitVec())){
             if(e.getEntity() instanceof ServerPlayer player && e.getLevel() instanceof ServerLevel world){
                 var data=NativeWireData.at(world);
@@ -336,6 +343,18 @@ public final class Wiring {
     }
     private static void consume(PlayerInteractEvent.RightClickBlock e) {
         e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
+    }
+    private static String reversePowerDistributor(ServerPlayer player,ServerLevel world,BlockPos pos,BlockState state){
+        if(!CableRoutes.permitted(world,pos,player.getUUID()) || !AccessPolicy.mayBuild(player,world,pos))return "denied";
+        var data=NativeWireData.at(world);
+        if(data.fault()!=null)return data.fault();
+        for(int index=WireMap.Port.POWER;index<WireMap.Port.COUNT;index++){
+            if(data.at(new WireMap.Port(pos,index))!=null)return "power_distributor_connected";
+        }
+        var changed=state.cycle(PowerDistributor.COMBINING);
+        world.setBlockAndUpdate(pos,changed);
+        world.invalidateCapabilities(pos);
+        return changed.getValue(PowerDistributor.COMBINING)?"power_distributor_combining":"power_distributor_splitting";
     }
     private static boolean exposedCable(ItemStack stack) {
         var kind=CableKind.of(stack);
@@ -755,7 +774,8 @@ public final class Wiring {
             return CableRoutes.endpoint(state,kind.domain)?"aim_socket":
                     kind==CableKind.POWER?"requires_power":kind.domain==CableRoutes.Domain.DISPLAY?"requires_display":"requires_network";
         }
-        if(end!=null && !patchFree(world,data,end,state,kind.domain))return "occupied";
+        if(end!=null && (!patchFree(world,data,end,state,kind.domain)
+                || !CableRoutes.assemblySocket(world,end,actor)))return "occupied";
         if(draft==null){
             var fresh=new CableDraft(UUID.randomUUID(),StationPlatform.clientDimension(world),kind,end,PortGeometry.anchor(state,end),List.of());
             fresh.sync(player,stack);
@@ -768,8 +788,9 @@ public final class Wiring {
             var origin=world.getBlockState(start.pos());
             if(!CableRoutes.endpoint(origin,kind.domain) || PortGeometry.anchor(origin,start)!=draft.anchor())return "unavailable_route";
             if(!AccessPolicy.mayBuild(player,world,start.pos()) || !CableRoutes.permitted(world,start.pos(),actor))return "denied";
-            if(!patchFree(world,data,start,origin,kind.domain))return "occupied";
-        }else if(!CableTerrain.approved(world,draft,start.pos()) || !AccessPolicy.passiveRouteAllowed(world,start.pos(),actor))return "unavailable_route";
+            if(!patchFree(world,data,start,origin,kind.domain) || !CableRoutes.assemblySocket(world,start,actor))return "occupied";
+        }else if(!CableTerrain.approved(world,draft,start.pos()) || !AccessPolicy.passiveRouteAllowed(world,start.pos(),actor)
+                || CableRoutes.machine(CableTerrain.get(world,draft).origin()))return "unavailable_route";
         else if(data.at(start)!=null || data.binding(start)!=null
                 || LegacySockets.single(CableTerrain.get(world,draft).origin())
                 && data.attachedLead(start.pos(),kind.domain)!=null)return "occupied";
@@ -794,6 +815,16 @@ public final class Wiring {
             var pins=new ArrayList<>(draft.pins());pins.add(new CableGeometry.Pin(pin.position(),pin.face(),plan.leg()));
             new CableDraft(draft.token(),draft.dimension(),kind,start,draft.anchor(),List.copyOf(pins)).sync(player,stack);
             return "pin_saved";
+        }
+        if(kind==CableKind.POWER){
+            boolean endOutput=PowerSockets.outgoing(state,end);
+            var source=endOutput?end:start;
+            var sink=endOutput?start:end;
+            if(PowerSockets.closesLoop(data,source.pos(),sink.pos(),port->{
+                if(!LoadedWorld.loaded(world,port.pos()))return true;
+                var block=world.getBlockState(port.pos());
+                return block.getBlock() instanceof PowerDistributor && PowerSockets.outgoing(block,port);
+            }))return "power_loop";
         }
         var path=new CablePath(kind,plan.points(),start.pos(),end.pos());
         for(var cell:path.cells)if(!AccessPolicy.passiveRouteAllowed(world,cell,actor)

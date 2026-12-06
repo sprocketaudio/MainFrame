@@ -1,0 +1,23 @@
+{
+  "input": "minecraft:emerald_ore",
+  "output": "minecraft:emerald",
+  "reagent": "mainframe:cinder_salts",
+  "base": {
+    "inputs": 2,
+    "outputs": 3,
+    "reagent": 0,
+    "work": 400
+  },
+  "precision": {
+    "inputs": 4,
+    "outputs": 9,
+    "reagent": 0,
+    "work": 1600
+  },
+  "assisted": {
+    "inputs": 2,
+    "outputs": 6,
+    "reagent": 1,
+    "work": 1600
+  }
+}

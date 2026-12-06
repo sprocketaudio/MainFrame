@@ -15,11 +15,23 @@ import net.minecraft.core.Direction;
 
 public class MachineBlock extends Block implements EntityBlock {
     public final boolean furnace;
+    final boolean extractor;
     public MachineBlock(Properties properties,boolean furnace){
+        this(properties,furnace,false);
+    }
+    public MachineBlock(Properties properties,boolean furnace,boolean extractor){
         super(properties.noOcclusion());
-        this.furnace=furnace;
+        this.furnace=furnace || extractor;
+        this.extractor=extractor;
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH)
                 .setValue(BlockStateProperties.LIT,false));
+    }
+    boolean attachmentHost() { return furnace; }
+
+    boolean supportsAttachment(net.sprocketgames.mainframe.core.AttachmentTopology.Kind kind) {
+        return furnace && (kind == (extractor?net.sprocketgames.mainframe.core.AttachmentTopology.Kind.RESONANCE
+                :net.sprocketgames.mainframe.core.AttachmentTopology.Kind.THERMAL)
+                || kind == net.sprocketgames.mainframe.core.AttachmentTopology.Kind.REAGENT);
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){
         builder.add(BlockStateProperties.HORIZONTAL_FACING,BlockStateProperties.LIT);

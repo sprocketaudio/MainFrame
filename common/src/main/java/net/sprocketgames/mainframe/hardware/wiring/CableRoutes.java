@@ -1,6 +1,7 @@
 package net.sprocketgames.mainframe.hardware.wiring;
 
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
+import net.sprocketgames.mainframe.manufacturing.MachineAttachment;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +31,9 @@ public final class CableRoutes {
                 if(lead==null || data.installedAt(lead)!=revision || lead.domain()!=domain
                         || !lead.other(port).equals(new WireMap.Port(destination,arrivalPort)) || !AccessPolicy.teammate(lead.owner(),actor)
                         || !endpoint(world.getBlockState(start),domain) || !endpoint(world.getBlockState(destination),domain)
-                        || !machinePort(world.getBlockState(start),departurePort) || !machinePort(world.getBlockState(destination),arrivalPort))return false;
+                        || !machinePort(world.getBlockState(start),departurePort) || !machinePort(world.getBlockState(destination),arrivalPort)
+                        || !assemblySocket(world,port,actor)
+                        || !assemblySocket(world,new WireMap.Port(destination,arrivalPort),actor))return false;
                 for(var p:path)if(!AccessPolicy.passiveRouteAllowed(world,p,actor))return false;
                 return PatchShape.clear(world,lead);
             }
@@ -95,11 +98,18 @@ public final class CableRoutes {
     }
     public static boolean displaySocket(BlockState state){return state.is(WireRegistration.DISPLAY_SOCKET.get());}
     public static boolean fibre(BlockState state){return state.is(WireRegistration.FIBRE.get());}
-    static boolean machine(BlockState s){return s.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock;}
+    static boolean machine(BlockState s){return MachineAttachment.part(s) || s.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock;}
+    static boolean assemblySocket(ServerLevel world, WireMap.Port port, UUID actor) {
+        if (!LoadedWorld.loaded(world, port.pos())) return false;
+        var state = world.getBlockState(port.pos());
+        if (!MachineAttachment.host(state) && !MachineAttachment.part(state)) return true;
+        return MachineAttachment.exposed(world, port.pos(), back(state))
+                && (!MachineAttachment.part(state) || MachineAttachment.connection(world, port.pos(), actor) != null);
+    }
     private static boolean machinePort(BlockState state,int index){
         return !machine(state) || index==back(state).ordinal();
     }
-    static boolean socket(BlockState s,Domain d){return d==Domain.DISPLAY && displaySocket(s) || d==Domain.NETWORK && machine(s);}
+    static boolean socket(BlockState s,Domain d){return d==Domain.DISPLAY && displaySocket(s) || d==Domain.NETWORK && machine(s) && !MachineAttachment.part(s);}
     static boolean distributor(BlockState s,Domain d){
         return s.getBlock() instanceof JackFixtureBlock fixture?fixture.domain==d:
                 d==Domain.DISPLAY && id(s).equals("mainframe:display_bus");
@@ -112,7 +122,7 @@ public final class CableRoutes {
             default -> false;
         };
     }
-    static Direction back(BlockState s){if(machine(s))return s.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();return s.hasProperty(BlockStateProperties.FACING)
+    static Direction back(BlockState s){if(machine(s))return MachineAttachment.rear(s);return s.hasProperty(BlockStateProperties.FACING)
             ?s.getValue(BlockStateProperties.FACING).getOpposite():Direction.DOWN;}
     static boolean endpoint(BlockState s,Domain domain) {
         if(domain==Domain.POWER)return PowerSockets.endpoint(s);
@@ -222,10 +232,15 @@ public final class CableRoutes {
         var data=NativeWireData.at(level);
         var port=new WireMap.Port(source,index);
         var state=level.getBlockState(source);
+        if(!assemblySocket(level,port,actor))return null;
         var lead=data.at(port);
         if(lead!=null) {
             if(lead.domain()!=domain)return null;
             var far=lead.other(port);
+            if(LoadedWorld.loaded(level,far.pos()) && !assemblySocket(level,far,actor)){
+                observer.accept(far.pos());
+                return null;
+            }
             if (retiredSocket(state,port,lead) || LoadedWorld.loaded(level,far.pos())
                     && retiredSocket(level.getBlockState(far.pos()),far,lead)) return null;
             var path=List.copyOf(PatchShape.cells(lead));
@@ -257,6 +272,10 @@ public final class CableRoutes {
             var next=level.getBlockState(p);
             arrival=adjacentPort(state,face,p,next,domain);
             if(arrival==null || !direct(data,arrival,next,domain))return null;
+            if(!assemblySocket(level,arrival,actor)){
+                observer.accept(p);
+                return null;
+            }
         }
         return new Link(p,arrival.index(),0,WiredNetwork.Status.READY,List.of(),domain,-1,0,source,index);
     }

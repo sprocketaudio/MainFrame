@@ -1,0 +1,23 @@
+{
+  "input": "minecraft:deepslate_lapis_ore",
+  "output": "minecraft:lapis_lazuli",
+  "reagent": "mainframe:cinder_salts",
+  "base": {
+    "inputs": 1,
+    "outputs": 10,
+    "reagent": 0,
+    "work": 200
+  },
+  "precision": {
+    "inputs": 1,
+    "outputs": 15,
+    "reagent": 0,
+    "work": 400
+  },
+  "assisted": {
+    "inputs": 1,
+    "outputs": 20,
+    "reagent": 1,
+    "work": 800
+  }
+}

@@ -42,8 +42,14 @@ public final class Mainframe {
 
     static final DeferredBlock<MachineBlock> SYNTHESISER = block("material_synthesiser", p -> new MachineBlock(p,false));
     static final DeferredBlock<MachineBlock> FURNACE = block("induction_furnace", p -> new MachineBlock(p,true));
+    private static final DeferredBlock<Block> INJECTOR = block("reagent_injector",
+            net.sprocketgames.mainframe.manufacturing.NativeInjector.Housing::new);
+    private static final DeferredBlock<Block> EXTRACTOR = block("mineral_extractor",
+            properties -> new MachineBlock(properties,false,true));
+    public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<net.sprocketgames.mainframe.manufacturing.NativeInjector>> INJECTOR_ENTITY =
+            ENTITIES.register("reagent_injector", () -> new BlockEntityType<>(net.sprocketgames.mainframe.manufacturing.NativeInjector::new,true,INJECTOR.get()));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeMachine>> MACHINES = ENTITIES.register(
-            "manufacturing", () -> new BlockEntityType<>(NativeMachine::new,true,SYNTHESISER.get(),FURNACE.get()));
+            "manufacturing", () -> new BlockEntityType<>(NativeMachine::new,true,SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get()));
     public Mainframe(IEventBus bus, ModContainer container) {
         net.sprocketgames.mainframe.runtime.NetworkConfig.register(container);
         net.sprocketgames.mainframe.hardware.power.PowerRegistration.install(bus);
@@ -53,7 +59,9 @@ public final class Mainframe {
         net.sprocketgames.mainframe.runtime.AdvancedNetwork.install(ComputerService::classify);
         net.sprocketgames.mainframe.terminal.StationPlatform.install(bus);
         NativeMachine.install(bus);
+        bus.addListener(net.sprocketgames.mainframe.manufacturing.NativeInjector::capabilities);
         BLOCKS.register(bus);
+        net.sprocketgames.mainframe.Geology.register(bus, (id, factory) -> block(id, factory), ITEMS);
         net.sprocketgames.mainframe.ElectronicsComponents.register(ITEMS);
         ITEMS.register(bus);
         ENTITIES.register(bus);

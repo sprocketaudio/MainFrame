@@ -15,7 +15,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.capabilities.*;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.sprocketgames.mainframe.platform.Mainframe;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.ValueInput;
@@ -27,10 +26,13 @@ import net.neoforged.neoforge.transfer.transaction.*;
 public final class NativeMachine extends MachineEntity {
     public NativeMachine(BlockPos p,BlockState state){super(Mainframe.MACHINES.get(),p,state);}
     public static void install(IEventBus bus){
+        ProductionCatalogue.install(bus);
         bus.addListener(NativeMachine::capabilities);
         NeoForge.EVENT_BUS.addListener(MachineEntity::dropped);
-        NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e)->{if(e.getPlayer()==null)ManufacturingService.clearRecipes();});
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->ManufacturingService.clearRecipes());
+    }
+    static net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<ProductionCatalogue.Page> productionCatalogueType(){
+        return new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mainframe","production_catalogue"));
     }
     @Override public void onLoad(){
         super.onLoad();

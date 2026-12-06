@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ICI",
+    " X ",
+    "ICI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "X": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "mainframe:resonance_controller",
+    "count": 1
+  }
+}

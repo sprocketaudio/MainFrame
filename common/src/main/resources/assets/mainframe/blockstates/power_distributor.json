@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/power_distributor"
+    },
+    "facing=east": {
+      "model": "mainframe:block/power_distributor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/power_distributor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/power_distributor",
+      "y": 270
+    }
+  }
+}

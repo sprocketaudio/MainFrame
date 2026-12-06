@@ -24,11 +24,16 @@ final class CableGeometry {
     private CableGeometry() {}
 
     static int socketAnchor(BlockState state, WireMap.Port port) {
-        if (!CableRoutes.machine(state)) return PortGeometry.anchor(state,port);
+        if (port.power() || !CableRoutes.machine(state)) return PortGeometry.anchor(state,port);
+        if (!port.physical() || port.face()!=CableRoutes.back(state)) return -1;
         Direction face = CableRoutes.back(state);
-        var local = new Vec3(.5,12.5/16,.5).add(PortGeometry.normal(face).scale(.5))
-                .add(JackFixtureBlock.right(face).scale(4.5/16));
-        return PortGeometry.pack(local,face);
+        return PortGeometry.pack(machineSocket(face,false),face);
+    }
+    static Vec3 machineSocket(Direction rear, boolean power) {
+        var up = rear.getAxis().isHorizontal() ? Direction.UP : rear == Direction.UP ? Direction.NORTH : Direction.SOUTH;
+        return new Vec3(.5,.5,.5).add(PortGeometry.normal(rear).scale(.5))
+                .add(PortGeometry.normal(up).scale(4.5/16))
+                .add(JackFixtureBlock.right(rear).scale((power ? -4.5 : 4.5)/16));
     }
     static Vec3 plugTip(BlockState state, WireMap.Port port) {
         return plugTip(port,socketAnchor(state,port));
@@ -54,7 +59,7 @@ final class CableGeometry {
         if (destination != null && !CableTerrain.loaded(world,destination.pos())) return failed("unavailable_route");
         if (destination != null && kind == CableKind.POWER) {
             var origin = CableTerrain.loaded(world,start.pos()) ? world.getBlockState(start.pos()) : terrain==null ? null : terrain.origin();
-            if (origin == null || !PowerSockets.compatible(origin, world.getBlockState(destination.pos())))
+            if (origin == null || !PowerSockets.compatible(origin,start,world.getBlockState(destination.pos()),destination))
                 return failed("power_direction");
         }
         if(destination!=null && kind.domain==CableRoutes.Domain.NETWORK){

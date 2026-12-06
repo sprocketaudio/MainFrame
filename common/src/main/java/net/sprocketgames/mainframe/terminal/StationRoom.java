@@ -18,6 +18,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.sprocketgames.mainframe.manufacturing.ManufacturingService;
 import net.sprocketgames.mainframe.manufacturing.MachineBlock;
+import net.sprocketgames.mainframe.manufacturing.MachineAttachment;
 import net.sprocketgames.mainframe.manufacturing.MachineInventory;
 import net.sprocketgames.mainframe.hardware.MiningService;
 import net.minecraft.network.chat.Component;
@@ -307,7 +308,10 @@ public final class StationRoom {
         if(!HardwareBlocks.mainHandClick(event) || !level.hasChunkAt(pos))return;
         var state=level.getBlockState(pos);
         boolean bridge=net.sprocketgames.mainframe.hardware.NetworkHardware.kind(state.getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE;
-        boolean machine=state.getBlock() instanceof MachineBlock;
+        boolean attachment=MachineAttachment.part(state);
+        boolean machine=attachment || state.getBlock() instanceof MachineBlock;
+        if(machine && event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem item
+                && item.getBlock() instanceof MachineAttachment)return;
         boolean sensor=HardwareBlocks.sensor(state);
         boolean peripheral=sensor || HardwareBlocks.actuator(state);
         if(peripheral && (wiringTool(event.getEntity().getMainHandItem()) || wiringTool(event.getEntity().getOffhandItem())))return;
@@ -323,6 +327,11 @@ public final class StationRoom {
             return;
         }
         if(machine){
+            if(attachment){
+                var assembly=MachineAttachment.connection(world,pos,player.getUUID());
+                if(assembly==null)return;
+                pos=assembly.host();
+            }
             if(world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity endpoint && !endpoint.readable()){
                 PlayerFeedback.actionBar(player,"mainframe.machine.unreadable");
                 return;

@@ -1928,7 +1928,7 @@ abstract class StationScreenBase extends Screen {
     private boolean localMachine(){return view.production()!=null && view.production().local();}
     private boolean localFurnace(){
         var data=productionData();
-        return data!=null && data.local() && data.detail()!=null && data.detail().machine().type().equals("induction_furnace");
+        return data!=null && data.local() && data.detail()!=null && physicalProduction(data.detail().machine());
     }
     private ProductionView productionData(){return liveProduction==null?view.production():liveProduction;}
     void refreshProduction(ProductionView live){
@@ -2416,13 +2416,17 @@ abstract class StationScreenBase extends Screen {
             return;
         }
         var machine=detail.machine();
-        boolean furnace=machine.type().equals("induction_furnace");
+        boolean furnace=physicalProduction(machine);
         if(recipePicker && !furnace){recipePicker(data);return;}
         if(showMachineSettings){machineSettings(detail);return;}
         var job=detail.jobs().stream().filter(j->j.id().equals(recipeJob)).findFirst().orElse(null);
         if(job!=null){recipeInspector(detail,job);return;}
-        productionHeader(localMachine()?prod("connection",ProductionText.host(machine.status())):
-                machine.name()+" · "+prod("machine_status."+machine.operation()),null);
+        String connection=localMachine()?prod("connection",ProductionText.host(machine.status())):
+                machine.name()+" · "+prod("machine_status."+machine.operation());
+        if(furnace && detail.process()!=null && !detail.process().isEmpty())
+            connection+=" · "+prod((machine.type().equals("mineral_extractor")?"extraction.":"recovery.")+detail.process())
+                    +(detail.injector()?" · "+prod("injector"):"");
+        productionHeader(connection,null);
         var win=windows.get(app);
         boolean localFurnace=furnace && localMachine();
         if(localFurnace){
@@ -2454,7 +2458,7 @@ abstract class StationScreenBase extends Screen {
             cells.add(waitingInput || j.status().startsWith("Waiting for ")?prod("waiting"):state);
             String tip=item+" · "+state;
             if(j.goal()>0)tip+=" · "+progress;
-            if(furnace && !j.input().isEmpty())tip+=" · "+prod("recipe_input",materialName(j.input()));
+            if(furnace && j.batchInput()>0)tip+=" · "+batchDescription(j);
             var row=productionRow(j.item(),tip,cells,
                     ()->{
                         if(!flyoverCarried().isEmpty())return;
@@ -2527,7 +2531,7 @@ abstract class StationScreenBase extends Screen {
         return detail.effectiveCpu()<0?paragraph(y,prod("cpu_disconnected")):y;
     }
     private void machineSettings(ProductionView.MachineDetail detail){
-        var machine=detail.machine();boolean furnace=machine.type().equals("induction_furnace");
+        var machine=detail.machine();boolean furnace=physicalProduction(machine);
         productionHeader(machine.name()+" · "+tr("settings"),furnace?tr("back"):prod("recipes"),()->{
             showMachineSettings=false;
             if(furnace)closeRecipeInspector();else productionPage();
@@ -2591,7 +2595,7 @@ abstract class StationScreenBase extends Screen {
         endBody(y,h-9);
     }
     private void recipeInspector(ProductionView.MachineDetail detail,ProductionView.Job j){
-        var machine=detail.machine();boolean furnace=machine.type().equals("induction_furnace");
+        var machine=detail.machine();boolean furnace=physicalProduction(machine);
         String name=j.item().isEmpty()?j.id():materialName(j.item());
         productionHeader(name,tr("back"),this::closeRecipeInspector);
         int y=beginBody(43);
@@ -2600,6 +2604,7 @@ abstract class StationScreenBase extends Screen {
         y=paragraph(y,furnace && j.inputCount()>0
                 ?prod("input_output",number(j.inputCount()),number(j.outputCount()),name)
                 :prod("buffered",number(j.outputCount()),name));
+        if(furnace && j.batchInput()>0)y=paragraph(y,batchDescription(j));
         check(9,y,w-30,prod("enabled"),j.enabled(),()->machineEdit(machine,"enabled",j.id(),String.valueOf(!j.enabled())));y+=20;
         productionPriority(y,93,w-22,j.priority(),n->machineEdit(machine,"priority",j.id(),n.toString()));y+=20;
         propertyLabel(9,y+4,prod("batch"));
@@ -2676,6 +2681,17 @@ abstract class StationScreenBase extends Screen {
     private Bounds furnaceIntake(Window win){
         return win.furnaceLayout.intake(win.tableX+win.directoryTable.columnCenter("input")-win.tablePan);
     }
+    private static boolean physicalProduction(ProductionView.Machine machine){
+        return machine.type().equals("induction_furnace") || machine.type().equals("mineral_extractor");
+    }
+    private String batchDescription(ProductionView.Job job){
+        String text=prod("recovery_batch",number(job.batchInput()),materialName(job.input()),
+                number(job.batchOutput()),materialName(job.item()));
+        return job.reagentCount()>0?text+" · "+prod("recovery_reagent",number(job.reagentCount()),materialName(job.reagent())):text;
+    }
+    private Bounds reagentSlot(Window win){
+        return new Bounds(9,win.furnaceLayout.divider()+22,FurnaceLayout.CELL,FurnaceLayout.CELL);
+    }
     private void paintFurnaceInventory(Paint p,Window win,int mx,int my){
         var layout=win.furnaceLayout;
         var intake=furnaceIntake(win);
@@ -2691,7 +2707,7 @@ abstract class StationScreenBase extends Screen {
         int hintX=intake.x+intake.w+7;
         int hintWidth=Math.max(1,win.width-hintX-10);
         float hintScale=hintWidth<145?.85f:1f;
-        var hint=font.split(Component.literal(prod("furnace_intake")),Math.max(1,(int)(hintWidth/hintScale)));
+        var hint=font.split(Component.literal(physicalIntakeHint()),Math.max(1,(int)(hintWidth/hintScale)));
         hintScale=Math.min(hintScale,(layout.intakeHeight()-4)/(float)Math.max(1,hint.size()*font.lineHeight));
         int hintY=y+layout.intakeTop()+Math.max(2,(int)((layout.intakeHeight()-hint.size()*font.lineHeight*hintScale)/2));
         p.clip(x+hintX,y+layout.intakeTop()+2,hintWidth,layout.intakeHeight()-4);
@@ -2706,16 +2722,22 @@ abstract class StationScreenBase extends Screen {
         float scale=FurnaceLayout.guidanceScale(win.width);
         int textWidth=Math.max(1,(int)(guideWidth/scale));
         p.clip(x+9,guideY,guideWidth,Math.max(0,y+layout.height()-7-guideY));
+        var reagent=machineBuffers.get(net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT);
         p.canvas(x+9,guideY,scale);
         lineY=0;
-        for(var line:font.split(Component.literal(prod("upgrade_production")),textWidth)){
+        for(var line:font.split(Component.literal(prod(reagent==null?"upgrade_production":"injector")),textWidth)){
             p.nodeText(line,0,lineY,theme.accent);lineY+=font.lineHeight+2;
         }
         lineY+=3;
-        for(var line:font.split(Component.literal(prod("upgrade_production_hint")),textWidth)){
+        for(var line:font.split(Component.literal(reagent==null?prod("upgrade_production_hint"):""),textWidth)){
             p.nodeText(line,0,lineY,DesktopPalette.MUTED);lineY+=font.lineHeight+2;
         }
         p.endCanvas();p.unclip();
+        if(reagent!=null){
+            var bounds=reagentSlot(win);
+            var absolute=new Bounds(x+bounds.x,y+bounds.y,bounds.w,bounds.h);
+            paintSlot(p,absolute,reagent.input().stack(),active && absolute.contains(mx,my));
+        }
         String inventory=prod("inventory");
         p.text(inventory,x+(win.width-font.width(inventory))/2,y+layout.inventoryY()-11,theme.accent);
         var carried=minecraft.player.getInventory();
@@ -2728,11 +2750,21 @@ abstract class StationScreenBase extends Screen {
     }
     private boolean furnaceInventoryDown(Window win,double x,double y,int button,boolean shift){
         if(win.furnaceLayout==null)return false;
+        var reagent=net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT;
+        if(machineSlots!=null && machineBuffers.containsKey(reagent) && reagentSlot(win).contains(x-win.x,y-win.y)){
+            if(button<=1)startFurnaceGesture(reagent,0,0,button,shift);
+            return true;
+        }
         int target=furnaceIntake(win).contains(x-win.x,y-win.y)?0:win.furnaceLayout.target(x-win.x,y-win.y);
         if(target<0)return false;
         if(button<=1 && machineSlots!=null)
             startFurnaceGesture(StationPacket.FURNACE_INTAKE,0,target,button,shift && target!=0);
         return true;
+    }
+    private String physicalIntakeHint(){
+        var data=productionData();
+        return prod(data!=null && data.detail()!=null && data.detail().machine().type().equals("mineral_extractor")
+                ?"extraction_intake":"furnace_intake");
     }
     private void startFurnaceGesture(String job,int buffer,int target,int button,boolean shift){
         furnaceGesture=new InventoryFlyover(machineSlots.machine(),job,buffer,0);
@@ -6010,6 +6042,14 @@ abstract class StationScreenBase extends Screen {
             }
             if(listWindow.furnaceLayout!=null && flyoverCarried().isEmpty()){
                 int x=mx-listWindow.x,y=my-listWindow.y;
+                var reagent=machineBuffers.get(net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT);
+                if(reagent!=null && reagentSlot(listWindow).contains(x,y)){
+                    var stack=reagent.input().stack();
+                    if(stack.isEmpty())tooltip(p,font,prod(productionData().detail().machine().type().equals("mineral_extractor")
+                            ?"extraction_injector_hint":"injector_hint"),mx,my,width,height);
+                    else p.itemTooltip(stack,mx,my);
+                    return;
+                }
                 int slot=listWindow.furnaceLayout.target(x,y);
                 if(slot>0){
                     var stack=minecraft.player.getInventory().getItem(slot-1);
@@ -6018,7 +6058,7 @@ abstract class StationScreenBase extends Screen {
                 }
                 var layout=listWindow.furnaceLayout;
                 if(furnaceIntake(listWindow).contains(x,y) || y>=layout.intakeTop() && y<layout.divider()){
-                    tooltip(p,font,prod("furnace_intake"),mx,my,width,height);return;
+                    tooltip(p,font,physicalIntakeHint(),mx,my,width,height);return;
                 }
             }
             var vramTip=listWindow.miningVramTip;
@@ -6036,7 +6076,7 @@ abstract class StationScreenBase extends Screen {
             if(listWindow.directoryTable!=null && openDropdown==null && confirmation==null){
                 int x=mx-listWindow.x-listWindow.tableX,y=my-listWindow.y-listWindow.tableY;
                 if(focused==App.MANUFACTURING && (listWindow.furnaceLayout!=null ||
-                        !listWindow.machineRows.isEmpty() && productionData().detail().machine().type().equals("induction_furnace"))){
+                        !listWindow.machineRows.isEmpty() && physicalProduction(productionData().detail().machine()))){
                     var table=listWindow.directoryTable;
                     var job=listWindow.machineRows.get(table.row(x,y,listWindow.offset));
                     String tip=job!=null && job.status().equals("Missing input") && "status".equals(table.column(x,listWindow.tablePan))

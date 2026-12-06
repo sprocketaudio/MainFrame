@@ -62,6 +62,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     Settings settings=new Settings();
     private FurnaceRecipes.Index preparedRecipes;
     final boolean furnace;
+    final boolean extractor;
     CompoundTag unreadable;
     private final AddressBook book=new AddressBook();
     private final DeviceLinks links=new DeviceLinks();
@@ -69,14 +70,16 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     private long lastProductive=Long.MIN_VALUE;
     String host="";
     protected MachineEntity(BlockEntityType<?> type,BlockPos pos,BlockState state){
-        super(type,pos,state);furnace=((MachineBlock)state.getBlock()).furnace;
+        super(type,pos,state);
+        var block=(MachineBlock)state.getBlock();
+        furnace=block.furnace;extractor=block.extractor;
     }
     public UUID deviceId(){return settings.id;}
     public UUID ownerId(){return settings.owner;}
     public boolean readable(){return unreadable==null;}
     public AddressBook addressBook(){return book;}
     public DeviceLinks links(){return links;}
-    public String type(){return furnace?"induction_furnace":"material_synthesiser";}
+    public String type(){return extractor?"mineral_extractor":furnace?"induction_furnace":"material_synthesiser";}
     public String configuredName(){return settings.customName==null?"":settings.customName;}
     public int activeProductionJobs(){
         int count=0;
@@ -257,7 +260,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     }
     void jobsChanged(){preparedRecipes=null;}
     FurnaceRecipes.Index prepareFurnace(ServerLevel world){
-        var index=FurnaceRecipes.at(world);
+        var index=FurnaceRecipes.at(world,extractor);
         if(preparedRecipes==index)return index;
         var primaryJobs=new LinkedHashMap<String,Job>();
         boolean changed=false;
@@ -360,10 +363,10 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     }
     public boolean furnace(){return furnace;}
     private long nextExportTick;
-    private final Job[] active=new Job[4];
-    private final ItemStack[] results=new ItemStack[4];
-    private final long[] goals=new long[4];
-    private final int[] cursorAtLane=new int[4], phaseAtLane=new int[4];
+    private final Job[] active=new Job[256];
+    private final ItemStack[] results=new ItemStack[256];
+    private final long[] goals=new long[256];
+    private final int[] cursorAtLane=new int[256], phaseAtLane=new int[256];
     private int cpuRemainder;
     void resetAllocation(){cpuRemainder=0;}
     private int cpuAllowance(int capacity,int remaining){
@@ -378,10 +381,12 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         lastVisit=now;host=hostName;
         var w=(ServerLevel)level;
         var recipes=furnace?prepareFurnace(w):null;
+        var assembly=furnace?RecoveryRecipes.assembly(this,ownerId()):null;
         if(settings.export && now>=nextExportTick){nextExportTick=now+4;export(w);}
         int n=settings.jobs.size(),paid=0,lanes=0;
         int max=cpuAllowance(capacity,allowance);
-        for(int checked=0;n>0 && checked<Math.min(32,lanes==0?n*4:n) && lanes<Math.min(active.length,Math.max(1,max));checked++){
+        for(int checked=0;n>0 && checked<Math.min(furnace?n*4:32,lanes==0?n*4:n)
+                && lanes<Math.min(furnace?active.length:4,Math.max(1,max));checked++){
             if(settings.turn>=n){settings.turn=0;settings.phase=(settings.phase+1)%4;}
             Job j=settings.jobs.get(settings.turn++);
             if(j==null)continue;
@@ -395,12 +400,16 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                     j.status=recipes.outputs().containsKey(j.selection())?"Missing input":"Recipe unavailable";
                     continue;
                 }
-                if(!variant.id().equals(j.activeRecipe)){
-                    j.activeRecipe=variant.id();
+                var process=RecoveryRecipes.process(w,variant,j.input,assembly);
+                if(process==null){j.status="Waiting for attachments";continue;}
+                if(!process.key().equals(j.activeRecipe)){
+                    j.activeRecipe=process.key();
                     j.progress=0;
                     setChanged();
                 }
-                output=NativeMachine.result(w,variant.recipe(),j.input);goal=NativeMachine.steps(variant.recipe());
+                var waiting=process.waiting(j.input,j.output);
+                if(waiting!=null){j.status=waiting;continue;}
+                output=process.output();goal=process.work();
             }else{
                 var target=MiningService.resource(j.id);
                 if(target==null || !target.available()){j.status="Resource unavailable";continue;}
@@ -420,7 +429,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             active[lane]=null;results[lane]=null;
             if(!admitted){j.status="Waiting for RAM";continue;}
             long needed=Math.max(0,goal-j.progress);
-            int want=(int)Math.min(needed,Math.ceilDiv(max-paid,lanes-lane));
+            int want=ProductionWork.share(max-paid,lanes-lane,needed);
             int work=want==0?0:fund.applyAsInt(want);
             if(work==0 && want>0 && !postponed){
                 settings.turn=cursorAtLane[lane];settings.phase=phaseAtLane[lane];postponed=true;
@@ -430,7 +439,21 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             else if(!j.status.equals("Working") || now-j.lastWork>5)j.status="Waiting for CPU";
             if(j.progress<goal)continue;
             if(!furnace && !MiningService.consume(cpu,ownerId(),j.id)){j.status="Waiting for signatures";continue;}
-            if(furnace)j.input.shrink(1);
+            if(furnace){
+                // Nothing is reserved. Revalidate at completion because other lanes may share the injector.
+                var variant=recipes.match(w,j.selection(),j.input);
+                if(variant==null){j.status="Missing input";continue;}
+                var process=RecoveryRecipes.process(w,variant,j.input,RecoveryRecipes.assembly(this,ownerId()));
+                if(process==null){j.status="Waiting for attachments";continue;}
+                if(!process.key().equals(j.activeRecipe) || !allowed(ownerId())){
+                    j.activeRecipe=null;j.progress=0;j.status="Waiting for CPU";setChanged();continue;
+                }
+                var waiting=process.waiting(j.input,j.output);
+                if(waiting!=null){j.status=waiting;continue;}
+                j.input.shrink(process.inputs());
+                if(process.amount()>0)process.injector().consume(process.amount());
+                output=process.output();
+            }
             int count=output.getCount();
             j.output=output.copyWithCount(j.output.getCount()+count);
             var configuration=j.configuration();

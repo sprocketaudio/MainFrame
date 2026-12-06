@@ -1,0 +1,32 @@
+allprojects {
+    if (project.path == ':') {
+        afterEvaluate {
+            def output = layout.buildDirectory.dir('attachment-check/classes')
+            def compileCheck = tasks.register('compileAttachmentChecks', JavaCompile) {
+                source rootProject.file('../../tools/tests/AttachmentTopologyCheck.java'),
+                       rootProject.file('../../tools/tests/AttachmentWireCheck.java'),
+                       rootProject.file('../../tools/tests/RecoveryCheck.java'),
+                       rootProject.file('../../tools/tests/EarlyIndustryCheck.java'),
+                       rootProject.file('../../tools/tests/PowerDistributorCheck.java')
+                classpath = sourceSets.main.compileClasspath + sourceSets.main.output
+                javaCompiler.set(tasks.named('compileJava').get().javaCompiler.get())
+                destinationDirectory.set(output)
+                dependsOn tasks.named('classes')
+            }
+            ['checkAttachmentTopology': 'AttachmentTopologyCheck',
+             'checkAttachmentWires': 'net.sprocketgames.mainframe.hardware.wiring.AttachmentWireCheck',
+             'checkRecovery': 'net.sprocketgames.mainframe.manufacturing.RecoveryCheck',
+             'checkEarlyIndustry': 'net.sprocketgames.mainframe.manufacturing.EarlyIndustryCheck',
+             'checkPowerDistributor': 'net.sprocketgames.mainframe.hardware.wiring.PowerDistributorCheck'].each { name, entry ->
+                tasks.register(name, JavaExec) {
+                    dependsOn compileCheck
+                    javaLauncher.set(javaToolchains.launcherFor {
+                        languageVersion.set(java.toolchain.languageVersion)
+                    })
+                    classpath = files(output) + sourceSets.main.runtimeClasspath
+                    mainClass = entry
+                }
+            }
+        }
+    }
+}

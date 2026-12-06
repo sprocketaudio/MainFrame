@@ -67,10 +67,12 @@ final class NetworkRuntime {
     }
 
     static void switchPlaced(BlockEvent.EntityPlaceEvent event) {
-        if (HardwareBlocks.isSwitch(event.getPlacedBlock().getBlock())) dirty(event.getLevel());
+        if (HardwareBlocks.isSwitch(event.getPlacedBlock().getBlock())
+                || net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(event.getPlacedBlock())) dirty(event.getLevel());
     }
     static void switchBroken(BlockEvent.BreakEvent event) {
-        if (HardwareBlocks.isSwitch(event.getState().getBlock())) cut(event.getLevel(),event.getPos());
+        if (HardwareBlocks.isSwitch(event.getState().getBlock())
+                || net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(event.getState())) cut(event.getLevel(),event.getPos());
     }
 
     static void tick(MinecraftServer server) {

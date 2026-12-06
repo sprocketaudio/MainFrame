@@ -65,6 +65,8 @@ public final class HardwareBlocks {
         CpuLifecycle.install();
         MiningCatalogue.install();
         NetworkHardware.register(registrar);
+        net.sprocketgames.mainframe.hardware.wiring.PowerDistributor.register(bus,registrar);
+        net.sprocketgames.mainframe.manufacturing.MachineAttachment.register(registrar);
         for(var id:java.util.List.of("compact_network_switch","network_switch","advanced_network_switch","freestanding_network_switch"))
             registrar.accept(id,properties -> new net.sprocketgames.mainframe.hardware.wiring.NetworkSwitchBlock(properties,id));
         registrar.accept("terminal", properties -> terminalBlock = identify(CpuPlatform.socketHousing(properties), Part.DESK_TERMINAL));

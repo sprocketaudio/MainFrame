@@ -19,9 +19,10 @@ public final class MainframeItems {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     static final List<String> ORDER = List.of(
             "guide_tablet", "basic_computer", "induction_furnace", "material_synthesiser", "thermoelectric_generator",
+            "mineral_extractor", "thermal_regulator", "reagent_injector", "resonance_controller", "attachment_connector",
             "sensor", "actuator", "resource_interface", "terminal", "display_panel", "tablet", "configuration_floppy",
 
-            "power_cable", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
+            "power_cable", "power_distributor", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
             "display_patch_lead", "display_cable", "concealed_display_cable",
             "compact_network_switch", "freestanding_network_switch", "network_switch", "advanced_network_switch",
             "compact_display_bus", "freestanding_display_bus", "standard_display_bus", "advanced_display_bus",

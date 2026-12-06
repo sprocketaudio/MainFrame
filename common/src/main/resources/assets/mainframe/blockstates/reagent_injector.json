@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/reagent_injector"
+    },
+    "facing=east": {
+      "model": "mainframe:block/reagent_injector",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/reagent_injector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/reagent_injector",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "mainframe:block/reagent_injector",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "mainframe:block/reagent_injector",
+      "x": 90
+    }
+  }
+}

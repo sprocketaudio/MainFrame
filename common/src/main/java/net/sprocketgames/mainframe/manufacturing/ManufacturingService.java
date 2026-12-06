@@ -20,7 +20,7 @@ public final class ManufacturingService {
     }
 
     private ManufacturingService() {}
-    public static void clearRecipes(){FurnaceRecipes.clear();displayNames.clear();catalogueRevision++;}
+    public static void clearRecipes(){FurnaceRecipes.clear();RecoveryRecipes.clear();displayNames.clear();catalogueRevision++;}
     public static int catalogueRevision(){return catalogueRevision;}
     private static MachineEntity nearby(ServerPlayer p,BlockPos pos){
         if(pos==null || !pos.closerToCenterThan(p.position(),8) || !(p.level() instanceof ServerLevel w))return null;
@@ -55,7 +55,7 @@ public final class ManufacturingService {
         var id=detail.machine().id();
         var machine=local==null?remote(cpu,id,player.getUUID()):nearby(player,local);
         return machine!=null && machine.deviceId().equals(id)
-                ?MachineInventory.contents(machine,detail.jobs().stream().map(ProductionView.Job::id).toList()):List.of();
+                ?MachineInventory.contents(machine,detail.jobs().stream().map(ProductionView.Job::id).toList(),player.getUUID()):List.of();
     }
     public static ProductionView.MachineDetail local(ServerPlayer p,BlockPos pos){
         var machine=nearby(p,pos);
@@ -66,8 +66,11 @@ public final class ManufacturingService {
         if(m==null)return null;
         var level=(ServerLevel)m.getLevel();
         var recipes=m.furnace?m.prepareFurnace(level):null;
+        var assembly=m.furnace?RecoveryRecipes.assembly(m,m.ownerId()):null;
         var jobs=m.settings.jobs.stream().filter(j->j!=null && j.primary==null).map(j->{
-            String item=j.id,input=""; long goal=0;
+            String item=j.id,input="",reagent=""; long goal=0;
+            int batchInput=0,batchOutput=0,reagentCount=0;
+            boolean sameProcess=true;
             int inputCount=j.input.getCount(),outputCount=j.output.getCount();
             MachineEntity.Job reading=j;
             if(m.furnace){
@@ -80,18 +83,27 @@ public final class ManufacturingService {
                 if(!reading.input.isEmpty()){
                     input=MachineEntity.item(reading.input);
                     var variant=recipes.match(level,item,reading.input);
-                    if(variant!=null)goal=NativeMachine.steps(variant.recipe());
+                    if(variant!=null){
+                        var process=RecoveryRecipes.process(level,variant,reading.input,assembly);
+                        if(process!=null){
+                            goal=process.work();
+                            sameProcess=process.key().equals(reading.activeRecipe);
+                            batchInput=process.inputs();batchOutput=process.output().getCount();
+                            reagent=process.reagent();reagentCount=process.amount();
+                        }
+                    }
                 }
             }else{
                 var resource=MiningService.resource(j.id);if(resource!=null)goal=resource.synthesisSteps();
             }
-            return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0?0:reading.progress,goal,
-                    inputCount,outputCount,j.batch,j.produced,m.state(reading));
+            return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
+                    inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount);
         }).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();
         return new ProductionView.MachineDetail(summary(host==null?null:host.cpu(),m),jobs,faces,m.settings.cpuLimited,m.settings.cpuPercent,
-                host==null?-1:host.manufacturingCapacity(),m.settings.export);
+                host==null?-1:host.manufacturingCapacity(),m.settings.export,
+                assembly==null?"":assembly.mode(),assembly!=null && assembly.injector()!=null);
     }
     public static List<String> matchingOutputs(ServerLevel world,boolean furnace,String search){
         var needle=search.toLowerCase(Locale.ROOT).strip();

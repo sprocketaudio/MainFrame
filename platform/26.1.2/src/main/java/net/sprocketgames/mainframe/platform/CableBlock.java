@@ -20,7 +20,8 @@ final class CableBlock extends PipeBlock {
         builder.add(DOWN, UP, NORTH, SOUTH, WEST, EAST);
     }
     private static boolean connects(BlockState state) {
-        return ComputerService.classify(state) != net.sprocketgames.mainframe.runtime.WiredNetwork.Node.EMPTY;
+        return net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)
+                || ComputerService.classify(state) != net.sprocketgames.mainframe.runtime.WiredNetwork.Node.EMPTY;
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         var state = defaultBlockState();

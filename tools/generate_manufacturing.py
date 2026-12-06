@@ -247,6 +247,9 @@ def production_models():
             finishes = {**mats,"glass":ref(finish+"_glass"),"network":ref("switch_jack"),
                         "chamber":ref(finish+("_on" if active else "_off")),
                         "lens":ref("chassis_tube")}
+            if not synth:
+                finishes["power"] = ref("power_jack")
+                elements.insert(0, face_panel([11.25,11.25,16.015], [13.75,13.75,16.015], "south", "power"))
             model(id_,{"parent":"minecraft:block/block","ambientocclusion":False,
                        "render_type":"minecraft:cutout","textures":finishes,"elements":elements})
             for rotation,facing in enumerate(("north","east","south","west")):

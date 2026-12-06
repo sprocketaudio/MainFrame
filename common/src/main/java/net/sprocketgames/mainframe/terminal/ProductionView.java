@@ -43,11 +43,13 @@ public record ProductionView(Mining mining, PlatterPage platters, MachineDirecto
         }
     }
     public record Job(String id, String item, String input, boolean enabled, int priority, long progress, long goal,
-                      int inputCount, int outputCount, long batch, long completed, String status) {}
+                      int inputCount, int outputCount, long batch, long completed, String status,
+                      int batchInput, int batchOutput, String reagent, int reagentCount) {}
     public record Face(String name, String mode, boolean accessChanged, List<String> filters) {
         public static final int MAX_FILTER_ITEMS=9;
         public boolean configured(){return accessChanged || !filters.isEmpty();}
     }
-    public record MachineDetail(Machine machine, List<Job> jobs, List<Face> faces, boolean cpuLimited, int cpuPercent, int effectiveCpu, boolean autoExport) {}
+    public record MachineDetail(Machine machine, List<Job> jobs, List<Face> faces, boolean cpuLimited, int cpuPercent,
+                                int effectiveCpu, boolean autoExport, String process, boolean injector) {}
     record Command(String section,String action,String id,String value) {}
 }
