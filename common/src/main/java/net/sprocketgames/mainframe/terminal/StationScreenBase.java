@@ -367,6 +367,7 @@ abstract class StationScreenBase extends Screen {
         final java.util.Map<DesktopTable.Row<?>,ProductionView.Job> machineRows=new java.util.IdentityHashMap<>();
         Object tableSelection;
         int tableX, tableY, tablePan;
+        boolean inlineJobs;
         FurnaceLayout furnaceLayout;
         boolean centreOnOpen;
         String tableSort="";
@@ -1032,7 +1033,7 @@ abstract class StationScreenBase extends Screen {
             String priorText=win.field==null?null:win.field.getValue();
             boolean editing=win.field!=null && win.field.isFocused();
             boolean editingFolder=win.folder!=null && win.folder.isFocused();
-            win.widgets.clear();win.selectors.clear();win.labels.clear();win.dividers.clear();win.directoryTable=null;win.furnaceLayout=null;win.tableSelection=null;win.badges.clear();win.resources.clear();win.diagram.clear();win.cableDiagram=-1;win.workMeter=null;win.pixelScroll=false;building=win.widgets;context(item);
+            win.widgets.clear();win.selectors.clear();win.labels.clear();win.dividers.clear();win.directoryTable=null;win.furnaceLayout=null;win.inlineJobs=false;win.tableSelection=null;win.badges.clear();win.resources.clear();win.diagram.clear();win.cableDiagram=-1;win.workMeter=null;win.pixelScroll=false;building=win.widgets;context(item);
             win.miningGpuMeter=null;
             win.miningVramTip=null;
             win.machineRows.clear();
@@ -2026,6 +2027,14 @@ abstract class StationScreenBase extends Screen {
                 comparator=java.util.Comparator.comparingInt(row->win.machineRows.get(row).inputCount());
             else if(!win.machineRows.isEmpty() && win.tableSort.equals("output"))
                 comparator=java.util.Comparator.comparingInt(row->win.machineRows.get(row).outputCount());
+            else if(win.inlineJobs && win.tableSort.equals("enabled"))
+                comparator=java.util.Comparator.comparing(row->win.machineRows.get(row).enabled());
+            else if(win.inlineJobs && win.tableSort.equals("priority"))
+                comparator=java.util.Comparator.comparingInt(row->win.machineRows.get(row).priority());
+            else if(win.inlineJobs && win.tableSort.equals("batch"))
+                comparator=java.util.Comparator.comparingLong(row->win.machineRows.get(row).batch());
+            else if(!win.machineRows.isEmpty() && win.tableSort.equals("production_rate"))
+                comparator=java.util.Comparator.comparingDouble(row->win.machineRows.get(row).rate());
             else comparator=java.util.Comparator.comparing(row->row.cells().get(column),String.CASE_INSENSITIVE_ORDER);
             rows.sort(win.tableDescending?comparator.reversed():comparator);
         }
@@ -2420,14 +2429,17 @@ abstract class StationScreenBase extends Screen {
         if(recipePicker && !furnace){recipePicker(data);return;}
         if(showMachineSettings){machineSettings(detail);return;}
         var job=detail.jobs().stream().filter(j->j.id().equals(recipeJob)).findFirst().orElse(null);
-        if(job!=null){recipeInspector(detail,job);return;}
+        if(!furnace && job!=null){synthesisJobInspector(detail,job);return;}
         String connection=localMachine()?prod("connection",ProductionText.host(machine.status())):
                 machine.name()+" · "+prod("machine_status."+machine.operation());
-        if(furnace && detail.process()!=null && !detail.process().isEmpty())
-            connection+=" · "+prod((machine.type().equals("mineral_extractor")?"extraction.":"recovery.")+detail.process())
-                    +(detail.injector()?" · "+prod("injector"):"");
-        productionHeader(connection,null);
+        if(furnace){
+            productionHeading(8,28,w/2-8,"connected_to",ProductionText.host(machine.status()).getString());
+            productionHeading(w/2,28,w-8,"processing_mode",prod("mode."+detail.process()));
+            var names=detail.attachments().stream().map(kind->prod("attachment."+kind)).toList();
+            productionHeading(8,40,w-8,"attachments",names.isEmpty()?prod("none_attached"):String.join(", ",names));
+        }else productionHeader(connection,null);
         var win=windows.get(app);
+        win.inlineJobs=furnace;
         boolean localFurnace=furnace && localMachine();
         if(localFurnace){
             float scale=FurnaceLayout.guidanceScale(w);
@@ -2438,7 +2450,7 @@ abstract class StationScreenBase extends Screen {
         }
         int preferredSettings=Math.max(68,font.width(tr("settings"))+16);
         int setW=localFurnace?win.furnaceLayout.settingsWidth(preferredSettings):preferredSettings;
-        button(localFurnace?w-8-setW:8,localFurnace?h-25:45,setW,tr("settings"),()->{
+        button(localFurnace?w-8-setW:8,localFurnace?h-25:furnace?54:45,setW,tr("settings"),()->{
             if(furnace)rememberRecipeList(win);
             showMachineSettings=true;productionDrafts.remove("cpu");productionDrafts.remove("machine_name");productionPage();
         });
@@ -2450,17 +2462,25 @@ abstract class StationScreenBase extends Screen {
         for(var j:detail.jobs()){
             String item=j.item().isEmpty()?j.id():materialName(j.item());
             String progress=j.goal()>0?progressText(j.progress(),j.goal()):"-";
-            var cells=new ArrayList<>(List.of(item,prod(j.enabled()?"on":"off"),priorityText(j.priority()),progress));
-            if(furnace)cells.add("");
-            cells.add("");cells.add(j.batch()==0?prod("unlimited"):number(j.completed())+"/"+number(j.batch()));
+            var cells=new ArrayList<>(List.of(item,furnace?"":prod(j.enabled()?"on":"off"),furnace?"":priorityText(j.priority()),progress));
+            if(furnace){
+                cells.add(processRate(j.rate()*60));
+                cells.add("");
+            }
+            cells.add("");cells.add(furnace?"":j.batch()==0?prod("unlimited"):number(j.completed())+"/"+number(j.batch()));
             boolean waitingInput=furnace && j.status().equals("Missing input");
             String state=waitingInput?prod("waiting_input"):ProductionText.state(j.status());
-            cells.add(waitingInput || j.status().startsWith("Waiting for ")?prod("waiting"):state);
+            cells.add(switch(j.status()){
+                case "Output full" -> prod("status_output_full");
+                case "Incompatible mode" -> prod("status_incompatible");
+                default -> waitingInput || j.status().startsWith("Waiting for ")?prod("waiting"):state;
+            });
+            if(furnace)cells.add("");
             String tip=item+" · "+state;
             if(j.goal()>0)tip+=" · "+progress;
             if(furnace && j.batchInput()>0)tip+=" · "+batchDescription(j);
             var row=productionRow(j.item(),tip,cells,
-                    ()->{
+                    furnace?()->{}:()->{
                         if(!flyoverCarried().isEmpty())return;
                         rememberRecipeList(win);
                         recipeJob=j.id();productionDrafts.remove("batch");productionPage();
@@ -2468,22 +2488,113 @@ abstract class StationScreenBase extends Screen {
             rows.add(row);
             win.machineRows.put(row,j);
         }
-        int tableTop=localFurnace?win.furnaceLayout.tableTop():furnace?66:productionGuidance(67,"processing_speed","production_capacity")+3;
+        int tableTop=localFurnace?win.furnaceLayout.tableTop():furnace?74:productionGuidance(67,"processing_speed","production_capacity")+3;
         int footer=localFurnace?win.furnaceLayout.intakeTop():h-5;
-        int batchWidth=!furnace?0:Math.min(76,Math.max(font.width(prod("unlimited")),
-                rows.stream().mapToInt(row->font.width(row.cells().get(6))).max().orElse(0))+8);
         industryTable(tableTop,footer,localFurnace?null:furnace?"furnace_no_jobs":"no_jobs",
-                furnace?List.of("resource","enabled","priority","progress","input","output","batch","status"):
+                furnace?List.of("resource","enabled","priority","progress","production_rate","input","output","batch","status","remove_job"):
                         List.of("resource","enabled","priority","progress","output","batch","status"),
-                localFurnace?List.of(43,17,30,35,23,25,batchWidth,45):furnace?List.of(80,30,43,40,35,38,Math.max(49,batchWidth),77):
+                furnace?List.of(91,25,62,54,53,32,37,81,70,21):
                         List.of(80,30,43,40,38,49,83),rows,localFurnace?win.furnaceLayout.rowHeight():22);
+        if(furnace)buildJobControls(win,machine);
+    }
+
+    private static final int JOB_ACTION_SIZE=16;
+    private UUID inlineBatchMachine;
+    private String inlineBatchJob="",inlineBatchValue="";
+
+    private void buildJobControls(Window win,ProductionView.Machine machine){
+        var table=win.directoryTable;
+        var columns=List.of("enabled","priority","batch","remove_job");
+        for(int i=0;i<table.visibleRows();i++){
+            int rowY=DesktopTable.HEADER+i*table.rowHeight;
+            var job=win.machineRows.get(table.row(0,rowY,win.offset));
+            if(job==null)continue;
+            int y=win.tableY+rowY+(table.rowHeight-16)/2;
+            boolean editing=machine.id().equals(inlineBatchMachine) && job.id().equals(inlineBatchJob);
+            for(var key:columns){
+                var span=table.columnBounds(key,win.tablePan);
+                if(span==null || span.w()<12)continue;
+                int x=win.x+win.tableX-left+span.x()+2;
+                int size=span.w()-4;
+                switch(key){
+                    case "enabled" -> check(x+Math.max(0,(size-16)/2),y,Math.min(16,size),"",job.enabled(),
+                            ()->machineEdit(machine,"enabled",job.id(),String.valueOf(!job.enabled())));
+                    case "priority" -> dropdown(x,y,size,"production.priority."+job.id(),List.of(0,1,2),job.priority(),"",
+                            StationScreenBase::priorityText,choice->machineEdit(machine,"priority",job.id(),choice.toString()));
+                    case "batch" -> inlineBatch(x,y,editing?Math.max(size,Math.min(72,table.width-span.x()-4)):size,machine,job);
+                    case "remove_job" -> {
+                        if(editing)continue;
+                        var remove=button(ActionTone.REMOVE,x+Math.max(0,(size-JOB_ACTION_SIZE)/2),y,Math.min(size,JOB_ACTION_SIZE),"×",()->confirm(ActionTone.REMOVE,"remove",prod("remove_recipe"),
+                                materialName(job.item()),()->machineEdit(machine,"remove",job.id(),"")));
+                        remove.active=job.inputCount()==0 && job.outputCount()==0;
+                        buttonTips.put(remove,remove.active?tr("remove"):prod("remove_buffered"));
+                    }
+                }
+            }
+        }
+    }
+
+    private void inlineBatch(int x,int y,int size,ProductionView.Machine machine,ProductionView.Job job){
+        if(size>=44 && machine.id().equals(inlineBatchMachine) && job.id().equals(inlineBatchJob)){
+            var edit=field(x,y,size-36,prod("quantity"),inlineBatchValue);
+            edit.setMaxLength(19);
+            edit.setFilter(text->text.chars().allMatch(c->c>='0' && c<='9'));
+            field=edit;
+            var save=button(x+size-33,y,16,tr("apply"),()->{
+                long amount=Long.parseLong(edit.getValue());
+                inlineBatchJob="";
+                machineEdit(machine,"start_batch",job.id(),Long.toString(amount));
+                rebuildWidgets();
+            });
+            Consumer<String> changed=text->{
+                inlineBatchValue=text;
+                try{save.active=Long.parseLong(text)>0;}
+                catch(NumberFormatException invalid){save.active=false;}
+                buttonIcons.put(save,save.active?"batch_confirm":"batch_confirm_disabled");
+            };
+            changed.accept(edit.getValue());
+            edit.setResponder(changed);
+            buttonTips.put(save,tr("apply"));
+            var cancel=button(x+size-16,y,16,"×",()->{inlineBatchJob="";rebuildWidgets();});
+            buttonTips.put(cancel,tr("cancel"));
+            return;
+        }
+        boolean fixed=job.batch()>0;
+        int dropdownWidth=fixed && size>=JOB_ACTION_SIZE+10?size-JOB_ACTION_SIZE-2:size;
+        String title=fixed?number(job.completed())+"/"+number(job.batch()):prod("unlimited");
+        dropdown(x,y,dropdownWidth,"production.batch."+job.id(),List.of("unlimited","fixed_batch"),fixed?"fixed_batch":"unlimited",
+                StationScreenBase::prod,choice->{
+                    if(choice.equals("unlimited"))machineEdit(machine,"batch_mode",job.id(),"unlimited");
+                    else editInlineBatch(machine,job);
+                },title);
+        if(dropdownWidth!=size){
+            var restart=button(x+dropdownWidth+2,y,JOB_ACTION_SIZE,prod("restart"),()->{
+                editInlineBatch(machine,job);
+                rebuildWidgets();
+            });
+            buttonIcons.put(restart,"batch_restart");
+            buttonTips.put(restart,prod("restart"));
+        }
+    }
+
+    private void editInlineBatch(ProductionView.Machine machine,ProductionView.Job job){
+        inlineBatchMachine=machine.id();
+        inlineBatchJob=job.id();
+        inlineBatchValue=Long.toString(Math.max(1,job.batch()));
+    }
+    private void productionHeading(int x,int y,int right,String key,String value){
+        var label=fit(prod(key,"").stripTrailing(),Math.max(1,right-x));
+        var labels=windows.get(app).labels;
+        labels.add(new Label(x,y,label,positions.chrome.accent));
+        int valueX=x+font.width(label)+4;
+        if(valueX<right)labels.add(new Label(valueX,y,fit(value,right-valueX),DesktopPalette.MUTED));
     }
     private void rememberRecipeList(Window win){
         recipeListOffset=win.offset;recipeListPan=win.tablePan;
         recipeListSort=win.tableSort;recipeListDescending=win.tableDescending;
     }
     private void selectMachine(UUID next){
-        productionMachine=next;recipePicker=false;showMachineSettings=false;recipeJob="";selectedFace="FRONT";
+        productionMachine=next;recipePicker=false;showMachineSettings=false;recipeJob="";inlineBatchJob="";selectedFace="FRONT";
         productionDrafts.remove("cpu");productionDrafts.remove("machine_name");productionDrafts.remove("batch");
         waitForSnapshot(App.MANUFACTURING);
         production("machines","select","","",next,0);productionPage();
@@ -2594,17 +2705,14 @@ abstract class StationScreenBase extends Screen {
         }
         endBody(y,h-9);
     }
-    private void recipeInspector(ProductionView.MachineDetail detail,ProductionView.Job j){
-        var machine=detail.machine();boolean furnace=physicalProduction(machine);
+    private void synthesisJobInspector(ProductionView.MachineDetail detail,ProductionView.Job j){
+        var machine=detail.machine();
         String name=j.item().isEmpty()?j.id():materialName(j.item());
         productionHeader(name,tr("back"),this::closeRecipeInspector);
         int y=beginBody(43);
 
         y=workProgress(y,jobProgressKey(machine,j.id()),j.progress(),j.goal(),ProductionText.state(j.status()));
-        y=paragraph(y,furnace && j.inputCount()>0
-                ?prod("input_output",number(j.inputCount()),number(j.outputCount()),name)
-                :prod("buffered",number(j.outputCount()),name));
-        if(furnace && j.batchInput()>0)y=paragraph(y,batchDescription(j));
+        y=paragraph(y,prod("buffered",number(j.outputCount()),name));
         check(9,y,w-30,prod("enabled"),j.enabled(),()->machineEdit(machine,"enabled",j.id(),String.valueOf(!j.enabled())));y+=20;
         productionPriority(y,93,w-22,j.priority(),n->machineEdit(machine,"priority",j.id(),n.toString()));y+=20;
         propertyLabel(9,y+4,prod("batch"));
@@ -2690,7 +2798,9 @@ abstract class StationScreenBase extends Screen {
         return job.reagentCount()>0?text+" · "+prod("recovery_reagent",number(job.reagentCount()),materialName(job.reagent())):text;
     }
     private Bounds reagentSlot(Window win){
-        return new Bounds(9,win.furnaceLayout.divider()+22,FurnaceLayout.CELL,FurnaceLayout.CELL);
+        var panel=win.furnaceLayout.attachmentPanel(0,1);
+        int cell=FurnaceLayout.CELL;
+        return new Bounds(panel.x+(panel.w-cell)/2,panel.y+(panel.h-cell)/2,cell,cell);
     }
     private void paintFurnaceInventory(Paint p,Window win,int mx,int my){
         var layout=win.furnaceLayout;
@@ -2703,6 +2813,11 @@ abstract class StationScreenBase extends Screen {
         var slot=new Bounds(x+intake.x,y+intake.y,intake.w,intake.h);
         boolean active=app==focused && confirmation==null && dropdownMenu==null && !launcher;
         paintSlot(p,slot,net.minecraft.world.item.ItemStack.EMPTY,active && slot.contains(mx,my));
+        var preview=acceptedInputPreview();
+        if(preview!=null){
+            p.resource(preview,slot.x+1,slot.y+1);
+            p.rect(slot.x+1,slot.y+1,16,16,0x80435458);
+        }
         p.text("+",slot.x+(slot.w-font.width("+"))/2,slot.y+4,DesktopPalette.MUTED);
         int hintX=intake.x+intake.w+7;
         int hintWidth=Math.max(1,win.width-hintX-10);
@@ -2718,25 +2833,39 @@ abstract class StationScreenBase extends Screen {
 
         p.rect(x+8,y+layout.divider(),win.width-16,1,0xff43595b);
         int guideWidth=layout.guidanceWidth();
-        int guideY=y+layout.divider()+7;
+        int guideY=y+layout.inventoryY()-11;
         float scale=FurnaceLayout.guidanceScale(win.width);
         int textWidth=Math.max(1,(int)(guideWidth/scale));
         p.clip(x+9,guideY,guideWidth,Math.max(0,y+layout.height()-7-guideY));
         var reagent=machineBuffers.get(net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT);
         p.canvas(x+9,guideY,scale);
         lineY=0;
-        for(var line:font.split(Component.literal(prod(reagent==null?"upgrade_production":"injector")),textWidth)){
+        for(var line:font.split(Component.literal(prod("upgrade_production")),textWidth)){
             p.nodeText(line,0,lineY,theme.accent);lineY+=font.lineHeight+2;
         }
         lineY+=3;
-        for(var line:font.split(Component.literal(reagent==null?prod("upgrade_production_hint"):""),textWidth)){
+        for(var line:font.split(Component.literal(prod("upgrade_production_hint")),textWidth)){
             p.nodeText(line,0,lineY,DesktopPalette.MUTED);lineY+=font.lineHeight+2;
         }
         p.endCanvas();p.unclip();
         if(reagent!=null){
+            var panel=layout.attachmentPanel(0,1);
+            surface(p,"inset",x+panel.x,y+panel.y,panel.w,panel.h,DesktopPalette.CONTROL);
+            String title=fit(prod("injector"),panel.w);
+            p.text(title,x+panel.x+(panel.w-font.width(title))/2,y+layout.inventoryY()-11,theme.accent);
             var bounds=reagentSlot(win);
             var absolute=new Bounds(x+bounds.x,y+bounds.y,bounds.w,bounds.h);
-            paintSlot(p,absolute,reagent.input().stack(),active && absolute.contains(mx,my));
+            var stored=reagent.input().stack();
+            paintSlot(p,absolute,stored,false);
+            if(stored.isEmpty()){
+                var ghost=DesktopResource.lookup("item",isExtractor()?"mainframe:cinder_salts":"mainframe:mineral_flux");
+                if(ghost!=null){
+                    p.resource(ghost,absolute.x+1,absolute.y+1);
+                    // Composite over the item layer on both GUI renderers.
+                    p.layer();
+                    p.rect(absolute.x+1,absolute.y+1,16,16,0xab172428);
+                }
+            }
         }
         String inventory=prod("inventory");
         p.text(inventory,x+(win.width-font.width(inventory))/2,y+layout.inventoryY()-11,theme.accent);
@@ -2751,10 +2880,7 @@ abstract class StationScreenBase extends Screen {
     private boolean furnaceInventoryDown(Window win,double x,double y,int button,boolean shift){
         if(win.furnaceLayout==null)return false;
         var reagent=net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT;
-        if(machineSlots!=null && machineBuffers.containsKey(reagent) && reagentSlot(win).contains(x-win.x,y-win.y)){
-            if(button<=1)startFurnaceGesture(reagent,0,0,button,shift);
-            return true;
-        }
+        if(machineBuffers.containsKey(reagent) && reagentSlot(win).contains(x-win.x,y-win.y))return true;
         int target=furnaceIntake(win).contains(x-win.x,y-win.y)?0:win.furnaceLayout.target(x-win.x,y-win.y);
         if(target<0)return false;
         if(button<=1 && machineSlots!=null)
@@ -2762,9 +2888,18 @@ abstract class StationScreenBase extends Screen {
         return true;
     }
     private String physicalIntakeHint(){
+        return prod("compatible_intake");
+    }
+    private boolean isExtractor(){
         var data=productionData();
-        return prod(data!=null && data.detail()!=null && data.detail().machine().type().equals("mineral_extractor")
-                ?"extraction_intake":"furnace_intake");
+        return data!=null && data.detail()!=null && data.detail().machine().type().equals("mineral_extractor");
+    }
+    private DesktopResource acceptedInputPreview(){
+        var data=productionData();
+        if(data==null || data.detail()==null || minecraft.level==null)return null;
+        var inputs=data.detail().acceptedInputs();
+        if(inputs==null || inputs.isEmpty())return null;
+        return DesktopResource.lookup("item",inputs.get(Math.floorMod(minecraft.level.getGameTime()/10,inputs.size())));
     }
     private void startFurnaceGesture(String job,int buffer,int target,int button,boolean shift){
         furnaceGesture=new InventoryFlyover(machineSlots.machine(),job,buffer,0);
@@ -3033,7 +3168,7 @@ abstract class StationScreenBase extends Screen {
     }
     private int minWidth(App item){
         return switch(item){
-            case MINING->270;case MANUFACTURING->localFurnace()?300:localMachine()?270:380;case EDIT->310; case ANALYTICS->318;case PROGRAMS,DEVICES,PORT->270; case HELP,MONITOR,DISPLAYS->230; case HARDWARE,SETTINGS,PROCESSES->210;
+            case MINING->270;case MANUFACTURING->localFurnace()?550:localMachine()?270:380;case EDIT->310; case ANALYTICS->318;case PROGRAMS,DEVICES,PORT->270; case HELP,MONITOR,DISPLAYS->230; case HARDWARE,SETTINGS,PROCESSES->210;
         };
     }
     private int minHeight(App item){
@@ -3184,7 +3319,7 @@ abstract class StationScreenBase extends Screen {
         var columns=new ArrayList<DesktopTable.Column>(keys.size());
         for(int i=0;i<keys.size();i++){
             var key=keys.get(i);
-            String name=tr("library."+key);
+            String name=key.equals("remove_job")?"":tr("library."+key);
             if(key.equals(win.tableSort))name+=win.tableDescending?" ↓":" ↑";
             columns.add(new DesktopTable.Column(key,name,widths.get(i),false));
         }
@@ -3211,6 +3346,7 @@ abstract class StationScreenBase extends Screen {
         }
         var column=table.header(x-win.tableX,y-win.tableY,win.tablePan);
         if(column!=null){
+            if(column.equals("remove_job"))return true;
             if(app==App.MANUFACTURING && recipePicker || app==App.MINING && targetPicker)return false;
             win.tableDescending=column.equals(win.tableSort) && !win.tableDescending;
             win.tableSort=column;win.offset=0;
@@ -6044,10 +6180,7 @@ abstract class StationScreenBase extends Screen {
                 int x=mx-listWindow.x,y=my-listWindow.y;
                 var reagent=machineBuffers.get(net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT);
                 if(reagent!=null && reagentSlot(listWindow).contains(x,y)){
-                    var stack=reagent.input().stack();
-                    if(stack.isEmpty())tooltip(p,font,prod(productionData().detail().machine().type().equals("mineral_extractor")
-                            ?"extraction_injector_hint":"injector_hint"),mx,my,width,height);
-                    else p.itemTooltip(stack,mx,my);
+                    tooltip(p,font,prod(isExtractor()?"extraction_injector_hint":"injector_hint"),mx,my,width,height);
                     return;
                 }
                 int slot=listWindow.furnaceLayout.target(x,y);
@@ -6058,7 +6191,8 @@ abstract class StationScreenBase extends Screen {
                 }
                 var layout=listWindow.furnaceLayout;
                 if(furnaceIntake(listWindow).contains(x,y) || y>=layout.intakeTop() && y<layout.divider()){
-                    tooltip(p,font,physicalIntakeHint(),mx,my,width,height);return;
+                    var preview=acceptedInputPreview();
+                    tooltip(p,font,preview==null?physicalIntakeHint():prod("accepted_inputs",preview.name()),mx,my,width,height);return;
                 }
             }
             var vramTip=listWindow.miningVramTip;
@@ -6079,8 +6213,12 @@ abstract class StationScreenBase extends Screen {
                         !listWindow.machineRows.isEmpty() && physicalProduction(productionData().detail().machine()))){
                     var table=listWindow.directoryTable;
                     var job=listWindow.machineRows.get(table.row(x,y,listWindow.offset));
-                    String tip=job!=null && job.status().equals("Missing input") && "status".equals(table.column(x,listWindow.tablePan))
-                            ?prod("waiting_input"):table.truncated(x,y,listWindow.offset,listWindow.tablePan);
+                    String column=table.column(x,listWindow.tablePan);
+                    String tip=job!=null && "resource".equals(column)
+                            ?listWindow.directoryTable.row(x,y,listWindow.offset).tip()
+                            :job!=null && "status".equals(column)?ProductionText.state(job.status())
+                            :table.truncated(x,y,listWindow.offset,listWindow.tablePan);
+                    if(job!=null && !"resource".equals(column) && tip==null)return;
                     if(tip!=null){tooltip(p,font,tip,mx,my,width,height);return;}
                 }
                 if(listWindow.directoryTable.header(x,y,listWindow.tablePan)!=null){
@@ -6643,7 +6781,7 @@ abstract class StationScreenBase extends Screen {
     private void setScroll(Track track,int offset){
         int next=Math.clamp(offset,0,track.max);
         var win=windows.get(app);
-        if(win.directoryTable!=null && track.horizontal){win.tablePan=next;return;}
+        if(win.directoryTable!=null && track.horizontal){win.tablePan=next;if(win.inlineJobs)rebuildWidgets();return;}
         if(app==App.ANALYTICS && analyticsTable!=null && track.horizontal){analyticsPan=next;return;}
         if(app==App.DISPLAYS && displayTable!=null && track.horizontal){displayPan=next;return;}
         if(app==App.PROCESSES){
@@ -6725,7 +6863,7 @@ abstract class StationScreenBase extends Screen {
             movingWindow=true;return true;
         }
         if((target==App.MANUFACTURING || target==App.SETTINGS) && inventoryClick(targetWindow,x,y,button,shift))return true;
-        if(target==platterOrigin && targetWindow.widgets.stream().anyMatch(widget->widget.isMouseOver(x,y)))return false;
+        if((target==platterOrigin || targetWindow.inlineJobs) && targetWindow.widgets.stream().anyMatch(widget->widget.isMouseOver(x,y)))return false;
         if(windows.get(target).directoryTable!=null && button==0 && directoryClick((int)x-left,(int)y-top))return true;
         if(target==platterOrigin)return false;
         if(target==App.DISPLAYS && button==0 && displayClick((int)x-left,(int)y-top))return true;
@@ -6941,7 +7079,9 @@ abstract class StationScreenBase extends Screen {
         if(listWindow.furnaceLayout!=null && (y<listWindow.y+listWindow.furnaceLayout.tableTop()+DesktopTable.HEADER
                 || y>=listWindow.y+listWindow.furnaceLayout.intakeTop()))return true;
         if(listWindow.directoryTable!=null && horizontal!=0){
-            listWindow.tablePan=Math.clamp(listWindow.tablePan-(int)Math.signum(horizontal)*24,0,listWindow.directoryTable.horizontalMax());return true;
+            listWindow.tablePan=Math.clamp(listWindow.tablePan-(int)Math.signum(horizontal)*24,0,listWindow.directoryTable.horizontalMax());
+            if(listWindow.inlineJobs)rebuildWidgets();
+            return true;
         }
         if(target==App.DISPLAYS && displayTable!=null && horizontal!=0){displayPan=Math.clamp(displayPan-(int)Math.signum(horizontal)*24,0,displayTable.horizontalMax());return true;}
         if(target==App.ANALYTICS && analyticsTable!=null && horizontal!=0){analyticsPan=Math.clamp(analyticsPan-(int)Math.signum(horizontal)*24,0,analyticsTable.horizontalMax());return true;}

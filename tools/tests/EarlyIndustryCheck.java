@@ -7,6 +7,7 @@ import java.util.List;
 import net.sprocketgames.mainframe.core.ProductionWork;
 import net.sprocketgames.mainframe.core.StarterPower;
 import net.sprocketgames.mainframe.core.Thermoelectric;
+import net.sprocketgames.mainframe.core.Thermoelectric.Status;
 
 /** Deterministic isolated work and supply benchmark, without a game world. */
 public final class EarlyIndustryCheck {
@@ -14,6 +15,14 @@ public final class EarlyIndustryCheck {
     private record Result(int ores,int outputs,int salts,int work,int energy) {}
 
     public static void main(String[] args) throws Exception {
+        int full=Thermoelectric.CAPACITY;
+        check(Thermoelectric.status(true,32,full,16,0)==Status.GENERATING,"generation takes priority over full");
+        check(Thermoelectric.status(true,32,full,0,16)==Status.GENERATING,"supply takes priority over full");
+        check(Thermoelectric.status(false,0,full-1,0,16)==Status.GENERATING,"stored power still being supplied");
+        check(Thermoelectric.status(true,32,full,0,0)==Status.FULL,"unused generation capacity with full reserve");
+        check(Thermoelectric.status(false,0,0,0,0)==Status.NO_HEAT,"no heat source");
+        check(Thermoelectric.status(true,0,0,0,0)==Status.INSUFFICIENT_DIFFERENCE,"no temperature difference");
+        check(Thermoelectric.status(true,.2,0,0,0)==Status.INACTIVE,"no generation in sampled tick");
         var root=Path.of("../../common/src/main/resources/data/mainframe");
         var gson=new Gson();
         var metal=gson.fromJson(Files.readString(root.resolve("metal_recovery/iron.json")),RecoveryRecipes.Stages.class);

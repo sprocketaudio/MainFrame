@@ -10,7 +10,8 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.*;
 
 public final class MiningCatalogue {
-    public record Resource(String item,int miningDifficulty,int vramMb,int signatureSizeMb,int synthesisDifficulty,boolean available){
+    public record Resource(String item,int miningDifficulty,int vramMb,int signatureSizeMb,int synthesisDifficulty,boolean available,boolean legacy){
+        public boolean mineable(){return available && !legacy;}
         public int miningSteps(){return miningDifficulty*20;}
         public int synthesisSteps(){return synthesisDifficulty*20;}
     }
@@ -19,7 +20,7 @@ public final class MiningCatalogue {
     public static Map<String,Resource> resources(){return recipes;}
     static String displayName(String id){return names.getOrDefault(id,id);}
     public static boolean matches(Resource r,String query){
-        return r.available() && (r.item().contains(query) || names.getOrDefault(r.item(),"").contains(query));
+        return r.mineable() && (r.item().contains(query) || names.getOrDefault(r.item(),"").contains(query));
     }
     static void install(){
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->reload(e.getServer()));
@@ -52,7 +53,8 @@ public final class MiningCatalogue {
                 if(installed)displayNames.put(item,type.get().getDefaultInstance().getHoverName().getString().toLowerCase(Locale.ROOT));
                 if(!installed)LogUtils.getLogger().warn("Mining target {} is unavailable",item);
                 var recipe=new Resource(item,number(row,"mining_difficulty"),number(row,"vram_mb"),
-                        number(row,"signature_size_mb"),number(row,"synthesis_difficulty"),installed);
+                        number(row,"signature_size_mb"),number(row,"synthesis_difficulty"),installed,
+                        row.has("legacy") && row.get("legacy").getAsBoolean());
                 if(next.putIfAbsent(item,recipe)!=null)throw new IllegalArgumentException("Duplicate mining target "+item);
             }
             recipes=Collections.unmodifiableMap(next);

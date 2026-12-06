@@ -88,7 +88,7 @@ public final class NativeMachine extends MachineEntity {
         void record(TransactionContext tx){updateSnapshots(tx);}
         protected ItemStack createSnapshot(){return stack(slot).copy();}
         protected void revertToSnapshot(ItemStack before){set(slot,before);}
-        protected void onRootCommit(ItemStack before){setChanged();}
+        protected void onRootCommit(ItemStack before){inputChanged(slot,before);setChanged();}
     }
     // A recipe row created by an insertion must disappear if its transaction aborts.
     private final class JobListJournal extends SnapshotJournal<List<Job>>{

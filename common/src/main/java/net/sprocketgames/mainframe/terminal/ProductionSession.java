@@ -73,7 +73,7 @@ final class ProductionSession {
             case "mining" -> Set.of("add","enabled","priority","card","cap","remove").contains(op) &&
                     MiningService.edit(cpu,player.getUUID(),c.id(),op,c.value());
             case "jobs" -> machine!=null && machine.equals(subject) &&
-                    Set.of("add","enabled","priority","batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter").contains(op) &&
+                    Set.of("add","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter").contains(op) &&
                     ManufacturingService.edit(cpu,player,machine,local,c.id(),op,c.value());
             default -> false;
         };
@@ -102,7 +102,7 @@ final class ProductionSession {
                 choices && mining && miningSearch!=null?signatureChoices(cpu,actor):null,
                 choices && detail!=null && !detail.machine().type().equals("induction_furnace")
                         && !detail.machine().type().equals("mineral_extractor") && recipeSearch!=null
-                        ?recipeChoices((net.minecraft.server.level.ServerLevel)player.level(),detail):null,
+                        ?recipeChoices((net.minecraft.server.level.ServerLevel)player.level(),detail,cpu,actor):null,
                 local!=null);
     }
     private ProductionView.Choices signatureChoices(CpuEntity cpu,UUID actor){
@@ -125,7 +125,8 @@ final class ProductionSession {
         var rows=matches.subList(from,to).stream().map(id->new ProductionView.Choice(id,id,"")).toList();
         return new ProductionView.Choices(query,from,matches.size(),rows);
     }
-    private ProductionView.Choices recipeChoices(net.minecraft.server.level.ServerLevel world,ProductionView.MachineDetail detail){
+    private ProductionView.Choices recipeChoices(net.minecraft.server.level.ServerLevel world,ProductionView.MachineDetail detail,
+                                                  CpuEntity cpu,UUID actor){
         boolean furnace=detail.machine().type().equals("induction_furnace");
         int revision=ManufacturingService.catalogueRevision();
         var mining=MiningCatalogue.resources();
@@ -139,6 +140,7 @@ final class ProductionSession {
         }
         var configured=new java.util.HashSet<String>();
         for(var job:detail.jobs())configured.add(job.item());
-        return unconfiguredChoices(recipeSearch,recipeOffset,matchingRecipes,configured::contains);
+        return unconfiguredChoices(recipeSearch,recipeOffset,matchingRecipes,id->configured.contains(id)
+                || !furnace && mining.get(id).legacy() && !MiningService.has(cpu,actor,id));
     }
 }

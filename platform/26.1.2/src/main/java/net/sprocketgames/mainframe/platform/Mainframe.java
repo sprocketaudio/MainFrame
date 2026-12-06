@@ -36,7 +36,8 @@ public final class Mainframe {
 
     private static <T extends Block> DeferredBlock<T> block(String id, Function<BlockBehaviour.Properties,T> factory) {
         var block = BLOCKS.registerBlock(id, factory, () -> BlockBehaviour.Properties.of().strength(1.5f).noOcclusion());
-        if (!net.sprocketgames.mainframe.hardware.NetworkHardware.retired(id)) ITEMS.registerSimpleBlockItem(block);
+        if (id.equals("network_cable")) ITEMS.registerSimpleItem(id);
+        else if (!net.sprocketgames.mainframe.hardware.NetworkHardware.retired(id)) ITEMS.registerSimpleBlockItem(block);
         return block;
     }
 

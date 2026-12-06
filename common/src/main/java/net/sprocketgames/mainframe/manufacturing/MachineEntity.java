@@ -35,6 +35,12 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         boolean oldBuffer;
         transient Job primary;
         transient long lastWork=Long.MIN_VALUE;
+        transient double smoothedWork;
+
+        double workRate(long now) {
+            if(lastWork==Long.MIN_VALUE || now-lastWork>20)return 0;
+            return smoothedWork*Math.pow(.9,Math.max(0,now-lastWork));
+        }
         transient String status="Waiting for CPU";
         transient ItemStack input=ItemStack.EMPTY,output=ItemStack.EMPTY;
         Job(String id){this.id=id;}
@@ -254,6 +260,19 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     Job at(int slot){return slot>=0 && slot<size()?settings.jobs.get(slot/2):null;}
     ItemStack stack(int slot){Job j=at(slot);return j==null?ItemStack.EMPTY:(slot%2==0?j.input:j.output);}
     void set(int slot,ItemStack s){Job j=at(slot);if(j!=null){if(slot%2==0)j.input=s;else j.output=s;}}
+    void inputChanged(int slot,ItemStack before){
+        if(!furnace || slot<0 || slot%2!=0 || before.isEmpty())return;
+        var job=at(slot);
+        if(job==null)return;
+        if(job.input.getCount()<before.getCount() || !ItemStack.isSameItemSameComponents(before,job.input)){
+            job.progress=0;
+            job.activeRecipe=null;
+            job.smoothedWork=0;
+            job.lastWork=Long.MIN_VALUE;
+            job.status=job.input.isEmpty()?"Missing input":"Waiting for CPU";
+            setChanged();
+        }
+    }
     static int room(ItemStack prior,ItemStack next){
         if(next.isEmpty() || !prior.isEmpty() && !ItemStack.isSameItemSameComponents(prior,next))return 0;
         return Math.max(0,next.getMaxStackSize()-prior.getCount());
@@ -305,7 +324,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         Job j=at(slot);
         if(j==null || j.primary!=null || !j.enabled)return 0;
         int space=room(j.input,stack);
-        return space>0 && index.match(world,j.selection(),stack)!=null?space:0;
+        return space>0 && acceptsRecipe(world,index,j.selection(),stack,RecoveryRecipes.assembly(this,ownerId()).mode())?space:0;
     }
     boolean hasIntake(Face face){
         return furnace && openFace(face) && (mode(face)==Mode.INPUT || mode(face)==Mode.BOTH);
@@ -323,7 +342,8 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         }
         int vacant=settings.jobs.indexOf(null);
         int vacantSlot=vacant>=0?vacant*2:settings.jobs.size()<256?size():-1;
-        return FurnaceIntake.choose(buffers,index.outputs().keySet(),out->index.match(world,out,stack)!=null,
+        String process=RecoveryRecipes.assembly(this,ownerId()).mode();
+        return FurnaceIntake.choose(buffers,index.outputs().keySet(),out->acceptsRecipe(world,index,out,stack,process),
                 vacantSlot,stack.getMaxStackSize(),NetworkConfig.MACHINE_RECIPES.get(),automated);
     }
     int intakeItems(ItemStack stack,int requested){
@@ -350,7 +370,12 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         if(!furnace || slot<0 || slot%2!=0 || stack.isEmpty() || !(level instanceof ServerLevel world))return false;
         var index=prepareFurnace(world);
         var job=at(slot);
-        return job!=null && job.primary==null && index.match(world,job.selection(),stack)!=null;
+        return job!=null && job.primary==null &&
+                acceptsRecipe(world,index,job.selection(),stack,RecoveryRecipes.assembly(this,ownerId()).mode());
+    }
+    private static boolean acceptsRecipe(ServerLevel world,FurnaceRecipes.Index index,String output,ItemStack stack,String mode){
+        var recipe=index.match(world,output,stack);
+        return recipe!=null && RecoveryRecipes.supports(world,recipe,stack,mode);
     }
     void dropCreativeContents(ServerLevel world){
         for(int slot=0;slot<size();slot++){
@@ -401,10 +426,11 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                     continue;
                 }
                 var process=RecoveryRecipes.process(w,variant,j.input,assembly);
-                if(process==null){j.status="Waiting for attachments";continue;}
+                if(process==null){j.status=assembly.known()?"Incompatible mode":"Waiting for attachments";continue;}
                 if(!process.key().equals(j.activeRecipe)){
                     j.activeRecipe=process.key();
                     j.progress=0;
+                    j.smoothedWork=0;
                     setChanged();
                 }
                 var waiting=process.waiting(j.input,j.output);
@@ -434,7 +460,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             if(work==0 && want>0 && !postponed){
                 settings.turn=cursorAtLane[lane];settings.phase=phaseAtLane[lane];postponed=true;
             }
-            if(work>0){paid+=work;j.progress+=work;setChanged();lastProductive=now;j.lastWork=now;}
+            if(work>0){paid+=work;j.progress+=work;setChanged();lastProductive=now;j.smoothedWork=j.workRate(now)+.1*work;j.lastWork=now;}
             if(work>0)j.status="Working";
             else if(!j.status.equals("Working") || now-j.lastWork>5)j.status="Waiting for CPU";
             if(j.progress<goal)continue;
@@ -443,8 +469,9 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                 // Nothing is reserved. Revalidate at completion because other lanes may share the injector.
                 var variant=recipes.match(w,j.selection(),j.input);
                 if(variant==null){j.status="Missing input";continue;}
-                var process=RecoveryRecipes.process(w,variant,j.input,RecoveryRecipes.assembly(this,ownerId()));
-                if(process==null){j.status="Waiting for attachments";continue;}
+                var current=RecoveryRecipes.assembly(this,ownerId());
+                var process=RecoveryRecipes.process(w,variant,j.input,current);
+                if(process==null){j.status=current.known()?"Incompatible mode":"Waiting for attachments";continue;}
                 if(!process.key().equals(j.activeRecipe) || !allowed(ownerId())){
                     j.activeRecipe=null;j.progress=0;j.status="Waiting for CPU";setChanged();continue;
                 }

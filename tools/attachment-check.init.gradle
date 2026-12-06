@@ -7,7 +7,11 @@ allprojects {
                        rootProject.file('../../tools/tests/AttachmentWireCheck.java'),
                        rootProject.file('../../tools/tests/RecoveryCheck.java'),
                        rootProject.file('../../tools/tests/EarlyIndustryCheck.java'),
-                       rootProject.file('../../tools/tests/PowerDistributorCheck.java')
+                       rootProject.file('../../tools/tests/PowerDistributorCheck.java'),
+                       rootProject.file('../../tools/tests/CableAvoidanceCheck.java'),
+                       rootProject.file('../../tools/tests/HousingSocketsTest.java'),
+                       rootProject.file('../../tools/tests/FurnaceLayoutCheck.java'),
+                       rootProject.file('../../tools/tests/FloorPlacementCheck.java')
                 classpath = sourceSets.main.compileClasspath + sourceSets.main.output
                 javaCompiler.set(tasks.named('compileJava').get().javaCompiler.get())
                 destinationDirectory.set(output)
@@ -17,7 +21,11 @@ allprojects {
              'checkAttachmentWires': 'net.sprocketgames.mainframe.hardware.wiring.AttachmentWireCheck',
              'checkRecovery': 'net.sprocketgames.mainframe.manufacturing.RecoveryCheck',
              'checkEarlyIndustry': 'net.sprocketgames.mainframe.manufacturing.EarlyIndustryCheck',
-             'checkPowerDistributor': 'net.sprocketgames.mainframe.hardware.wiring.PowerDistributorCheck'].each { name, entry ->
+             'checkPowerDistributor': 'net.sprocketgames.mainframe.hardware.wiring.PowerDistributorCheck',
+             'checkCableAvoidance': 'net.sprocketgames.mainframe.hardware.wiring.CableAvoidanceCheck',
+             'checkHousingSockets': 'net.sprocketgames.mainframe.hardware.wiring.HousingSocketsTest',
+             'checkFurnaceLayout': 'net.sprocketgames.mainframe.terminal.FurnaceLayoutCheck',
+             'checkFloorPlacement': 'net.sprocketgames.mainframe.hardware.FloorPlacementCheck'].each { name, entry ->
                 tasks.register(name, JavaExec) {
                     dependsOn compileCheck
                     javaLauncher.set(javaToolchains.launcherFor {

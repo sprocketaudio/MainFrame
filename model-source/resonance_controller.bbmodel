@@ -1,0 +1,6479 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "resonance_controller",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "resonance_controller_1",
+      "from": [
+        4.5,
+        4.5,
+        0
+      ],
+      "to": [
+        5,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ec7277be-915c-55c5-a87b-b43bff40ec1c",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_2",
+      "from": [
+        11,
+        4.5,
+        0
+      ],
+      "to": [
+        11.5,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "eb62cbbd-8957-53c2-9747-e00f8a39aa90",
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            4.5,
+            5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_3",
+      "from": [
+        5,
+        4.5,
+        0
+      ],
+      "to": [
+        11,
+        5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4389672d-3335-5772-be4f-059aa41af313",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            11,
+            11,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_4",
+      "from": [
+        5,
+        11,
+        0
+      ],
+      "to": [
+        11,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cb05c0ac-9e1c-5cc5-a271-70d38348a094",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4.5,
+            11,
+            5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_5",
+      "from": [
+        4.5,
+        4.5,
+        2.5
+      ],
+      "to": [
+        5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c50c3fa9-ced0-5ea0-b8a8-bf3f31f32839",
+      "faces": {
+        "south": {
+          "uv": [
+            4.5,
+            4.5,
+            5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_6",
+      "from": [
+        11,
+        4.5,
+        2.5
+      ],
+      "to": [
+        11.5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "492e539a-0516-5427-8e68-5378e45176dc",
+      "faces": {
+        "south": {
+          "uv": [
+            11,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_7",
+      "from": [
+        5,
+        4.5,
+        2.5
+      ],
+      "to": [
+        11,
+        6,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2f1b91fc-2f2c-5069-917d-781faf625b84",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            10,
+            11,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_8",
+      "from": [
+        5,
+        10,
+        2.5
+      ],
+      "to": [
+        11,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7fc599f5-8998-5faf-872d-f389c602cfcb",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            4.5,
+            11,
+            6
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_9",
+      "from": [
+        4.5,
+        4.5,
+        0
+      ],
+      "to": [
+        11.5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2300f203-69c7-50c9-a1d0-ab6e5b669d97",
+      "faces": {
+        "down": {
+          "uv": [
+            4.5,
+            13.5,
+            11.5,
+            16
+          ],
+          "texture": 4
+        },
+        "up": {
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            2.5
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            0,
+            4.5,
+            2.5,
+            11.5
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            13.5,
+            4.5,
+            16,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_10",
+      "from": [
+        5,
+        6,
+        2.5
+      ],
+      "to": [
+        5,
+        10,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d5a1f937-4adf-59d0-9fc5-30e1a72ae4da",
+      "faces": {
+        "west": {
+          "uv": [
+            2.5,
+            6,
+            3.5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_11",
+      "from": [
+        5,
+        6,
+        12
+      ],
+      "to": [
+        5,
+        10,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "dc69776a-71c7-5b65-a8c6-15a6113daf1c",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            6,
+            14,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_12",
+      "from": [
+        11,
+        6,
+        2.5
+      ],
+      "to": [
+        11,
+        10,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "93341236-b187-53bc-b5ff-47bc2461e09a",
+      "faces": {
+        "east": {
+          "uv": [
+            12.5,
+            6,
+            13.5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_13",
+      "from": [
+        11,
+        6,
+        12
+      ],
+      "to": [
+        11,
+        10,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "99233bfb-9dae-52cf-8c3f-e85e174616ba",
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            6,
+            4,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_14",
+      "from": [
+        5,
+        6,
+        2.5
+      ],
+      "to": [
+        11,
+        6,
+        3
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9b07d81c-6d62-5542-a14d-0d3aac1b4a43",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            13,
+            11,
+            13.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_15",
+      "from": [
+        5.5,
+        6,
+        5
+      ],
+      "to": [
+        10.5,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "dc856823-06e8-562e-ada9-87e48c0f28b4",
+      "faces": {
+        "down": {
+          "uv": [
+            5.5,
+            5,
+            10.5,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_16",
+      "from": [
+        5,
+        6,
+        13
+      ],
+      "to": [
+        11,
+        6,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8b436038-8f87-5bb8-b93e-0ee2a67bd5cb",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            2,
+            11,
+            3
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_17",
+      "from": [
+        5.75,
+        10,
+        2.5
+      ],
+      "to": [
+        10.25,
+        10,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "edbe23ba-a0c0-5d84-8c8f-1e3e365e78d9",
+      "faces": {
+        "up": {
+          "uv": [
+            5.75,
+            2.5,
+            10.25,
+            13
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_18",
+      "from": [
+        10.25,
+        10,
+        2.5
+      ],
+      "to": [
+        10.5,
+        10,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e4c941fb-91a5-5a28-bece-d888ac1f209a",
+      "faces": {
+        "up": {
+          "uv": [
+            10.25,
+            2.5,
+            10.5,
+            4
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_19",
+      "from": [
+        10.25,
+        10,
+        5
+      ],
+      "to": [
+        10.5,
+        10,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4f561c1f-145c-5277-8102-9f707edc46d7",
+      "faces": {
+        "up": {
+          "uv": [
+            10.25,
+            5,
+            10.5,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_20",
+      "from": [
+        10.25,
+        10,
+        12
+      ],
+      "to": [
+        10.5,
+        10,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "52d9c34a-e57d-5eaa-b941-b8f26fcbddce",
+      "faces": {
+        "up": {
+          "uv": [
+            10.25,
+            12,
+            10.5,
+            13
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_21",
+      "from": [
+        5.5,
+        10,
+        2.5
+      ],
+      "to": [
+        5.75,
+        10,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ca085c52-bbd7-5795-9bef-31defc0c21f2",
+      "faces": {
+        "up": {
+          "uv": [
+            5.5,
+            2.5,
+            5.75,
+            4
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_22",
+      "from": [
+        5.5,
+        10,
+        5
+      ],
+      "to": [
+        5.75,
+        10,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "64d1eaf5-347c-5f0f-9894-e67aa26d5d95",
+      "faces": {
+        "up": {
+          "uv": [
+            5.5,
+            5,
+            5.75,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_23",
+      "from": [
+        5.5,
+        10,
+        12
+      ],
+      "to": [
+        5.75,
+        10,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "faba78b2-dd07-5af5-81be-9ce1315f354e",
+      "faces": {
+        "up": {
+          "uv": [
+            5.5,
+            12,
+            5.75,
+            13
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_24",
+      "from": [
+        10.5,
+        10,
+        2.5
+      ],
+      "to": [
+        11,
+        10,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b9d924dd-103a-5715-b42b-a183b4273d3b",
+      "faces": {
+        "up": {
+          "uv": [
+            10.5,
+            2.5,
+            11,
+            3.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_25",
+      "from": [
+        10.5,
+        10,
+        12
+      ],
+      "to": [
+        11,
+        10,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6e7fde8c-efe8-5f7b-bd62-1559b40deff1",
+      "faces": {
+        "up": {
+          "uv": [
+            10.5,
+            12,
+            11,
+            13
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_26",
+      "from": [
+        5,
+        10,
+        2.5
+      ],
+      "to": [
+        5.5,
+        10,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f4c44b9f-3d99-5a10-a5a2-2d684fd46464",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            2.5,
+            5.5,
+            3.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_27",
+      "from": [
+        5,
+        10,
+        12
+      ],
+      "to": [
+        5.5,
+        10,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d32c25b4-e140-5892-9f86-554e1d07fbf7",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            12,
+            5.5,
+            13
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_28",
+      "from": [
+        1.75,
+        11,
+        13
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ccc1a25d-e2c9-5756-9e6c-b40d2e7da050",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            2,
+            5,
+            3
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_29",
+      "from": [
+        11,
+        11,
+        13
+      ],
+      "to": [
+        14.25,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a26283ef-1d87-5f5c-8a19-0b22e0c1f6db",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            2,
+            14.25,
+            3
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_30",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4b0a55c0-4261-5c8e-8dfc-ac931c110413",
+      "faces": {
+        "south": {
+          "uv": [
+            5.25,
+            2,
+            10.75,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_31",
+      "from": [
+        1.75,
+        11,
+        13
+      ],
+      "to": [
+        14.25,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f694bf03-7f9e-50d7-99d8-4c46174cba99",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            13,
+            14.25,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            1.75,
+            2,
+            14.25,
+            5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            13,
+            2,
+            14,
+            5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            3,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_32",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6fa7bd8c-2bd5-5d70-8131-5082437d1968",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            1.75,
+            2,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_33",
+      "from": [
+        5.25,
+        10.75,
+        15
+      ],
+      "to": [
+        5.25,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8d69ca41-78e0-573e-8f9e-0f355194681a",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            4,
+            1,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_34",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "dedc7524-d5f8-5cbb-ae49-59045a776d01",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            0,
+            5,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_35",
+      "from": [
+        5,
+        10.75,
+        15
+      ],
+      "to": [
+        5.25,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6c625c0e-feb3-51c5-9b5e-77fcd46b7d57",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            0,
+            5.25,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_36",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ba58b5b8-c05d-5eb2-845a-cc2a3e118d40",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            5,
+            14.25,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_37",
+      "from": [
+        1.75,
+        14,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "342bb066-fcc4-5792-8b71-b2b862e0e25b",
+      "faces": {
+        "north": {
+          "uv": [
+            10.75,
+            1.75,
+            14.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_38",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9636ba86-a6d5-589b-bd60-ff4f07d43fc3",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            14,
+            5.25,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            1.75,
+            1.75,
+            5.25,
+            5.25
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            14,
+            1.75,
+            16,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_39",
+      "from": [
+        10.75,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a295f7c7-cd31-51b8-b1de-7906856ce7e8",
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            1.75,
+            16,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_40",
+      "from": [
+        10.75,
+        10.75,
+        15
+      ],
+      "to": [
+        10.75,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "92a25137-709e-546d-a7e7-18ad058bde70",
+      "faces": {
+        "west": {
+          "uv": [
+            15,
+            4,
+            16,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_41",
+      "from": [
+        11,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8ac1073d-4fa5-5b03-aa2f-f6991665aa60",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            0,
+            14.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_42",
+      "from": [
+        10.75,
+        10.75,
+        15
+      ],
+      "to": [
+        11,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "76d3dd2e-e8a5-56e0-afef-374842413ef2",
+      "faces": {
+        "down": {
+          "uv": [
+            10.75,
+            0,
+            11,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_43",
+      "from": [
+        11,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b6134dea-ee45-50b8-af45-c1ffc4eca7a2",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            5,
+            5,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_44",
+      "from": [
+        10.75,
+        14,
+        14
+      ],
+      "to": [
+        14.25,
+        14.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0f0a99ea-9f84-5e4d-8ad3-624701a324ad",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            1.75,
+            5.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_45",
+      "from": [
+        10.75,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "13d1080d-52a4-5d6e-a71d-6fd3521b7b29",
+      "faces": {
+        "up": {
+          "uv": [
+            10.75,
+            14,
+            14.25,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10.75,
+            1.75,
+            14.25,
+            5.25
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            1.75,
+            2,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_46",
+      "from": [
+        5,
+        10,
+        13
+      ],
+      "to": [
+        5,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bc96c270-85b8-5b4a-8fbc-d85cb3d15524",
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            5.25,
+            15,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_47",
+      "from": [
+        5,
+        10.75,
+        13
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a335b7c8-7c74-5523-ad73-3c8fa2139754",
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            5,
+            14,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_48",
+      "from": [
+        5,
+        6,
+        14
+      ],
+      "to": [
+        5,
+        10,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0e922f89-02ba-50d6-98b4-7412b75e00d3",
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            6,
+            15,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_49",
+      "from": [
+        11,
+        10,
+        13
+      ],
+      "to": [
+        11,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b02d3702-20e4-554a-b2c5-22d805fdec57",
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            5.25,
+            3,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_50",
+      "from": [
+        11,
+        10.75,
+        13
+      ],
+      "to": [
+        11,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2bf2f807-ebb3-5a76-b197-1ab3d4e6819d",
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            5,
+            3,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_51",
+      "from": [
+        11,
+        6,
+        14
+      ],
+      "to": [
+        11,
+        10,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "83c4aa94-6f97-5252-90c8-47e23f566882",
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            6,
+            2,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_52",
+      "from": [
+        5,
+        6,
+        14
+      ],
+      "to": [
+        11,
+        6,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "95713f41-a1e4-5bbe-b874-2bfe20f6c584",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            1,
+            11,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_53",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        12,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5abc77c4-26d8-5d0b-8da3-2f1a0cbd7859",
+      "faces": {
+        "up": {
+          "uv": [
+            5.25,
+            14,
+            10.75,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_54",
+      "from": [
+        5,
+        10,
+        13
+      ],
+      "to": [
+        11,
+        11,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a76ddcda-c794-5223-a4ec-ac46bf8e0bb7",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_55",
+      "from": [
+        5.25,
+        6,
+        15
+      ],
+      "to": [
+        10.75,
+        12,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2235eee4-e098-50e0-8d32-386b56eb9267",
+      "faces": {
+        "south": {
+          "uv": [
+            5.25,
+            4,
+            10.75,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_56",
+      "from": [
+        10.75,
+        6,
+        15
+      ],
+      "to": [
+        11,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "af79cc48-f9d7-5c6f-b16f-0dadd281fb83",
+      "faces": {
+        "south": {
+          "uv": [
+            10.75,
+            5.25,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_57",
+      "from": [
+        5,
+        6,
+        15
+      ],
+      "to": [
+        5.25,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3c8a3234-3af9-5413-83fc-92ec75d42ef8",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            5.25,
+            5.25,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_58",
+      "from": [
+        3,
+        4.5,
+        3
+      ],
+      "to": [
+        3,
+        5.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1f4819ce-246d-5f99-828a-3ef3390b7a25",
+      "faces": {
+        "west": {
+          "uv": [
+            3,
+            10.5,
+            5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_59",
+      "from": [
+        3,
+        5.5,
+        3
+      ],
+      "to": [
+        3,
+        6,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c4a2832e-7f2a-5b8b-a42e-290272af2c35",
+      "faces": {
+        "west": {
+          "uv": [
+            3,
+            10,
+            3.5,
+            10.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_60",
+      "from": [
+        13,
+        4.5,
+        3
+      ],
+      "to": [
+        13,
+        5.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "96882365-acb4-55b4-a853-f79d5b524cb1",
+      "faces": {
+        "east": {
+          "uv": [
+            11,
+            10.5,
+            13,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_61",
+      "from": [
+        13,
+        5.5,
+        3
+      ],
+      "to": [
+        13,
+        6,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6dab22e2-e08a-5452-a82d-1b08179700bc",
+      "faces": {
+        "east": {
+          "uv": [
+            12.5,
+            10,
+            13,
+            10.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_62",
+      "from": [
+        3,
+        6,
+        3
+      ],
+      "to": [
+        5,
+        6,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a75ea037-776f-52c5-80c9-1c6fd31facfb",
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            3,
+            5,
+            3.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_63",
+      "from": [
+        11,
+        6,
+        3
+      ],
+      "to": [
+        13,
+        6,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e3d190ea-2dc8-5c18-aeb7-5e33ad404f29",
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            3,
+            13,
+            3.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_64",
+      "from": [
+        5.5,
+        4.5,
+        5
+      ],
+      "to": [
+        10.5,
+        6,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "747b9e33-ae65-5561-a6c4-97943966d1de",
+      "faces": {
+        "south": {
+          "uv": [
+            5.5,
+            10,
+            10.5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_65",
+      "from": [
+        10.5,
+        4.5,
+        5
+      ],
+      "to": [
+        13,
+        5.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "16b601f8-05c7-5271-9a7a-61598dcaa752",
+      "faces": {
+        "south": {
+          "uv": [
+            10.5,
+            10.5,
+            13,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_66",
+      "from": [
+        3,
+        4.5,
+        5
+      ],
+      "to": [
+        5.5,
+        5.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0c2e6d53-f974-5598-a2ee-0f5295532ded",
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            10.5,
+            5.5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_67",
+      "from": [
+        3,
+        4.5,
+        3
+      ],
+      "to": [
+        13,
+        6,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f5832fe4-a9ad-589b-9fed-61aee3d3b2e1",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            11,
+            13,
+            13
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            3,
+            10,
+            13,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_68",
+      "from": [
+        3,
+        4.5,
+        11
+      ],
+      "to": [
+        3,
+        5.5,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "37083e13-fbb3-5a90-90fe-1a2428a968be",
+      "faces": {
+        "west": {
+          "uv": [
+            11,
+            10.5,
+            13,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_69",
+      "from": [
+        3,
+        5.5,
+        12
+      ],
+      "to": [
+        3,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9699e242-0cd3-59f2-a1e9-ea7b4fecae53",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            10,
+            13,
+            10.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_70",
+      "from": [
+        13,
+        4.5,
+        11
+      ],
+      "to": [
+        13,
+        5.5,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ff781837-121f-542d-9d64-28dfd3adf8e4",
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            10.5,
+            5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_71",
+      "from": [
+        13,
+        5.5,
+        12
+      ],
+      "to": [
+        13,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "680a33bb-87c4-567c-b7e2-3a6f279b17c4",
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            10,
+            4,
+            10.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_72",
+      "from": [
+        3,
+        6,
+        12
+      ],
+      "to": [
+        5,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "17ae5dab-17e7-5d50-aab7-b5d6d38a491f",
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            12,
+            5,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_73",
+      "from": [
+        11,
+        6,
+        12
+      ],
+      "to": [
+        13,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "367d22c9-1f19-57a1-a1b0-f90d654a50fb",
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            12,
+            13,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_74",
+      "from": [
+        5.5,
+        4.5,
+        11
+      ],
+      "to": [
+        10.5,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a4a8b33e-b8a4-5780-9281-a409d8904c2b",
+      "faces": {
+        "north": {
+          "uv": [
+            5.5,
+            10,
+            10.5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_75",
+      "from": [
+        10.5,
+        4.5,
+        11
+      ],
+      "to": [
+        13,
+        5.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2d00424b-575d-5d12-bb3f-c9d13cf691bd",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            10.5,
+            5.5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_76",
+      "from": [
+        3,
+        4.5,
+        11
+      ],
+      "to": [
+        5.5,
+        5.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "962aa0bf-1a98-5964-973e-ff4009dc8663",
+      "faces": {
+        "north": {
+          "uv": [
+            10.5,
+            10.5,
+            13,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_77",
+      "from": [
+        3,
+        4.5,
+        11
+      ],
+      "to": [
+        13,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8c52b436-24ac-5a1f-8e1a-0883a347e797",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            3,
+            13,
+            5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            3,
+            10,
+            13,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_78",
+      "from": [
+        2,
+        5.5,
+        3.5
+      ],
+      "to": [
+        2,
+        5.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bd10d149-0d74-5a48-841c-388de238b433",
+      "faces": {
+        "west": {
+          "uv": [
+            3.5,
+            10.25,
+            12,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_79",
+      "from": [
+        2,
+        5.75,
+        3.5
+      ],
+      "to": [
+        2,
+        6.5,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f1eed74c-3226-5196-9db7-4af207cbd1e2",
+      "faces": {
+        "west": {
+          "uv": [
+            3.5,
+            9.5,
+            4,
+            10.25
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_80",
+      "from": [
+        2,
+        5.75,
+        5
+      ],
+      "to": [
+        2,
+        6.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5f5fdca9-179c-51b1-92cb-16d627eb7240",
+      "faces": {
+        "west": {
+          "uv": [
+            5,
+            9.5,
+            11,
+            10.25
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_81",
+      "from": [
+        2,
+        6.5,
+        3.5
+      ],
+      "to": [
+        2,
+        10.75,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e4687af0-0866-5ad4-8a98-fcd5c4b47ffa",
+      "faces": {
+        "west": {
+          "uv": [
+            3.5,
+            5.25,
+            4,
+            9.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_82",
+      "from": [
+        2,
+        6.5,
+        10.5
+      ],
+      "to": [
+        2,
+        10.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0dc7c629-39c1-5dac-9532-1729a015af7e",
+      "faces": {
+        "west": {
+          "uv": [
+            10.5,
+            5.25,
+            11,
+            9.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_83",
+      "from": [
+        5.5,
+        5.5,
+        5
+      ],
+      "to": [
+        5.5,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3c6691a4-4a72-5e75-9141-69e58d58983d",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            10,
+            11,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_84",
+      "from": [
+        5.5,
+        10,
+        3.5
+      ],
+      "to": [
+        5.5,
+        10.75,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9c4f2d0a-f245-5733-8724-bdf17367a857",
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            5.25,
+            12.5,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_85",
+      "from": [
+        5.5,
+        10,
+        5
+      ],
+      "to": [
+        5.5,
+        10.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3dd36acd-cc6d-512e-9440-019cba63a93b",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            5.25,
+            11,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_86",
+      "from": [
+        2,
+        5.5,
+        3.5
+      ],
+      "to": [
+        3,
+        5.5,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a33e7c26-57e9-57ce-99b7-68d6bb15822e",
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            4,
+            3,
+            12.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_87",
+      "from": [
+        3,
+        5.5,
+        5
+      ],
+      "to": [
+        5.5,
+        5.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a1a8ca1a-12da-53f9-8f68-834b1a9640a9",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            5,
+            5.5,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_88",
+      "from": [
+        2,
+        10.75,
+        3.5
+      ],
+      "to": [
+        5.5,
+        10.75,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e065cfa7-9575-5f9b-9034-6c7903465925",
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            3.5,
+            5.5,
+            4
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_89",
+      "from": [
+        2,
+        10.75,
+        10.5
+      ],
+      "to": [
+        5.5,
+        10.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6d95aef8-7bac-51b7-a770-5cd51172a4d3",
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            10.5,
+            5.5,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_90",
+      "from": [
+        2,
+        5.5,
+        3.5
+      ],
+      "to": [
+        3,
+        10.75,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e3832335-7e1c-5056-9e3e-4c1505a8fc9a",
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            5.25,
+            14,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_91",
+      "from": [
+        3,
+        6,
+        3.5
+      ],
+      "to": [
+        5,
+        10.75,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f73e518f-18c1-5597-93b5-c1c6514db860",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            5.25,
+            13,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_92",
+      "from": [
+        5,
+        10,
+        3.5
+      ],
+      "to": [
+        5.5,
+        10.75,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bcb4e447-db46-563e-af73-12f89e8ec763",
+      "faces": {
+        "north": {
+          "uv": [
+            10.5,
+            5.25,
+            11,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_93",
+      "from": [
+        2,
+        5.5,
+        12
+      ],
+      "to": [
+        3,
+        10.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7b2e97fb-b946-58dd-b21e-5550a11c2371",
+      "faces": {
+        "south": {
+          "uv": [
+            2,
+            5.25,
+            3,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_94",
+      "from": [
+        3,
+        6,
+        12
+      ],
+      "to": [
+        5,
+        10.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "92c1de47-a4e9-5766-b383-0047fffcb220",
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            5.25,
+            5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_95",
+      "from": [
+        5,
+        10,
+        12
+      ],
+      "to": [
+        5.5,
+        10.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "39cc3962-0d42-5cdf-b746-b6a015a4fc4c",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            5.25,
+            5.5,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_96",
+      "from": [
+        10.5,
+        5.5,
+        5
+      ],
+      "to": [
+        10.5,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ac5c5617-9f20-5ca9-9d86-1dadd2373182",
+      "faces": {
+        "west": {
+          "uv": [
+            5,
+            10,
+            11,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_97",
+      "from": [
+        10.5,
+        10,
+        3.5
+      ],
+      "to": [
+        10.5,
+        10.75,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5a97adb2-cc48-5a65-b825-3916eb60ebf3",
+      "faces": {
+        "west": {
+          "uv": [
+            3.5,
+            5.25,
+            4,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_98",
+      "from": [
+        10.5,
+        10,
+        5
+      ],
+      "to": [
+        10.5,
+        10.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "26f5f100-7868-5d22-803e-c2b3986f3e68",
+      "faces": {
+        "west": {
+          "uv": [
+            5,
+            5.25,
+            11,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_99",
+      "from": [
+        14.0,
+        5.5,
+        3.5
+      ],
+      "to": [
+        14.0,
+        5.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e83b8a09-95d4-5067-bf5a-a855dde5814f",
+      "faces": {
+        "east": {
+          "uv": [
+            4,
+            10.25,
+            12.5,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_100",
+      "from": [
+        14.0,
+        5.75,
+        3.5
+      ],
+      "to": [
+        14.0,
+        6.5,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b75a07cf-b99f-5671-81d4-ab7899978de2",
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            9.5,
+            12.5,
+            10.25
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_101",
+      "from": [
+        14.0,
+        5.75,
+        5
+      ],
+      "to": [
+        14.0,
+        6.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "edf2bbb8-dcf7-5c2b-aaff-c40d260cc2a4",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            9.5,
+            11,
+            10.25
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_102",
+      "from": [
+        14.0,
+        6.5,
+        3.5
+      ],
+      "to": [
+        14.0,
+        10.75,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b119b7aa-d6b8-5a02-b908-4876016024e7",
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            5.25,
+            12.5,
+            9.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_103",
+      "from": [
+        14.0,
+        6.5,
+        10.5
+      ],
+      "to": [
+        14.0,
+        10.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5f013651-93ca-56c6-8d43-86a77a4eb338",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            5.25,
+            5.5,
+            9.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_104",
+      "from": [
+        13,
+        5.5,
+        3.5
+      ],
+      "to": [
+        14.0,
+        5.5,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "82254080-693a-5039-8002-bf7b8745b6e1",
+      "faces": {
+        "down": {
+          "uv": [
+            13,
+            4,
+            14.0,
+            12.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_105",
+      "from": [
+        10.5,
+        5.5,
+        5
+      ],
+      "to": [
+        13,
+        5.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a684e100-350f-526e-8468-9cff7945f9a6",
+      "faces": {
+        "down": {
+          "uv": [
+            10.5,
+            5,
+            13,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_106",
+      "from": [
+        10.5,
+        10.75,
+        3.5
+      ],
+      "to": [
+        14.0,
+        10.75,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a0472772-afc8-51f0-9f9e-77a3418431ab",
+      "faces": {
+        "up": {
+          "uv": [
+            10.5,
+            3.5,
+            14.0,
+            4
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_107",
+      "from": [
+        10.5,
+        10.75,
+        10.5
+      ],
+      "to": [
+        14.0,
+        10.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0e27e316-e264-5a9f-8cb9-87d2f9491f86",
+      "faces": {
+        "up": {
+          "uv": [
+            10.5,
+            10.5,
+            14.0,
+            11
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_108",
+      "from": [
+        13,
+        5.5,
+        3.5
+      ],
+      "to": [
+        14.0,
+        10.75,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "821fef93-c491-5834-ad9e-ec7b6b91c574",
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            5.25,
+            3,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_109",
+      "from": [
+        11,
+        6,
+        3.5
+      ],
+      "to": [
+        13,
+        10.75,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "132ef714-558b-5578-8af7-8a25b230097f",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            5.25,
+            5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_110",
+      "from": [
+        10.5,
+        10,
+        3.5
+      ],
+      "to": [
+        11,
+        10.75,
+        3.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1b1ed65c-c697-581f-8df7-0ac4ac609759",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5.25,
+            5.5,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_111",
+      "from": [
+        13,
+        5.5,
+        12
+      ],
+      "to": [
+        14.0,
+        10.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d3e51356-fa65-514a-b71f-71995ca59b81",
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            5.25,
+            14.0,
+            10.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_112",
+      "from": [
+        11,
+        6,
+        12
+      ],
+      "to": [
+        13,
+        10.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b6b45031-07df-5ce6-8e01-703a0effa67a",
+      "faces": {
+        "south": {
+          "uv": [
+            11,
+            5.25,
+            13,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_113",
+      "from": [
+        10.5,
+        10,
+        12
+      ],
+      "to": [
+        11,
+        10.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e7ea2849-9c17-5757-86cf-b1ab6866b1ad",
+      "faces": {
+        "south": {
+          "uv": [
+            10.5,
+            5.25,
+            11,
+            6
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_114",
+      "from": [
+        5.5,
+        10.75,
+        5
+      ],
+      "to": [
+        5.5,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "acfc6b54-3898-5c24-b1ca-68f07159324c",
+      "faces": {
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            3.0476190476190474
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_115",
+      "from": [
+        1.5,
+        6.5,
+        5
+      ],
+      "to": [
+        2,
+        6.5,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5cef8590-3639-539c-a49b-7ac61bd98156",
+      "faces": {
+        "down": {
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_116",
+      "from": [
+        1.5,
+        6.5,
+        5
+      ],
+      "to": [
+        1.75,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0a765e09-12f6-5eee-89b8-63af68e2d64e",
+      "faces": {
+        "north": {
+          "uv": [
+            15.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_117",
+      "from": [
+        1.75,
+        11.25,
+        5
+      ],
+      "to": [
+        2,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2f8bb2d4-b495-58d6-83df-6126e106353f",
+      "faces": {
+        "north": {
+          "uv": [
+            14.0,
+            0.0,
+            15.0,
+            1.5238095238095237
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_118",
+      "from": [
+        2,
+        11.25,
+        5
+      ],
+      "to": [
+        5,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7a8a83b1-9b4b-5f09-971f-fc9a64c44268",
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            0.0,
+            14.0,
+            1.5238095238095237
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_119",
+      "from": [
+        5,
+        11.25,
+        5
+      ],
+      "to": [
+        5.5,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b1f4c5f2-3384-597b-ab18-2ed8a561f1c3",
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            1.5238095238095237
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_120",
+      "from": [
+        1.5,
+        6.5,
+        10.5
+      ],
+      "to": [
+        2,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "63ab46a5-a14b-5268-9960-128fb4c37d00",
+      "faces": {
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_121",
+      "from": [
+        2,
+        10.75,
+        10.5
+      ],
+      "to": [
+        5,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b50f908e-fa75-5fdb-93a6-eaa8a953459c",
+      "faces": {
+        "south": {
+          "uv": [
+            2.0,
+            0.0,
+            14.0,
+            3.0476190476190474
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_122",
+      "from": [
+        5,
+        10.75,
+        10.5
+      ],
+      "to": [
+        5.5,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "729ca571-bade-57f6-a8b6-16f4928547a2",
+      "faces": {
+        "south": {
+          "uv": [
+            14.0,
+            0.0,
+            16.0,
+            3.0476190476190474
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_123",
+      "from": [
+        1.5,
+        6.5,
+        5
+      ],
+      "to": [
+        5.5,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9a6f154c-370b-56b3-83d5-f7d4f827ee87",
+      "faces": {
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 6
+        },
+        "west": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_124",
+      "from": [
+        10.5,
+        10.75,
+        5
+      ],
+      "to": [
+        10.5,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c54fad42-c73b-5e7f-b973-9119065db027",
+      "faces": {
+        "west": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            3.0476190476190474
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_125",
+      "from": [
+        14.0,
+        6.5,
+        5
+      ],
+      "to": [
+        14.5,
+        6.5,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "24180c59-1525-5fe6-afc5-91d3dd5eddc0",
+      "faces": {
+        "down": {
+          "uv": [
+            14.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_126",
+      "from": [
+        14.25,
+        6.5,
+        5
+      ],
+      "to": [
+        14.5,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c7db87cd-c3c5-566a-b978-f33030274735",
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            1.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_127",
+      "from": [
+        14.0,
+        11.25,
+        5
+      ],
+      "to": [
+        14.25,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "70ac709a-5394-57ab-8b46-82c0cad751f6",
+      "faces": {
+        "north": {
+          "uv": [
+            1.0,
+            0.0,
+            2.0,
+            1.5238095238095237
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_128",
+      "from": [
+        11,
+        11.25,
+        5
+      ],
+      "to": [
+        14.0,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9afe5cd5-6538-5177-84ac-65f19bd6dcfa",
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            0.0,
+            14.0,
+            1.5238095238095237
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_129",
+      "from": [
+        10.5,
+        11.25,
+        5
+      ],
+      "to": [
+        11,
+        11.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "14ab076e-352a-5a9e-8268-faf5bd4809b7",
+      "faces": {
+        "north": {
+          "uv": [
+            14.0,
+            0.0,
+            16.0,
+            1.5238095238095237
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_130",
+      "from": [
+        14.0,
+        6.5,
+        10.5
+      ],
+      "to": [
+        14.5,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "22213f27-4d14-50e4-95e3-b66f01ed5a14",
+      "faces": {
+        "south": {
+          "uv": [
+            14.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_131",
+      "from": [
+        11,
+        10.75,
+        10.5
+      ],
+      "to": [
+        14.0,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fda6c582-7374-58ae-966f-1502c03436cf",
+      "faces": {
+        "south": {
+          "uv": [
+            2.0,
+            0.0,
+            14.0,
+            3.0476190476190474
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_132",
+      "from": [
+        10.5,
+        10.75,
+        10.5
+      ],
+      "to": [
+        11,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5440b623-0531-5475-acf1-89206ea7a66b",
+      "faces": {
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            3.0476190476190474
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_133",
+      "from": [
+        10.5,
+        6.5,
+        5
+      ],
+      "to": [
+        14.5,
+        11.75,
+        10.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "60d4acb7-1e9c-5713-84d1-31fa61f23e69",
+      "faces": {
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 6
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_134",
+      "from": [
+        5.75,
+        10,
+        4
+      ],
+      "to": [
+        5.75,
+        11.25,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d6e43538-6a53-586c-92e4-b29f035b98d3",
+      "faces": {
+        "east": {
+          "uv": [
+            11,
+            4.75,
+            12,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_135",
+      "from": [
+        1.75,
+        5.75,
+        4
+      ],
+      "to": [
+        2,
+        5.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "008f4481-863d-5503-a1db-2b09b579580b",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            11,
+            2,
+            12
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_136",
+      "from": [
+        1.75,
+        5.75,
+        4
+      ],
+      "to": [
+        2,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5fc9663c-d159-5d53-8dad-dab1ab815276",
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            4.75,
+            14.25,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_137",
+      "from": [
+        2,
+        10.75,
+        4
+      ],
+      "to": [
+        3,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "30684fa0-380d-5e76-829f-649e19ac35a8",
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            4.75,
+            14,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_138",
+      "from": [
+        3,
+        10.75,
+        4
+      ],
+      "to": [
+        5,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "72037936-13e4-5e45-90df-081d3621aeea",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            4.75,
+            13,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_139",
+      "from": [
+        5.5,
+        10,
+        4
+      ],
+      "to": [
+        5.75,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4887547c-d250-56ff-b96e-daf5fe1bea0f",
+      "faces": {
+        "north": {
+          "uv": [
+            10.25,
+            4.75,
+            10.5,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_140",
+      "from": [
+        5,
+        10.75,
+        4
+      ],
+      "to": [
+        5.5,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "08239128-07b1-539a-9135-347fe3d091d7",
+      "faces": {
+        "north": {
+          "uv": [
+            10.5,
+            4.75,
+            11,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_141",
+      "from": [
+        1.75,
+        5.75,
+        5
+      ],
+      "to": [
+        2,
+        6.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "db2fbe32-5f2e-5919-9c05-b05244e5a099",
+      "faces": {
+        "south": {
+          "uv": [
+            1.75,
+            9.5,
+            2,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_142",
+      "from": [
+        5.5,
+        10,
+        5
+      ],
+      "to": [
+        5.75,
+        11.25,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4044667b-67b9-598c-a9cf-8fde9875e011",
+      "faces": {
+        "south": {
+          "uv": [
+            5.5,
+            4.75,
+            5.75,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_143",
+      "from": [
+        1.75,
+        5.75,
+        4
+      ],
+      "to": [
+        5.75,
+        11.25,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bbd79a9a-9ea3-5b74-8319-112c66e1c8e5",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            4,
+            5.75,
+            5
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            4,
+            4.75,
+            5,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_144",
+      "from": [
+        5.75,
+        10,
+        11
+      ],
+      "to": [
+        5.75,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "eef5b3f5-7056-512d-a9fd-32636b5a688a",
+      "faces": {
+        "east": {
+          "uv": [
+            4,
+            4.75,
+            5,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_145",
+      "from": [
+        1.75,
+        5.75,
+        11
+      ],
+      "to": [
+        2,
+        5.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c6c9dfb4-ee59-5ae1-9772-08e64a08f770",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            4,
+            2,
+            5
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_146",
+      "from": [
+        1.75,
+        5.75,
+        11
+      ],
+      "to": [
+        2,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b7d625e7-26f0-535f-bc19-fe2c1a745517",
+      "faces": {
+        "north": {
+          "uv": [
+            14,
+            4.75,
+            14.25,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_147",
+      "from": [
+        2,
+        10.75,
+        11
+      ],
+      "to": [
+        3,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3f9e4049-382c-57e3-b7f4-614009d15b76",
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            4.75,
+            14,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_148",
+      "from": [
+        3,
+        10.75,
+        11
+      ],
+      "to": [
+        5,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d6fc007f-4fb0-5bc2-9fe3-115acdd4386c",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            4.75,
+            13,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_149",
+      "from": [
+        5.5,
+        10,
+        11
+      ],
+      "to": [
+        5.75,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0d314661-b479-59b9-9c81-1addc6daa5de",
+      "faces": {
+        "north": {
+          "uv": [
+            10.25,
+            4.75,
+            10.5,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_150",
+      "from": [
+        5,
+        10.75,
+        11
+      ],
+      "to": [
+        5.5,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "71f77f10-7d60-59c6-acd4-649690b72cc4",
+      "faces": {
+        "north": {
+          "uv": [
+            10.5,
+            4.75,
+            11,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_151",
+      "from": [
+        1.75,
+        5.75,
+        12
+      ],
+      "to": [
+        2,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "10fde196-f848-5a67-84a7-ce83b754403a",
+      "faces": {
+        "south": {
+          "uv": [
+            1.75,
+            4.75,
+            2,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_152",
+      "from": [
+        2,
+        10.75,
+        12
+      ],
+      "to": [
+        3,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d285a43e-9a69-5b92-b3c5-a05255922558",
+      "faces": {
+        "south": {
+          "uv": [
+            2,
+            4.75,
+            3,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_153",
+      "from": [
+        3,
+        10.75,
+        12
+      ],
+      "to": [
+        5,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a0c7d6ca-bf80-579e-8098-222efd47ce48",
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            4.75,
+            5,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_154",
+      "from": [
+        5.5,
+        10,
+        12
+      ],
+      "to": [
+        5.75,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "83002185-948d-5d94-85a8-9c227e967f09",
+      "faces": {
+        "south": {
+          "uv": [
+            5.5,
+            4.75,
+            5.75,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_155",
+      "from": [
+        5,
+        10.75,
+        12
+      ],
+      "to": [
+        5.5,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cc7c2d0d-eef8-5ab0-a6b5-b8249ec35d20",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            4.75,
+            5.5,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_156",
+      "from": [
+        1.75,
+        5.75,
+        11
+      ],
+      "to": [
+        5.75,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "aecbb4b7-512c-52b4-b974-c571b4150705",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            11,
+            5.75,
+            12
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            11,
+            4.75,
+            12,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_157",
+      "from": [
+        10.25,
+        10,
+        4
+      ],
+      "to": [
+        10.25,
+        11.25,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8851a56d-221c-56d2-815e-2b96740b66fa",
+      "faces": {
+        "west": {
+          "uv": [
+            4,
+            4.75,
+            5,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_158",
+      "from": [
+        14.0,
+        5.75,
+        4
+      ],
+      "to": [
+        14.25,
+        5.75,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b27f0d7a-0434-5013-9aa3-d3ac3c078314",
+      "faces": {
+        "down": {
+          "uv": [
+            14.0,
+            11,
+            14.25,
+            12
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_159",
+      "from": [
+        14.0,
+        5.75,
+        4
+      ],
+      "to": [
+        14.25,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e73d9d52-1b70-50a1-a6cc-0054ebd15584",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            4.75,
+            2.0,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_160",
+      "from": [
+        13,
+        10.75,
+        4
+      ],
+      "to": [
+        14.0,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "87d82c22-b823-5056-a4f4-1da9c2ecb8cb",
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            4.75,
+            3,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_161",
+      "from": [
+        11,
+        10.75,
+        4
+      ],
+      "to": [
+        13,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "60dddddc-aa6e-5708-82f8-65b8f727bf47",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            4.75,
+            5,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_162",
+      "from": [
+        10.25,
+        10,
+        4
+      ],
+      "to": [
+        10.5,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d88e32ff-3838-5eef-88e2-3c059dea3322",
+      "faces": {
+        "north": {
+          "uv": [
+            5.5,
+            4.75,
+            5.75,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_163",
+      "from": [
+        10.5,
+        10.75,
+        4
+      ],
+      "to": [
+        11,
+        11.25,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cb939a4f-9718-50f1-a7e7-7b372a7a3875",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4.75,
+            5.5,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_164",
+      "from": [
+        14.0,
+        5.75,
+        5
+      ],
+      "to": [
+        14.25,
+        6.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "967f565a-65e6-5576-9934-8346ae99874f",
+      "faces": {
+        "south": {
+          "uv": [
+            14.0,
+            9.5,
+            14.25,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_165",
+      "from": [
+        10.25,
+        10,
+        5
+      ],
+      "to": [
+        10.5,
+        11.25,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8795391e-cf90-575d-b972-466e00fdc1e3",
+      "faces": {
+        "south": {
+          "uv": [
+            10.25,
+            4.75,
+            10.5,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_166",
+      "from": [
+        10.25,
+        5.75,
+        4
+      ],
+      "to": [
+        14.25,
+        11.25,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1a87fba9-07b8-5048-8ba2-e2094362995a",
+      "faces": {
+        "up": {
+          "uv": [
+            10.25,
+            4,
+            14.25,
+            5
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            11,
+            4.75,
+            12,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_167",
+      "from": [
+        10.25,
+        10,
+        11
+      ],
+      "to": [
+        10.25,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6326d064-243b-5cba-aab0-393b94e76e50",
+      "faces": {
+        "west": {
+          "uv": [
+            11,
+            4.75,
+            12,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_168",
+      "from": [
+        14.0,
+        5.75,
+        11
+      ],
+      "to": [
+        14.25,
+        5.75,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "97e514f4-197a-525a-9d03-e61ed82e3010",
+      "faces": {
+        "down": {
+          "uv": [
+            14.0,
+            4,
+            14.25,
+            5
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_169",
+      "from": [
+        14.0,
+        5.75,
+        11
+      ],
+      "to": [
+        14.25,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "79bb146f-9d55-50cd-a535-b36c41eab76e",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            4.75,
+            2.0,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_170",
+      "from": [
+        13,
+        10.75,
+        11
+      ],
+      "to": [
+        14.0,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5ecadd36-4cd8-5bb3-9d9c-9ae6bd8a4aed",
+      "faces": {
+        "north": {
+          "uv": [
+            2.0,
+            4.75,
+            3,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_171",
+      "from": [
+        11,
+        10.75,
+        11
+      ],
+      "to": [
+        13,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b3ce046c-0e09-5c90-be80-07b23a29b260",
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            4.75,
+            5,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_172",
+      "from": [
+        10.25,
+        10,
+        11
+      ],
+      "to": [
+        10.5,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "229a9ce3-373d-5145-ab81-8e5d9c2fac50",
+      "faces": {
+        "north": {
+          "uv": [
+            5.5,
+            4.75,
+            5.75,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_173",
+      "from": [
+        10.5,
+        10.75,
+        11
+      ],
+      "to": [
+        11,
+        11.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "69aaaf80-116d-50a4-ac28-87c3dd98d7a7",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4.75,
+            5.5,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_174",
+      "from": [
+        14.0,
+        5.75,
+        12
+      ],
+      "to": [
+        14.25,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d582f69b-c8b7-5ac0-a1bb-54c7a2be4966",
+      "faces": {
+        "south": {
+          "uv": [
+            14.0,
+            4.75,
+            14.25,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_175",
+      "from": [
+        13,
+        10.75,
+        12
+      ],
+      "to": [
+        14.0,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9891ecb6-3991-5bb9-94f0-fcdf12f818cc",
+      "faces": {
+        "south": {
+          "uv": [
+            13,
+            4.75,
+            14.0,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_176",
+      "from": [
+        11,
+        10.75,
+        12
+      ],
+      "to": [
+        13,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "11648675-c90d-5d5d-bcd5-c1489490d1a2",
+      "faces": {
+        "south": {
+          "uv": [
+            11,
+            4.75,
+            13,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_177",
+      "from": [
+        10.25,
+        10,
+        12
+      ],
+      "to": [
+        10.5,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fc507049-6f39-559c-aeca-19e11c6fcea0",
+      "faces": {
+        "south": {
+          "uv": [
+            10.25,
+            4.75,
+            10.5,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_178",
+      "from": [
+        10.5,
+        10.75,
+        12
+      ],
+      "to": [
+        11,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f993b4b6-2137-5e81-899d-56712e4da784",
+      "faces": {
+        "south": {
+          "uv": [
+            10.5,
+            4.75,
+            11,
+            5.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_179",
+      "from": [
+        10.25,
+        5.75,
+        11
+      ],
+      "to": [
+        14.25,
+        11.25,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1b05300d-3c9c-5812-90ed-5dfbc5257892",
+      "faces": {
+        "up": {
+          "uv": [
+            10.25,
+            11,
+            14.25,
+            12
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            4,
+            4.75,
+            5,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_180",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        5,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "df115db9-eb18-5c8e-92e8-6b90cdc895d0",
+      "faces": {
+        "west": {
+          "uv": [
+            -0.05,
+            5,
+            0,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_181",
+      "from": [
+        11,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "740d367c-0f5f-530b-aae9-af5e54f86a0a",
+      "faces": {
+        "east": {
+          "uv": [
+            16,
+            5,
+            16.05,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_182",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8c97222c-f73a-5921-a2e3-04f16d396aec",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            16,
+            11,
+            16.05
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_183",
+      "from": [
+        5,
+        11,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5ce237eb-f41e-5b76-bb75-16c083eba7ca",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            -0.05,
+            11,
+            0
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_184",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        6.25,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e976a768-89d0-5881-857b-dda4e299f310",
+      "faces": {
+        "north": {
+          "uv": [
+            9.75,
+            5,
+            11,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_185",
+      "from": [
+        9.75,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9802554f-fc65-5780-9c2e-1168254700dc",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            6.25,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_186",
+      "from": [
+        6.25,
+        5,
+        -0.05
+      ],
+      "to": [
+        9.75,
+        6.25,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "de660e96-fad9-56c5-88f2-7e6988570f0f",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            9.75,
+            9.75,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_187",
+      "from": [
+        6.25,
+        9.75,
+        -0.05
+      ],
+      "to": [
+        9.75,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "16d3ee08-5faa-5375-9327-4424ab5be884",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            5,
+            9.75,
+            6.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_188",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        6.25,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ee2838fb-1583-54df-bc94-990e2e1496b3",
+      "faces": {
+        "west": {
+          "uv": [
+            -0.8,
+            6.25,
+            -0.05,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_189",
+      "from": [
+        9.75,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b74c7c7f-d5fd-5bd2-8af4-4f1d4a591b09",
+      "faces": {
+        "east": {
+          "uv": [
+            16.05,
+            6.25,
+            16.8,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_190",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        6.25,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "744eb782-4f63-5438-8320-5bb5db440f2e",
+      "faces": {
+        "down": {
+          "uv": [
+            6.25,
+            16.05,
+            9.75,
+            16.8
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_191",
+      "from": [
+        6.25,
+        9.75,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5116ad41-7676-5cd6-a065-c27076304558",
+      "faces": {
+        "up": {
+          "uv": [
+            6.25,
+            -0.8,
+            9.75,
+            -0.05
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_192",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0914d492-dafc-5ff7-8c3a-4afbfbdb64f9",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            6.25,
+            9.75,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_193",
+      "from": [
+        2.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        4.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "194561c5-7cfa-5a91-bbcc-91bcc54c6727",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 8
+        }
+      }
+    },
+    {
+      "name": "resonance_controller_194",
+      "from": [
+        11.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        13.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "316cef4e-64ef-57eb-9192-09fa303e4fc8",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 9
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "ec7277be-915c-55c5-a87b-b43bff40ec1c",
+    "eb62cbbd-8957-53c2-9747-e00f8a39aa90",
+    "4389672d-3335-5772-be4f-059aa41af313",
+    "cb05c0ac-9e1c-5cc5-a271-70d38348a094",
+    "c50c3fa9-ced0-5ea0-b8a8-bf3f31f32839",
+    "492e539a-0516-5427-8e68-5378e45176dc",
+    "2f1b91fc-2f2c-5069-917d-781faf625b84",
+    "7fc599f5-8998-5faf-872d-f389c602cfcb",
+    "2300f203-69c7-50c9-a1d0-ab6e5b669d97",
+    "d5a1f937-4adf-59d0-9fc5-30e1a72ae4da",
+    "dc69776a-71c7-5b65-a8c6-15a6113daf1c",
+    "93341236-b187-53bc-b5ff-47bc2461e09a",
+    "99233bfb-9dae-52cf-8c3f-e85e174616ba",
+    "9b07d81c-6d62-5542-a14d-0d3aac1b4a43",
+    "dc856823-06e8-562e-ada9-87e48c0f28b4",
+    "8b436038-8f87-5bb8-b93e-0ee2a67bd5cb",
+    "edbe23ba-a0c0-5d84-8c8f-1e3e365e78d9",
+    "e4c941fb-91a5-5a28-bece-d888ac1f209a",
+    "4f561c1f-145c-5277-8102-9f707edc46d7",
+    "52d9c34a-e57d-5eaa-b941-b8f26fcbddce",
+    "ca085c52-bbd7-5795-9bef-31defc0c21f2",
+    "64d1eaf5-347c-5f0f-9894-e67aa26d5d95",
+    "faba78b2-dd07-5af5-81be-9ce1315f354e",
+    "b9d924dd-103a-5715-b42b-a183b4273d3b",
+    "6e7fde8c-efe8-5f7b-bd62-1559b40deff1",
+    "f4c44b9f-3d99-5a10-a5a2-2d684fd46464",
+    "d32c25b4-e140-5892-9f86-554e1d07fbf7",
+    "ccc1a25d-e2c9-5756-9e6c-b40d2e7da050",
+    "a26283ef-1d87-5f5c-8a19-0b22e0c1f6db",
+    "4b0a55c0-4261-5c8e-8dfc-ac931c110413",
+    "f694bf03-7f9e-50d7-99d8-4c46174cba99",
+    "6fa7bd8c-2bd5-5d70-8131-5082437d1968",
+    "8d69ca41-78e0-573e-8f9e-0f355194681a",
+    "dedc7524-d5f8-5cbb-ae49-59045a776d01",
+    "6c625c0e-feb3-51c5-9b5e-77fcd46b7d57",
+    "ba58b5b8-c05d-5eb2-845a-cc2a3e118d40",
+    "342bb066-fcc4-5792-8b71-b2b862e0e25b",
+    "9636ba86-a6d5-589b-bd60-ff4f07d43fc3",
+    "a295f7c7-cd31-51b8-b1de-7906856ce7e8",
+    "92a25137-709e-546d-a7e7-18ad058bde70",
+    "8ac1073d-4fa5-5b03-aa2f-f6991665aa60",
+    "76d3dd2e-e8a5-56e0-afef-374842413ef2",
+    "b6134dea-ee45-50b8-af45-c1ffc4eca7a2",
+    "0f0a99ea-9f84-5e4d-8ad3-624701a324ad",
+    "13d1080d-52a4-5d6e-a71d-6fd3521b7b29",
+    "bc96c270-85b8-5b4a-8fbc-d85cb3d15524",
+    "a335b7c8-7c74-5523-ad73-3c8fa2139754",
+    "0e922f89-02ba-50d6-98b4-7412b75e00d3",
+    "b02d3702-20e4-554a-b2c5-22d805fdec57",
+    "2bf2f807-ebb3-5a76-b197-1ab3d4e6819d",
+    "83c4aa94-6f97-5252-90c8-47e23f566882",
+    "95713f41-a1e4-5bbe-b874-2bfe20f6c584",
+    "5abc77c4-26d8-5d0b-8da3-2f1a0cbd7859",
+    "a76ddcda-c794-5223-a4ec-ac46bf8e0bb7",
+    "2235eee4-e098-50e0-8d32-386b56eb9267",
+    "af79cc48-f9d7-5c6f-b16f-0dadd281fb83",
+    "3c8a3234-3af9-5413-83fc-92ec75d42ef8",
+    "1f4819ce-246d-5f99-828a-3ef3390b7a25",
+    "c4a2832e-7f2a-5b8b-a42e-290272af2c35",
+    "96882365-acb4-55b4-a853-f79d5b524cb1",
+    "6dab22e2-e08a-5452-a82d-1b08179700bc",
+    "a75ea037-776f-52c5-80c9-1c6fd31facfb",
+    "e3d190ea-2dc8-5c18-aeb7-5e33ad404f29",
+    "747b9e33-ae65-5561-a6c4-97943966d1de",
+    "16b601f8-05c7-5271-9a7a-61598dcaa752",
+    "0c2e6d53-f974-5598-a2ee-0f5295532ded",
+    "f5832fe4-a9ad-589b-9fed-61aee3d3b2e1",
+    "37083e13-fbb3-5a90-90fe-1a2428a968be",
+    "9699e242-0cd3-59f2-a1e9-ea7b4fecae53",
+    "ff781837-121f-542d-9d64-28dfd3adf8e4",
+    "680a33bb-87c4-567c-b7e2-3a6f279b17c4",
+    "17ae5dab-17e7-5d50-aab7-b5d6d38a491f",
+    "367d22c9-1f19-57a1-a1b0-f90d654a50fb",
+    "a4a8b33e-b8a4-5780-9281-a409d8904c2b",
+    "2d00424b-575d-5d12-bb3f-c9d13cf691bd",
+    "962aa0bf-1a98-5964-973e-ff4009dc8663",
+    "8c52b436-24ac-5a1f-8e1a-0883a347e797",
+    "bd10d149-0d74-5a48-841c-388de238b433",
+    "f1eed74c-3226-5196-9db7-4af207cbd1e2",
+    "5f5fdca9-179c-51b1-92cb-16d627eb7240",
+    "e4687af0-0866-5ad4-8a98-fcd5c4b47ffa",
+    "0dc7c629-39c1-5dac-9532-1729a015af7e",
+    "3c6691a4-4a72-5e75-9141-69e58d58983d",
+    "9c4f2d0a-f245-5733-8724-bdf17367a857",
+    "3dd36acd-cc6d-512e-9440-019cba63a93b",
+    "a33e7c26-57e9-57ce-99b7-68d6bb15822e",
+    "a1a8ca1a-12da-53f9-8f68-834b1a9640a9",
+    "e065cfa7-9575-5f9b-9034-6c7903465925",
+    "6d95aef8-7bac-51b7-a770-5cd51172a4d3",
+    "e3832335-7e1c-5056-9e3e-4c1505a8fc9a",
+    "f73e518f-18c1-5597-93b5-c1c6514db860",
+    "bcb4e447-db46-563e-af73-12f89e8ec763",
+    "7b2e97fb-b946-58dd-b21e-5550a11c2371",
+    "92c1de47-a4e9-5766-b383-0047fffcb220",
+    "39cc3962-0d42-5cdf-b746-b6a015a4fc4c",
+    "ac5c5617-9f20-5ca9-9d86-1dadd2373182",
+    "5a97adb2-cc48-5a65-b825-3916eb60ebf3",
+    "26f5f100-7868-5d22-803e-c2b3986f3e68",
+    "e83b8a09-95d4-5067-bf5a-a855dde5814f",
+    "b75a07cf-b99f-5671-81d4-ab7899978de2",
+    "edf2bbb8-dcf7-5c2b-aaff-c40d260cc2a4",
+    "b119b7aa-d6b8-5a02-b908-4876016024e7",
+    "5f013651-93ca-56c6-8d43-86a77a4eb338",
+    "82254080-693a-5039-8002-bf7b8745b6e1",
+    "a684e100-350f-526e-8468-9cff7945f9a6",
+    "a0472772-afc8-51f0-9f9e-77a3418431ab",
+    "0e27e316-e264-5a9f-8cb9-87d2f9491f86",
+    "821fef93-c491-5834-ad9e-ec7b6b91c574",
+    "132ef714-558b-5578-8af7-8a25b230097f",
+    "1b1ed65c-c697-581f-8df7-0ac4ac609759",
+    "d3e51356-fa65-514a-b71f-71995ca59b81",
+    "b6b45031-07df-5ce6-8e01-703a0effa67a",
+    "e7ea2849-9c17-5757-86cf-b1ab6866b1ad",
+    "acfc6b54-3898-5c24-b1ca-68f07159324c",
+    "5cef8590-3639-539c-a49b-7ac61bd98156",
+    "0a765e09-12f6-5eee-89b8-63af68e2d64e",
+    "2f8bb2d4-b495-58d6-83df-6126e106353f",
+    "7a8a83b1-9b4b-5f09-971f-fc9a64c44268",
+    "b1f4c5f2-3384-597b-ab18-2ed8a561f1c3",
+    "63ab46a5-a14b-5268-9960-128fb4c37d00",
+    "b50f908e-fa75-5fdb-93a6-eaa8a953459c",
+    "729ca571-bade-57f6-a8b6-16f4928547a2",
+    "9a6f154c-370b-56b3-83d5-f7d4f827ee87",
+    "c54fad42-c73b-5e7f-b973-9119065db027",
+    "24180c59-1525-5fe6-afc5-91d3dd5eddc0",
+    "c7db87cd-c3c5-566a-b978-f33030274735",
+    "70ac709a-5394-57ab-8b46-82c0cad751f6",
+    "9afe5cd5-6538-5177-84ac-65f19bd6dcfa",
+    "14ab076e-352a-5a9e-8268-faf5bd4809b7",
+    "22213f27-4d14-50e4-95e3-b66f01ed5a14",
+    "fda6c582-7374-58ae-966f-1502c03436cf",
+    "5440b623-0531-5475-acf1-89206ea7a66b",
+    "60d4acb7-1e9c-5713-84d1-31fa61f23e69",
+    "d6e43538-6a53-586c-92e4-b29f035b98d3",
+    "008f4481-863d-5503-a1db-2b09b579580b",
+    "5fc9663c-d159-5d53-8dad-dab1ab815276",
+    "30684fa0-380d-5e76-829f-649e19ac35a8",
+    "72037936-13e4-5e45-90df-081d3621aeea",
+    "4887547c-d250-56ff-b96e-daf5fe1bea0f",
+    "08239128-07b1-539a-9135-347fe3d091d7",
+    "db2fbe32-5f2e-5919-9c05-b05244e5a099",
+    "4044667b-67b9-598c-a9cf-8fde9875e011",
+    "bbd79a9a-9ea3-5b74-8319-112c66e1c8e5",
+    "eef5b3f5-7056-512d-a9fd-32636b5a688a",
+    "c6c9dfb4-ee59-5ae1-9772-08e64a08f770",
+    "b7d625e7-26f0-535f-bc19-fe2c1a745517",
+    "3f9e4049-382c-57e3-b7f4-614009d15b76",
+    "d6fc007f-4fb0-5bc2-9fe3-115acdd4386c",
+    "0d314661-b479-59b9-9c81-1addc6daa5de",
+    "71f77f10-7d60-59c6-acd4-649690b72cc4",
+    "10fde196-f848-5a67-84a7-ce83b754403a",
+    "d285a43e-9a69-5b92-b3c5-a05255922558",
+    "a0c7d6ca-bf80-579e-8098-222efd47ce48",
+    "83002185-948d-5d94-85a8-9c227e967f09",
+    "cc7c2d0d-eef8-5ab0-a6b5-b8249ec35d20",
+    "aecbb4b7-512c-52b4-b974-c571b4150705",
+    "8851a56d-221c-56d2-815e-2b96740b66fa",
+    "b27f0d7a-0434-5013-9aa3-d3ac3c078314",
+    "e73d9d52-1b70-50a1-a6cc-0054ebd15584",
+    "87d82c22-b823-5056-a4f4-1da9c2ecb8cb",
+    "60dddddc-aa6e-5708-82f8-65b8f727bf47",
+    "d88e32ff-3838-5eef-88e2-3c059dea3322",
+    "cb939a4f-9718-50f1-a7e7-7b372a7a3875",
+    "967f565a-65e6-5576-9934-8346ae99874f",
+    "8795391e-cf90-575d-b972-466e00fdc1e3",
+    "1a87fba9-07b8-5048-8ba2-e2094362995a",
+    "6326d064-243b-5cba-aab0-393b94e76e50",
+    "97e514f4-197a-525a-9d03-e61ed82e3010",
+    "79bb146f-9d55-50cd-a535-b36c41eab76e",
+    "5ecadd36-4cd8-5bb3-9d9c-9ae6bd8a4aed",
+    "b3ce046c-0e09-5c90-be80-07b23a29b260",
+    "229a9ce3-373d-5145-ab81-8e5d9c2fac50",
+    "69aaaf80-116d-50a4-ac28-87c3dd98d7a7",
+    "d582f69b-c8b7-5ac0-a1bb-54c7a2be4966",
+    "9891ecb6-3991-5bb9-94f0-fcdf12f818cc",
+    "11648675-c90d-5d5d-bcd5-c1489490d1a2",
+    "fc507049-6f39-559c-aeca-19e11c6fcea0",
+    "f993b4b6-2137-5e81-899d-56712e4da784",
+    "1b05300d-3c9c-5812-90ed-5dfbc5257892",
+    "df115db9-eb18-5c8e-92e8-6b90cdc895d0",
+    "740d367c-0f5f-530b-aae9-af5e54f86a0a",
+    "8c97222c-f73a-5921-a2e3-04f16d396aec",
+    "5ce237eb-f41e-5b76-bb75-16c083eba7ca",
+    "e976a768-89d0-5881-857b-dda4e299f310",
+    "9802554f-fc65-5780-9c2e-1168254700dc",
+    "de660e96-fad9-56c5-88f2-7e6988570f0f",
+    "16d3ee08-5faa-5375-9327-4424ab5be884",
+    "ee2838fb-1583-54df-bc94-990e2e1496b3",
+    "b74c7c7f-d5fd-5bd2-8af4-4f1d4a591b09",
+    "744eb782-4f63-5438-8320-5bb5db440f2e",
+    "5116ad41-7676-5cd6-a065-c27076304558",
+    "0914d492-dafc-5ff7-8c3a-4afbfbdb64f9",
+    "194561c5-7cfa-5a91-bbcc-91bcc54c6727",
+    "316cef4e-64ef-57eb-9192-09fa303e4fc8"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "chassis_dark.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "chassis_steel.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAARUlEQVR4nGNsbW1lIAWwfPnyhSQNTCSpZqCHBhY4i4eHB87G4zEWYhQNck8zkaqBBb80PCTgYUhAA3JYk+kk0v1AamoFALyDEHM2qlXmAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "a1135b61-4508-5029-b94b-d04c5493e549",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "chassis_contact.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGPcUhfNQApg+fHjB0kamEhSzUAPDSxwFgcHB5yNx2MsxCga5J5mIlUDC37p79+/QxicnJxEaYCrI99JpPsB7koiAQDrNBCJxyWrPAAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "3a63a63c-2086-5221-ace7-b1a322b3ddc8",
+      "internal": true
+    },
+    {
+      "id": "4",
+      "name": "attachment_junction.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAdElEQVR4nOWSsQ3AIAwEA6JFrMAQXoDSu7MLQt+6QJEJRQrHfb7hhe5tFx+Y+XJLRJI+zgCAqI6IbJQeIDCziAD4HJ9zBnCfpJpzGnQpRc0+ya/4x0A6rtZqcGOMd+B8uTa01nrvBkdECuxqeGZr+ZKzSEcLKWYwPGnqdkwAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "7f8851ff-b985-5d5b-8f27-02af24c078fa",
+      "internal": true
+    },
+    {
+      "id": "5",
+      "name": "attachment_copper.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAaUlEQVR4nGM8PymDgWhw+PwNFghFpIZTN14wwTmqUiKPX33Fz2ZgYGA8Pynj8PkbtoYaxLjn1I0XLHCOqpTIvgsPZcW4IaZiZTMwMCCcRCRgGtVABKBnKN1+9gYenbjYDAwMLJAUQrwNACfKNWdRRSGqAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "8cc5eda3-18a9-5344-99d8-51afbce4f6b6",
+      "internal": true
+    },
+    {
+      "id": "6",
+      "name": "attachment_oscillator.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAA1UlEQVR4nI2SMQ6CQBBFR7OXALa3sSIUJl5ir0DDHbgKjVfgEiQYJxgSGvsFEisbe6NDRp2FDb/Z8Pe/GXZnN3mew2ohoqJlJWCtfQMAkCRJWZaeqDGG6k4Ap/e7WES7W0MBrfUX4PQhPrrluw9DUiJdN9XQj2yGUUAlmFGeNAAM/VhDRczjef/rwOkszdgsTgUxM7/EurbtwlU5QBgFQz9emrMw4UdbWvhMYps/O3FosmgIghHXOnVwN5bMqYMxhoY9y8w8DUSkyS+JH6hCRGutJyr0Ar6raXpNmbn1AAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "0dc4438a-0662-5ada-89d6-1b44d10ae47d",
+      "internal": true
+    },
+    {
+      "id": "7",
+      "name": "attachment_cartridge.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAq0lEQVR4nGOsrKxkIBqcOXOGBUIRqeHJkycgDQwMDBoaGgRV37hxg4GBAaqBgYFh8+EzVu6Ox3bux6ra19YEwmAiaHBSaiwyl7AGNEADDfNmL0bmIjxdmel+8N6vykx3rNquXHmLboO5kRGyCjQuHCA0nDx3DiGMxDVH1YnFD2gq0AzCogGX2RCA8PSVK2+FQSRC7sqV3Tg1QNIJMYDlzJkzT548IVI1AwMDANOpN3NIMaS8AAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "2f3a040c-f67f-5926-9e1f-41e16097b655",
+      "internal": true
+    },
+    {
+      "id": "8",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "ebdf4e2e-cf95-515a-8149-83e9bb85c8c0",
+      "internal": true
+    },
+    {
+      "id": "9",
+      "name": "power_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwzNFSIFJ1yrUHIA0MDAwa9lYEVd84eAxqAzKfKCdBQNzJCwy4wSJzAwiDCU3iVFkWLgZ2DQQBE6UazLqm4WLQy0kscBYk4DADFx6gFNuA1TxMALWByHTBwMDASGryBgB8iBzFejJKvgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "dcf2665e-8cf2-5bcf-8292-ffdad26c2702",
+      "internal": true
+    }
+  ]
+}

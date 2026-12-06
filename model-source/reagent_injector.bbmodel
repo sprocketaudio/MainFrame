@@ -1,0 +1,3789 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "reagent_injector",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "reagent_injector_1",
+      "from": [
+        4.5,
+        4.5,
+        0
+      ],
+      "to": [
+        5,
+        4.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ef8f09f3-54f2-5008-a333-35f41d42c2bc",
+      "faces": {
+        "down": {
+          "uv": [
+            4.5,
+            13.5,
+            5,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_2",
+      "from": [
+        11,
+        4.5,
+        0
+      ],
+      "to": [
+        11.5,
+        4.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4d895121-db6f-5234-bcf3-766c1ed864b8",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            13.5,
+            11.5,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_3",
+      "from": [
+        5,
+        4.5,
+        0
+      ],
+      "to": [
+        11,
+        4.5,
+        2
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0cdcbdd0-4fa9-5ae7-8955-6b17379f91dd",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            14,
+            11,
+            16
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_4",
+      "from": [
+        4.5,
+        4.5,
+        0
+      ],
+      "to": [
+        5,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3d2ad9ce-b89a-5be3-96c8-8e1aa23d4657",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_5",
+      "from": [
+        11,
+        4.5,
+        0
+      ],
+      "to": [
+        11.5,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f104f44b-7931-5747-a67a-54f811586280",
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            4.5,
+            5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_6",
+      "from": [
+        5,
+        4.5,
+        0
+      ],
+      "to": [
+        11,
+        5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "97741e10-612a-579a-acbe-2b413e5ecd9c",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            11,
+            11,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_7",
+      "from": [
+        5,
+        11,
+        0
+      ],
+      "to": [
+        11,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e5501fb4-99aa-50bc-aaf8-75c2d0ad570b",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4.5,
+            11,
+            5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_8",
+      "from": [
+        4.5,
+        4.5,
+        2.5
+      ],
+      "to": [
+        5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "03a56658-49fb-591e-98d8-14d9ce97b04e",
+      "faces": {
+        "south": {
+          "uv": [
+            4.5,
+            4.5,
+            5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_9",
+      "from": [
+        11,
+        4.5,
+        2.5
+      ],
+      "to": [
+        11.5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "394a9954-5fe6-593f-953b-85ee11f502f3",
+      "faces": {
+        "south": {
+          "uv": [
+            11,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_10",
+      "from": [
+        5,
+        10,
+        2.5
+      ],
+      "to": [
+        11,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6e4d49ab-97e6-52ef-bc61-ced39a48c789",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            4.5,
+            11,
+            6
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_11",
+      "from": [
+        4.5,
+        4.5,
+        0
+      ],
+      "to": [
+        11.5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "87c80928-8ca1-524c-bb66-5e5d95e66c20",
+      "faces": {
+        "up": {
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            2.5
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            0,
+            4.5,
+            2.5,
+            11.5
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            13.5,
+            4.5,
+            16,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_12",
+      "from": [
+        5,
+        6,
+        2.5
+      ],
+      "to": [
+        5,
+        10,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b84b80c8-fd86-5e10-830a-7cedd2a4b246",
+      "faces": {
+        "west": {
+          "uv": [
+            2.5,
+            6,
+            4,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_13",
+      "from": [
+        5,
+        6,
+        11
+      ],
+      "to": [
+        5,
+        10,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "801ad11f-50df-54d6-bcc9-e73053c4ebbf",
+      "faces": {
+        "west": {
+          "uv": [
+            11,
+            6,
+            14,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_14",
+      "from": [
+        11,
+        6,
+        2.5
+      ],
+      "to": [
+        11,
+        10,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "293ee681-7943-5128-8de9-18c7a0b53315",
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            6,
+            13.5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_15",
+      "from": [
+        11,
+        6,
+        11
+      ],
+      "to": [
+        11,
+        10,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bca59f3a-6146-5c56-b062-f0e2f2d0e46b",
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            6,
+            5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_16",
+      "from": [
+        5,
+        6,
+        13
+      ],
+      "to": [
+        11,
+        6,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6155af74-8ace-5cd4-95f6-a25ee0057e4e",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            2,
+            11,
+            3
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_17",
+      "from": [
+        5,
+        10,
+        2.5
+      ],
+      "to": [
+        11,
+        10,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "de01d3d8-cd7c-524d-9e96-62061ec571f9",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            2.5,
+            11,
+            4
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_18",
+      "from": [
+        5,
+        10,
+        11
+      ],
+      "to": [
+        11,
+        10,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9f0f5c73-ec70-555d-afa7-88fe76e32fc0",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            11,
+            11,
+            13
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_19",
+      "from": [
+        1.75,
+        11,
+        13
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e8862dca-c11e-542b-8e8a-fa5a0bed96ac",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            2,
+            5,
+            3
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_20",
+      "from": [
+        11,
+        11,
+        13
+      ],
+      "to": [
+        14.25,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2bc512b9-5da9-5b1a-8379-2413141a1937",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            2,
+            14.25,
+            3
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_21",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "34c04660-475c-5cc0-8810-81b109596c34",
+      "faces": {
+        "south": {
+          "uv": [
+            5.25,
+            2,
+            10.75,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_22",
+      "from": [
+        1.75,
+        11,
+        13
+      ],
+      "to": [
+        14.25,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e8bd938a-7e79-53cd-8928-c3f339a50b9d",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            13,
+            14.25,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            1.75,
+            2,
+            14.25,
+            5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            13,
+            2,
+            14,
+            5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            3,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_23",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "59b419ad-88ec-59f5-8558-c3b4af02e873",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            1.75,
+            2,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_24",
+      "from": [
+        5.25,
+        10.75,
+        15
+      ],
+      "to": [
+        5.25,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "67a9496a-113d-56cd-9edb-b3bab4d1c7a4",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            4,
+            1,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_25",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0bf81bad-1bc0-5ddc-912f-911b2e82b2ab",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            0,
+            5,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_26",
+      "from": [
+        5,
+        10.75,
+        15
+      ],
+      "to": [
+        5.25,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "67bdb33a-43d4-5e62-8434-905c6d2e7d70",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            0,
+            5.25,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_27",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1e7d2a11-cf8b-5f7b-b2e2-9ef2a30296d7",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            5,
+            14.25,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_28",
+      "from": [
+        1.75,
+        14,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e0c42126-754f-5531-b668-0ffeceaeecf0",
+      "faces": {
+        "north": {
+          "uv": [
+            10.75,
+            1.75,
+            14.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_29",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c7e5364a-4034-5517-acc3-0ad75161d758",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            14,
+            5.25,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            1.75,
+            1.75,
+            5.25,
+            5.25
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            14,
+            1.75,
+            16,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_30",
+      "from": [
+        10.75,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a24de774-9b7c-593f-bb0a-a4b133a86b92",
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            1.75,
+            16,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_31",
+      "from": [
+        10.75,
+        10.75,
+        15
+      ],
+      "to": [
+        10.75,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fb44901b-6310-5403-8b7e-fd8f404a432a",
+      "faces": {
+        "west": {
+          "uv": [
+            15,
+            4,
+            16,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_32",
+      "from": [
+        11,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "aa9c8d62-837c-5557-82e7-4c9dc2cd4cd0",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            0,
+            14.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_33",
+      "from": [
+        10.75,
+        10.75,
+        15
+      ],
+      "to": [
+        11,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a394ce8e-73e7-5cf8-adb0-a56114be3383",
+      "faces": {
+        "down": {
+          "uv": [
+            10.75,
+            0,
+            11,
+            1
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_34",
+      "from": [
+        11,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "46918616-dbd0-5e82-9ad3-db5badc5b09a",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            5,
+            5,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_35",
+      "from": [
+        10.75,
+        14,
+        14
+      ],
+      "to": [
+        14.25,
+        14.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9abae704-a153-531c-a84c-1d00bd5493aa",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            1.75,
+            5.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_36",
+      "from": [
+        10.75,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2b46158b-fbcd-5038-ba43-14e9d4f62134",
+      "faces": {
+        "up": {
+          "uv": [
+            10.75,
+            14,
+            14.25,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            10.75,
+            1.75,
+            14.25,
+            5.25
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            1.75,
+            2,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_37",
+      "from": [
+        5,
+        10,
+        13
+      ],
+      "to": [
+        5,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fc8efc0d-9d42-535f-b955-96566ef51f19",
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            5.25,
+            15,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_38",
+      "from": [
+        5,
+        10.75,
+        13
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6ae9d51b-27dd-523c-a430-0b19d1ed1560",
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            5,
+            14,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_39",
+      "from": [
+        5,
+        6,
+        14
+      ],
+      "to": [
+        5,
+        10,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6b1a8aad-ad28-5020-bf9b-280f5cc9c415",
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            6,
+            15,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_40",
+      "from": [
+        11,
+        10,
+        13
+      ],
+      "to": [
+        11,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "afa82508-ab77-5345-94be-4582dead0ac7",
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            5.25,
+            3,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_41",
+      "from": [
+        11,
+        10.75,
+        13
+      ],
+      "to": [
+        11,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9b623440-27ba-55f9-85d6-c6a65cbb0103",
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            5,
+            3,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_42",
+      "from": [
+        11,
+        6,
+        14
+      ],
+      "to": [
+        11,
+        10,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "513661a4-57ab-56f2-9244-dbdb1e0b242d",
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            6,
+            2,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_43",
+      "from": [
+        5,
+        6,
+        14
+      ],
+      "to": [
+        11,
+        6,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "84e326ab-1d28-5b5b-8ba5-7d504745d749",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            1,
+            11,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_44",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        12,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a503f0b5-8493-5b86-9071-cdd938da50e0",
+      "faces": {
+        "up": {
+          "uv": [
+            5.25,
+            14,
+            10.75,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_45",
+      "from": [
+        5,
+        10,
+        13
+      ],
+      "to": [
+        11,
+        11,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8022b39e-a9bf-55bf-9d9e-3d0852f4b0b0",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_46",
+      "from": [
+        5.25,
+        6,
+        15
+      ],
+      "to": [
+        10.75,
+        12,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5b42508f-a974-5077-acf5-a754b96f7cc6",
+      "faces": {
+        "south": {
+          "uv": [
+            5.25,
+            4,
+            10.75,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_47",
+      "from": [
+        10.75,
+        6,
+        15
+      ],
+      "to": [
+        11,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c616c67d-3f50-52e7-b983-46bc5e9d3247",
+      "faces": {
+        "south": {
+          "uv": [
+            10.75,
+            5.25,
+            11,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_48",
+      "from": [
+        5,
+        6,
+        15
+      ],
+      "to": [
+        5.25,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5eb22599-dabe-5298-aa7d-5358cc291b86",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            5.25,
+            5.25,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_49",
+      "from": [
+        5,
+        3,
+        2
+      ],
+      "to": [
+        5,
+        4.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b66beb10-98ec-5c9d-b5a7-427d30e335c9",
+      "faces": {
+        "west": {
+          "uv": [
+            2,
+            11.5,
+            5,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_50",
+      "from": [
+        5,
+        3,
+        10
+      ],
+      "to": [
+        5,
+        4.5,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d0d2f9b7-a4cc-5672-b140-4ceb2b76dd33",
+      "faces": {
+        "west": {
+          "uv": [
+            10,
+            11.5,
+            13,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_51",
+      "from": [
+        5,
+        5,
+        2.5
+      ],
+      "to": [
+        5,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b450e836-a430-5281-b00b-7ae69e966525",
+      "faces": {
+        "west": {
+          "uv": [
+            2.5,
+            10,
+            13,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_52",
+      "from": [
+        5,
+        4.5,
+        2.5
+      ],
+      "to": [
+        5,
+        5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bfb80659-9887-5b5c-ae87-2441ca8fe1fc",
+      "faces": {
+        "west": {
+          "uv": [
+            2.5,
+            11,
+            5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_53",
+      "from": [
+        5,
+        4.5,
+        10
+      ],
+      "to": [
+        5,
+        5,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6ed84a1b-9cab-5acd-99f3-c3ad8fd5e700",
+      "faces": {
+        "west": {
+          "uv": [
+            10,
+            11,
+            13,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_54",
+      "from": [
+        11,
+        3,
+        2
+      ],
+      "to": [
+        11,
+        4.5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9aa90dcd-6020-5bb2-9c86-6af3d6485863",
+      "faces": {
+        "east": {
+          "uv": [
+            11,
+            11.5,
+            14,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_55",
+      "from": [
+        11,
+        3,
+        10
+      ],
+      "to": [
+        11,
+        4.5,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ce57f6e2-4420-5b85-867f-07d255000968",
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            11.5,
+            6,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_56",
+      "from": [
+        11,
+        5,
+        2.5
+      ],
+      "to": [
+        11,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8ed11d5b-8bcb-5e05-b617-0326921c087c",
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            10,
+            13.5,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_57",
+      "from": [
+        11,
+        4.5,
+        2.5
+      ],
+      "to": [
+        11,
+        5,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "187774d3-92ba-5f1f-a953-3229336bd342",
+      "faces": {
+        "east": {
+          "uv": [
+            11,
+            11,
+            13.5,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_58",
+      "from": [
+        11,
+        4.5,
+        10
+      ],
+      "to": [
+        11,
+        5,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3f4a7bf1-ae69-5940-89fa-e80e5df61025",
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            11,
+            6,
+            11.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_59",
+      "from": [
+        5,
+        3,
+        2
+      ],
+      "to": [
+        11,
+        4.5,
+        2
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "da80dbf6-1014-5d13-a8bb-e3878a727bb7",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            11.5,
+            11,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_60",
+      "from": [
+        5,
+        3,
+        2
+      ],
+      "to": [
+        11,
+        6,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "03785137-ce2d-5983-aa85-067a56925c05",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            3,
+            11,
+            14
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            5,
+            10,
+            11,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_61",
+      "from": [
+        4.5,
+        6,
+        4
+      ],
+      "to": [
+        5,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "40102d7e-4350-5bc7-ba7d-dc671e971e41",
+      "faces": {
+        "down": {
+          "uv": [
+            0.0,
+            0.0,
+            1.1428571428571428,
+            16.0
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_62",
+      "from": [
+        11,
+        6,
+        4
+      ],
+      "to": [
+        11.5,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "05c4672a-2e16-597a-9965-e6eb238c18b9",
+      "faces": {
+        "down": {
+          "uv": [
+            14.857142857142856,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_63",
+      "from": [
+        4.5,
+        6,
+        4
+      ],
+      "to": [
+        5,
+        12.5,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "243ac8f1-40b9-5b32-878a-cd371e93dde0",
+      "faces": {
+        "north": {
+          "uv": [
+            14.857142857142856,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_64",
+      "from": [
+        11,
+        6,
+        4
+      ],
+      "to": [
+        11.5,
+        12.5,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b29c147a-a828-5e93-a76e-7f4311a21aff",
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            1.1428571428571428,
+            16.0
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_65",
+      "from": [
+        5,
+        10,
+        4
+      ],
+      "to": [
+        11,
+        12.5,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "42878694-2f71-59e1-be21-0b3cfd39e376",
+      "faces": {
+        "north": {
+          "uv": [
+            1.1428571428571428,
+            0.0,
+            14.857142857142856,
+            6.153846153846154
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_66",
+      "from": [
+        4.5,
+        6,
+        11
+      ],
+      "to": [
+        5,
+        12.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "31f134d0-ff50-51bb-963e-183c6ae4ccb6",
+      "faces": {
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            1.1428571428571428,
+            16.0
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_67",
+      "from": [
+        11,
+        6,
+        11
+      ],
+      "to": [
+        11.5,
+        12.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b310ae20-b6ce-5424-a28d-32e9432670eb",
+      "faces": {
+        "south": {
+          "uv": [
+            14.857142857142856,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_68",
+      "from": [
+        5,
+        10,
+        11
+      ],
+      "to": [
+        11,
+        12.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cd566059-b76a-54e0-b3d7-e39828942d91",
+      "faces": {
+        "south": {
+          "uv": [
+            1.1428571428571428,
+            0.0,
+            14.857142857142856,
+            6.153846153846154
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_69",
+      "from": [
+        4.5,
+        6,
+        4
+      ],
+      "to": [
+        11.5,
+        12.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3f0f67b5-82b2-5b87-b5ce-1790beb631e5",
+      "faces": {
+        "west": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 7
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_70",
+      "from": [
+        4,
+        12.5,
+        3.5
+      ],
+      "to": [
+        4.5,
+        12.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a3968d9e-2865-54cb-ac40-b66d71ddbf85",
+      "faces": {
+        "down": {
+          "uv": [
+            4,
+            4.5,
+            4.5,
+            12.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_71",
+      "from": [
+        11.5,
+        12.5,
+        3.5
+      ],
+      "to": [
+        12,
+        12.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "668139ff-42ab-5160-824b-c66944d1c46f",
+      "faces": {
+        "down": {
+          "uv": [
+            11.5,
+            4.5,
+            12,
+            12.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_72",
+      "from": [
+        4.5,
+        12.5,
+        3.5
+      ],
+      "to": [
+        11.5,
+        12.5,
+        4
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d2eda96e-e6c8-5924-88c5-5c48758fc33f",
+      "faces": {
+        "down": {
+          "uv": [
+            4.5,
+            12,
+            11.5,
+            12.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_73",
+      "from": [
+        4.5,
+        12.5,
+        11
+      ],
+      "to": [
+        11.5,
+        12.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6982c242-c7ad-5398-8c67-4c10821d84b9",
+      "faces": {
+        "down": {
+          "uv": [
+            4.5,
+            4.5,
+            11.5,
+            5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_74",
+      "from": [
+        4,
+        14.5,
+        3.5
+      ],
+      "to": [
+        6,
+        14.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9e8853e6-ac0d-5f66-8dc8-4fcc1e7dfb87",
+      "faces": {
+        "up": {
+          "uv": [
+            4,
+            3.5,
+            6,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_75",
+      "from": [
+        10,
+        14.5,
+        3.5
+      ],
+      "to": [
+        12,
+        14.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "86873f10-ed9d-5d0d-86a1-e6e11ffc73e3",
+      "faces": {
+        "up": {
+          "uv": [
+            10,
+            3.5,
+            12,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_76",
+      "from": [
+        6,
+        14.5,
+        3.5
+      ],
+      "to": [
+        10,
+        14.5,
+        5.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ca91328c-5591-518c-a032-5689e334f5b0",
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            3.5,
+            10,
+            5.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_77",
+      "from": [
+        6,
+        14.5,
+        9
+      ],
+      "to": [
+        10,
+        14.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "23592c32-49b0-5f9d-b4e4-058cb1994113",
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            9,
+            10,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_78",
+      "from": [
+        4,
+        12.5,
+        3.5
+      ],
+      "to": [
+        12,
+        14.5,
+        11.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a6e20ef1-bb1b-541f-ba70-a2162d85da03",
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            1.5,
+            12,
+            3.5
+          ],
+          "texture": 4
+        },
+        "south": {
+          "uv": [
+            4,
+            1.5,
+            12,
+            3.5
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            3.5,
+            1.5,
+            11.5,
+            3.5
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            4.5,
+            1.5,
+            12.5,
+            3.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_79",
+      "from": [
+        6,
+        14.5,
+        5.5
+      ],
+      "to": [
+        10,
+        15.25,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e0dd0b93-a456-510e-8ddb-04d357770f83",
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            5.5,
+            10,
+            9
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            6,
+            0.75,
+            10,
+            1.5
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            6,
+            0.75,
+            10,
+            1.5
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            5.5,
+            0.75,
+            9,
+            1.5
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            7,
+            0.75,
+            10.5,
+            1.5
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_80",
+      "from": [
+        2.5,
+        5,
+        5
+      ],
+      "to": [
+        3,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "edee1619-37e7-5827-86d4-0697d0776c05",
+      "faces": {
+        "up": {
+          "uv": [
+            2.5,
+            5,
+            3,
+            10
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_81",
+      "from": [
+        4.5,
+        5,
+        5
+      ],
+      "to": [
+        5,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e460383b-6dd7-517f-995f-05b1ee96e4b1",
+      "faces": {
+        "up": {
+          "uv": [
+            4.5,
+            5,
+            5,
+            10
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_82",
+      "from": [
+        3,
+        5,
+        5
+      ],
+      "to": [
+        4.5,
+        5,
+        6
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "071a5e3f-a699-5415-8506-173646cbcfc8",
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            5,
+            4.5,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_83",
+      "from": [
+        3,
+        5,
+        9
+      ],
+      "to": [
+        4.5,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a007b581-33c7-59bf-8b87-09de05146fc5",
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            9,
+            4.5,
+            10
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_84",
+      "from": [
+        2.5,
+        3,
+        5
+      ],
+      "to": [
+        5,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8893c25a-155f-5955-96e3-6bea8627c825",
+      "faces": {
+        "down": {
+          "uv": [
+            2.5,
+            6,
+            5,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            11,
+            11,
+            13.5,
+            13
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            2.5,
+            11,
+            5,
+            13
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            5,
+            11,
+            10,
+            13
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_85",
+      "from": [
+        11,
+        5,
+        5
+      ],
+      "to": [
+        11.5,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "42441871-3172-5391-81fb-15b68b4d04bf",
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            5,
+            11.5,
+            10
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_86",
+      "from": [
+        13,
+        5,
+        5
+      ],
+      "to": [
+        13.5,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7c371692-19e6-5c0e-b9be-b64684d3bbb7",
+      "faces": {
+        "up": {
+          "uv": [
+            13,
+            5,
+            13.5,
+            10
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_87",
+      "from": [
+        11.5,
+        5,
+        5
+      ],
+      "to": [
+        13,
+        5,
+        6
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "91af3ce0-172b-5ff5-b6c8-92e4607df70f",
+      "faces": {
+        "up": {
+          "uv": [
+            11.5,
+            5,
+            13,
+            6
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_88",
+      "from": [
+        11.5,
+        5,
+        9
+      ],
+      "to": [
+        13,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1643fdb3-30f8-50c1-ba04-b11e38fc54ad",
+      "faces": {
+        "up": {
+          "uv": [
+            11.5,
+            9,
+            13,
+            10
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_89",
+      "from": [
+        11,
+        3,
+        5
+      ],
+      "to": [
+        13.5,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d2680ca8-7850-5c23-a819-0e3ce3dd533f",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            6,
+            13.5,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            2.5,
+            11,
+            5,
+            13
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            11,
+            11,
+            13.5,
+            13
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            6,
+            11,
+            11,
+            13
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_90",
+      "from": [
+        3,
+        5,
+        6
+      ],
+      "to": [
+        4.5,
+        6,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5d157c1a-a49e-5d30-9db6-3e904b23033b",
+      "faces": {
+        "up": {
+          "uv": [
+            3,
+            6,
+            4.5,
+            9
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            11.5,
+            10,
+            13,
+            11
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            3,
+            10,
+            4.5,
+            11
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            10,
+            9,
+            11
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            7,
+            10,
+            10,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_91",
+      "from": [
+        11.5,
+        5,
+        6
+      ],
+      "to": [
+        13,
+        6,
+        9
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e3f46e89-d879-598a-a540-e839b6f314ad",
+      "faces": {
+        "up": {
+          "uv": [
+            11.5,
+            6,
+            13,
+            9
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            3,
+            10,
+            4.5,
+            11
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11.5,
+            10,
+            13,
+            11
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            6,
+            10,
+            9,
+            11
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            7,
+            10,
+            10,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_92",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        5,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8b2559ae-9083-5265-bfe2-4167f0fe56d7",
+      "faces": {
+        "west": {
+          "uv": [
+            -0.05,
+            5,
+            0,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_93",
+      "from": [
+        11,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d3e5998e-8d8e-5704-a2c1-c8bd15e3c4cb",
+      "faces": {
+        "east": {
+          "uv": [
+            16,
+            5,
+            16.05,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_94",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c62fcdc2-2d78-5ecb-8d2c-4b8ada13d5eb",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            16,
+            11,
+            16.05
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_95",
+      "from": [
+        5,
+        11,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "47dfab06-9b67-5ca8-836d-29d251335e45",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            -0.05,
+            11,
+            0
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_96",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        6.25,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4110173d-905e-53c2-a60f-21594b326f97",
+      "faces": {
+        "north": {
+          "uv": [
+            9.75,
+            5,
+            11,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_97",
+      "from": [
+        9.75,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cb061f99-327f-5714-b22b-65db41fdc8e4",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            6.25,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_98",
+      "from": [
+        6.25,
+        5,
+        -0.05
+      ],
+      "to": [
+        9.75,
+        6.25,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7f5bae39-f124-558a-8740-23d120999670",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            9.75,
+            9.75,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_99",
+      "from": [
+        6.25,
+        9.75,
+        -0.05
+      ],
+      "to": [
+        9.75,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f656dd6e-3839-5d0d-ac71-d41fcc569b1a",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            5,
+            9.75,
+            6.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_100",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        6.25,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "52306def-1fee-50fa-ab91-3b427ba7b467",
+      "faces": {
+        "west": {
+          "uv": [
+            -0.8,
+            6.25,
+            -0.05,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_101",
+      "from": [
+        9.75,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0977710f-ada8-57c4-91b0-63b5b106e73b",
+      "faces": {
+        "east": {
+          "uv": [
+            16.05,
+            6.25,
+            16.8,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_102",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        6.25,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4df88f50-2576-52e0-b452-faff60a7f2c0",
+      "faces": {
+        "down": {
+          "uv": [
+            6.25,
+            16.05,
+            9.75,
+            16.8
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_103",
+      "from": [
+        6.25,
+        9.75,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8cbfed15-2c61-5b7e-b541-c4c7de45fa8c",
+      "faces": {
+        "up": {
+          "uv": [
+            6.25,
+            -0.8,
+            9.75,
+            -0.05
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_104",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b3981431-d456-5eb2-8bb0-ed0dd67847b5",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            6.25,
+            9.75,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_105",
+      "from": [
+        2.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        4.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cd61b851-66b1-52eb-b274-9e14a0f77834",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 8
+        }
+      }
+    },
+    {
+      "name": "reagent_injector_106",
+      "from": [
+        11.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        13.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "71824a91-f491-5492-bb96-363ca6bcbc58",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 9
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "ef8f09f3-54f2-5008-a333-35f41d42c2bc",
+    "4d895121-db6f-5234-bcf3-766c1ed864b8",
+    "0cdcbdd0-4fa9-5ae7-8955-6b17379f91dd",
+    "3d2ad9ce-b89a-5be3-96c8-8e1aa23d4657",
+    "f104f44b-7931-5747-a67a-54f811586280",
+    "97741e10-612a-579a-acbe-2b413e5ecd9c",
+    "e5501fb4-99aa-50bc-aaf8-75c2d0ad570b",
+    "03a56658-49fb-591e-98d8-14d9ce97b04e",
+    "394a9954-5fe6-593f-953b-85ee11f502f3",
+    "6e4d49ab-97e6-52ef-bc61-ced39a48c789",
+    "87c80928-8ca1-524c-bb66-5e5d95e66c20",
+    "b84b80c8-fd86-5e10-830a-7cedd2a4b246",
+    "801ad11f-50df-54d6-bcc9-e73053c4ebbf",
+    "293ee681-7943-5128-8de9-18c7a0b53315",
+    "bca59f3a-6146-5c56-b062-f0e2f2d0e46b",
+    "6155af74-8ace-5cd4-95f6-a25ee0057e4e",
+    "de01d3d8-cd7c-524d-9e96-62061ec571f9",
+    "9f0f5c73-ec70-555d-afa7-88fe76e32fc0",
+    "e8862dca-c11e-542b-8e8a-fa5a0bed96ac",
+    "2bc512b9-5da9-5b1a-8379-2413141a1937",
+    "34c04660-475c-5cc0-8810-81b109596c34",
+    "e8bd938a-7e79-53cd-8928-c3f339a50b9d",
+    "59b419ad-88ec-59f5-8558-c3b4af02e873",
+    "67a9496a-113d-56cd-9edb-b3bab4d1c7a4",
+    "0bf81bad-1bc0-5ddc-912f-911b2e82b2ab",
+    "67bdb33a-43d4-5e62-8434-905c6d2e7d70",
+    "1e7d2a11-cf8b-5f7b-b2e2-9ef2a30296d7",
+    "e0c42126-754f-5531-b668-0ffeceaeecf0",
+    "c7e5364a-4034-5517-acc3-0ad75161d758",
+    "a24de774-9b7c-593f-bb0a-a4b133a86b92",
+    "fb44901b-6310-5403-8b7e-fd8f404a432a",
+    "aa9c8d62-837c-5557-82e7-4c9dc2cd4cd0",
+    "a394ce8e-73e7-5cf8-adb0-a56114be3383",
+    "46918616-dbd0-5e82-9ad3-db5badc5b09a",
+    "9abae704-a153-531c-a84c-1d00bd5493aa",
+    "2b46158b-fbcd-5038-ba43-14e9d4f62134",
+    "fc8efc0d-9d42-535f-b955-96566ef51f19",
+    "6ae9d51b-27dd-523c-a430-0b19d1ed1560",
+    "6b1a8aad-ad28-5020-bf9b-280f5cc9c415",
+    "afa82508-ab77-5345-94be-4582dead0ac7",
+    "9b623440-27ba-55f9-85d6-c6a65cbb0103",
+    "513661a4-57ab-56f2-9244-dbdb1e0b242d",
+    "84e326ab-1d28-5b5b-8ba5-7d504745d749",
+    "a503f0b5-8493-5b86-9071-cdd938da50e0",
+    "8022b39e-a9bf-55bf-9d9e-3d0852f4b0b0",
+    "5b42508f-a974-5077-acf5-a754b96f7cc6",
+    "c616c67d-3f50-52e7-b983-46bc5e9d3247",
+    "5eb22599-dabe-5298-aa7d-5358cc291b86",
+    "b66beb10-98ec-5c9d-b5a7-427d30e335c9",
+    "d0d2f9b7-a4cc-5672-b140-4ceb2b76dd33",
+    "b450e836-a430-5281-b00b-7ae69e966525",
+    "bfb80659-9887-5b5c-ae87-2441ca8fe1fc",
+    "6ed84a1b-9cab-5acd-99f3-c3ad8fd5e700",
+    "9aa90dcd-6020-5bb2-9c86-6af3d6485863",
+    "ce57f6e2-4420-5b85-867f-07d255000968",
+    "8ed11d5b-8bcb-5e05-b617-0326921c087c",
+    "187774d3-92ba-5f1f-a953-3229336bd342",
+    "3f4a7bf1-ae69-5940-89fa-e80e5df61025",
+    "da80dbf6-1014-5d13-a8bb-e3878a727bb7",
+    "03785137-ce2d-5983-aa85-067a56925c05",
+    "40102d7e-4350-5bc7-ba7d-dc671e971e41",
+    "05c4672a-2e16-597a-9965-e6eb238c18b9",
+    "243ac8f1-40b9-5b32-878a-cd371e93dde0",
+    "b29c147a-a828-5e93-a76e-7f4311a21aff",
+    "42878694-2f71-59e1-be21-0b3cfd39e376",
+    "31f134d0-ff50-51bb-963e-183c6ae4ccb6",
+    "b310ae20-b6ce-5424-a28d-32e9432670eb",
+    "cd566059-b76a-54e0-b3d7-e39828942d91",
+    "3f0f67b5-82b2-5b87-b5ce-1790beb631e5",
+    "a3968d9e-2865-54cb-ac40-b66d71ddbf85",
+    "668139ff-42ab-5160-824b-c66944d1c46f",
+    "d2eda96e-e6c8-5924-88c5-5c48758fc33f",
+    "6982c242-c7ad-5398-8c67-4c10821d84b9",
+    "9e8853e6-ac0d-5f66-8dc8-4fcc1e7dfb87",
+    "86873f10-ed9d-5d0d-86a1-e6e11ffc73e3",
+    "ca91328c-5591-518c-a032-5689e334f5b0",
+    "23592c32-49b0-5f9d-b4e4-058cb1994113",
+    "a6e20ef1-bb1b-541f-ba70-a2162d85da03",
+    "e0dd0b93-a456-510e-8ddb-04d357770f83",
+    "edee1619-37e7-5827-86d4-0697d0776c05",
+    "e460383b-6dd7-517f-995f-05b1ee96e4b1",
+    "071a5e3f-a699-5415-8506-173646cbcfc8",
+    "a007b581-33c7-59bf-8b87-09de05146fc5",
+    "8893c25a-155f-5955-96e3-6bea8627c825",
+    "42441871-3172-5391-81fb-15b68b4d04bf",
+    "7c371692-19e6-5c0e-b9be-b64684d3bbb7",
+    "91af3ce0-172b-5ff5-b6c8-92e4607df70f",
+    "1643fdb3-30f8-50c1-ba04-b11e38fc54ad",
+    "d2680ca8-7850-5c23-a819-0e3ce3dd533f",
+    "5d157c1a-a49e-5d30-9db6-3e904b23033b",
+    "e3f46e89-d879-598a-a540-e839b6f314ad",
+    "8b2559ae-9083-5265-bfe2-4167f0fe56d7",
+    "d3e5998e-8d8e-5704-a2c1-c8bd15e3c4cb",
+    "c62fcdc2-2d78-5ecb-8d2c-4b8ada13d5eb",
+    "47dfab06-9b67-5ca8-836d-29d251335e45",
+    "4110173d-905e-53c2-a60f-21594b326f97",
+    "cb061f99-327f-5714-b22b-65db41fdc8e4",
+    "7f5bae39-f124-558a-8740-23d120999670",
+    "f656dd6e-3839-5d0d-ac71-d41fcc569b1a",
+    "52306def-1fee-50fa-ab91-3b427ba7b467",
+    "0977710f-ada8-57c4-91b0-63b5b106e73b",
+    "4df88f50-2576-52e0-b452-faff60a7f2c0",
+    "8cbfed15-2c61-5b7e-b541-c4c7de45fa8c",
+    "b3981431-d456-5eb2-8bb0-ed0dd67847b5",
+    "cd61b851-66b1-52eb-b274-9e14a0f77834",
+    "71824a91-f491-5492-bb96-363ca6bcbc58"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "chassis_dark.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "chassis_steel.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAARUlEQVR4nGNsbW1lIAWwfPnyhSQNTCSpZqCHBhY4i4eHB87G4zEWYhQNck8zkaqBBb80PCTgYUhAA3JYk+kk0v1AamoFALyDEHM2qlXmAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "a1135b61-4508-5029-b94b-d04c5493e549",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "chassis_contact.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGPcUhfNQApg+fHjB0kamEhSzUAPDSxwFgcHB5yNx2MsxCga5J5mIlUDC37p79+/QxicnJxEaYCrI99JpPsB7koiAQDrNBCJxyWrPAAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "3a63a63c-2086-5221-ace7-b1a322b3ddc8",
+      "internal": true
+    },
+    {
+      "id": "4",
+      "name": "attachment_junction.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAdElEQVR4nOWSsQ3AIAwEA6JFrMAQXoDSu7MLQt+6QJEJRQrHfb7hhe5tFx+Y+XJLRJI+zgCAqI6IbJQeIDCziAD4HJ9zBnCfpJpzGnQpRc0+ya/4x0A6rtZqcGOMd+B8uTa01nrvBkdECuxqeGZr+ZKzSEcLKWYwPGnqdkwAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "7f8851ff-b985-5d5b-8f27-02af24c078fa",
+      "internal": true
+    },
+    {
+      "id": "5",
+      "name": "attachment_copper.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAaUlEQVR4nGM8PymDgWhw+PwNFghFpIZTN14wwTmqUiKPX33Fz2ZgYGA8Pynj8PkbtoYaxLjn1I0XLHCOqpTIvgsPZcW4IaZiZTMwMCCcRCRgGtVABKBnKN1+9gYenbjYDAwMLJAUQrwNACfKNWdRRSGqAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "8cc5eda3-18a9-5344-99d8-51afbce4f6b6",
+      "internal": true
+    },
+    {
+      "id": "6",
+      "name": "attachment_oscillator.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAfElEQVR4nGOsrKxkIBqcOXOGBUIRqeHJkydMDCQCFgiloaFBUOmNGzcQGhgYGPbs2YNHtYuLC4oNEGCcnIlV9dm509GdBAEn163B525MDSzvXzMQAizDykkuLi47cDjJAxYJCA2QWFTgZseqASILAaSnpTNnzjx58oR4DQDpmS4jycgGEgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "0dc4438a-0662-5ada-89d6-1b44d10ae47d",
+      "internal": true
+    },
+    {
+      "id": "7",
+      "name": "attachment_cartridge.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAq0lEQVR4nGOsrKxkIBqcOXOGBUIRqeHJkycgDQwMDBoaGgRV37hxg4GBAaqBgYFh8+EzVu6Ox3bux6ra19YEwmAiaHBSaiwyl7AGNEADDfNmL0bmIjxdmel+8N6vykx3rNquXHmLboO5kRGyCjQuHCA0nDx3DiGMxDVH1YnFD2gq0AzCogGX2RCA8PSVK2+FQSRC7sqV3Tg1QNIJMYDlzJkzT548IVI1AwMDANOpN3NIMaS8AAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "2f3a040c-f67f-5926-9e1f-41e16097b655",
+      "internal": true
+    },
+    {
+      "id": "8",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "ebdf4e2e-cf95-515a-8149-83e9bb85c8c0",
+      "internal": true
+    },
+    {
+      "id": "9",
+      "name": "power_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwzNFSIFJ1yrUHIA0MDAwa9lYEVd84eAxqAzKfKCdBQNzJCwy4wSJzAwiDCU3iVFkWLgZ2DQQBE6UazLqm4WLQy0kscBYk4DADFx6gFNuA1TxMALWByHTBwMDASGryBgB8iBzFejJKvgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "dcf2665e-8cf2-5bcf-8292-ffdad26c2702",
+      "internal": true
+    }
+  ]
+}

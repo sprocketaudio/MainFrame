@@ -18,19 +18,17 @@ public final class MachineInventory extends FlyoverMenu {
     public record Row(String job,Buffer input,Buffer output) {}
     private final MachineEntity machine;
     private int machineSlot=-1;
-    private InjectorEntity injector;
 
     MachineInventory(MachineEntity machine,ServerPlayer player){
         super(player);
         this.machine=machine;
         attach(new Slot(new SimpleContainer(1),0,0,0){
-            @Override public ItemStack getItem(){return injector==null?machine.stack(machineSlot):injector.stack();}
+            @Override public ItemStack getItem(){return machine.stack(machineSlot);}
             @Override public boolean mayPlace(ItemStack stack){
-                return injector==null?machine.acceptsManual(machineSlot,stack):injector.inventory.canPlaceItem(0,stack);
+                return machine.acceptsManual(machineSlot,stack);
             }
             @Override public void set(ItemStack stack){
-                if(injector==null)machine.set(machineSlot,stack);
-                else injector.inventory.setItem(0,stack);
+                machine.set(machineSlot,stack);
                 setChanged();
             }
             @Override public ItemStack remove(int count){
@@ -39,7 +37,7 @@ public final class MachineInventory extends FlyoverMenu {
                 if(!removed.isEmpty())setChanged();
                 return removed;
             }
-            @Override public void setChanged(){if(injector==null)machine.setChanged();else injector.setChanged();}
+            @Override public void setChanged(){machine.setChanged();}
         });
     }
 
@@ -68,7 +66,7 @@ public final class MachineInventory extends FlyoverMenu {
         }
         if(machine.furnace){
             var injector=RecoveryRecipes.assembly(machine,actor).injector();
-            if(injector!=null)rows.add(new Row(REAGENT_SLOT,new Buffer(0,injector.stack().copy()),new Buffer(-1,ItemStack.EMPTY)));
+            if(injector!=null)rows.add(new Row(REAGENT_SLOT,new Buffer(-1,injector.stack().copy()),new Buffer(-1,ItemStack.EMPTY)));
         }
         return List.copyOf(rows);
     }
@@ -85,30 +83,19 @@ public final class MachineInventory extends FlyoverMenu {
     }
 
     public void interact(String job,int buffer,InventoryAction action,int button,List<Integer> targets){
-        if(!stillValid(player) || buffer<0 || job.isEmpty())return;
-        if(REAGENT_SLOT.equals(job)){
-            if(!machine.furnace || buffer!=0)return;
-            injector=RecoveryRecipes.assembly(machine,player.getUUID()).injector();
-            if(injector!=null)try { gesture(action,button,targets); } finally { injector=null; }
-            return;
-        }
+        if(!stillValid(player) || buffer<0 || job.isEmpty() || REAGENT_SLOT.equals(job))return;
         if(machine.furnace)machine.prepareFurnace((ServerLevel)machine.getLevel());
         if(visibleSlot(machine,job,buffer&1)!=buffer)return;
         machineSlot=buffer;
+        var before=buffer%2==0?machine.stack(buffer).copy():ItemStack.EMPTY;
         gesture(action,button,targets);
+        machine.inputChanged(buffer,before);
     }
 
     public void interactIntake(InventoryAction action,int button,List<Integer> targets){
         if(!stillValid(player) || !machine.furnace() || button<0 || button>1 || targets.isEmpty())return;
         machineSlot=-1;
         int first=targets.getFirst();
-        if(action==InventoryAction.QUICK_MOVE && targets.size()==1 && first>0 && first<slots.size()){
-            var attached=RecoveryRecipes.assembly(machine,player.getUUID()).injector();
-            if(attached!=null && attached.inventory.canPlaceItem(0,slots.get(first).getItem())){
-                interact(REAGENT_SLOT,0,action,button,targets);
-                return;
-            }
-        }
         if(action==InventoryAction.PICKUP && targets.size()==1 && first==0){
             var carried=getCarried();
             int accepted=machine.intakeItems(carried,button==1?1:carried.getCount());

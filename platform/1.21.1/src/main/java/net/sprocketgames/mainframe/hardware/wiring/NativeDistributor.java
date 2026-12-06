@@ -10,7 +10,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 record NativeDistributor(ServerLevel world, BlockPos pos, Direction input) implements IEnergyStorage {
     static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, entity, side) ->
-                level instanceof ServerLevel world && PowerDistributor.accepts(state, side)
+                level instanceof ServerLevel world && PowerDistributor.socketFace(state, side)
                         ? new NativeDistributor(world, pos.immutable(), side) : null, PowerDistributor.block);
     }
 

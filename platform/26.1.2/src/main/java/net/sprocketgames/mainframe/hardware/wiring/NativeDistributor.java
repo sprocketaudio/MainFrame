@@ -11,7 +11,7 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 record NativeDistributor(ServerLevel world, BlockPos pos, Direction input) implements EnergyHandler {
     static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlock(Capabilities.Energy.BLOCK, (level, pos, state, entity, side) ->
-                level instanceof ServerLevel world && PowerDistributor.accepts(state, side)
+                level instanceof ServerLevel world && PowerDistributor.socketFace(state, side)
                         ? new NativeDistributor(world, pos.immutable(), side) : null, PowerDistributor.block);
     }
 

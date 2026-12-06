@@ -85,10 +85,12 @@ public final class ProductionCatalogue {
                     add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted());
                 }else{
                     var ordinary=NativeMachine.result(world,recipe.recipe(),item);
-                    if(!ordinary.isEmpty())rows.add(new Row(machine,"standard",input,1,recipe.output(),
-                            ordinary.getCount(),"",0,NativeMachine.steps(recipe.recipe())));
                     var definition=RecoveryRecipes.metal(world,item,recipe.output());
-                    if(definition==null)continue;
+                    if(definition!=null && definition.base()!=null)
+                        add(rows,machine,"standard",input,recipe.output(),"",definition.base());
+                    else if(!ordinary.isEmpty())rows.add(new Row(machine,"standard",input,1,recipe.output(),
+                            ordinary.getCount(),"",0,NativeMachine.steps(recipe.recipe())));
+                    if(!RecoveryRecipes.supports(world,recipe,item,"precision"))continue;
                     add(rows,machine,"precision",input,recipe.output(),"",definition.precision());
                     add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted());
                 }

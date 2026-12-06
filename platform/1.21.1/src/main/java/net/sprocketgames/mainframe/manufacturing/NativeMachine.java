@@ -103,7 +103,11 @@ public final class NativeMachine extends MachineEntity {
             var prior=stack(i);
             if(count<=0 || i%2==0 && !canExtractInput(i) || !permits(face(side),prior,false))return ItemStack.EMPTY;
             int n=Math.min(count,prior.getCount());
-            if(!simulate){set(i,prior.copyWithCount(prior.getCount()-n));setChanged();}
+            if(!simulate && n>0){
+                set(i,prior.copyWithCount(prior.getCount()-n));
+                inputChanged(i,prior);
+                setChanged();
+            }
             return prior.copyWithCount(n);
         }
     }

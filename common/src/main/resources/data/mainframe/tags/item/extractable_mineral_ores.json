@@ -10,6 +10,7 @@
     "minecraft:deepslate_redstone_ore",
     "minecraft:lapis_ore",
     "minecraft:deepslate_lapis_ore",
-    "minecraft:nether_quartz_ore"
+    "minecraft:nether_quartz_ore",
+    "mainframe:deepslate_amethyst_ore"
   ]
 }

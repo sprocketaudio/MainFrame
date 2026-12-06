@@ -122,6 +122,15 @@ public final class DesktopTable<T> {
         for(int i=0;i<columns.size();i++)if(columns.get(i).key.equals(key))return (starts[i]+starts[i+1])/2;
         return -1;
     }
+    record ColumnSpan(int x,int w) {}
+    ColumnSpan columnBounds(String key,int pan){
+        for(int i=0;i<columns.size();i++)if(columns.get(i).key.equals(key)){
+            int x=starts[i]-pan;
+            int right=starts[i+1]-pan;
+            return x>=0 && right<=width?new ColumnSpan(x,right-x):null;
+        }
+        return null;
+    }
     String column(int x,int pan){
         int index=columnIndex(x,pan);
         return index<0?null:columns.get(index).key;

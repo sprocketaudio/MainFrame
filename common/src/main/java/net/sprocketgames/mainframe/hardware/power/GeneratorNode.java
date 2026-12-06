@@ -18,7 +18,9 @@ abstract class GeneratorNode extends BlockEntity {
     final GeneratorNetwork.Cell hot=new GeneratorNetwork.Cell(), cold=new GeneratorNetwork.Cell();
     final java.util.Set<BlockPos> sources=new java.util.HashSet<>();
     boolean heated;
-    int stored, generated, exported, lastExport;
+    int stored, generated, exported;
+    private int lastExport, lastGeneration;
+    private long generationTick=Long.MIN_VALUE;
     long exportTick=Long.MIN_VALUE;
     private double fraction;
 
@@ -40,7 +42,8 @@ abstract class GeneratorNode extends BlockEntity {
 
     void advanceExport(long time){
         if(exportTick!=time){
-            lastExport=exported;
+            lastExport=exportTick==time-1?exported:0;
+            lastGeneration=generationTick==time-1?generated:0;
             exported=0;
             exportTick=time;
         }
@@ -61,6 +64,7 @@ abstract class GeneratorNode extends BlockEntity {
         advanceExport(world.getGameTime());
         fraction+=Thermoelectric.generation(hot.temperature,cold.temperature,heated);
         generated=Math.min((int)fraction,Thermoelectric.CAPACITY-stored);
+        generationTick=world.getGameTime();
         fraction-=Math.floor(fraction);
         stored+=generated;
         if(generated>0)setChanged();
@@ -80,10 +84,17 @@ abstract class GeneratorNode extends BlockEntity {
 
     void inspect(ServerLevel world,ServerPlayer player){
         var report=HardwareReadout.at(world,worldPosition,player,getBlockState().getBlock().getName());
-        String status=!heated?"no_heat":stored==Thermoelectric.CAPACITY?"full":"generating";
-        report.line(HardwareReadout.status("mainframe.generator."+status,heated?ChatFormatting.GREEN:ChatFormatting.GRAY));
-        report.line(HardwareReadout.detail("mainframe.generator.generation",generated));
-        report.line(HardwareReadout.detail("mainframe.generator.output",lastExport));
+        long previousTick=world.getGameTime()-1;
+        double capacity=Thermoelectric.generation(hot.temperature,cold.temperature,heated);
+        int generation=generationTick==previousTick?generated:exportTick==previousTick+1?lastGeneration:0;
+        int supplied=exportTick==previousTick?exported:exportTick==previousTick+1?lastExport:0;
+        var status=Thermoelectric.status(heated,capacity,stored,generation,supplied);
+        report.line(HardwareReadout.status("mainframe.generator."+status.name().toLowerCase(Locale.ROOT),
+                status==Thermoelectric.Status.GENERATING || status==Thermoelectric.Status.FULL && heated
+                        ?ChatFormatting.GREEN:ChatFormatting.GRAY));
+        report.line(HardwareReadout.detail("mainframe.generator.capacity",String.format(Locale.ROOT,"%.1f",capacity)));
+        report.line(HardwareReadout.detail("mainframe.generator.generation",generation));
+        report.line(HardwareReadout.detail("mainframe.generator.output",supplied));
         report.line(HardwareReadout.detail("mainframe.generator.hot",String.format(Locale.ROOT,"%.1f",hot.temperature)));
         report.line(HardwareReadout.detail("mainframe.generator.cold",String.format(Locale.ROOT,"%.1f",cold.temperature)));
         report.line(HardwareReadout.detail("mainframe.generator.reserve",stored,Thermoelectric.CAPACITY));

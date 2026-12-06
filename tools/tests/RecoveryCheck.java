@@ -6,11 +6,18 @@ import java.nio.file.Path;
 
 public final class RecoveryCheck {
     public static void main(String[] args) throws Exception {
+        batchEdits();
         check(RecoveryRecipes.modeFor(true,false,false).equals("standard"),"bare furnace");
         check(RecoveryRecipes.modeFor(true,false,true).equals("standard"),"injector alone");
         check(RecoveryRecipes.modeFor(true,true,false).equals("precision"),"regulator alone");
         check(RecoveryRecipes.modeFor(true,true,true).equals("assisted"),"both attachments");
         check(RecoveryRecipes.modeFor(false,true,false).equals("unavailable"),"unloaded attachment");
+        check(RecoveryRecipes.furnaceSupports("standard",false),"ordinary smelting remains available");
+        for(var mode:new String[]{"precision","assisted"}){
+            check(!RecoveryRecipes.furnaceSupports(mode,false),mode+" rejects ordinary-only materials");
+            check(RecoveryRecipes.furnaceSupports(mode,true),mode+" accepts defined recovery");
+        }
+        check(!RecoveryRecipes.furnaceSupports("unavailable",true),"unknown configuration cannot accept recovery");
         check(waiting(1,1,0,1,0,1)==null,"single ordinary input can complete");
         check(waiting(1,1,0,0,0,1).equals("Missing input"),"ordinary missing input");
         var gson=new Gson();
@@ -22,7 +29,19 @@ public final class RecoveryCheck {
             check(data.reagent().equals("mainframe:mineral_flux"),"mineral flux");
             check(data.precision().equals(new RecoveryRecipes.Batch(2,3,0,800)),"precision cost");
             check(data.assisted().equals(new RecoveryRecipes.Batch(2,4,1,1600)),"assisted cost");
+            check(data.base()==null,"raw metal preserves native standard smelting");
             check(data.equals(gson.fromJson(gson.toJson(data),RecoveryRecipes.Stages.class)),"recipe persistence");
+            int inputs=metal.equals("copper")?1:4, equivalent=metal.equals("copper")?8:10;
+            for(var prefix:new String[]{"","deepslate_"}){
+                var ore=prefix+metal+"_ore";
+                var recipe=gson.fromJson(Files.readString(path.resolveSibling(ore+".json")),RecoveryRecipes.Stages.class);
+                check(recipe.input().equals("minecraft:"+ore) && recipe.output().equals(data.output()),"metal ore IDs");
+                check(recipe.base().equals(new RecoveryRecipes.Batch(inputs,equivalent,0,200*equivalent)),"standard ore batch");
+                check(recipe.precision().equals(new RecoveryRecipes.Batch(inputs,3*equivalent/2,0,400*equivalent)),"precision ore batch");
+                check(recipe.assisted().equals(new RecoveryRecipes.Batch(inputs,2*equivalent,equivalent/2,800*equivalent)),"assisted ore batch");
+                check(waiting(inputs,2*equivalent,equivalent/2,inputs,equivalent/2-1,64)
+                        .equals("Waiting for reagent"),"ore batch requires all flux");
+            }
         }
         check(waiting(2,3,0,1,0,3).equals("Missing input"),"incomplete batch");
         check(waiting(2,4,1,2,0,4).equals("Waiting for reagent"),"missing reagent");
@@ -33,7 +52,22 @@ public final class RecoveryCheck {
         }
         check(stock==0 && completed==1,"four parallel completions cannot spend the same reagent");
         extraction(gson);
+        signatureCompatibility();
         System.out.println("Recovery modes, recipes and batch accounting checks passed");
+    }
+
+    private static void batchEdits(){
+        check(ManufacturingService.batchEdit(64,43,"start_batch","0")==null,
+                "invalid quantity preserves the batch");
+        check(new ManufacturingService.BatchEdit(0,43).equals(ManufacturingService.batchEdit(64,43,"batch_mode","unlimited")),
+                "unlimited removes the production limit");
+        var fresh=new ManufacturingService.BatchEdit(25,0);
+        check(fresh.equals(ManufacturingService.batchEdit(0,43,"start_batch","25")),
+                "confirm starts a fresh fixed batch");
+        check(fresh.equals(ManufacturingService.batchEdit(25,12,"start_batch","25")),
+                "confirm restarts even when the quantity is unchanged");
+        check(fresh.equals(ManufacturingService.batchEdit(64,64,"start_batch","25")),
+                "completed batch can restart with a changed target");
     }
 
     private static String waiting(int in,int out,int reagent,int inputStock,int reagentStock,int room){
@@ -52,9 +86,9 @@ public final class RecoveryCheck {
                 var base=row.select("standard");
                 var precision=row.select("precision");
                 var assisted=row.select("assisted");
-                String ore=row.input().replace("minecraft:","").replace("deepslate_","");
+                String ore=row.input().split(":",2)[1].replace("deepslate_","");
                 var expected=switch(ore){
-                    case "coal_ore","diamond_ore","emerald_ore","nether_quartz_ore" ->
+                    case "coal_ore","diamond_ore","emerald_ore","nether_quartz_ore","amethyst_ore" ->
                         java.util.List.of(new RecoveryRecipes.Batch(2,3,0,400),
                                 new RecoveryRecipes.Batch(4,9,0,1600),new RecoveryRecipes.Batch(2,6,1,1600));
                     case "redstone_ore" -> java.util.List.of(new RecoveryRecipes.Batch(1,4,0,200),
@@ -81,12 +115,49 @@ public final class RecoveryCheck {
         var values=com.google.gson.JsonParser.parseString(Files.readString(tag)).getAsJsonObject().getAsJsonArray("values");
         var tagged=new java.util.HashSet<String>();
         values.forEach(value->tagged.add(value.getAsString()));
-        check(ids.size()==11 && ids.equals(tagged),"all 11 catalogue inputs are tagged");
+        check(ids.size()==12 && ids.equals(tagged),"all 12 catalogue inputs are tagged");
         check(!tagged.contains("minecraft:diamond") && !tagged.contains("minecraft:emerald"),"finished gems rejected");
         System.out.println("Extractor catalogue, batch costs and completion checks passed");
     }
 
     private static void check(boolean value,String message){
         if(!value)throw new AssertionError(message);
+    }
+
+    private static void signatureCompatibility() throws Exception {
+        var resources=Path.of("../../common/src/main/resources/data/mainframe");
+        var rows=com.google.gson.JsonParser.parseString(Files.readString(resources.resolve("mining/resources.json")))
+                .getAsJsonObject().getAsJsonArray("resources");
+        var disk=new net.sprocketgames.mainframe.core.SignaturePlatter();
+        int legacy=0,newOre=0,total=0;
+        for(var element:rows){
+            var row=element.getAsJsonObject();
+            String item=row.get("item").getAsString();
+            boolean retired=row.has("legacy") && row.get("legacy").getAsBoolean();
+            int size=row.get("signature_size_mb").getAsInt();
+            var target=new net.sprocketgames.mainframe.hardware.MiningCatalogue.Resource(item,
+                    row.get("mining_difficulty").getAsInt(),row.get("vram_mb").getAsInt(),size,
+                    row.get("synthesis_difficulty").getAsInt(),true,retired);
+            if(retired){
+                legacy++;
+                check(!target.mineable() && target.available(),"legacy target is synthesis-only");
+                check(disk.add(item,size),"legacy stock fits");
+                total+=size;
+            }else{
+                newOre++;
+                check(target.mineable() && item.endsWith("_ore"),"new targets mine ore");
+                check(size<=disk.free(),"ore signature fits on one platter");
+            }
+        }
+        check(legacy==10 && newOre==10,"ten distinct ore outputs and ten legacy definitions");
+        var restored=net.sprocketgames.mainframe.core.SignaturePlatter.read(disk.bytes());
+        check(restored.used()==total && restored.count("minecraft:raw_iron")==1,"legacy disk reload");
+        check(!restored.take("minecraft:iron_ore"),"legacy iron cannot pay for ore");
+        check(restored.take("minecraft:raw_iron") && restored.used()==total-2,"legacy redemption frees original space");
+        var loot=Files.readString(resources.resolve("loot_table/blocks/deepslate_amethyst_ore.json"));
+        check(loot.contains("minecraft:silk_touch") && loot.contains("mainframe:deepslate_amethyst_ore")
+                && loot.contains("minecraft:amethyst_shard") && loot.contains("minecraft:ore_drops")
+                && loot.contains("minecraft:fortune") && !loot.contains("minecraft:set_count"),"standard one-shard ore loot");
+        System.out.println("Legacy signature storage, isolation and amethyst loot checks passed");
     }
 }

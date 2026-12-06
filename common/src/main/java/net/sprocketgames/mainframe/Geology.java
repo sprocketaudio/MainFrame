@@ -29,11 +29,93 @@ public final class Geology {
         blocks.accept("silverspar_deposit", p -> silverspar = new Block(p.strength(3,6).requiresCorrectToolForDrops()));
         blocks.accept("cinderstone", p -> cinderstone = new Block(p.strength(1.5f,6).requiresCorrectToolForDrops()));
         blocks.accept("cinderglass_deposit", p -> cinderglass = new Block(p.strength(3,6).requiresCorrectToolForDrops()));
+        blocks.accept("deepslate_amethyst_ore", p -> new Block(p.strength(4.5f,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.DEEPSLATE)));
         for (var name : new String[]{"mineral_flux","silverspar","cinder_salts","cinderglass"})
             items.registerSimpleItem(name);
         FEATURES.register("palestone_formation", () -> new Formation(false));
+        FEATURES.register("palestone_outcrop", CaveOutcrop::new);
         FEATURES.register("cinderstone_formation", () -> new Formation(true));
         FEATURES.register(bus);
+    }
+
+    private static final class CaveOutcrop extends Feature<NoneFeatureConfiguration> {
+
+        CaveOutcrop() {
+            super(NoneFeatureConfiguration.CODEC);
+        }
+
+        @Override
+        public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+            var level = context.level();
+            var random = context.random();
+            var origin = context.origin();
+
+            BlockPos center = null;
+
+            for (int i = 0; i < 40; i++) {
+                var candidate = origin.offset(
+                    random.nextInt(11) - 5,
+                    random.nextInt(9) - 4,
+                    random.nextInt(11) - 5
+                );
+
+                if (!exposedRock(level, candidate)) continue;
+
+                if (level.getHeight(
+                        Heightmap.Types.OCEAN_FLOOR_WG,
+                        candidate.getX(),
+                        candidate.getZ()
+                    ) < candidate.getY() + 10) continue;
+
+                center = candidate;
+                break;
+            }
+
+            if (center == null) return false;
+
+            int placed = 0;
+
+            for (int x = -2; x <= 2; x++) {
+            for (int y = -1; y <= 1; y++) {
+                    for (int z = -2; z <= 2; z++) {
+                        if (x*x + y*y*2 + z*z > 4) continue;
+
+                        var pos = center.offset(x, y, z);
+
+                        if (exposedRock(level, pos)
+                            && level.setBlock(
+                                pos, palestone.defaultBlockState(), 2
+                            )) {
+                            placed++;
+                        }
+                    }
+                }
+            }
+
+            return placed > 0;
+        }
+
+        private boolean exposedRock(
+            net.minecraft.world.level.WorldGenLevel level,
+            BlockPos pos
+        ) {
+            if (!level.ensureCanWrite(pos)) return false;
+
+            var state = level.getBlockState(pos);
+
+            if (!state.is(BlockTags.STONE_ORE_REPLACEABLES)
+                && !state.is(BlockTags.DEEPSLATE_ORE_REPLACEABLES)) {
+                return false;
+            }
+
+            for (var side : Direction.values()) {
+                if (level.getBlockState(pos.relative(side)).isAir()) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     private static final class Formation extends Feature<NoneFeatureConfiguration> {
@@ -66,12 +148,35 @@ public final class Geology {
                     if (center!=null) break;
                 }
                 if (center==null) return false;
-            } else if (!replaceable(level.getBlockState(center))
-                    || level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,center.getX(),center.getZ()) < center.getY()+10) return false;
+            } else {
+                center = null;
+
+                    for (int i = 0; i < 5; i++) {
+                        var candidate = i == 0 ? origin : origin.offset(
+                        random.nextInt(11) - 5,
+                        0,
+                        random.nextInt(11) - 5
+                    );
+
+                    if (!level.ensureCanWrite(candidate)) continue;
+                    if (!replaceable(level.getBlockState(candidate))) continue;
+
+                    if (level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,
+                            candidate.getX(), candidate.getZ())
+                            < candidate.getY() + 10) continue;
+
+                    center = candidate;
+                    break;
+                }
+
+                if (center == null) return false;
+            }
 
             var host=(nether?cinderstone:palestone).defaultBlockState();
             var rare=(nether?cinderglass:silverspar).defaultBlockState();
-            int rx=6+random.nextInt(3), ry=nether?3:4, rz=5+random.nextInt(4);
+            int rx = nether ? 6+random.nextInt(3) : 3+random.nextInt(2);
+            int ry = nether ? 3 : 2;
+            int rz = nether ? 5+random.nextInt(4) : 3+random.nextInt(2);
             var embedded=new java.util.ArrayList<BlockPos>();
             int placed=0;
             for (int x=-rx;x<=rx;x++) for (int y=-ry;y<=ry;y++) for (int z=-rz;z<=rz;z++) {
@@ -84,8 +189,8 @@ public final class Geology {
                     if (distance<.72) embedded.add(pos);
                 }
             }
-            int budget=Math.min(3,placed/65);
-            for (int i=0;i<18 && budget>0 && !embedded.isEmpty();i++) {
+            int budget = nether ? Math.min(3,placed/65) : Math.min(6,placed/16);
+            for (int i=0;i<(nether?18:48) && budget>0 && !embedded.isEmpty();i++) {
                 var pos=embedded.remove(random.nextInt(embedded.size()));
                 boolean enclosed=true;
                 for (var side:Direction.values()) if (!level.getBlockState(pos.relative(side)).is(host.getBlock())) {

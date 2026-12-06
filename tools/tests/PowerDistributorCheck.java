@@ -11,6 +11,7 @@ import net.sprocketgames.mainframe.core.PowerFanout;
 public final class PowerDistributorCheck {
     public static void main(String[] args) {
         for (Direction facing : Direction.Plane.HORIZONTAL) savedWires(facing);
+        automaticDirection();
         transfers();
         System.out.println("Power distributor: four orientations and outlets, reload, disconnect, branching, chaining and loop checks passed");
     }
@@ -59,6 +60,40 @@ public final class PowerDistributorCheck {
 
     private static WireMap.Port port(BlockPos pos, Direction face) {
         return new WireMap.Port(pos, WireMap.Port.POWER+face.ordinal()*4);
+    }
+
+    private static void automaticDirection(){
+        var wires=new WireMap(()->{});
+        var first=BlockPos.ZERO;
+        var second=new BlockPos(3,0,0);
+        var source=port(new BlockPos(-3,0,0),Direction.EAST);
+        var consumer=port(new BlockPos(6,0,0),Direction.WEST);
+        var firstEnd=port(first,Direction.WEST);
+        var secondEnd=port(second,Direction.WEST);
+        var firstTop=PowerSockets.outlet(first,0);
+        var secondTop=PowerSockets.outlet(second,0);
+        java.util.function.Function<WireMap.Port,PowerSockets.Role> roles=port->
+                port.equals(source)?PowerSockets.Role.SOURCE:port.equals(consumer)?PowerSockets.Role.CONSUMER:
+                        PowerSockets.Role.DISTRIBUTOR;
+        var chain=connect(wires,firstTop,secondEnd);
+        require(PowerSockets.connectionFault(wires,source,firstEnd,roles).isEmpty(),"source selects splitting");
+        require(PowerSockets.connectionFault(wires,secondTop,firstEnd,roles).equals("power_loop"),"automatic loop rejection");
+        var feed=connect(wires,source,firstEnd);
+        require(!PowerSockets.directions(wires,firstEnd,false,null,roles,true).get(second),"chained splitting");
+        require(PowerSockets.connectionFault(wires,source,secondTop,roles).equals("power_direction"),"incompatible top source");
+        require(wires.at(firstEnd)==feed && wires.at(firstTop)==chain,"rejection preserves connections");
+        wires.remove(feed);
+        require(PowerSockets.connectionFault(wires,firstEnd,consumer,roles).isEmpty(),"consumer selects combining after disconnect");
+        connect(wires,firstEnd,consumer);
+        require(PowerSockets.directions(wires,firstEnd,true,null,roles,true).get(second),"chained combining");
+        require(PowerSockets.connectionFault(wires,secondTop,source,roles).isEmpty(),"combining top source");
+    }
+
+    private static WireMap.Lead connect(WireMap wires,WireMap.Port a,WireMap.Port b){
+        var path=new CablePath(CableKind.POWER,List.of(a.pos().getCenter(),b.pos().getCenter()),a.pos(),b.pos());
+        var lead=new WireMap.Lead(a,b,CableKind.POWER.domain,UUID.randomUUID(),true,0,0,path);
+        require(wires.add(lead),"install power test cable");
+        return lead;
     }
 
     private static void transfers() {

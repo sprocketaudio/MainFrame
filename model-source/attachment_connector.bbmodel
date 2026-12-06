@@ -1,0 +1,5255 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "attachment_connector",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "attachment_connector_1",
+      "from": [
+        4.5,
+        4.5,
+        0
+      ],
+      "to": [
+        5,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "587c7434-54ef-53f4-8488-f903544ef1b5",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_2",
+      "from": [
+        11,
+        4.5,
+        0
+      ],
+      "to": [
+        11.5,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3652339b-3b60-5cc0-b571-3fd6ead63475",
+      "faces": {
+        "north": {
+          "uv": [
+            4.5,
+            4.5,
+            5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_3",
+      "from": [
+        5,
+        4.5,
+        0
+      ],
+      "to": [
+        11,
+        5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1b7e4564-0e95-5cee-8c88-f0d60930090f",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            11,
+            11,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_4",
+      "from": [
+        5,
+        11,
+        0
+      ],
+      "to": [
+        11,
+        11.5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0bd662ce-d228-5145-8220-da41fb358744",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            4.5,
+            11,
+            5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_5",
+      "from": [
+        4.5,
+        4.5,
+        2.5
+      ],
+      "to": [
+        5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7f75a0f3-a023-57e9-ac8e-5c20019727e6",
+      "faces": {
+        "south": {
+          "uv": [
+            4.5,
+            4.5,
+            5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_6",
+      "from": [
+        11,
+        4.5,
+        2.5
+      ],
+      "to": [
+        11.5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bbd710cf-ac1b-59dc-adc7-5b0675eb92fe",
+      "faces": {
+        "south": {
+          "uv": [
+            11,
+            4.5,
+            11.5,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_7",
+      "from": [
+        5,
+        4.5,
+        2.5
+      ],
+      "to": [
+        11,
+        6,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0cbc8044-e7bd-5d6e-9b5d-5e604500d855",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            10,
+            11,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_8",
+      "from": [
+        5,
+        10,
+        2.5
+      ],
+      "to": [
+        11,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d0e059a4-fd41-5451-b4b2-ed5da7715488",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            4.5,
+            11,
+            6
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_9",
+      "from": [
+        4.5,
+        4.5,
+        0
+      ],
+      "to": [
+        11.5,
+        11.5,
+        2.5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fe553428-f8c3-5d3c-8e98-0e5666021d40",
+      "faces": {
+        "down": {
+          "uv": [
+            4.5,
+            13.5,
+            11.5,
+            16
+          ],
+          "texture": 4
+        },
+        "up": {
+          "uv": [
+            4.5,
+            0,
+            11.5,
+            2.5
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            0,
+            4.5,
+            2.5,
+            11.5
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            13.5,
+            4.5,
+            16,
+            11.5
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_10",
+      "from": [
+        5,
+        6,
+        2.5
+      ],
+      "to": [
+        5,
+        10,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b83a1755-24c7-5556-bc99-5b30395f1ac5",
+      "faces": {
+        "west": {
+          "uv": [
+            2.5,
+            6,
+            5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_11",
+      "from": [
+        5,
+        6,
+        11
+      ],
+      "to": [
+        5,
+        10,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b29f3d99-04f5-5822-bd62-e8bd3b3d924e",
+      "faces": {
+        "west": {
+          "uv": [
+            11,
+            6,
+            14,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_12",
+      "from": [
+        11,
+        6,
+        2.5
+      ],
+      "to": [
+        11,
+        10,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "47193e0c-42ff-5d36-a3e8-29be68ace511",
+      "faces": {
+        "east": {
+          "uv": [
+            11,
+            6,
+            13.5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_13",
+      "from": [
+        11,
+        6,
+        11
+      ],
+      "to": [
+        11,
+        10,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b9a14fba-8891-564b-bb1e-de2140555fa5",
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            6,
+            5,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_14",
+      "from": [
+        5,
+        6,
+        2.5
+      ],
+      "to": [
+        11,
+        6,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8125a9de-d7e1-5a2a-bc06-40823bde0a80",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            4,
+            11,
+            13.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_15",
+      "from": [
+        5,
+        10,
+        2.5
+      ],
+      "to": [
+        11,
+        10,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "303ea975-0f46-5fc7-85c1-71f27f967973",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            2.5,
+            11,
+            12
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_16",
+      "from": [
+        1.75,
+        11,
+        13
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8dcac17d-d6aa-57e5-9a77-583411fcd639",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            2,
+            5,
+            3
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_17",
+      "from": [
+        11,
+        11,
+        13
+      ],
+      "to": [
+        14.25,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d4abd2bc-d874-5b26-a389-0a7174069f68",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            2,
+            14.25,
+            3
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_18",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8a362c9f-45e3-5e35-9eb5-4e674b402ac8",
+      "faces": {
+        "south": {
+          "uv": [
+            5.25,
+            2,
+            10.75,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_19",
+      "from": [
+        1.75,
+        11,
+        13
+      ],
+      "to": [
+        14.25,
+        14,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fdc8aaa8-b8af-5d31-8e6b-16823fb12a07",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            13,
+            14.25,
+            14
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            1.75,
+            2,
+            14.25,
+            5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            13,
+            2,
+            14,
+            5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            3,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_20",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4bd2d9d7-806d-5cd8-8f40-b7de872aa424",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            1.75,
+            2,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_21",
+      "from": [
+        5.25,
+        11,
+        15
+      ],
+      "to": [
+        5.25,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "df339c35-6c83-5f53-901d-e34372e40310",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            4,
+            1,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_22",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5d418ce2-170b-5c87-bfe8-ac76e95098b9",
+      "faces": {
+        "down": {
+          "uv": [
+            1.75,
+            0,
+            5,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_23",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cd042581-e57d-596d-8727-923368c008d6",
+      "faces": {
+        "north": {
+          "uv": [
+            11,
+            5,
+            14.25,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_24",
+      "from": [
+        1.75,
+        14,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fc323162-b2db-5c04-9ad5-ec3e9c597fc7",
+      "faces": {
+        "north": {
+          "uv": [
+            10.75,
+            1.75,
+            14.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_25",
+      "from": [
+        1.75,
+        10.75,
+        16
+      ],
+      "to": [
+        5,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7aa57423-a86b-522b-9243-b66f29756820",
+      "faces": {
+        "south": {
+          "uv": [
+            1.75,
+            1.75,
+            5,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_26",
+      "from": [
+        5,
+        11,
+        16
+      ],
+      "to": [
+        5.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "baa94d73-3f2b-5484-819c-ec0e7b47cc73",
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            1.75,
+            5.25,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_27",
+      "from": [
+        1.75,
+        10.75,
+        14
+      ],
+      "to": [
+        5.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "769674da-fd8e-58d9-83a8-dab24d55dad0",
+      "faces": {
+        "up": {
+          "uv": [
+            1.75,
+            14,
+            5.25,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            14,
+            1.75,
+            16,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_28",
+      "from": [
+        10.75,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f4fea061-8921-5f64-adfd-f947289d5493",
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            1.75,
+            16,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_29",
+      "from": [
+        10.75,
+        11,
+        15
+      ],
+      "to": [
+        10.75,
+        12,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "720ad226-3297-52b0-a9bf-5e6f63ae69de",
+      "faces": {
+        "west": {
+          "uv": [
+            15,
+            4,
+            16,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_30",
+      "from": [
+        11,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7b68fef8-138a-5287-a44c-750fb3dc1b2f",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            0,
+            14.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_31",
+      "from": [
+        11,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e79d4bf7-1c8e-5d64-88b6-34ce9d22bb50",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            5,
+            5,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_32",
+      "from": [
+        10.75,
+        14,
+        14
+      ],
+      "to": [
+        14.25,
+        14.25,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8468e977-1a36-550f-9a62-326566a6690c",
+      "faces": {
+        "north": {
+          "uv": [
+            1.75,
+            1.75,
+            5.25,
+            2
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_33",
+      "from": [
+        11,
+        10.75,
+        16
+      ],
+      "to": [
+        14.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "14cbe9e1-96d1-52e6-8f72-e2362920a28d",
+      "faces": {
+        "south": {
+          "uv": [
+            11,
+            1.75,
+            14.25,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_34",
+      "from": [
+        10.75,
+        11,
+        16
+      ],
+      "to": [
+        11,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "17faf629-a852-5b21-ab21-941ca1c64df9",
+      "faces": {
+        "south": {
+          "uv": [
+            10.75,
+            1.75,
+            11,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_35",
+      "from": [
+        10.75,
+        10.75,
+        14
+      ],
+      "to": [
+        14.25,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c5cf6e45-b71e-5a44-aaed-1ca6339601a2",
+      "faces": {
+        "up": {
+          "uv": [
+            10.75,
+            14,
+            14.25,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            1.75,
+            2,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_36",
+      "from": [
+        5,
+        10,
+        13
+      ],
+      "to": [
+        5,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "faa9af1d-23d8-57c4-ab64-05df119047d9",
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            5.25,
+            15,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_37",
+      "from": [
+        5,
+        10.75,
+        13
+      ],
+      "to": [
+        5,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "57942886-919f-5232-895a-4232ae3dee07",
+      "faces": {
+        "west": {
+          "uv": [
+            13,
+            5,
+            14,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_38",
+      "from": [
+        5,
+        6,
+        14
+      ],
+      "to": [
+        5,
+        10,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bab16b3c-0af9-5917-bc43-d701c5e3549c",
+      "faces": {
+        "west": {
+          "uv": [
+            14,
+            6,
+            15,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_39",
+      "from": [
+        11,
+        10,
+        13
+      ],
+      "to": [
+        11,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8275bef0-41e6-5833-bcf2-6066f924fc90",
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            5.25,
+            3,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_40",
+      "from": [
+        11,
+        10.75,
+        13
+      ],
+      "to": [
+        11,
+        11,
+        14
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ec114c7c-a36c-57ff-8c08-0b88199d898e",
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            5,
+            3,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_41",
+      "from": [
+        11,
+        6,
+        14
+      ],
+      "to": [
+        11,
+        10,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9337cc9e-901f-5f5b-b610-5701299320b8",
+      "faces": {
+        "east": {
+          "uv": [
+            1,
+            6,
+            2,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_42",
+      "from": [
+        5.25,
+        12,
+        14
+      ],
+      "to": [
+        10.75,
+        12,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2b3c4a25-e255-5011-893d-a0934ad4a87b",
+      "faces": {
+        "up": {
+          "uv": [
+            5.25,
+            14,
+            10.75,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_43",
+      "from": [
+        5.25,
+        11,
+        15
+      ],
+      "to": [
+        10.75,
+        12,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6160e10e-1ea9-5067-949c-d3f0f72965e1",
+      "faces": {
+        "south": {
+          "uv": [
+            5.25,
+            4,
+            10.75,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_44",
+      "from": [
+        5,
+        5,
+        12
+      ],
+      "to": [
+        5,
+        6,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c749cda0-4551-5d75-a058-cbf791592603",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            10,
+            16,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_45",
+      "from": [
+        5,
+        10,
+        12
+      ],
+      "to": [
+        5,
+        10.75,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e9200fa3-2826-5828-949c-0b261228752b",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            5.25,
+            13,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_46",
+      "from": [
+        5,
+        10,
+        15
+      ],
+      "to": [
+        5,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "10c458e2-b287-52c2-804d-c02664c1a41b",
+      "faces": {
+        "west": {
+          "uv": [
+            15,
+            5.25,
+            16,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_47",
+      "from": [
+        5,
+        10.75,
+        12
+      ],
+      "to": [
+        5,
+        11,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "86b304fd-3f06-582a-b1b5-8d572ac3431a",
+      "faces": {
+        "west": {
+          "uv": [
+            12,
+            5,
+            13,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_48",
+      "from": [
+        5,
+        6,
+        15
+      ],
+      "to": [
+        5,
+        10,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "67bb6ff9-7389-5847-b0fc-8daca208a3d3",
+      "faces": {
+        "west": {
+          "uv": [
+            15,
+            6,
+            16,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_49",
+      "from": [
+        11,
+        5,
+        12
+      ],
+      "to": [
+        11,
+        6,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3af1d65d-3029-566c-a7db-9655b69250d1",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            10,
+            4,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_50",
+      "from": [
+        11,
+        10,
+        12
+      ],
+      "to": [
+        11,
+        10.75,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e9e75ed1-a996-58fb-9ed1-9e2c885880f6",
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            5.25,
+            4,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_51",
+      "from": [
+        11,
+        10,
+        15
+      ],
+      "to": [
+        11,
+        10.75,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f92b3292-eb13-5874-a98e-b4b6814cd11a",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            5.25,
+            1,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_52",
+      "from": [
+        11,
+        10.75,
+        12
+      ],
+      "to": [
+        11,
+        11,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "293f7113-adee-56f4-a9c3-566e267a4e6e",
+      "faces": {
+        "east": {
+          "uv": [
+            3,
+            5,
+            4,
+            5.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_53",
+      "from": [
+        11,
+        6,
+        15
+      ],
+      "to": [
+        11,
+        10,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f1a0d488-9e1e-5ebf-8e59-eb91b7998ebf",
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            6,
+            1,
+            10
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_54",
+      "from": [
+        5,
+        11,
+        12
+      ],
+      "to": [
+        11,
+        11,
+        13
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "006ad58d-c735-5f2b-adab-32f05b58afb5",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            12,
+            11,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_55",
+      "from": [
+        5.25,
+        11,
+        15
+      ],
+      "to": [
+        10.75,
+        11,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "274179a0-0356-56f4-ba7e-7f3f4c408b5b",
+      "faces": {
+        "up": {
+          "uv": [
+            5.25,
+            15,
+            10.75,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_56",
+      "from": [
+        5,
+        5,
+        12
+      ],
+      "to": [
+        11,
+        6,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a53f87b1-131a-5662-8580-155094951f9e",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            10,
+            11,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_57",
+      "from": [
+        5,
+        10,
+        12
+      ],
+      "to": [
+        11,
+        11,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fb8db4d1-cece-5319-8cce-e0727028dca8",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            11,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_58",
+      "from": [
+        5.75,
+        5.75,
+        16
+      ],
+      "to": [
+        10.25,
+        10.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "89cc804d-2be9-5ccf-a75d-32e64bcfe383",
+      "faces": {
+        "south": {
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_59",
+      "from": [
+        5,
+        5,
+        12
+      ],
+      "to": [
+        11,
+        11,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ce8c3918-d4e3-553c-a757-a460ec3fe957",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            0,
+            11,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_60",
+      "from": [
+        1,
+        5.75,
+        5.75
+      ],
+      "to": [
+        1,
+        10.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4341441c-3036-5b58-ae1a-5d18439ae898",
+      "faces": {
+        "west": {
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_61",
+      "from": [
+        5,
+        5,
+        5
+      ],
+      "to": [
+        5,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "60b93534-59bb-575c-8406-fa2317b9ab07",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            10,
+            11,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_62",
+      "from": [
+        5,
+        10,
+        5
+      ],
+      "to": [
+        5,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "11af8ee1-4d9e-5a83-b5f7-1f193e7539e3",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            5,
+            11,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_63",
+      "from": [
+        1,
+        5,
+        5
+      ],
+      "to": [
+        2.5,
+        5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c8954cac-c594-5c79-8cc7-cfe3ba419a6a",
+      "faces": {
+        "down": {
+          "uv": [
+            1,
+            5,
+            2.5,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_64",
+      "from": [
+        2.5,
+        5,
+        5
+      ],
+      "to": [
+        5,
+        5,
+        7
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d00cf44e-a548-5c56-9b21-7e9dfc46a372",
+      "faces": {
+        "down": {
+          "uv": [
+            2.5,
+            9,
+            5,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_65",
+      "from": [
+        2.5,
+        5,
+        10
+      ],
+      "to": [
+        5,
+        5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3b81a02f-1862-5bf8-9ae8-f8a79c9436ce",
+      "faces": {
+        "down": {
+          "uv": [
+            2.5,
+            5,
+            5,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_66",
+      "from": [
+        1,
+        5,
+        5
+      ],
+      "to": [
+        5,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1fa2b272-5ba2-5e5d-841c-589206740364",
+      "faces": {
+        "up": {
+          "uv": [
+            1,
+            5,
+            5,
+            11
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            11,
+            5,
+            15,
+            11
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            1,
+            5,
+            5,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_67",
+      "from": [
+        11,
+        5,
+        5
+      ],
+      "to": [
+        11,
+        6,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d966b6f7-06dc-5e60-9dcf-c6d6adf34dd6",
+      "faces": {
+        "west": {
+          "uv": [
+            5,
+            10,
+            11,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_68",
+      "from": [
+        11,
+        10,
+        5
+      ],
+      "to": [
+        11,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "39d75ed0-bec2-5604-be67-50e15858e1f3",
+      "faces": {
+        "west": {
+          "uv": [
+            5,
+            5,
+            11,
+            6
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_69",
+      "from": [
+        15,
+        5.75,
+        5.75
+      ],
+      "to": [
+        15,
+        10.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fe443b3a-002f-5a92-a115-e8a9d5f1c18f",
+      "faces": {
+        "east": {
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_70",
+      "from": [
+        13.5,
+        11,
+        5
+      ],
+      "to": [
+        15,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b889ede1-d469-53f8-8fea-de17b4a0899e",
+      "faces": {
+        "up": {
+          "uv": [
+            13.5,
+            5,
+            15,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_71",
+      "from": [
+        11,
+        11,
+        5
+      ],
+      "to": [
+        13.5,
+        11,
+        7
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ae124fe1-2c38-5abd-9d4f-f9209bebd95e",
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            5,
+            13.5,
+            7
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_72",
+      "from": [
+        11,
+        11,
+        10
+      ],
+      "to": [
+        13.5,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "833df4a9-d03d-58fa-acbf-a6da1114c628",
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            10,
+            13.5,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_73",
+      "from": [
+        11,
+        5,
+        5
+      ],
+      "to": [
+        15,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4e3c450c-87a0-5148-b180-b8a97f9346e2",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            5,
+            15,
+            11
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            1,
+            5,
+            5,
+            11
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            5,
+            15,
+            11
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_74",
+      "from": [
+        5,
+        1,
+        5
+      ],
+      "to": [
+        5,
+        3,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "34a8a556-266e-588a-9ff2-83eeeef99574",
+      "faces": {
+        "west": {
+          "uv": [
+            5,
+            13,
+            11,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_75",
+      "from": [
+        5,
+        3,
+        5
+      ],
+      "to": [
+        5,
+        5,
+        7
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ec2e881e-15f9-5de4-926e-3afc9bc34d29",
+      "faces": {
+        "west": {
+          "uv": [
+            5,
+            11,
+            7,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_76",
+      "from": [
+        5,
+        3,
+        10
+      ],
+      "to": [
+        5,
+        5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4d2062f8-eedf-5ae5-990e-3d990c36e82d",
+      "faces": {
+        "west": {
+          "uv": [
+            10,
+            11,
+            11,
+            13
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_77",
+      "from": [
+        5.75,
+        1,
+        5.75
+      ],
+      "to": [
+        10.25,
+        1,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "97b0c0a4-a7f5-559f-b4eb-3b801f9df085",
+      "faces": {
+        "down": {
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_78",
+      "from": [
+        5,
+        1,
+        5
+      ],
+      "to": [
+        11,
+        5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e68e2edf-d83d-5ed5-a284-f60ed56ff20d",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            5,
+            11,
+            11,
+            15
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            5,
+            11,
+            11,
+            15
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            11,
+            11,
+            15
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_79",
+      "from": [
+        11,
+        13,
+        5
+      ],
+      "to": [
+        11,
+        15,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "219d79b7-eb8f-5ca5-9790-7d16e6970a19",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            1,
+            11,
+            3
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_80",
+      "from": [
+        11,
+        11,
+        5
+      ],
+      "to": [
+        11,
+        13,
+        7
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a97c6443-ae98-5cf9-a2ae-9559a5cb1525",
+      "faces": {
+        "east": {
+          "uv": [
+            9,
+            3,
+            11,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_81",
+      "from": [
+        11,
+        11,
+        10
+      ],
+      "to": [
+        11,
+        13,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2e66c954-315f-5db8-ab5e-ac0e73d09162",
+      "faces": {
+        "east": {
+          "uv": [
+            5,
+            3,
+            6,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_82",
+      "from": [
+        5.75,
+        15,
+        5.75
+      ],
+      "to": [
+        10.25,
+        15,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fc1d6197-060d-56e1-a5c3-59e38d96fcfd",
+      "faces": {
+        "up": {
+          "uv": [
+            5.75,
+            5.75,
+            10.25,
+            10.25
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_83",
+      "from": [
+        5,
+        11,
+        5
+      ],
+      "to": [
+        11,
+        15,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bf5348cb-505d-51c0-abe1-a4e56f3293b5",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            5,
+            1,
+            11,
+            5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            5,
+            1,
+            11,
+            5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            5,
+            1,
+            11,
+            5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_84",
+      "from": [
+        2.5,
+        3,
+        7
+      ],
+      "to": [
+        5,
+        5,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "72511ac4-d2e0-5841-8372-52deecbc9f7c",
+      "faces": {
+        "down": {
+          "uv": [
+            2.5,
+            6,
+            5,
+            9
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            11,
+            11,
+            13.5,
+            13
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            2.5,
+            11,
+            5,
+            13
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            7,
+            11,
+            10,
+            13
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_85",
+      "from": [
+        11,
+        11,
+        7
+      ],
+      "to": [
+        13.5,
+        13,
+        10
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ef81c02a-8bdc-5d83-a972-bce1c8222898",
+      "faces": {
+        "up": {
+          "uv": [
+            11,
+            7,
+            13.5,
+            10
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            2.5,
+            3,
+            5,
+            5
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            11,
+            3,
+            13.5,
+            5
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            6,
+            3,
+            9,
+            5
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_86",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        5,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "82ae5f70-b420-5f8f-8839-007a8af71e66",
+      "faces": {
+        "west": {
+          "uv": [
+            -0.05,
+            5,
+            0,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_87",
+      "from": [
+        11,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c800cf82-4735-527e-a2b0-58e7a01b5120",
+      "faces": {
+        "east": {
+          "uv": [
+            16,
+            5,
+            16.05,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_88",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        5,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c3a115fc-d433-5025-b613-b9e78c95d06a",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            16,
+            11,
+            16.05
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_89",
+      "from": [
+        5,
+        11,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ca9da808-d041-550b-b3a2-0a08b8c21c6f",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            -0.05,
+            11,
+            0
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_90",
+      "from": [
+        5,
+        5,
+        -0.05
+      ],
+      "to": [
+        6.25,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4488291c-2ee0-5f5e-be5f-ef413da16796",
+      "faces": {
+        "north": {
+          "uv": [
+            9.75,
+            5,
+            11,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_91",
+      "from": [
+        9.75,
+        5,
+        -0.05
+      ],
+      "to": [
+        11,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e51cbaed-1937-55dc-93a7-9016b9aaece5",
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            5,
+            6.25,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_92",
+      "from": [
+        6.25,
+        5,
+        -0.05
+      ],
+      "to": [
+        9.75,
+        6.25,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6dfbc064-5386-55ea-91a6-c2bb39e99eab",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            9.75,
+            9.75,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_93",
+      "from": [
+        6.25,
+        9.75,
+        -0.05
+      ],
+      "to": [
+        9.75,
+        11,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "28f16428-7c66-5367-ab5c-2f12bbe0b96b",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            5,
+            9.75,
+            6.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_94",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        6.25,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6799708b-bddb-5535-8e50-80575f9caf59",
+      "faces": {
+        "west": {
+          "uv": [
+            -0.8,
+            6.25,
+            -0.05,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_95",
+      "from": [
+        9.75,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8dc4d3bb-ef34-5344-95b4-b3228addfd02",
+      "faces": {
+        "east": {
+          "uv": [
+            16.05,
+            6.25,
+            16.8,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_96",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        6.25,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7c07bd75-a0ae-5997-aeda-73d21f95c570",
+      "faces": {
+        "down": {
+          "uv": [
+            6.25,
+            16.05,
+            9.75,
+            16.8
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_97",
+      "from": [
+        6.25,
+        9.75,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        -0.05
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "15caedc2-3b4d-5bba-9904-ebfe7d50f1b4",
+      "faces": {
+        "up": {
+          "uv": [
+            6.25,
+            -0.8,
+            9.75,
+            -0.05
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_98",
+      "from": [
+        6.25,
+        6.25,
+        -0.8
+      ],
+      "to": [
+        9.75,
+        9.75,
+        0
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fef3f7c9-e39b-5f42-ad2e-45a62940f5db",
+      "faces": {
+        "north": {
+          "uv": [
+            6.25,
+            6.25,
+            9.75,
+            9.75
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_99",
+      "from": [
+        0.75,
+        5.75,
+        5.75
+      ],
+      "to": [
+        1,
+        5.75,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8bab490a-5cd1-5320-9ee1-d123b1eeff78",
+      "faces": {
+        "up": {
+          "uv": [
+            0.75,
+            5.75,
+            1,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_100",
+      "from": [
+        0.75,
+        5,
+        5
+      ],
+      "to": [
+        1,
+        5.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "153bab10-d0ee-5d6f-962f-0f33b24f2b52",
+      "faces": {
+        "down": {
+          "uv": [
+            0.75,
+            5,
+            1,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            15,
+            10.25,
+            15.25,
+            11
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0.75,
+            10.25,
+            1,
+            11
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            5,
+            10.25,
+            11,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_101",
+      "from": [
+        0.75,
+        10.25,
+        5.75
+      ],
+      "to": [
+        1,
+        10.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fcbdd9a8-b1ae-53b9-b5a8-c254e949a4c8",
+      "faces": {
+        "down": {
+          "uv": [
+            0.75,
+            5.75,
+            1,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_102",
+      "from": [
+        0.75,
+        10.25,
+        5
+      ],
+      "to": [
+        1,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7cffa11c-fa3c-564c-8355-d599e4e8807f",
+      "faces": {
+        "up": {
+          "uv": [
+            0.75,
+            5,
+            1,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            15,
+            5,
+            15.25,
+            5.75
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0.75,
+            5,
+            1,
+            5.75
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            5,
+            5,
+            11,
+            5.75
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_103",
+      "from": [
+        0.75,
+        5.75,
+        5
+      ],
+      "to": [
+        1,
+        10.25,
+        5.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ef5ec8d6-4401-50c8-b8b0-c4e61887aec9",
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            5.75,
+            15.25,
+            10.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0.75,
+            5.75,
+            1,
+            10.25
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            5,
+            5.75,
+            5.75,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_104",
+      "from": [
+        0.75,
+        5.75,
+        10.25
+      ],
+      "to": [
+        1,
+        10.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e87a77b3-7a6a-5511-b9b2-be3ce42c7cae",
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            5.75,
+            15.25,
+            10.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            0.75,
+            5.75,
+            1,
+            10.25
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            10.25,
+            5.75,
+            11,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_105",
+      "from": [
+        15,
+        5.75,
+        5.75
+      ],
+      "to": [
+        15.25,
+        5.75,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "306604e6-4612-5703-bf27-09eca084b2e6",
+      "faces": {
+        "up": {
+          "uv": [
+            15,
+            5.75,
+            15.25,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_106",
+      "from": [
+        15,
+        5,
+        5
+      ],
+      "to": [
+        15.25,
+        5.75,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e14deba2-c154-5422-9a17-90ad302d0979",
+      "faces": {
+        "down": {
+          "uv": [
+            15,
+            5,
+            15.25,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            0.75,
+            10.25,
+            1,
+            11
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            15,
+            10.25,
+            15.25,
+            11
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            5,
+            10.25,
+            11,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_107",
+      "from": [
+        15,
+        10.25,
+        5.75
+      ],
+      "to": [
+        15.25,
+        10.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "856edc84-db39-5d97-af13-3922a5228e95",
+      "faces": {
+        "down": {
+          "uv": [
+            15,
+            5.75,
+            15.25,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_108",
+      "from": [
+        15,
+        10.25,
+        5
+      ],
+      "to": [
+        15.25,
+        11,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "3ce4d55e-8e50-56bd-922f-6e88a7b120a4",
+      "faces": {
+        "up": {
+          "uv": [
+            15,
+            5,
+            15.25,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            0.75,
+            5,
+            1,
+            5.75
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            15,
+            5,
+            15.25,
+            5.75
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            5,
+            5,
+            11,
+            5.75
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_109",
+      "from": [
+        15,
+        5.75,
+        5
+      ],
+      "to": [
+        15.25,
+        10.25,
+        5.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c1bf77bf-98b2-5845-86e9-76e913ccaa68",
+      "faces": {
+        "north": {
+          "uv": [
+            0.75,
+            5.75,
+            1,
+            10.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            15,
+            5.75,
+            15.25,
+            10.25
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            10.25,
+            5.75,
+            11,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_110",
+      "from": [
+        15,
+        5.75,
+        10.25
+      ],
+      "to": [
+        15.25,
+        10.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "b70f3a91-4734-54f7-8f2c-e60664a8846f",
+      "faces": {
+        "north": {
+          "uv": [
+            0.75,
+            5.75,
+            1,
+            10.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            15,
+            5.75,
+            15.25,
+            10.25
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            5,
+            5.75,
+            5.75,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_111",
+      "from": [
+        5.75,
+        15,
+        5.75
+      ],
+      "to": [
+        5.75,
+        15.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "948fc860-7c26-546d-9aeb-f2b93a88915a",
+      "faces": {
+        "east": {
+          "uv": [
+            5.75,
+            0.75,
+            10.25,
+            1
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_112",
+      "from": [
+        5,
+        15,
+        5
+      ],
+      "to": [
+        5.75,
+        15.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "bf400c64-c2b0-5dca-aa54-dc68dc7ed33b",
+      "faces": {
+        "up": {
+          "uv": [
+            5,
+            5,
+            5.75,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            10.25,
+            0.75,
+            11,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5,
+            0.75,
+            5.75,
+            1
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            5,
+            0.75,
+            11,
+            1
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_113",
+      "from": [
+        10.25,
+        15,
+        5.75
+      ],
+      "to": [
+        10.25,
+        15.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d638179d-6b6e-50b9-976b-aa18ff7213b3",
+      "faces": {
+        "west": {
+          "uv": [
+            5.75,
+            0.75,
+            10.25,
+            1
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_114",
+      "from": [
+        10.25,
+        15,
+        5
+      ],
+      "to": [
+        11,
+        15.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0e0d567e-a333-566a-983e-20d01d062d18",
+      "faces": {
+        "up": {
+          "uv": [
+            10.25,
+            5,
+            11,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5,
+            0.75,
+            5.75,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            10.25,
+            0.75,
+            11,
+            1
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            5,
+            0.75,
+            11,
+            1
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_115",
+      "from": [
+        5.75,
+        15,
+        5
+      ],
+      "to": [
+        10.25,
+        15.25,
+        5.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9a3d6cd6-9f2e-5b56-9789-42b5e2159f1e",
+      "faces": {
+        "up": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5.75,
+            0.75,
+            10.25,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5.75,
+            0.75,
+            10.25,
+            1
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_116",
+      "from": [
+        5.75,
+        15,
+        10.25
+      ],
+      "to": [
+        10.25,
+        15.25,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "76ed4b1f-a7bc-5e76-9e42-24f673dcd83f",
+      "faces": {
+        "up": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5.75,
+            0.75,
+            10.25,
+            1
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5.75,
+            0.75,
+            10.25,
+            1
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_117",
+      "from": [
+        5.75,
+        0.75,
+        5.75
+      ],
+      "to": [
+        5.75,
+        1,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8f90126b-4d21-5bc7-818e-bc2e35eb0014",
+      "faces": {
+        "east": {
+          "uv": [
+            5.75,
+            15,
+            10.25,
+            15.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_118",
+      "from": [
+        5,
+        0.75,
+        5
+      ],
+      "to": [
+        5.75,
+        1,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8b42b818-8f13-5e9a-8b6e-9d3e09403954",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            5,
+            5.75,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            10.25,
+            15,
+            11,
+            15.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5,
+            15,
+            5.75,
+            15.25
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            5,
+            15,
+            11,
+            15.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_119",
+      "from": [
+        10.25,
+        0.75,
+        5.75
+      ],
+      "to": [
+        10.25,
+        1,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5a0c7203-c98d-5c7c-9959-f898591b2517",
+      "faces": {
+        "west": {
+          "uv": [
+            5.75,
+            15,
+            10.25,
+            15.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_120",
+      "from": [
+        10.25,
+        0.75,
+        5
+      ],
+      "to": [
+        11,
+        1,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "cccc9bde-5503-51c9-b0c9-f71c1eb91e44",
+      "faces": {
+        "down": {
+          "uv": [
+            10.25,
+            5,
+            11,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5,
+            15,
+            5.75,
+            15.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            10.25,
+            15,
+            11,
+            15.25
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            5,
+            15,
+            11,
+            15.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_121",
+      "from": [
+        5.75,
+        0.75,
+        5
+      ],
+      "to": [
+        10.25,
+        1,
+        5.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "7b4299b2-42c1-57de-a7b3-2b547a032dcf",
+      "faces": {
+        "down": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5.75,
+            15,
+            10.25,
+            15.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5.75,
+            15,
+            10.25,
+            15.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_122",
+      "from": [
+        5.75,
+        0.75,
+        10.25
+      ],
+      "to": [
+        10.25,
+        1,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f67f3278-567b-561b-843f-db12c45f47f2",
+      "faces": {
+        "down": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5.75,
+            15,
+            10.25,
+            15.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5.75,
+            15,
+            10.25,
+            15.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_123",
+      "from": [
+        5.75,
+        5.75,
+        16
+      ],
+      "to": [
+        5.75,
+        10.25,
+        16.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e8ea1ba1-811d-507e-a909-c688ec561112",
+      "faces": {
+        "east": {
+          "uv": [
+            -0.25,
+            5.75,
+            0,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_124",
+      "from": [
+        5,
+        5,
+        16
+      ],
+      "to": [
+        5.75,
+        11,
+        16.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fd48427d-2193-572e-9cf3-cac5407db2d4",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            -0.25,
+            5.75,
+            0
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            5,
+            16,
+            5.75,
+            16.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5,
+            5,
+            5.75,
+            11
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            16,
+            5,
+            16.25,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_125",
+      "from": [
+        10.25,
+        5.75,
+        16
+      ],
+      "to": [
+        10.25,
+        10.25,
+        16.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5d0f4902-36be-50bc-b1fd-f41518d8591c",
+      "faces": {
+        "west": {
+          "uv": [
+            16,
+            5.75,
+            16.25,
+            10.25
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_126",
+      "from": [
+        10.25,
+        5,
+        16
+      ],
+      "to": [
+        11,
+        11,
+        16.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "960ba012-6893-5ffe-b14f-23c740550397",
+      "faces": {
+        "down": {
+          "uv": [
+            10.25,
+            -0.25,
+            11,
+            0
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            10.25,
+            16,
+            11,
+            16.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            10.25,
+            5,
+            11,
+            11
+          ],
+          "texture": 2
+        },
+        "east": {
+          "uv": [
+            -0.25,
+            5,
+            0,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_127",
+      "from": [
+        5.75,
+        5,
+        16
+      ],
+      "to": [
+        10.25,
+        5.75,
+        16.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "4d6b9b51-15d2-5fb7-8d70-e5a6ddf8689a",
+      "faces": {
+        "down": {
+          "uv": [
+            5.75,
+            -0.25,
+            10.25,
+            0
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            5.75,
+            16,
+            10.25,
+            16.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5.75,
+            10.25,
+            10.25,
+            11
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_128",
+      "from": [
+        5.75,
+        10.25,
+        16
+      ],
+      "to": [
+        10.25,
+        11,
+        16.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d019dcc6-e914-51e8-945b-9d2e4374c241",
+      "faces": {
+        "down": {
+          "uv": [
+            5.75,
+            -0.25,
+            10.25,
+            0
+          ],
+          "texture": 2
+        },
+        "up": {
+          "uv": [
+            5.75,
+            16,
+            10.25,
+            16.25
+          ],
+          "texture": 2
+        },
+        "south": {
+          "uv": [
+            5.75,
+            5,
+            10.25,
+            5.75
+          ],
+          "texture": 2
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_129",
+      "from": [
+        0.99,
+        5.75,
+        5.75
+      ],
+      "to": [
+        0.99,
+        10.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e008ac95-8775-5dc7-aa10-1bd8e41a0998",
+      "faces": {
+        "west": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_130",
+      "from": [
+        0.975,
+        6.25,
+        6.25
+      ],
+      "to": [
+        0.975,
+        9.75,
+        9.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9cb69c28-3fd7-50ab-990d-eb2c1553915f",
+      "faces": {
+        "west": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_131",
+      "from": [
+        15.01,
+        5.75,
+        5.75
+      ],
+      "to": [
+        15.01,
+        10.25,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0d63ad36-4d5c-55ea-94bd-e41e67ea0c77",
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_132",
+      "from": [
+        15.025,
+        6.25,
+        6.25
+      ],
+      "to": [
+        15.025,
+        9.75,
+        9.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "570d58a7-b3b6-51a4-9346-4f919c9d05cb",
+      "faces": {
+        "east": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_133",
+      "from": [
+        5.75,
+        15.01,
+        5.75
+      ],
+      "to": [
+        10.25,
+        15.01,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "10c5db6c-317f-5c92-b4d9-674bdca5945c",
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_134",
+      "from": [
+        6.25,
+        15.025,
+        6.25
+      ],
+      "to": [
+        9.75,
+        15.025,
+        9.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5ca61e97-9976-5f10-b4a4-8b4ae72d8fd8",
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_135",
+      "from": [
+        5.75,
+        0.99,
+        5.75
+      ],
+      "to": [
+        10.25,
+        0.99,
+        10.25
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "a41948c5-55a5-53b2-aca8-1ae655ce11d3",
+      "faces": {
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_136",
+      "from": [
+        6.25,
+        0.975,
+        6.25
+      ],
+      "to": [
+        9.75,
+        0.975,
+        9.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "553fdfed-50bf-5ae2-ad59-b0254787cd1e",
+      "faces": {
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_137",
+      "from": [
+        5.75,
+        5.75,
+        16.01
+      ],
+      "to": [
+        10.25,
+        10.25,
+        16.01
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "8558c435-0704-524b-aa84-7fc8536138a5",
+      "faces": {
+        "south": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_138",
+      "from": [
+        6.25,
+        6.25,
+        16.025
+      ],
+      "to": [
+        9.75,
+        9.75,
+        16.025
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "9b4bbec7-9c8c-5a46-903e-cc6de0d32247",
+      "faces": {
+        "south": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": 3
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_139",
+      "from": [
+        2.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        4.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "53cbc96a-4ccf-5987-b79b-79b58504d9f6",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 8
+        }
+      }
+    },
+    {
+      "name": "attachment_connector_140",
+      "from": [
+        11.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        13.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "91480605-0e55-54b0-9202-652624c411ee",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 9
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "587c7434-54ef-53f4-8488-f903544ef1b5",
+    "3652339b-3b60-5cc0-b571-3fd6ead63475",
+    "1b7e4564-0e95-5cee-8c88-f0d60930090f",
+    "0bd662ce-d228-5145-8220-da41fb358744",
+    "7f75a0f3-a023-57e9-ac8e-5c20019727e6",
+    "bbd710cf-ac1b-59dc-adc7-5b0675eb92fe",
+    "0cbc8044-e7bd-5d6e-9b5d-5e604500d855",
+    "d0e059a4-fd41-5451-b4b2-ed5da7715488",
+    "fe553428-f8c3-5d3c-8e98-0e5666021d40",
+    "b83a1755-24c7-5556-bc99-5b30395f1ac5",
+    "b29f3d99-04f5-5822-bd62-e8bd3b3d924e",
+    "47193e0c-42ff-5d36-a3e8-29be68ace511",
+    "b9a14fba-8891-564b-bb1e-de2140555fa5",
+    "8125a9de-d7e1-5a2a-bc06-40823bde0a80",
+    "303ea975-0f46-5fc7-85c1-71f27f967973",
+    "8dcac17d-d6aa-57e5-9a77-583411fcd639",
+    "d4abd2bc-d874-5b26-a389-0a7174069f68",
+    "8a362c9f-45e3-5e35-9eb5-4e674b402ac8",
+    "fdc8aaa8-b8af-5d31-8e6b-16823fb12a07",
+    "4bd2d9d7-806d-5cd8-8f40-b7de872aa424",
+    "df339c35-6c83-5f53-901d-e34372e40310",
+    "5d418ce2-170b-5c87-bfe8-ac76e95098b9",
+    "cd042581-e57d-596d-8727-923368c008d6",
+    "fc323162-b2db-5c04-9ad5-ec3e9c597fc7",
+    "7aa57423-a86b-522b-9243-b66f29756820",
+    "baa94d73-3f2b-5484-819c-ec0e7b47cc73",
+    "769674da-fd8e-58d9-83a8-dab24d55dad0",
+    "f4fea061-8921-5f64-adfd-f947289d5493",
+    "720ad226-3297-52b0-a9bf-5e6f63ae69de",
+    "7b68fef8-138a-5287-a44c-750fb3dc1b2f",
+    "e79d4bf7-1c8e-5d64-88b6-34ce9d22bb50",
+    "8468e977-1a36-550f-9a62-326566a6690c",
+    "14cbe9e1-96d1-52e6-8f72-e2362920a28d",
+    "17faf629-a852-5b21-ab21-941ca1c64df9",
+    "c5cf6e45-b71e-5a44-aaed-1ca6339601a2",
+    "faa9af1d-23d8-57c4-ab64-05df119047d9",
+    "57942886-919f-5232-895a-4232ae3dee07",
+    "bab16b3c-0af9-5917-bc43-d701c5e3549c",
+    "8275bef0-41e6-5833-bcf2-6066f924fc90",
+    "ec114c7c-a36c-57ff-8c08-0b88199d898e",
+    "9337cc9e-901f-5f5b-b610-5701299320b8",
+    "2b3c4a25-e255-5011-893d-a0934ad4a87b",
+    "6160e10e-1ea9-5067-949c-d3f0f72965e1",
+    "c749cda0-4551-5d75-a058-cbf791592603",
+    "e9200fa3-2826-5828-949c-0b261228752b",
+    "10c458e2-b287-52c2-804d-c02664c1a41b",
+    "86b304fd-3f06-582a-b1b5-8d572ac3431a",
+    "67bb6ff9-7389-5847-b0fc-8daca208a3d3",
+    "3af1d65d-3029-566c-a7db-9655b69250d1",
+    "e9e75ed1-a996-58fb-9ed1-9e2c885880f6",
+    "f92b3292-eb13-5874-a98e-b4b6814cd11a",
+    "293f7113-adee-56f4-a9c3-566e267a4e6e",
+    "f1a0d488-9e1e-5ebf-8e59-eb91b7998ebf",
+    "006ad58d-c735-5f2b-adab-32f05b58afb5",
+    "274179a0-0356-56f4-ba7e-7f3f4c408b5b",
+    "a53f87b1-131a-5662-8580-155094951f9e",
+    "fb8db4d1-cece-5319-8cce-e0727028dca8",
+    "89cc804d-2be9-5ccf-a75d-32e64bcfe383",
+    "ce8c3918-d4e3-553c-a757-a460ec3fe957",
+    "4341441c-3036-5b58-ae1a-5d18439ae898",
+    "60b93534-59bb-575c-8406-fa2317b9ab07",
+    "11af8ee1-4d9e-5a83-b5f7-1f193e7539e3",
+    "c8954cac-c594-5c79-8cc7-cfe3ba419a6a",
+    "d00cf44e-a548-5c56-9b21-7e9dfc46a372",
+    "3b81a02f-1862-5bf8-9ae8-f8a79c9436ce",
+    "1fa2b272-5ba2-5e5d-841c-589206740364",
+    "d966b6f7-06dc-5e60-9dcf-c6d6adf34dd6",
+    "39d75ed0-bec2-5604-be67-50e15858e1f3",
+    "fe443b3a-002f-5a92-a115-e8a9d5f1c18f",
+    "b889ede1-d469-53f8-8fea-de17b4a0899e",
+    "ae124fe1-2c38-5abd-9d4f-f9209bebd95e",
+    "833df4a9-d03d-58fa-acbf-a6da1114c628",
+    "4e3c450c-87a0-5148-b180-b8a97f9346e2",
+    "34a8a556-266e-588a-9ff2-83eeeef99574",
+    "ec2e881e-15f9-5de4-926e-3afc9bc34d29",
+    "4d2062f8-eedf-5ae5-990e-3d990c36e82d",
+    "97b0c0a4-a7f5-559f-b4eb-3b801f9df085",
+    "e68e2edf-d83d-5ed5-a284-f60ed56ff20d",
+    "219d79b7-eb8f-5ca5-9790-7d16e6970a19",
+    "a97c6443-ae98-5cf9-a2ae-9559a5cb1525",
+    "2e66c954-315f-5db8-ab5e-ac0e73d09162",
+    "fc1d6197-060d-56e1-a5c3-59e38d96fcfd",
+    "bf5348cb-505d-51c0-abe1-a4e56f3293b5",
+    "72511ac4-d2e0-5841-8372-52deecbc9f7c",
+    "ef81c02a-8bdc-5d83-a972-bce1c8222898",
+    "82ae5f70-b420-5f8f-8839-007a8af71e66",
+    "c800cf82-4735-527e-a2b0-58e7a01b5120",
+    "c3a115fc-d433-5025-b613-b9e78c95d06a",
+    "ca9da808-d041-550b-b3a2-0a08b8c21c6f",
+    "4488291c-2ee0-5f5e-be5f-ef413da16796",
+    "e51cbaed-1937-55dc-93a7-9016b9aaece5",
+    "6dfbc064-5386-55ea-91a6-c2bb39e99eab",
+    "28f16428-7c66-5367-ab5c-2f12bbe0b96b",
+    "6799708b-bddb-5535-8e50-80575f9caf59",
+    "8dc4d3bb-ef34-5344-95b4-b3228addfd02",
+    "7c07bd75-a0ae-5997-aeda-73d21f95c570",
+    "15caedc2-3b4d-5bba-9904-ebfe7d50f1b4",
+    "fef3f7c9-e39b-5f42-ad2e-45a62940f5db",
+    "8bab490a-5cd1-5320-9ee1-d123b1eeff78",
+    "153bab10-d0ee-5d6f-962f-0f33b24f2b52",
+    "fcbdd9a8-b1ae-53b9-b5a8-c254e949a4c8",
+    "7cffa11c-fa3c-564c-8355-d599e4e8807f",
+    "ef5ec8d6-4401-50c8-b8b0-c4e61887aec9",
+    "e87a77b3-7a6a-5511-b9b2-be3ce42c7cae",
+    "306604e6-4612-5703-bf27-09eca084b2e6",
+    "e14deba2-c154-5422-9a17-90ad302d0979",
+    "856edc84-db39-5d97-af13-3922a5228e95",
+    "3ce4d55e-8e50-56bd-922f-6e88a7b120a4",
+    "c1bf77bf-98b2-5845-86e9-76e913ccaa68",
+    "b70f3a91-4734-54f7-8f2c-e60664a8846f",
+    "948fc860-7c26-546d-9aeb-f2b93a88915a",
+    "bf400c64-c2b0-5dca-aa54-dc68dc7ed33b",
+    "d638179d-6b6e-50b9-976b-aa18ff7213b3",
+    "0e0d567e-a333-566a-983e-20d01d062d18",
+    "9a3d6cd6-9f2e-5b56-9789-42b5e2159f1e",
+    "76ed4b1f-a7bc-5e76-9e42-24f673dcd83f",
+    "8f90126b-4d21-5bc7-818e-bc2e35eb0014",
+    "8b42b818-8f13-5e9a-8b6e-9d3e09403954",
+    "5a0c7203-c98d-5c7c-9959-f898591b2517",
+    "cccc9bde-5503-51c9-b0c9-f71c1eb91e44",
+    "7b4299b2-42c1-57de-a7b3-2b547a032dcf",
+    "f67f3278-567b-561b-843f-db12c45f47f2",
+    "e8ea1ba1-811d-507e-a909-c688ec561112",
+    "fd48427d-2193-572e-9cf3-cac5407db2d4",
+    "5d0f4902-36be-50bc-b1fd-f41518d8591c",
+    "960ba012-6893-5ffe-b14f-23c740550397",
+    "4d6b9b51-15d2-5fb7-8d70-e5a6ddf8689a",
+    "d019dcc6-e914-51e8-945b-9d2e4374c241",
+    "e008ac95-8775-5dc7-aa10-1bd8e41a0998",
+    "9cb69c28-3fd7-50ab-990d-eb2c1553915f",
+    "0d63ad36-4d5c-55ea-94bd-e41e67ea0c77",
+    "570d58a7-b3b6-51a4-9346-4f919c9d05cb",
+    "10c5db6c-317f-5c92-b4d9-674bdca5945c",
+    "5ca61e97-9976-5f10-b4a4-8b4ae72d8fd8",
+    "a41948c5-55a5-53b2-aca8-1ae655ce11d3",
+    "553fdfed-50bf-5ae2-ad59-b0254787cd1e",
+    "8558c435-0704-524b-aa84-7fc8536138a5",
+    "9b4bbec7-9c8c-5a46-903e-cc6de0d32247",
+    "53cbc96a-4ccf-5987-b79b-79b58504d9f6",
+    "91480605-0e55-54b0-9202-652624c411ee"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "chassis_rail.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGP09PRkIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD87Q/vRmNeiwAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "23cebd49-e6f7-55fb-8207-9077cd5dc141",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "chassis_dark.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAQ0lEQVR4nGPU1dVlIAWw/PnzhyQNTCSpZqCHBhYEiwXBxuMxFmIUDXJPM5GqgQW/NDwk4GFIQANyWJPpJNL9QGpqBQD8Rg+bAZ1HFgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "0bc3ad62-f3ac-54e1-9188-f56af76c8734",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "chassis_steel.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAARUlEQVR4nGNsbW1lIAWwfPnyhSQNTCSpZqCHBhY4i4eHB87G4zEWYhQNck8zkaqBBb80PCTgYUhAA3JYk+kk0v1AamoFALyDEHM2qlXmAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "a1135b61-4508-5029-b94b-d04c5493e549",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "chassis_contact.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAASUlEQVR4nGPcUhfNQApg+fHjB0kamEhSzUAPDSxwFgcHB5yNx2MsxCga5J5mIlUDC37p79+/QxicnJxEaYCrI99JpPsB7koiAQDrNBCJxyWrPAAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "3a63a63c-2086-5221-ace7-b1a322b3ddc8",
+      "internal": true
+    },
+    {
+      "id": "4",
+      "name": "attachment_junction.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAdElEQVR4nOWSsQ3AIAwEA6JFrMAQXoDSu7MLQt+6QJEJRQrHfb7hhe5tFx+Y+XJLRJI+zgCAqI6IbJQeIDCziAD4HJ9zBnCfpJpzGnQpRc0+ya/4x0A6rtZqcGOMd+B8uTa01nrvBkdECuxqeGZr+ZKzSEcLKWYwPGnqdkwAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "7f8851ff-b985-5d5b-8f27-02af24c078fa",
+      "internal": true
+    },
+    {
+      "id": "5",
+      "name": "attachment_copper.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAaUlEQVR4nGM8PymDgWhw+PwNFghFpIZTN14wwTmqUiKPX33Fz2ZgYGA8Pynj8PkbtoYaxLjn1I0XLHCOqpTIvgsPZcW4IaZiZTMwMCCcRCRgGtVABKBnKN1+9gYenbjYDAwMLJAUQrwNACfKNWdRRSGqAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "8cc5eda3-18a9-5344-99d8-51afbce4f6b6",
+      "internal": true
+    },
+    {
+      "id": "6",
+      "name": "attachment_oscillator.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAA1UlEQVR4nI2SMQ6CQBBFR7OXALa3sSIUJl5ir0DDHbgKjVfgEiQYJxgSGvsFEisbe6NDRp2FDb/Z8Pe/GXZnN3mew2ohoqJlJWCtfQMAkCRJWZaeqDGG6k4Ap/e7WES7W0MBrfUX4PQhPrrluw9DUiJdN9XQj2yGUUAlmFGeNAAM/VhDRczjef/rwOkszdgsTgUxM7/EurbtwlU5QBgFQz9emrMw4UdbWvhMYps/O3FosmgIghHXOnVwN5bMqYMxhoY9y8w8DUSkyS+JH6hCRGutJyr0Ar6raXpNmbn1AAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "0dc4438a-0662-5ada-89d6-1b44d10ae47d",
+      "internal": true
+    },
+    {
+      "id": "7",
+      "name": "attachment_cartridge.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAq0lEQVR4nGOsrKxkIBqcOXOGBUIRqeHJkycgDQwMDBoaGgRV37hxg4GBAaqBgYFh8+EzVu6Ox3bux6ra19YEwmAiaHBSaiwyl7AGNEADDfNmL0bmIjxdmel+8N6vykx3rNquXHmLboO5kRGyCjQuHCA0nDx3DiGMxDVH1YnFD2gq0AzCogGX2RCA8PSVK2+FQSRC7sqV3Tg1QNIJMYDlzJkzT548IVI1AwMDANOpN3NIMaS8AAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "2f3a040c-f67f-5926-9e1f-41e16097b655",
+      "internal": true
+    },
+    {
+      "id": "8",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "ebdf4e2e-cf95-515a-8149-83e9bb85c8c0",
+      "internal": true
+    },
+    {
+      "id": "9",
+      "name": "power_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwzNFSIFJ1yrUHIA0MDAwa9lYEVd84eAxqAzKfKCdBQNzJCwy4wSJzAwiDCU3iVFkWLgZ2DQQBE6UazLqm4WLQy0kscBYk4DADFx6gFNuA1TxMALWByHTBwMDASGryBgB8iBzFejJKvgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "dcf2665e-8cf2-5bcf-8292-ffdad26c2702",
+      "internal": true
+    }
+  ]
+}

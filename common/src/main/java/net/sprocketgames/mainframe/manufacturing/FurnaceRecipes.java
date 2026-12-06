@@ -14,7 +14,25 @@ final class FurnaceRecipes {
     record Variant(String id,String output,List<String> inputs,SmeltingRecipe recipe,RecoveryRecipes.Extraction extraction){
         Variant(String id,String output,List<String> inputs,SmeltingRecipe recipe){this(id,output,inputs,recipe,null);}
     }
-    record Index(Map<String,List<Variant>> outputs,Map<String,Variant> ids){
+    record Index(Map<String,List<Variant>> outputs,Map<String,Variant> ids,Map<String,List<String>> previews){
+        List<String> acceptedInputs(ServerLevel world,String mode){
+            return previews.computeIfAbsent(mode,key->ids.values().stream()
+                    .flatMap(variant->variant.inputs().stream().filter(id->{
+                        var stack=NativeMachine.itemStack(id);
+                        return match(world,variant.output(),stack)==variant && RecoveryRecipes.supports(world,variant,stack,mode);
+                    })).distinct().sorted().toList());
+        }
+
+        ItemStack previewInput(ServerLevel world,String output,String mode){
+            for(var variant:outputs.getOrDefault(output,List.of())){
+                for(String id:variant.inputs()){
+                    var stack=NativeMachine.itemStack(id);
+                    if(match(world,output,stack)==variant && RecoveryRecipes.supports(world,variant,stack,mode))return stack;
+                }
+            }
+            return ItemStack.EMPTY;
+        }
+
         Variant match(ServerLevel level,String output,ItemStack input){
             if(input.isEmpty())return null;
             for(var variant:outputs.getOrDefault(output,List.of())){
@@ -45,7 +63,7 @@ final class FurnaceRecipes {
                 outputs.computeIfAbsent(variant.output(),key->new ArrayList<>()).add(variant);
             }
             outputs.replaceAll((id,variants)->List.copyOf(variants));
-            INDEX[slot]=new Index(Collections.unmodifiableMap(outputs),Collections.unmodifiableMap(ids));
+            INDEX[slot]=new Index(Collections.unmodifiableMap(outputs),Collections.unmodifiableMap(ids),new java.util.HashMap<>());
         }
         return INDEX[slot];
     }

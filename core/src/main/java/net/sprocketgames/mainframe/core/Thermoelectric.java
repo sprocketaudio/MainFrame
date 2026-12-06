@@ -14,4 +14,13 @@ public final class Thermoelectric {
     public static double generation(double hot, double cold, boolean heated) {
         return heated ? Math.clamp((hot-cold)*95/(LAVA-AIR),0,MAX_OUTPUT) : 0;
     }
+
+    public enum Status { GENERATING, FULL, NO_HEAT, INSUFFICIENT_DIFFERENCE, INACTIVE }
+
+    public static Status status(boolean heated,double capacity,int stored,int generated,int supplied){
+        if(generated>0 || supplied>0)return Status.GENERATING;
+        if(stored>=CAPACITY)return Status.FULL;
+        if(!heated)return Status.NO_HEAT;
+        return capacity<=0?Status.INSUFFICIENT_DIFFERENCE:Status.INACTIVE;
+    }
 }

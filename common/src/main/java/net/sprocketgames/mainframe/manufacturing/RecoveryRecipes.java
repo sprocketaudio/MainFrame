@@ -13,7 +13,7 @@ final class RecoveryRecipes {
                 throw new IllegalArgumentException("Invalid recovery batch");
         }
     }
-    record Stages(String input,String output,String reagent,Batch precision,Batch assisted) {}
+    record Stages(String input,String output,String reagent,Batch base,Batch precision,Batch assisted) {}
     record Extraction(String input,String output,String reagent,Batch base,Batch precision,Batch assisted) {
         Batch select(String mode){
             return switch(mode){case "standard" -> base;case "precision" -> precision;case "assisted" -> assisted;default -> null;};
@@ -57,6 +57,18 @@ final class RecoveryRecipes {
                 parts.containsKey(machine.extractor?Kind.RESONANCE:Kind.THERMAL),injector);
     }
 
+    static boolean supports(ServerLevel world,FurnaceRecipes.Variant recipe,ItemStack input,String mode){
+        if(recipe.extraction()!=null)return recipe.extraction().select(mode)!=null;
+        if(mode.equals("standard"))return true;
+        return enhanced(mode) && furnaceSupports(mode,metal(world,input,recipe.output())!=null);
+    }
+
+    private static boolean enhanced(String mode){return mode.equals("precision") || mode.equals("assisted");}
+
+    static boolean furnaceSupports(String mode,boolean recovery){
+        return mode.equals("standard") || recovery && enhanced(mode);
+    }
+
     static Process process(ServerLevel world,FurnaceRecipes.Variant nativeRecipe,ItemStack input,Assembly assembly){
         var extraction=nativeRecipe.extraction();
         if(extraction!=null){
@@ -66,15 +78,16 @@ final class RecoveryRecipes {
                     batch,extraction.reagent(),assembly);
         }
         var output=NativeMachine.result(world,nativeRecipe.recipe(),input);
+        if(output.isEmpty() || !supports(world,nativeRecipe,input,assembly.mode()))return null;
         var stages=metal(world,input,MachineEntity.item(output));
-        if(stages!=null){
-                if(!assembly.known())return null;
-                if(!assembly.thermal())return new Process(nativeRecipe.id(),output,1,NativeMachine.steps(nativeRecipe.recipe()),"",0,null);
-                var injector=assembly.injector();
-                var batch=injector==null?stages.precision:stages.assisted;
-                return batchProcess("recovery/"+nativeRecipe.id()+"/"+stages,output,batch,stages.reagent,assembly);
+        if(!assembly.thermal()){
+            if(stages!=null && stages.base!=null)
+                return batchProcess("recovery/"+nativeRecipe.id()+"/"+stages,output,stages.base,"",assembly);
+            return new Process(nativeRecipe.id(),output,1,NativeMachine.steps(nativeRecipe.recipe()),"",0,null);
         }
-        return new Process(nativeRecipe.id(),output,1,NativeMachine.steps(nativeRecipe.recipe()),"",0,null);
+        if(stages==null)return null;
+        var batch=assembly.injector()==null?stages.precision:stages.assisted;
+        return batchProcess("recovery/"+nativeRecipe.id()+"/"+stages,output,batch,stages.reagent,assembly);
     }
 
     private static Process batchProcess(String key,ItemStack output,Batch batch,String reagent,Assembly assembly){
@@ -115,6 +128,7 @@ final class RecoveryRecipes {
                 if(entry==null || !NativeInjector.raw(NativeMachine.itemStack(entry.input))
                         || NativeMachine.itemStack(entry.output).isEmpty() || entry.input.equals(entry.output)
                         || !NativeInjector.reagent(NativeMachine.itemStack(entry.reagent))
+                        || entry.base!=null && entry.base.reagent!=0
                         || entry.precision==null || entry.assisted==null || entry.precision.reagent!=0 || entry.assisted.reagent<1)
                     throw new IllegalArgumentException("Invalid metal recovery recipe");
                 if(entries.putIfAbsent(entry.input,entry)!=null)conflicts.add(entry.input);

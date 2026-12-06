@@ -165,11 +165,12 @@ def network_controller_socket(face):
     floor = {"from": floor_lo, "to": floor_hi, "faces": {face: {
         "texture": "#side", "cullface": face, "uv": [6, 6, 9, 9]
     }}}
-    jack_lo, jack_hi = bounds(6.75, 6.75, 1, 9.25, 9.25, 1.75)
+    jack_lo, jack_hi = bounds(6.75, 6.75, 0, 9.25, 9.25, 1.75)
     opposite = {"down": "up", "up": "down", "north": "south", "south": "north",
                 "west": "east", "east": "west"}[face]
-    sides = {side: {"texture": "#wall"} for side in FACES if side not in (face, opposite)}
-    sides[face] = {"texture": "#jack", "cullface": face, "uv": [0, 0, 16, 16]}
+    sides = {side: {"texture": "#jack" if side == face else "#wall",
+                    "cullface": side, "uv": [0, 0, 16, 16]}
+             for side in (face, *FACES) if side != opposite}
     return [floor, {"from": jack_lo, "to": jack_hi, "faces": sides}]
 
 

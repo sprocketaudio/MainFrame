@@ -7,18 +7,27 @@ record FurnaceLayout(int width,int height,int divider,int inventoryX,int invento
     static final int CELL=18;
     private static final int GRID_HEIGHT=4*CELL+3;
     static final int GRID_WIDTH=9*CELL;
-    static final int MIN_HEIGHT=196;
+    static final int MIN_HEIGHT=240;
 
     static FurnaceLayout fit(int width,int height,int guidanceHeight){
         boolean compact=height<218;
         int gap=compact?3:5;
         int reserve=GRID_HEIGHT+(compact?15:22);
-        int maximum=height-(compact?40:44)-DesktopTable.HEADER-(compact?18:20)-(compact?24:26)-gap-2;
+        int maximum=height-TABLE_TOP-DesktopTable.HEADER-(compact?18:20)-(compact?24:26)-gap-2;
         int reserved=Math.clamp(guidanceHeight+14,reserve,Math.max(reserve,maximum));
         return new FurnaceLayout(width,height,height-reserved,(width-GRID_WIDTH)/2,height-GRID_HEIGHT-(compact?4:8));
     }
     private boolean compact(){return height<218;}
-    int tableTop(){return compact()?40:44;}
+    private static final int TABLE_TOP=54;
+    int tableTop(){return TABLE_TOP;}
+    Bounds attachmentPanel(int index,int panelCount){
+        boolean right=index%2==0;
+        int left=right?inventoryX+GRID_WIDTH+8:8;
+        int end=right?width-8:inventoryX-8;
+        int count=right?(panelCount+1)/2:panelCount/2;
+        int share=Math.max(CELL,(end-left)/count);
+        return new Bounds(left+(index/2)*share,inventoryY,share,3*CELL);
+    }
     int rowHeight(){return compact()?18:20;}
     int intakeHeight(){return compact()?24:26;}
     int intakeTop(){return divider-intakeHeight()-(compact()?3:5);}

@@ -132,10 +132,8 @@ final class CablePreview {
                 nextGeometryCheck = now + 10;
                 view = new View(kind,draft.start(),destination,localPlan);
             }
-            if (localPlan.error().equals("unavailable_route")) {
-                var plan = CableRemotePreview.fallback(world,draft,destination,surface,localPlan);
-                if (plan != view.plan()) view = new View(kind,draft.start(),destination,plan);
-            }
+            var plan = CableRemotePreview.fallback(world,draft,destination,surface,localPlan);
+            if (plan != view.plan()) view = new View(kind,draft.start(),destination,plan);
         } else {
             view = null;
             previous = null;

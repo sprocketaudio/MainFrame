@@ -38,7 +38,9 @@ public final class MainframeItems {
             "ram", "dense_ram", "drive_controller", "drive_platter",
             "graphics_controller", "graphics_processor", "graphics_capacity", "graphics_output",
             "network_controller", "communications_array", "antenna_element", "quantum_antenna",
-            "hardware_connector", "hardware_casing", "hardware_inspection_casing");
+            "hardware_connector", "hardware_casing", "hardware_inspection_casing",
+            "palestone", "silverspar_deposit", "silverspar", "mineral_flux",
+            "cinderstone", "cinderglass_deposit", "cinderglass", "cinder_salts", "deepslate_amethyst_ore");
 
     private MainframeItems() {}
 

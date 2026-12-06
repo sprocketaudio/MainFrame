@@ -18,6 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 
 public final class PowerDistributor extends Block {
+    // Retain the old property for saved block states. Cable topology determines direction.
     static final BooleanProperty COMBINING=BooleanProperty.create("combining");
     private static final VoxelShape LENGTH_Z=box(5,0,1,11,3,15);
     private static final VoxelShape LENGTH_X=box(1,0,5,15,3,11);
@@ -35,8 +36,8 @@ public final class PowerDistributor extends Block {
     }
 
     static Direction end(BlockState state){return state.getValue(BlockStateProperties.HORIZONTAL_FACING);}
-    static boolean accepts(BlockState state, Direction side){
-        return side == (state.getValue(COMBINING) ? Direction.UP : end(state));
+    static boolean socketFace(BlockState state,Direction side){
+        return side==Direction.UP || side==end(state);
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){

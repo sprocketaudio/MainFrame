@@ -1,0 +1,23 @@
+{
+  "input": "minecraft:copper_ore",
+  "output": "minecraft:copper_ingot",
+  "reagent": "mainframe:mineral_flux",
+  "base": {
+    "inputs": 1,
+    "outputs": 8,
+    "reagent": 0,
+    "work": 1600
+  },
+  "precision": {
+    "inputs": 1,
+    "outputs": 12,
+    "reagent": 0,
+    "work": 3200
+  },
+  "assisted": {
+    "inputs": 1,
+    "outputs": 16,
+    "reagent": 4,
+    "work": 6400
+  }
+}

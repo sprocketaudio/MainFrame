@@ -1,6 +1,7 @@
 """Build the native-pixel desktop sprites and Minecraft nine-slice metadata."""
 from pathlib import Path
 import json
+import sys
 from PIL import Image, ImageDraw
 
 DEST = Path(__file__).resolve().parents[1] / "common/src/main/resources/assets/mainframe/textures/gui/sprites/desktop"
@@ -28,6 +29,44 @@ def glyph(name, rows, palette=None):
             if char in palette:
                 image.putpixel((x, y), tuple(bytes.fromhex(palette[char][1:])) + (255,))
     image.save(DEST / (name + ".png"))
+
+
+def batch_icons():
+    confirm = [
+        "            ",
+        "            ",
+        "         ## ",
+        "        ##  ",
+        "       ##   ",
+        " ##   ##    ",
+        "  ## ##     ",
+        "   ###      ",
+        "    #       ",
+        "            ",
+        "            ",
+        "            ",
+    ]
+    glyph("batch_confirm", confirm)
+    glyph("batch_confirm_disabled", confirm, {"#": "#829590"})
+    glyph("batch_restart", [
+        "            ",
+        "    #####   ",
+        "   #######  ",
+        "  ##    ##  ",
+        " ##   # ### ",
+        " ##   ##### ",
+        " ##    ###  ",
+        "  ##    #   ",
+        "  ###       ",
+        "   ######   ",
+        "    ####    ",
+        "            ",
+    ])
+
+
+batch_icons()
+if __name__ == "__main__" and sys.argv[1:] == ["--batch-icons"]:
+    sys.exit()
 
 
 bevel("frame", 9, "#8aa49d", "#32444a")

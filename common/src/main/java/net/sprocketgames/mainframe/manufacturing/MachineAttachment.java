@@ -9,14 +9,18 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.sprocketgames.mainframe.core.AttachmentTopology;
 import net.sprocketgames.mainframe.core.AttachmentTopology.Kind;
+import net.sprocketgames.mainframe.hardware.FloorPlacement;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 
 public class MachineAttachment extends Block {
@@ -24,7 +28,7 @@ public class MachineAttachment extends Block {
     private final Kind kind;
 
     protected MachineAttachment(Properties properties, Kind kind) {
-        super(properties);
+        super(properties.noOcclusion());
         this.kind = kind;
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH));
     }
@@ -39,8 +43,22 @@ public class MachineAttachment extends Block {
         builder.add(BlockStateProperties.FACING);
     }
 
+    @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){
+        return AttachmentShapes.shape(kind,state.getValue(BlockStateProperties.FACING));
+    }
+
+    @Override protected VoxelShape getCollisionShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){
+        return getShape(state,level,pos,context);
+    }
+
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace().getOpposite());
+        var clicked=context.getClickedFace();
+        var front=clicked.getOpposite();
+        if(clicked==Direction.UP){
+            var support=context.getLevel().getBlockState(context.getClickedPos().below());
+            if(!host(support) && !part(support))front=FloorPlacement.facePlayer(context,1/6d,front);
+        }
+        return defaultBlockState().setValue(BlockStateProperties.FACING,front);
     }
 
     @Override public BlockState rotate(BlockState state, Rotation rotation) {

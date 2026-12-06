@@ -80,13 +80,14 @@ public final class ManufacturingService {
                     outputCount+=buffer.output.getCount();
                     if(!buffer.input.isEmpty() && (reading.input.isEmpty() || buffer.lastWork>reading.lastWork))reading=buffer;
                 }
-                if(!reading.input.isEmpty()){
-                    input=MachineEntity.item(reading.input);
-                    var variant=recipes.match(level,item,reading.input);
+                var ingredient=reading.input.isEmpty()?recipes.previewInput(level,item,assembly.mode()):reading.input;
+                if(!ingredient.isEmpty()){
+                    input=MachineEntity.item(ingredient);
+                    var variant=recipes.match(level,item,ingredient);
                     if(variant!=null){
-                        var process=RecoveryRecipes.process(level,variant,reading.input,assembly);
+                        var process=RecoveryRecipes.process(level,variant,ingredient,assembly);
                         if(process!=null){
-                            goal=process.work();
+                            if(!reading.input.isEmpty())goal=process.work();
                             sameProcess=process.key().equals(reading.activeRecipe);
                             batchInput=process.inputs();batchOutput=process.output().getCount();
                             reagent=process.reagent();reagentCount=process.amount();
@@ -97,13 +98,23 @@ public final class ManufacturingService {
                 var resource=MiningService.resource(j.id);if(resource!=null)goal=resource.synthesisSteps();
             }
             return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
-                    inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount);
+                    inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount,
+                    goal>0 && sameProcess && m.state(reading).equals("Working")
+                            ? reading.workRate(level.getGameTime())*20*batchOutput/goal : 0);
         }).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();
         return new ProductionView.MachineDetail(summary(host==null?null:host.cpu(),m),jobs,faces,m.settings.cpuLimited,m.settings.cpuPercent,
                 host==null?-1:host.manufacturingCapacity(),m.settings.export,
-                assembly==null?"":assembly.mode(),assembly!=null && assembly.injector()!=null);
+                assembly==null?"":assembly.mode(), assembly==null?List.of():attachments(level,m),
+                recipes==null?List.of():recipes.acceptedInputs(level,assembly.mode()));
+    }
+    private static List<String> attachments(ServerLevel level,MachineEntity machine){
+        var pos=machine.getBlockPos();
+        var actor=machine.ownerId();
+        var names=new ArrayList<String>();
+        MachineAttachment.modules(level,pos,actor).keySet().stream().sorted().map(Enum::name).forEach(names::add);
+        return List.copyOf(names);
     }
     public static List<String> matchingOutputs(ServerLevel world,boolean furnace,String search){
         var needle=search.toLowerCase(Locale.ROOT).strip();
@@ -180,10 +191,11 @@ public final class ManufacturingService {
                         case "enabled" -> {if(!value.equals("true") && !value.equals("false"))return false;job.enabled=Boolean.parseBoolean(value);}
                         case "priority" -> {int n=Integer.parseInt(value);if(n<0 || n>2)return false;job.priority=n;}
                         case "batch" -> {long n=Long.parseLong(value);if(n<0)return false;job.batch=n;}
-                        case "batch_mode" -> {
-                            if(value.equals("unlimited"))job.batch=0;
-                            else if(value.equals("fixed") && job.batch==0){job.batch=1;job.produced=0;}
-                            else return false;
+                        case "batch_mode","start_batch" -> {
+                            var batch=batchEdit(job.batch,job.produced,op,value);
+                            if(batch==null)return false;
+                            job.batch=batch.target();
+                            job.produced=batch.completed();
                         }
                         case "reset" -> job.produced=0;
                         case "remove" -> {
@@ -198,6 +210,18 @@ public final class ManufacturingService {
             }
         }catch(IllegalArgumentException invalid){return false;}
         machine.setChanged();return true;
+    }
+    record BatchEdit(long target,long completed) {}
+
+    static BatchEdit batchEdit(long previous,long completed,String op,String value){
+        if(op.equals("batch_mode") && value.equals("unlimited"))return new BatchEdit(0,completed);
+        long target;
+        if(op.equals("batch_mode") && value.equals("fixed") && previous==0)target=1;
+        else if(op.equals("start_batch")){
+            try{target=Long.parseLong(value);}
+            catch(NumberFormatException invalid){return null;}
+        }else return null;
+        return target<1?null:new BatchEdit(target,0);
     }
     private static boolean inJob(MachineEntity.Job buffer,MachineEntity.Job job){
         return buffer!=null && buffer.configuration()==job;
