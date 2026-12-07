@@ -29,6 +29,9 @@ public final class EarlyIndustryCheck {
         var mineral=gson.fromJson(Files.readString(root.resolve("mineral_extraction/diamond_ore.json")),RecoveryRecipes.Extraction.class);
         cataloguePages(gson);
         electronicsBudget();
+        measuredThroughput();
+        predictedThroughput();
+        independentHosts();
         var smelt=new RecoveryRecipes.Batch(1,1,0,200);
         var ordinary=run("Basic: four ordinary smelting rows",4,List.of(smelt,smelt,smelt,smelt));
         var precision=run("Basic: two precision metal rows",4,List.of(metal.precision(),metal.precision()));
@@ -90,6 +93,76 @@ public final class EarlyIndustryCheck {
         System.out.println("Press and Laser work share the four-work Basic budget with automation");
     }
 
+    private static void measuredThroughput(){
+        var single=new net.sprocketgames.mainframe.core.OutputThroughput();
+        var counted=new net.sprocketgames.mainframe.core.OutputThroughput();
+        for(int t=100;t<=3000;t+=100){single.record(t,1);counted.record(t,4);}
+        double rate=counted.itemsPerTick(3000);
+        check(Math.abs(rate/single.itemsPerTick(3000)-4)<1e-9,"rate counts output items rather than batches");
+        check(Math.abs(counted.itemsPerTick(3050)*1200-48)<3,"four items every 100 ticks converges to 48/min");
+        for(int t=3050;t<=4500;t+=50)counted.record(t,4);
+        check(counted.itemsPerTick(4500)>rate*1.7,"higher capacity increases measured output");
+        check(counted.itemsPerTick(4800)<counted.itemsPerTick(4500),"stopped production decays");
+        check(counted.itemsPerTick(6900)==0,"old throughput expires");
+        System.out.println("Completed multi-item throughput, increased capacity and idle expiry checked");
+    }
+
+    private static void predictedThroughput(){
+        var rate=new net.sprocketgames.mainframe.core.WorkThroughput();
+        for(int tick=1;tick<=40;tick++)rate.record(tick,4,4,800);
+        check(Math.abs(rate.itemsPerSecond(40)*60-24)<1e-9,"paid work predicts output per minute");
+        for(int tick=41;tick<=60;tick++){
+            rate.record(tick,4,4,800);
+            check(Math.abs(rate.itemsPerSecond(tick)*60-24)<1e-9,"rate stays steady between completions");
+        }
+        for(int tick=61;tick<=280;tick++)rate.record(tick,2,4,800);
+        check(Math.abs(rate.itemsPerSecond(280)*60-12)<1e-9,"rate follows reduced capacity");
+        check(rate.itemsPerSecond(320)==0,"stopped jobs expire");
+        var shared=new net.sprocketgames.mainframe.core.WorkThroughput();
+        for(int tick=0;tick<1200;tick++){
+            int second=tick/20;
+            int work=second%3==0 && tick%20==0?0:second%3==2 && tick%20==0?2:1;
+            shared.record(tick,work,1,200);
+            if(tick>=200){
+                double perMinute=shared.itemsPerSecond(tick)*60;
+                check(Math.round(perMinute*10)==60,"alternating scheduler shares display a stable 6.0/min");
+            }
+        }
+    }
+
+    private static void independentHosts(){
+        for(int count:new int[]{1,2,4,8,16})for(int blend=0;blend<3;blend++){
+            int[] paid=new int[count], expected=new int[count];
+            var hosts=new java.util.ArrayList<net.sprocketgames.mainframe.core.WorkloadScheduler>();
+            for(int i=0;i<count;i++){
+                int index=i;
+                boolean starter=blend==0 || blend==2 && i%2==0;
+                int cap=starter?StarterPower.MANUFACTURING_MIPS:16;
+                var scheduler=new net.sprocketgames.mainframe.core.WorkloadScheduler();
+                var reserve=new StarterPower();
+                scheduler.register(1,tick->{
+                    int ready=starter?reserve.availableWork(tick):cap;
+                    check(reserve.spend(ready),"simulated host has enough energy");
+                    if(starter)reserve.worked(tick,ready,false);
+                    paid[index]+=ready;
+                });
+                hosts.add(scheduler);
+                expected[i]=cap*100;
+            }
+            // Simulate losing one host halfway through; each remaining host keeps its full budget.
+            expected[0]/=2;
+            for(int tick=1;tick<=100;tick++){
+                if(tick==51)hosts.removeFirst();
+                for(var host:hosts){
+                    host.visit(tick);
+                    host.visit(tick);
+                }
+            }
+            check(java.util.Arrays.equals(paid,expected),"independent host capacity and removal at size "+count);
+        }
+        System.out.println("Independent Basic and modular work budgets checked across 1, 2, 4, 8 and 16 hosts");
+    }
+
     private static Result run(String label,int limit,List<RecoveryRecipes.Batch> batches){
         var power=new StarterPower();
         int[] progress=new int[batches.size()];
@@ -124,3 +197,4 @@ public final class EarlyIndustryCheck {
     }
     private static void check(boolean ok,String message){if(!ok)throw new AssertionError(message);}
 }
+

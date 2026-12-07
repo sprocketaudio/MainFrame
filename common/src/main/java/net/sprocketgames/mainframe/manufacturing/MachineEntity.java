@@ -35,11 +35,17 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         boolean oldBuffer;
         transient Job primary;
         transient long lastWork=Long.MIN_VALUE;
-        transient double smoothedWork;
+        transient WorkThroughput throughput;
+        transient String throughputRecipe;
 
-        double workRate(long now) {
-            if(lastWork==Long.MIN_VALUE || now-lastWork>20)return 0;
-            return smoothedWork*Math.pow(.9,Math.max(0,now-lastWork));
+        double itemsPerSecond(long now) {
+            return throughput==null?0:throughput.itemsPerSecond(now);
+        }
+        void throughputFor(String recipe){
+            if(!Objects.equals(throughputRecipe,recipe)){
+                throughputRecipe=recipe;
+                throughput=null;
+            }
         }
         transient String status="Waiting for CPU";
         transient ItemStack input=ItemStack.EMPTY,output=ItemStack.EMPTY;
@@ -49,6 +55,15 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             switch(index){case 0 -> input=stack;case 1 -> second=stack;case 2 -> third=stack;default -> throw new IllegalArgumentException();}
         }
         boolean buffered(){return !input.isEmpty() || !second.isEmpty() || !third.isEmpty() || !output.isEmpty();}
+        void restoreBuffers(List<ItemStack> stacks,int offset,int slots){
+            // Gson restores configuration without running the transient field initialisers.
+            input=stacks.get(offset);
+            second=slots==4?stacks.get(offset+1):ItemStack.EMPTY;
+            third=slots==4?stacks.get(offset+2):ItemStack.EMPTY;
+            output=stacks.get(offset+slots-1);
+            lastWork=Long.MIN_VALUE;
+            status="Waiting for CPU";
+        }
         Job(String id){this.id=id;}
         Job configuration(){return primary==null?this:primary;}
         String selection(){return smeltingOutput==null?id:smeltingOutput;}
@@ -190,9 +205,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             var j=loaded.jobs.get(i);if(j==null)continue;
             if(j.id==null || j.id.isEmpty() || j.priority<0 || j.priority>2 || j.batch<0 || j.produced<0 || j.progress<0)
                 throw new IllegalArgumentException("Invalid manufacturing job");
-            for(int ingredient=0;ingredient<slotsPerRow()-1;ingredient++)
-                j.ingredient(ingredient,saved.stacks.get(i*slotsPerRow()+ingredient));
-            j.output=saved.stacks.get(outputSlot(i));j.status="Waiting for CPU";
+            j.restoreBuffers(saved.stacks,i*slotsPerRow(),slotsPerRow());
         }
         settings=loaded;
         jobsChanged();
@@ -282,7 +295,6 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         if(after.getCount()<before.getCount() || !ItemStack.isSameItemSameComponents(before,after)){
             job.progress=0;
             job.activeRecipe=null;
-            job.smoothedWork=0;
             job.lastWork=Long.MIN_VALUE;
             job.status=after.isEmpty()?"Missing input":"Waiting for CPU";
             setChanged();
@@ -412,10 +424,10 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     private FabricationRecipes.Recipe activeFabrication(ServerLevel world,Job job){
         var recipe=FabricationRecipes.get(world,type(),job.id);
         var fingerprint=recipe==null?null:recipe.fingerprint();
+        job.throughputFor(fingerprint);
         if(!Objects.equals(fingerprint,job.activeRecipe)){
             job.activeRecipe=fingerprint;
             job.progress=0;
-            job.smoothedWork=0;
             job.lastWork=Long.MIN_VALUE;
             setChanged();
         }
@@ -467,11 +479,15 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                     continue;
                 }
                 var process=RecoveryRecipes.process(w,variant,j.input,assembly);
-                if(process==null){j.status=assembly.known()?"Incompatible mode":"Waiting for attachments";continue;}
+                if(process==null){
+                    if(assembly.known())j.throughputFor(null);
+                    j.status=assembly.known()?"Incompatible mode":"Waiting for attachments";
+                    continue;
+                }
+                j.throughputFor(process.key());
                 if(!process.key().equals(j.activeRecipe)){
                     j.activeRecipe=process.key();
                     j.progress=0;
-                    j.smoothedWork=0;
                     setChanged();
                 }
                 var waiting=process.waiting(j.input,j.output);
@@ -508,7 +524,11 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             if(work==0 && want>0 && !postponed){
                 settings.turn=cursorAtLane[lane];settings.phase=phaseAtLane[lane];postponed=true;
             }
-            if(work>0){paid+=work;j.progress+=work;setChanged();lastProductive=now;j.smoothedWork=j.workRate(now)+.1*work;j.lastWork=now;}
+            if(work>0){
+                paid+=work;j.progress+=work;setChanged();lastProductive=now;j.lastWork=now;
+                if(j.throughput==null)j.throughput=new WorkThroughput();
+                j.throughput.record(now,work,output.getCount(),goal);
+            }
             if(work>0)j.status="Working";
             else if(!j.status.equals("Working") || now-j.lastWork>5)j.status="Waiting for CPU";
             if(j.progress<goal)continue;

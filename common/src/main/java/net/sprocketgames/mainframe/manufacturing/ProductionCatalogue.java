@@ -17,7 +17,17 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Server-validated production recipes for optional client recipe viewers. */
 public final class ProductionCatalogue {
     public record Row(String machine,String stage,String input,int inputs,String output,int outputs,
-                      String reagent,int reagents,int work,String recipeId,List<FabricationRecipes.Ingredient> ingredients) {
+                      String reagent,int reagents,int work,String recipeId,List<FabricationRecipes.Ingredient> ingredients,
+                      List<String> attachments,String yield) {
+        public Row {
+            if(attachments==null)attachments=List.of();
+            if(yield==null)yield="";
+            if(attachments.size()>4)throw new IllegalArgumentException("Too many recipe attachments");
+        }
+        Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work,
+            String recipeId,List<FabricationRecipes.Ingredient> ingredients){
+            this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,recipeId,ingredients,List.of(),"");
+        }
         Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work){
             this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,"",List.of());
         }
@@ -88,25 +98,32 @@ public final class ProductionCatalogue {
         for(boolean extract:new boolean[]{false,true}){
             String machine=extract?"mineral_extractor":"induction_furnace";
             var index=FurnaceRecipes.at(world,extract);
+            // Build the cycling previews during recipe sync, before a machine window requests them.
+            for(String mode:List.of("standard","precision","assisted"))index.acceptedInputs(world,mode);
             for(var variants:index.outputs().values())for(var recipe:variants)for(var input:recipe.inputs()){
                 if(input.length()>256 || recipe.output().length()>256)continue;
                 var item=stack(input,1);
                 if(index.match(world,recipe.output(),item)!=recipe)continue;
                 if(extract){
                     var definition=recipe.extraction();
-                    add(rows,machine,"standard",input,recipe.output(),"",definition.base());
-                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision());
-                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted());
+                    add(rows,machine,"standard",input,recipe.output(),"",definition.base(),"");
+                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision(),"");
+                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted(),"");
                 }else{
                     var ordinary=NativeMachine.result(world,recipe.recipe(),item);
                     var definition=RecoveryRecipes.metal(world,item,recipe.output());
                     if(definition!=null && definition.base()!=null)
-                        add(rows,machine,"standard",input,recipe.output(),"",definition.base());
+                        add(rows,machine,"standard",input,recipe.output(),"",definition.base(),"1");
                     else if(!ordinary.isEmpty())rows.add(new Row(machine,"standard",input,1,recipe.output(),
-                            ordinary.getCount(),"",0,NativeMachine.steps(recipe.recipe())));
+                            ordinary.getCount(),"",0,NativeMachine.steps(recipe.recipe()),"",List.of(),List.of(),
+                            definition==null?"":"1"));
                     if(!RecoveryRecipes.supports(world,recipe,item,"precision"))continue;
-                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision());
-                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted());
+                    int baseIn=definition.base()==null?1:definition.base().inputs();
+                    int baseOut=definition.base()==null?ordinary.getCount():definition.base().outputs();
+                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision(),
+                            yieldLabel(definition.precision(),baseIn,baseOut,3,2,"1.5"));
+                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted(),
+                            yieldLabel(definition.assisted(),baseIn,baseOut,2,1,"2"));
                 }
             }
         }
@@ -114,9 +131,19 @@ public final class ProductionCatalogue {
     }
 
     private static void add(java.util.Set<Row> rows,String machine,String stage,String input,String output,
-                            String reagent,RecoveryRecipes.Batch batch){
+                            String reagent,RecoveryRecipes.Batch batch,String multiplier){
+        boolean furnace=machine.equals("induction_furnace");
+        String precision=furnace?"mainframe:thermal_regulator":"mainframe:resonance_controller";
+        List<String> attachments=switch(stage){
+            case "precision" -> List.of(precision);
+            case "assisted" -> List.of(precision,"mainframe:reagent_injector","mainframe:attachment_connector");
+            default -> List.of();
+        };
         if(reagent.length()<=256)rows.add(new Row(machine,stage,input,batch.inputs(),output,batch.outputs(),
-                reagent,batch.reagent(),batch.work()));
+                reagent,batch.reagent(),batch.work(),"",List.of(),attachments,multiplier));
+    }
+    static String yieldLabel(RecoveryRecipes.Batch batch,int baseIn,int baseOut,int numerator,int denominator,String label){
+        return batch.outputs()*baseIn*denominator==baseOut*batch.inputs()*numerator?label:"";
     }
 
     record Page(boolean first,boolean last,String json) implements CustomPacketPayload {

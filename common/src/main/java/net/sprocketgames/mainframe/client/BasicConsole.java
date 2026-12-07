@@ -22,7 +22,7 @@ import net.sprocketgames.mainframe.runtime.PortMenuData;
 import net.sprocketgames.mainframe.runtime.StarterController;
 
 public final class BasicConsole {
-    public static final int WIDTH=372, HEIGHT=235;
+    public static final int WIDTH=440, HEIGHT=235;
     public enum Page { STATUS, DEVICES, AUTOMATION, HELP }
     private static final String[] SECTIONS={"intro","smelting","power","connecting","first_rule","upgrade"};
     private static final int[] PARAGRAPHS={1,4,2,4,8,2};
@@ -46,7 +46,7 @@ public final class BasicConsole {
                         int live,int divider,int then,int actuator,int action,int strength,int falseMode,int footer) {
         static EditorLayout fit(int height){
             int spacing=height>=225?20:Math.clamp((height-100)/6,15,18);
-            int sensor=56,reading=sensor+spacing;
+            int sensor=46,reading=sensor+spacing;
             int live=reading+18,condition=reading+spacing+13,margin=condition+2*spacing;
             int divider=margin+24,then=divider+10;
             int actuator=then+13;
@@ -72,7 +72,7 @@ public final class BasicConsole {
     private final List<CellHint> cellHints=new ArrayList<>();
     private final List<Bar> bars=new ArrayList<>();
     private final PortPanel port;
-    private final Button connecting,firstRule,automationHelp,portNavigation;
+    private final Button connecting,firstRule,portNavigation;
     private final EditBox threshold,margin,strength;
     private final Consumer<NumberEdit> numbers;
     private final IntConsumer action;
@@ -130,7 +130,6 @@ public final class BasicConsole {
                 ()->portRequested=!portRequested);
         connecting=button(register,contentX,top+height-23,contentWidth,ui("help.connecting"),()->openHelp(3));
         firstRule=button(register,contentX,top+height-23,contentWidth,ui("first_rule_button"),()->editorRequested=true);
-        automationHelp=button(register,contentX+contentWidth-helpWidth,top+25,helpWidth,ui("automation_help_button"),()->openHelp(4));
     }
     public Page page(){return page;}
     private void select(Page choice){
@@ -356,7 +355,6 @@ public final class BasicConsole {
         rule[9].visible=editor && disk;rule[9].active=writable;
         firstRule.visible=page==Page.AUTOMATION && !editor;
         firstRule.active=canConfigure(choices(true).size(),choices(false).size());
-        automationHelp.visible=editor;
         port.update(page==Page.DEVICES && portRequested);
         portNavigation.visible=page==Page.DEVICES && (port.open() || snapshot!=null && snapshot.portAvailable());
         portNavigation.active=port.open() || snapshot!=null && snapshot.portAvailable();
@@ -401,7 +399,7 @@ public final class BasicConsole {
         setScroll((int)((y-start)*maxScroll/(end-start)));
         return true;
     }
-    private int bodyTop(){return editor?top+42:top+(page==Page.STATUS || page==Page.DEVICES && !portNavigation.visible?30:CONTENT_TOP);}
+    private int bodyTop(){return editor?top+32:top+(page==Page.STATUS || page==Page.DEVICES && !portNavigation.visible?30:CONTENT_TOP);}
     private int bodyBottom(){return editor?top+editorLayout.footer-5:top+height-(connecting.visible || firstRule.visible?28:7);}
     private void add(Component value,int x,int width,int colour,int gap){
         for(var line:font.split(value,Math.max(1,width))){
@@ -446,7 +444,14 @@ public final class BasicConsole {
         var online=Component.translatable("mainframe.hardware.ui.assembly.connected");
         var offline=Component.translatable("mainframe.hardware.ui.assembly.unavailable");
         int statusWidth=Math.min(contentWidth/3,Math.max(font.width(online),font.width(offline))+4);
-        int status=contentWidth-7-statusWidth,details=status*46/100;
+        int status=contentWidth-7-statusWidth;
+        int preferredDetails=font.width(ui("table_details"));
+        for(var device:snapshot.devices()){
+            if(device.jobs()>=0)preferredDetails=Math.max(preferredDetails,font.width(ui(device.jobs()==1?"device_job":"device_jobs",device.jobs())));
+            else if(device.input()>=0)preferredDetails=Math.max(preferredDetails,font.width(key("input."+device.input())));
+            if(!device.attachment().isEmpty())preferredDetails=Math.max(preferredDetails,font.width(Component.translatable(device.attachment())));
+        }
+        int details=status-Math.min(Math.max(0,status*55/100),preferredDetails+17);
         cell(ui("table_device_count",snapshot.devices().size()),0,details-5,ScreenFrame.ACCENT);
         cell(ui("table_details"),details,status-details-5,ScreenFrame.ACCENT);
         cell(ui("table_status"),status,statusWidth,ScreenFrame.ACCENT);
@@ -497,7 +502,17 @@ public final class BasicConsole {
         cursor+=font.lineHeight;
         heading(ui("processing"));
         int total=usage==null?0:usage.smelting()+usage.automation();
-        add(usage==null?unavailable:ui("utilisation",rate(total),StarterPower.MANUFACTURING_MIPS),0,contentWidth,ScreenFrame.TEXT,0);
+        var capacity=ui("work_capacity",format.format(net.sprocketgames.mainframe.core.ProcessingCapacity.workPerSecond(total/20.0)),
+                format.format(net.sprocketgames.mainframe.core.ProcessingCapacity.workPerSecond(
+                        usage!=null && usage.powered()?StarterPower.MANUFACTURING_MIPS:0)));
+        int capacityWidth=font.width(capacity);
+        int capacityX=Math.max(0,contentWidth-7-capacityWidth);
+        int processingY=cursor;
+        add(usage==null?unavailable:ui("utilisation",rate(total),StarterPower.MANUFACTURING_MIPS),0,Math.max(1,capacityX-5),ScreenFrame.TEXT,0);
+        if(usage!=null){
+            lines.add(new Line(capacity.getVisualOrderText(),capacityX,processingY,ScreenFrame.MUTED));
+            cellHints.add(new CellHint(Component.translatable("mainframe.processing.capacity_tip"),capacityX,processingY,capacityWidth));
+        }
         bar(total,20*StarterPower.MANUFACTURING_MIPS);
         pair(usage==null?unavailable:ui("smelting_work",rate(usage.smelting())),
                 usage==null?unavailable:ui("automation_work",rate(usage.automation())));

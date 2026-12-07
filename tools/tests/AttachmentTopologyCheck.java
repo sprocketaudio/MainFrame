@@ -35,6 +35,13 @@ public final class AttachmentTopologyCheck {
             var rear = host.step(front ^ 1);
             var blocks = new HashMap<Pos,Part>();
             blocks.put(host,new Part(Kind.HOST,front));
+            for(int side=0;side<6;side++){
+                if(side==(front^1))continue;
+                var invalid=host.step(side);
+                blocks.put(invalid,new Part(Kind.THERMAL,side^1));
+                check(resolve(blocks,invalid)==null,"ordinary machine face does not accept placement");
+                blocks.remove(invalid);
+            }
             check(exposed(blocks,host,front ^ 1),"bare host rear");
             blocks.put(rear,new Part(Kind.THERMAL,front));
             check(host.equals(resolve(blocks,rear).host()),"direct attachment");

@@ -80,7 +80,7 @@ public final class BasicConsoleTest {
                 throw new AssertionError("Automation controls overlap at GUI height "+screenHeight);
         }
         for(int screenWidth:new int[]{320,360,420,640})
-            if(BasicConsole.fitWidth(screenWidth)>screenWidth-8 || BasicConsole.fitWidth(screenWidth)>372)
+            if(BasicConsole.fitWidth(screenWidth)>screenWidth-8 || BasicConsole.fitWidth(screenWidth)>BasicConsole.WIDTH)
                 throw new AssertionError("Console wider than the GUI");
         proximity();
         var selection=new BasicComputerSync.Selection(5,true,otherSensor);

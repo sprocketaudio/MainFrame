@@ -42,7 +42,10 @@ public class DeviceBlock extends Block implements EntityBlock,MachineMenu {
             var saved=server.getPersistentData();
             var id=device.deviceId();
             boolean showHelp=net.sprocketgames.mainframe.runtime.BasicComputerSync.needsHelp(saved,id);
-            if(server.openMenu(device,buf->buf.writeBoolean(showHelp)).isPresent() && showHelp)
+            var route=ComputerService.route(device);
+            int initialReading=ComputerMenu.initialReading(device,server,route);
+            var initialStatus=ComputerMenu.initialSnapshot(device,server,route);
+            if(server.openMenu(device,buf->{buf.writeBoolean(showHelp);buf.writeVarInt(device.controller.settings.input().ordinal());buf.writeInt(initialReading);buf.writeBoolean(initialStatus!=null);if(initialStatus!=null)net.sprocketgames.mainframe.runtime.BasicComputerSync.Snapshot.CODEC.encode(buf,initialStatus);}).isPresent() && showHelp)
                 net.sprocketgames.mainframe.runtime.BasicComputerSync.markHelpSeen(saved,id);
         }
     }

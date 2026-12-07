@@ -39,6 +39,10 @@ public final class RecoveryCheck {
                 check(recipe.base().equals(new RecoveryRecipes.Batch(inputs,equivalent,0,200*equivalent)),"standard ore batch");
                 check(recipe.precision().equals(new RecoveryRecipes.Batch(inputs,3*equivalent/2,0,400*equivalent)),"precision ore batch");
                 check(recipe.assisted().equals(new RecoveryRecipes.Batch(inputs,2*equivalent,equivalent/2,800*equivalent)),"assisted ore batch");
+                check(ProductionCatalogue.yieldLabel(recipe.precision(),inputs,equivalent,3,2,"1.5").equals("1.5"),
+                        "precision multiplier uses output per input");
+                check(ProductionCatalogue.yieldLabel(recipe.assisted(),inputs,equivalent,2,1,"2").equals("2"),
+                        "enhanced multiplier uses output per input");
                 check(waiting(inputs,2*equivalent,equivalent/2,inputs,equivalent/2-1,64)
                         .equals("Waiting for reagent"),"ore batch requires all flux");
             }
@@ -54,6 +58,7 @@ public final class RecoveryCheck {
         extraction(gson);
         signatureCompatibility();
         fabricationRules();
+        if(Runtime.version().feature()>=25)restoredIngredientBuffers();
         System.out.println("Recovery modes, recipes and batch accounting checks passed");
     }
 
@@ -153,6 +158,18 @@ public final class RecoveryCheck {
         check(MachineKind.PRESS.basic() && MachineKind.LASER.basic() && !MachineKind.SYNTHESISER.basic(),
                 "starter host admits both fabrication machines without admitting synthesis");
         System.out.println("Fabrication recipe identity, availability, fixed batches and Basic eligibility checked");
+    }
+
+    // NeoForge 1.21.1 requires a running loader to initialise ItemStack.EMPTY.
+    private static void restoredIngredientBuffers(){
+        var gson=new Gson();
+        for(int slots:new int[]{2,4}){
+            var saved=gson.fromJson("{\"id\":\"minecraft:iron_ingot\",\"progress\":42}",MachineEntity.Job.class);
+            saved.restoreBuffers(java.util.Collections.nCopies(slots,net.minecraft.world.item.ItemStack.EMPTY),0,slots);
+            check(!saved.buffered() && saved.second.getCount()==0 && saved.third.getCount()==0,
+                    "reloaded manufacturing rows have empty ingredient buffers, including unused slots");
+            check(saved.progress==42 && saved.lastWork==Long.MIN_VALUE,"persistent progress survives and transient timing resets");
+        }
     }
 
     private static void signatureCompatibility() throws Exception {

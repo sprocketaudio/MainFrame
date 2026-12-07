@@ -87,8 +87,10 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
                 var saved=actor.getPersistentData();
                 var id=device.deviceId();
                 boolean showHelp=net.sprocketgames.mainframe.runtime.BasicComputerSync.needsHelp(saved,id);
+                int initialReading=ComputerMenu.initialReading(device,actor);
+                var initialStatus=ComputerMenu.initialSnapshot(device,actor);
                 if(actor.openMenu(new SimpleMenuProvider((menuId, inventory, ignored) -> new ComputerMenu(menuId, inventory, device),
-                        Component.translatable("block.mainframe.basic_computer")),buf->buf.writeBoolean(showHelp)).isPresent() && showHelp)
+                        Component.translatable("block.mainframe.basic_computer")),buf->{buf.writeBoolean(showHelp);buf.writeVarInt(device.rule.settings.input().ordinal());buf.writeInt(initialReading);buf.writeBoolean(initialStatus!=null);if(initialStatus!=null)net.sprocketgames.mainframe.runtime.BasicComputerSync.Snapshot.CODEC.encode(buf,initialStatus);}).isPresent() && showHelp)
                     net.sprocketgames.mainframe.runtime.BasicComputerSync.markHelpSeen(saved,id);
             } else net.sprocketgames.mainframe.runtime.PlayerFeedback.actionBar(actor,"gui.mainframe.denied");
         }

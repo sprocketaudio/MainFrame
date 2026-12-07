@@ -34,11 +34,13 @@ public final class NativeGuideJei extends GuideJei {
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration){
         var gui=registration.getJeiHelpers().getGuiHelper();
+        var cpu=gui.drawableBuilder(Identifier.fromNamespaceAndPath("mainframe","textures/gui/jei_cpu.png"),0,0,16,16)
+                .setTextureSize(16,16).build();
         registration.addRecipeCategories(
-                new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace"))),
-                new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor"))),
-                new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press"))),
-                new Category(LASER,"laser_fabricator",gui.createDrawableItemStack(stack("laser_fabricator"))));
+                new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace")),cpu),
+                new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor")),cpu),
+                new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press")),cpu),
+                new Category(LASER,"laser_fabricator",gui.createDrawableItemStack(stack("laser_fabricator")),cpu));
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){
@@ -52,6 +54,8 @@ public final class NativeGuideJei extends GuideJei {
         super.onRuntimeAvailable(runtime);
         var registered=new HashSet<Row>();
         var manager=runtime.getRecipeManager();
+        manager.createRecipeCategoryLookup().get().count();
+        JeiManufacturingOrder.apply(Minecraft.getInstance().gameDirectory.toPath());
         ProductionCatalogue.listen(rows->{
             var visible=new HashSet<>(rows);
             for(var type:List.of(FURNACE,EXTRACTOR,PRESS,LASER)){
@@ -82,43 +86,67 @@ public final class NativeGuideJei extends GuideJei {
     }
     private static net.minecraft.world.item.ItemStack stack(String id){return ProductionCatalogue.stack("mainframe:"+id,1);}
 
-    private record Category(IRecipeType<Row> type,String machine,IDrawable icon) implements IRecipeCategory<Row> {
+    private record Category(IRecipeType<Row> type,String machine,IDrawable icon,IDrawable cpu) implements IRecipeCategory<Row> {
         @Override public IRecipeType<Row> getRecipeType(){return type;}
         @Override public Component getTitle(){return Component.translatable("block.mainframe."+machine);}
         @Override public IDrawable getIcon(){return icon;}
-        @Override public int getWidth(){return 175;}
-        @Override public int getHeight(){return 74;}
+        @Override public int getWidth(){return ProductionRecipeLayout.WIDTH;}
+        @Override public int getHeight(){return ProductionRecipeLayout.HEIGHT;}
         @Override public void setRecipe(IRecipeLayoutBuilder layout,Row row,IFocusGroup focuses){
-            if(!row.ingredients().isEmpty()){
-                int x=7;
-                for(var ingredient:row.ingredients()){
-                    layout.addInputSlot(x,23).setStandardSlotBackground().addItemStacks(ingredient.items().stream()
-                            .map(id->ProductionCatalogue.stack(id,ingredient.count())).toList());
-                    x+=22;
-                }
-                layout.addOutputSlot(83,23).setOutputSlotBackground()
-                        .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.outputs())));
-                return;
+            var design=ProductionRecipeLayout.of(row);
+            int y=ProductionRecipeLayout.SLOT_Y;
+            int index=0;
+            if(row.ingredients().isEmpty()){
+                layout.addInputSlot(design.inputX(index++),y)
+                        .addItemStacks(List.of(ProductionCatalogue.stack(row.input(),row.inputs())));
+            }else for(var ingredient:row.ingredients()){
+                layout.addInputSlot(design.inputX(index++),y).addItemStacks(ingredient.items().stream()
+                        .map(id->ProductionCatalogue.stack(id,ingredient.count())).toList());
             }
-            layout.addInputSlot(7,23).setStandardSlotBackground().addItemStacks(List.of(ProductionCatalogue.stack(row.input(),row.inputs())));
-            if(row.reagents()>0)layout.addInputSlot(32,23).setStandardSlotBackground()
+            if(row.reagents()>0)layout.addInputSlot(design.inputX(index),y)
                     .addItemStacks(List.of(ProductionCatalogue.stack(row.reagent(),row.reagents())));
-            layout.addOutputSlot(83,23).setOutputSlotBackground().addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.outputs())));
-            if(!row.stage().equals("standard")){
-                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,87,55).setStandardSlotBackground()
-                        .addItemStacks(List.of(stack(type==EXTRACTOR?"resonance_controller":"thermal_regulator")));
-                if(row.stage().equals("assisted"))layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,111,55)
-                        .setStandardSlotBackground().addItemStacks(List.of(stack("reagent_injector")));
-            }
+            layout.addOutputSlot(ProductionRecipeLayout.OUTPUT_X,y)
+                    .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.outputs())));
+            for(int i=0;i<row.attachments().size();i++)
+                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,design.attachmentX(i),ProductionRecipeLayout.ATTACHMENT_Y)
+                        .addItemStacks(List.of(ProductionCatalogue.stack(row.attachments().get(i),1)));
         }
         @Override public void draw(Row row,IRecipeSlotsView slots,GuiGraphicsExtractor graphics,double mx,double my){
+            var design=ProductionRecipeLayout.of(row);
             var font=Minecraft.getInstance().font;
-            var stage=!row.ingredients().isEmpty()?"mainframe.jei.production."+row.stage():"mainframe.station.production."+(type==EXTRACTOR?"extraction.":"recovery.")+row.stage();
-            graphics.text(font,Component.translatable(stage),6,5,0xff333333,false);
-            graphics.text(font,Component.literal("→"),row.ingredients().isEmpty()?62:70,27,0xff444444,false);
-            graphics.text(font,Component.translatable("mainframe.jei.production.work",row.work()),106,27,0xff444444,false);
-            if(row.ingredients().isEmpty() && !row.stage().equals("standard"))graphics.text(font,
-                    Component.translatable("mainframe.jei.production.attachments"),6,59,0xff444444,false);
+            var stage=Component.translatable("mainframe.jei.production."+(row.ingredients().isEmpty()?row.stage():"standard"));
+            if(!row.yield().isEmpty())stage.append(" ("+row.yield()+"×)");
+            graphics.text(font,stage,2,5,0xff333333,false);
+            for(int i=0;i<design.inputs();i++)
+                slotFrame(graphics,design.inputX(i),design.inputColour(i,row.reagents()>0));
+            slotFrame(graphics,ProductionRecipeLayout.OUTPUT_X,ProductionRecipeLayout.OUTPUT);
+            for(int i=0;i<row.attachments().size();i++){
+                int accent=design.attachmentX(i)+6;
+                graphics.fill(accent,18,accent+4,19,ProductionRecipeLayout.ATTACHMENT);
+            }
+            int filled=(int)(System.nanoTime()/75_000_000L%(design.segmentCount()+1));
+            for(int i=0;i<design.segmentCount();i++){
+                int x=design.segmentX(i);
+                graphics.fill(x,29,x+4,37,i<filled?0xff648b85:0xffb3b8b3);
+            }
+            var work=Component.translatable("mainframe.jei.production.work",
+                    java.text.NumberFormat.getIntegerInstance(java.util.Locale.ROOT).format(row.work()));
+            int x=design.barCenter()-(19+font.width(work))/2;
+            cpu.draw(graphics,x,ProductionRecipeLayout.WORK_Y);
+            graphics.text(font,work,x+19,ProductionRecipeLayout.WORK_Y+4,0xff333333,false);
+        }
+        private static void slotFrame(GuiGraphicsExtractor graphics,int x,int color){
+            int y=ProductionRecipeLayout.SLOT_Y;
+            graphics.fill(x-1,y-1,x+17,y+17,color);
+            graphics.fill(x,y,x+16,y+16,0xffdeded9);
+        }
+        @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip,Row row,IRecipeSlotsView slots,double x,double y){
+            var design=ProductionRecipeLayout.of(row);
+            if(y>=ProductionRecipeLayout.WORK_Y && y<ProductionRecipeLayout.WORK_Y+16 && x>=design.barStart() && x<design.barEnd()){
+                tooltip.add(Component.translatable("mainframe.jei.production.work_hint"));
+                tooltip.add(Component.translatable("mainframe.jei.production.work_hint_description"));
+                tooltip.add(Component.translatable("mainframe.jei.production.work_hint_compare"));
+            }
         }
     }
 }

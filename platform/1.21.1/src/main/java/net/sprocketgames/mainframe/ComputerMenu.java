@@ -38,6 +38,11 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     ComputerMenu(int id,Inventory inventory,net.minecraft.network.RegistryFriendlyByteBuf data){
         this(id, inventory, (DeviceEntity)null);
         showHelp=data.readBoolean();
+        this.data.set(0,data.readVarInt());
+        int initial=data.readInt();
+        this.data.set(6,initial & 65535);
+        this.data.set(7,initial >> 16);
+        if(data.readBoolean())console=BasicComputerSync.Snapshot.CODEC.decode(data);
     }
     ComputerMenu(int id, Inventory inventory, DeviceEntity computer) {
         super(Mainframe.MENU.get(), id);
@@ -46,6 +51,28 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         addDataSlots(data);
         addDataSlots(portData);
         snapshot();
+    }
+    static BasicComputerSync.Snapshot initialSnapshot(DeviceEntity computer,ServerPlayer actor){
+        if(!computer.canUse(actor))return null;
+        boolean reachable=computer.refresh() && computer.network.valid(actor.getUUID());
+        var network=computer.network;
+        if(network==null)return null;
+        var sensor=reachable?network.endpoint(computer.rule.sensor,true,actor.getUUID()):null;
+        var actuator=reachable?network.endpoint(computer.rule.actuator,false,actor.getUUID()):null;
+        var level=(ServerLevel)computer.getLevel();
+        boolean allowed=(sensor==null || DeviceEntity.mayUseEndpoint(level,sensor,actor.getUUID())) &&
+                (actuator==null || DeviceEntity.mayUseEndpoint(level,actuator,actor.getUUID()));
+        return network.console(0,computer.deviceId(),actor.getUUID(),computer.rule,reachable,allowed,computer.power.usage(level.getGameTime()));
+    }
+    static int initialReading(DeviceEntity computer,ServerPlayer actor){
+        if(!computer.canUse(actor) || !computer.refresh() || !computer.network.valid(actor.getUUID()))return -1;
+        var sensor=computer.network.endpoint(computer.rule.sensor,true,actor.getUUID());
+        var actuator=computer.network.endpoint(computer.rule.actuator,false,actor.getUUID());
+        var level=(ServerLevel)computer.getLevel();
+        if(sensor==null || !DeviceEntity.mayUseEndpoint(level,sensor,actor.getUUID()) ||
+                actuator!=null && !DeviceEntity.mayUseEndpoint(level,actuator,actor.getUUID()))return -1;
+        var reading=sensor.readMeasurement(actor.getUUID(),computer.rule.settings.input());
+        return reading.available()?Math.clamp(reading.value(),0,Integer.MAX_VALUE):-1;
     }
     @Override public boolean stillValid(Player player) {
         return computer == null || (player instanceof ServerPlayer server && computer.canUse(server));

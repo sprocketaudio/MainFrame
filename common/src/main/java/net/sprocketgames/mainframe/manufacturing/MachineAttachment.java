@@ -20,7 +20,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.sprocketgames.mainframe.core.AttachmentTopology;
 import net.sprocketgames.mainframe.core.AttachmentTopology.Kind;
-import net.sprocketgames.mainframe.hardware.FloorPlacement;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 
 public class MachineAttachment extends Block {
@@ -54,10 +53,13 @@ public class MachineAttachment extends Block {
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
         var clicked=context.getClickedFace();
         var front=clicked.getOpposite();
-        if(clicked==Direction.UP){
-            var support=context.getLevel().getBlockState(context.getClickedPos().below());
-            if(!host(support) && !part(support))front=FloorPlacement.facePlayer(context,1/6d,front);
-        }
+        var level=context.getLevel();
+        var pos=context.getClickedPos();
+        if(!context.canPlace() || !level.hasChunkAt(pos.relative(front)))return null;
+        var connection=AttachmentTopology.resolve(pos,p->p.equals(pos)
+                        ?new AttachmentTopology.Part(kind,front.ordinal()):read(level,p),MachineAttachment::step,
+                (at,module)->level.getBlockState(at).getBlock() instanceof MachineBlock host && host.supportsAttachment(module));
+        if(connection==null)return null;
         return defaultBlockState().setValue(BlockStateProperties.FACING,front);
     }
 

@@ -9,6 +9,10 @@ import net.sprocketgames.mainframe.hardware.GuideAccess;
 
 @EventBusSubscriber(modid = Mainframe.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 final class ComputerClient {
+    @SubscribeEvent static void reload(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
+                net.sprocketgames.mainframe.terminal.HelpStartup.resourcesReloaded());
+    }
     @SubscribeEvent static void keys(RegisterKeyMappingsEvent event) {
         GuideAccess.register(event);
     }

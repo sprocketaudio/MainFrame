@@ -471,8 +471,6 @@ public final class AdvancedNetwork {
         if(block.isRemoved() || !(block.getLevel() instanceof ServerLevel world)){forgetStarter(block);return;}
         long now=world.getGameTime(), due=next.getValue();
         var device=(WiredDevice)block;
-        var production=STARTERS.get(block);
-        if(production!=null)production.runManufacturing();
         if(now>=due && device.ownerId()!=null && LoadedWorld.blockEntity(world,block.getBlockPos())==block) {
             var existing=STARTERS.get(block);
             if(existing!=null)existing.discover(now);
@@ -511,9 +509,13 @@ public final class AdvancedNetwork {
             else network.nextSegment();
         }
         refreshStarters();
-        int count = Math.min(NETWORKS.size(), 8);
+        for(var network:List.copyOf(STARTERS.values()))
+            if(!network.removed() && LoadedWorld.blockEntity(network.level,network.hostBlock.getBlockPos())==network.hostBlock)
+                network.runManufacturing();
+        int count = NETWORKS.size();
         for (int i = 0; i < count; i++) {
             var entry = NETWORKS.pollFirstEntry();
+            if(entry==null)break;
             var network = entry.getValue();
             if (network.cpu.isRemoved() || network.cpu.formation() == null) { network.clear(); continue; }
             NETWORKS.put(entry.getKey(),network);
@@ -872,11 +874,15 @@ public final class AdvancedNetwork {
     }
     private List<UUID> productionDevices=List.of();
     private final Set<UUID> lastProduction=new HashSet<>();
+    private long lastManufacturingTick=Long.MIN_VALUE;
     public List<UUID> machineIds(){return productionDevices;}
 
     public int manufacturingCapacity(){return online()?hostCpuCapacity():0;}
     private int hostCpuCapacity(){return cpu==null?net.sprocketgames.mainframe.core.StarterPower.MANUFACTURING_MIPS:Math.max(0,PowerSystem.status(cpu).workLimit());}
     public void runManufacturing(){
+        long tick=level.getGameTime();
+        if(lastManufacturingTick==tick)return;
+        lastManufacturingTick=tick;
         if(producers.isEmpty() || !online()){
             if(!lastProduction.isEmpty()){scheduler.retain(Service.MANUFACTURING,Set.of());lastProduction.clear();}
             return;
@@ -886,7 +892,6 @@ public final class AdvancedNetwork {
         var ids=machineIds();
         int start=Math.floorMod(producerTurn++,ids.size()),count=Math.min(8,ids.size());
         int capacity=hostCpuCapacity();
-        long tick=hostBlock.getLevel().getGameTime();
         int remaining=cpu==null?((PoweredStarter)hostBlock).starterPower().availableWork(tick):capacity;
         for(int i=0;i<count;i++){
             UUID id=ids.get((start+i)%ids.size());var m=installedMachine(id,producers.get(id),owner());

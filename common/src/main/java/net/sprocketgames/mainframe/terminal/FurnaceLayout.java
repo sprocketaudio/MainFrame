@@ -3,23 +3,24 @@ package net.sprocketgames.mainframe.terminal;
 import net.sprocketgames.mainframe.terminal.StationScreenBase.Bounds;
 
 /** Main furnace window geometry, shared by painting, scrolling and inventory hit testing. */
-record FurnaceLayout(int width,int height,int divider,int inventoryX,int inventoryY) {
+record FurnaceLayout(int width,int height,int divider,int inventoryX,int inventoryY,int tableTop) {
     static final int CELL=18;
     private static final int GRID_HEIGHT=4*CELL+3;
     static final int GRID_WIDTH=9*CELL;
     static final int MIN_HEIGHT=240;
 
     static FurnaceLayout fit(int width,int height,int guidanceHeight){
+        return fit(width,height,guidanceHeight,54);
+    }
+    static FurnaceLayout fit(int width,int height,int guidanceHeight,int tableTop){
         boolean compact=height<218;
         int gap=compact?3:5;
         int reserve=GRID_HEIGHT+(compact?15:22);
-        int maximum=height-TABLE_TOP-DesktopTable.HEADER-(compact?18:20)-(compact?24:26)-gap-2;
+        int maximum=height-tableTop-DesktopTable.HEADER-(compact?18:20)-(compact?24:26)-gap-2;
         int reserved=Math.clamp(guidanceHeight+14,reserve,Math.max(reserve,maximum));
-        return new FurnaceLayout(width,height,height-reserved,(width-GRID_WIDTH)/2,height-GRID_HEIGHT-(compact?4:8));
+        return new FurnaceLayout(width,height,height-reserved,(width-GRID_WIDTH)/2,height-GRID_HEIGHT-(compact?4:8),tableTop);
     }
     private boolean compact(){return height<218;}
-    private static final int TABLE_TOP=54;
-    int tableTop(){return TABLE_TOP;}
     Bounds attachmentPanel(int index,int panelCount){
         boolean right=index%2==0;
         int left=right?inventoryX+GRID_WIDTH+8:8;

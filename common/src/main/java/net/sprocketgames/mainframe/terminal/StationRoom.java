@@ -311,7 +311,9 @@ public final class StationRoom {
         boolean attachment=MachineAttachment.part(state);
         boolean machine=attachment || state.getBlock() instanceof MachineBlock;
         if(machine && event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem item
-                && item.getBlock() instanceof MachineAttachment)return;
+                && item.getBlock() instanceof MachineAttachment module
+                && module.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(
+                        event.getEntity(),event.getHand(),event.getItemStack(),event.getHitVec()))!=null)return;
         boolean sensor=HardwareBlocks.sensor(state);
         boolean peripheral=sensor || HardwareBlocks.actuator(state);
         if(peripheral && (wiringTool(event.getEntity().getMainHandItem()) || wiringTool(event.getEntity().getOffhandItem())))return;

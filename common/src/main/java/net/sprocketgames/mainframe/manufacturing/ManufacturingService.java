@@ -74,11 +74,14 @@ public final class ManufacturingService {
             int inputCount=j.input.getCount()+j.second.getCount()+j.third.getCount(),outputCount=j.output.getCount();
             List<ProductionView.Ingredient> ingredients=List.of();
             MachineEntity.Job reading=j;
+            long now=level.getGameTime();
+            double outputRate=j.itemsPerSecond(now);
             if(m.furnace){
                 item=j.selection();
                 for(var buffer:m.settings.jobs)if(buffer!=null && buffer.primary==j){
                     inputCount+=buffer.input.getCount();
                     outputCount+=buffer.output.getCount();
+                    outputRate+=buffer.itemsPerSecond(now);
                     if(!buffer.input.isEmpty() && (reading.input.isEmpty() || buffer.lastWork>reading.lastWork))reading=buffer;
                 }
                 var ingredient=reading.input.isEmpty()?recipes.previewInput(level,item,assembly.mode()):reading.input;
@@ -109,8 +112,7 @@ public final class ManufacturingService {
             }
             return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
                     inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount,
-                    goal>0 && sameProcess && m.state(reading).equals("Working")
-                            ? reading.workRate(level.getGameTime())*20*batchOutput/goal : 0,ingredients);
+                    outputRate,ingredients);
         }).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();

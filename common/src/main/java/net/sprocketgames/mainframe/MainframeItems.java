@@ -24,8 +24,8 @@ public final class MainframeItems {
 
             "power_cable", "power_distributor", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
             "display_patch_lead", "display_cable", "concealed_display_cable",
-            "compact_network_switch", "freestanding_network_switch", "network_switch", "advanced_network_switch",
-            "compact_display_bus", "freestanding_display_bus", "standard_display_bus", "advanced_display_bus",
+            "freestanding_network_switch", "compact_network_switch", "network_switch", "advanced_network_switch",
+            "freestanding_display_bus", "compact_display_bus", "standard_display_bus", "advanced_display_bus",
             "network_router", "group_hub", "wireless_bridge",
             "cooling_fin", "thermal_conductor", "coolant_port", "coolant_pipe", "coolant_reservoir", "reservoir_glass",
             "reservoir_input", "reservoir_output", "reservoir_supply", "reservoir_return",
@@ -39,8 +39,8 @@ public final class MainframeItems {
             "graphics_controller", "graphics_processor", "graphics_capacity", "graphics_output",
             "network_controller", "communications_array", "antenna_element", "quantum_antenna",
             "hardware_connector", "hardware_casing", "hardware_inspection_casing",
-            "palestone", "silverspar_deposit", "silverspar", "mineral_flux",
-            "cinderstone", "cinderglass_deposit", "cinderglass", "cinder_salts", "deepslate_amethyst_ore");
+            "palestone", "cinderstone", "cinderglass_deposit", "silverspar_deposit", "deepslate_amethyst_ore",
+            "mineral_flux", "cinder_salts", "cinderglass", "silverspar", "amethyst_shard");
 
     private MainframeItems() {}
 
@@ -60,7 +60,7 @@ public final class MainframeItems {
 
     private static boolean visible(Item item) {
         var id = BuiltInRegistries.ITEM.getKey(item);
-        return id.getNamespace().equals(MOD) && !LEGACY.contains(id.getPath());
+        return item==net.minecraft.world.item.Items.AMETHYST_SHARD || id.getNamespace().equals(MOD) && !LEGACY.contains(id.getPath());
     }
 
     private static int rank(Item item) {

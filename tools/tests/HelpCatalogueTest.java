@@ -174,6 +174,9 @@ public final class HelpCatalogueTest {
             if(check(english,List.of("ae2"))!=101)throw new AssertionError("Unexpected AE2 catalogue size");
             if(base!=99 || full!=109)throw new AssertionError("Unexpected reference catalogue sizes: "+base+" / "+full);
             chapterProgress();
+            long revision=HelpIndexCache.revision();
+            HelpIndexCache.invalidate();
+            if(HelpIndexCache.revision()!=revision+1)throw new AssertionError("Help reload must invalidate cached indexes");
             var guide=StationView.guide(UUID.randomUUID(),UUID.randomUUID(),List.of());
             if(!guide.guideOnly() || !guide.programs().isEmpty() || !guide.selectedProgram().isEmpty()
                     || guide.production()!=null || guide.hardware()!=null || guide.powered())

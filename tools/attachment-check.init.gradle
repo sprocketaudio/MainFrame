@@ -11,6 +11,7 @@ allprojects {
                        rootProject.file('../../tools/tests/CableAvoidanceCheck.java'),
                        rootProject.file('../../tools/tests/HousingSocketsTest.java'),
                        rootProject.file('../../tools/tests/FurnaceLayoutCheck.java'),
+                       rootProject.file('../../tools/tests/ProductionRecipePresentationCheck.java'),
                        rootProject.file('../../tools/tests/FloorPlacementCheck.java')
                 classpath = sourceSets.main.compileClasspath + sourceSets.main.output
                 javaCompiler.set(tasks.named('compileJava').get().javaCompiler.get())
@@ -25,6 +26,7 @@ allprojects {
              'checkCableAvoidance': 'net.sprocketgames.mainframe.hardware.wiring.CableAvoidanceCheck',
              'checkHousingSockets': 'net.sprocketgames.mainframe.hardware.wiring.HousingSocketsTest',
              'checkFurnaceLayout': 'net.sprocketgames.mainframe.terminal.FurnaceLayoutCheck',
+             'checkProductionRecipePresentation': 'net.sprocketgames.mainframe.hardware.ProductionRecipePresentationCheck',
              'checkFloorPlacement': 'net.sprocketgames.mainframe.hardware.FloorPlacementCheck'].each { name, entry ->
                 tasks.register(name, JavaExec) {
                     dependsOn compileCheck
