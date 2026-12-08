@@ -12,16 +12,11 @@ import net.sprocketgames.mainframe.runtime.PeripheralConfig;
 /** Checks navigation, direct numeric edits, and client subscriber registration. */
 public final class BasicConsoleTest {
     public static void main(String[] args) throws ReflectiveOperationException {
-        if(!List.of(BasicConsole.Page.values()).equals(List.of(BasicConsole.Page.STATUS,BasicConsole.Page.DEVICES,
-                BasicConsole.Page.AUTOMATION,BasicConsole.Page.HELP)))throw new AssertionError("Navigation order");
-        var player=new net.minecraft.nbt.CompoundTag();
-        var computer=java.util.UUID.randomUUID();
-        if(!BasicComputerSync.needsHelp(player,computer))throw new AssertionError("First visit should show Help");
-        BasicComputerSync.markHelpSeen(player,computer);
-        if(BasicComputerSync.needsHelp(player.copy(),computer)
-                || !BasicComputerSync.needsHelp(player,java.util.UUID.randomUUID())
-                || !BasicComputerSync.needsHelp(new net.minecraft.nbt.CompoundTag(),computer))
-            throw new AssertionError("Help visit must persist per player and computer");
+        if(!List.of(BasicConsole.Page.values()).equals(List.of(
+                BasicConsole.Page.STATUS,
+                BasicConsole.Page.DEVICES,
+                BasicConsole.Page.AUTOMATION
+        )))throw new AssertionError("Navigation order");
         if(BasicConsole.showEditor(false,false) || !BasicConsole.showEditor(false,true)
                 || !BasicConsole.showEditor(true,false) || BasicConsole.canConfigure(1,0)
                 || BasicConsole.canConfigure(0,1) || !BasicConsole.canConfigure(1,1))

@@ -5576,6 +5576,11 @@ abstract class StationScreenBase extends Screen {
                 yield node==null?"app.edit":"node."+DesktopReference.key(node.kind());
             }
             case DEVICES -> {
+                if(interfaceView!=null && interfaceView.resourceInterface())
+                    yield "hardware.resource_interface";
+                if(interfaceView==null && configurationDevice!=null
+                        && configurationDevice.role().equals("resource_interface"))
+                    yield "hardware.resource_interface";
                 var current=deviceDetail?selectedDevice():null;
                 yield current==null?"app.devices":deviceArticle(current);
             }

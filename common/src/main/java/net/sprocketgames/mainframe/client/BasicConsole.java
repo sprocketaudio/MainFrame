@@ -98,7 +98,7 @@ public final class BasicConsole {
             int y=top+32+22*choice.ordinal();
             navigation.put(choice,button(register,left+8,y,72,label(choice),()->select(choice)));
         }
-        helpButton=titleButton(register,35,ui("help_button"),openHelp);
+        helpButton=titleButton(register,35,ui("help"),openHelp);
         closeButton=titleButton(register,18,ui("close"),close);
         editorLayout=EditorLayout.fit(height);
         labelWidth=Math.min((contentWidth-7)*3/5,Math.max(67,List.of(ui("margin"),ui("threshold"),ui("condition"),

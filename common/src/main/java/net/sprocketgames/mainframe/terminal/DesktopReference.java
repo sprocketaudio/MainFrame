@@ -65,7 +65,7 @@ public final class DesktopReference {
                 "hardware.wireless","hardware.router","tablet","start.access","production.induction_furnace",
                 "production.mineral_extractor","production.recovery","production.industrial_press","production.laser_fabricator",
                 "app.manufacturing","app.mining","production.partitions","production.material_synthesiser","production.io",
-                "production.line","hardware.devices","redstone","gate","node.sensor",
+                "production.line","hardware.devices","hardware.resource_interface","redstone","gate","node.sensor",
                 "node.threshold","node.and","node.or","node.not","node.delay",
                 "node.clock","node.trend","node.action","example.light","example.generator",
                 "example.stock","example.filter","example.cycle","example.fall","input.player_nearby",
@@ -77,7 +77,7 @@ public final class DesktopReference {
                 "input.ram_reserved","input.cpu_free_rules","input.gpu_effective_capacity","input.gpu_work","input.gpu_utilisation",
                 "input.gpu_throttling","input.gpu_peak_temperature","input.vram_installed","input.vram_reserved","input.storage_installed",
                 "input.storage_occupied","input.cpu_free_storage","input.stored_signatures","input.mining_work","input.manufacturing_jobs",
-                "input.manufacturing_inputs","input.manufacturing_outputs","app.hardware","app.devices","hardware.resource_interface","app.port",
+                "input.manufacturing_inputs","input.manufacturing_outputs","app.hardware","app.devices","app.port",
                 "app.programs","app.edit","app.displays","app.settings","app.help",
                 "app.processes","app.monitor","app.analytics","start.faults","integration.ae2",
                 "integration.create","integration.mekanism");

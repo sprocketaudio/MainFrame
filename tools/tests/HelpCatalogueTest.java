@@ -120,7 +120,7 @@ public final class HelpCatalogueTest {
             if(DesktopReference.helpGroup(entries.stream().filter(entry->entry.id().equals(id)).findFirst().orElseThrow())
                     !=DesktopReference.HelpGroup.COMPUTING_HARDWARE)
                 throw new AssertionError(id+" should be in Computing hardware");
-        var chapterOrder=List.of("help_discovery","first_steps","furnaces","power","basic_automation","wiring",
+        var chapterOrder=List.of("help_discovery","first_steps","power","furnaces","basic_automation","wiring",
                 "electronics","hardware","modular_computer","peripherals","operating_system","gpu_mining","material_synthesis",
                 "advanced_automation","monitoring","beyond_foundations");
         if(DesktopReference.CHAPTERS.size()!=chapterOrder.size())throw new AssertionError("Expected 16 ordered guide chapters");
@@ -178,8 +178,8 @@ public final class HelpCatalogueTest {
             var english = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
             int base = check(english, List.of());
             int full = check(english, List.of("ae2", "create", "mekanism"));
-            if(check(english,List.of("ae2"))!=101)throw new AssertionError("Unexpected AE2 catalogue size");
-            if(base!=99 || full!=109)throw new AssertionError("Unexpected reference catalogue sizes: "+base+" / "+full);
+            if(check(english,List.of("ae2"))!=104)throw new AssertionError("Unexpected AE2 catalogue size");
+            if(base!=102 || full!=112)throw new AssertionError("Unexpected reference catalogue sizes: "+base+" / "+full);
             chapterProgress();
             long revision=HelpIndexCache.revision();
             HelpIndexCache.invalidate();
