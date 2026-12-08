@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'net.sprocketgames.mainframe'
-version = '0.1.2'
+version = '0.2.0'
 base.archivesName = 'mainframe-neoforge-26.1.2'
 if (providers.gradleProperty('verificationBuild').isPresent()) {
     layout.buildDirectory = layout.projectDirectory.dir('build/verification')

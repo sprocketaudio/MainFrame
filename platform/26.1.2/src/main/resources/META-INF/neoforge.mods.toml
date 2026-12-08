@@ -6,7 +6,7 @@ license="All Rights Reserved"
 config="mainframe.physical.mixins.json"
 [[mods]]
 modId="mainframe"
-version="0.1.2"
+version="0.2.0"
 displayName="MainFrame"
 authors="sprocketaudio"
 description='''Automate your base with a Basic Computer, then build a modular computer to log readings, mine material signatures and run manufacturing machines.'''
