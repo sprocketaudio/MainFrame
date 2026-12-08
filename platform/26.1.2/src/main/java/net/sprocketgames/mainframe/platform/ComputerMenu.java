@@ -36,10 +36,8 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     private java.util.List<java.util.UUID> actuators=java.util.List.of();
     private long nextSnapshot;
     private int liveReading=-1;
-    boolean showHelp;
     ComputerMenu(int id,Inventory inventory,net.minecraft.network.RegistryFriendlyByteBuf data){
         this(id, inventory, null,null);
-        showHelp=data.readBoolean();
         this.data.set(2,data.readVarInt());
         this.data.set(7,data.readInt());
         if(data.readBoolean())console=BasicComputerSync.Snapshot.CODEC.decode(data);

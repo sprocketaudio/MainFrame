@@ -181,6 +181,11 @@ public final class JadeDevices implements IWailaPlugin {
             if (!detail.isEmpty()) data.putString("mainframe_detail", detail);
             if (device.role()==DeviceBlock.Role.SENSOR || device.role()==DeviceBlock.Role.ACTUATOR)
                 data.putString("bc_target",level.getBlockState(device.target()).getBlock().getDescriptionId());
+            if(device.role()==DeviceBlock.Role.INTERFACE){
+                data.putLong("items",device.lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family.ITEM));
+                data.putLong("fluid",device.lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family.FLUID));
+                data.putLong("energy",device.lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family.ENERGY));
+            }
         }
         @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             if(accessor.getBlockState().getBlock() instanceof GraphicsNode.Output){
@@ -207,6 +212,8 @@ public final class JadeDevices implements IWailaPlugin {
             if (tag.contains("mainframe_detail")) tooltip.add(Component.translatable("gui.mainframe."+tag.getString("mainframe_detail")));
             if (tag.contains("bc_target")) tooltip.add(Component.translatable("gui.mainframe.jade.target",Component.translatable(tag.getString("bc_target"))));
 
+            if(tag.contains("items"))tooltip.add(Component.translatable("gui.mainframe.jade.last_transfer",
+                    tag.getLong("items"),tag.getLong("fluid"),tag.getLong("energy")));
         }
     }
 }

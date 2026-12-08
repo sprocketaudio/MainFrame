@@ -39,6 +39,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     private boolean asserted;
     private boolean controlled;
     final net.sprocketgames.mainframe.core.PortLimits limits = new net.sprocketgames.mainframe.core.PortLimits();
+    private final long[] lastCommittedTransfers=new long[net.sprocketgames.mainframe.core.PortLimits.Family.values().length];
     @Override public net.sprocketgames.mainframe.core.PortLimits limits() { return limits; }
     @Override public boolean isResourcePort() { return role()==DeviceBlock.Role.INTERFACE; }
     private final net.sprocketgames.mainframe.runtime.ResourcePortName portName = new net.sprocketgames.mainframe.runtime.ResourcePortName();
@@ -479,8 +480,13 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
                 && world.getBlockEntity(commandActuator) instanceof DeviceEntity actuator
                 && actuator.attachedGate==this && AccessPolicy.teammate(actuator.owner,commandActor);
     }
+    long lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family family) {
+        return lastCommittedTransfers[family.ordinal()];
+    }
     void measured(net.sprocketgames.mainframe.core.PortLimits.Family family, long count) {
-        if (limits.commit(family,level.getGameTime(),count)) setChanged();
+        long tick=level.getGameTime();
+        if(count>0 && tick>=0)lastCommittedTransfers[family.ordinal()]=count;
+        if (limits.commit(family,tick,count)) setChanged();
     }
 
     @Override protected void saveAdditional(CompoundTag n, HolderLookup.Provider registries) {

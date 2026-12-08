@@ -171,6 +171,16 @@ public final class NativeGuideJei extends GuideJei {
         }
         @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip,Row row,IRecipeSlotsView slots,double x,double y){
             var design=ProductionRecipeLayout.of(row);
+            if(row.machine().equals("material_synthesiser")
+                    && x>=design.inputX(0)-1 && x<design.inputX(0)+17
+                    && y>=ProductionRecipeLayout.SLOT_Y-1 && y<ProductionRecipeLayout.SLOT_Y+17){
+                tooltip.add(Component.translatable("mainframe.jei.production.signature_name",
+                        net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.stack(row.input(),1).getHoverName()));
+                tooltip.add(Component.translatable("mainframe.jei.production.signature_data",
+                        java.text.NumberFormat.getIntegerInstance(java.util.Locale.ROOT).format(row.inputs())));
+                tooltip.add(Component.translatable("mainframe.jei.production.signature_storage"));
+                return;
+            }
             if(y>=ProductionRecipeLayout.WORK_Y && y<ProductionRecipeLayout.WORK_Y+16 && x>=design.barStart() && x<design.barEnd()){
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint"));
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint_description"));

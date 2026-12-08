@@ -21,7 +21,7 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
         imageWidth=BasicConsole.fitWidth(width);
         imageHeight=BasicConsole.fitHeight(height);
         super.init();
-        console=new BasicConsole(font,leftPos,topPos,imageWidth,imageHeight,menu.showHelp,menu.portData,this::addWidget,this::addWidget,
+        console=new BasicConsole(font,leftPos,topPos,imageWidth,imageHeight,menu.portData,()->net.sprocketgames.mainframe.terminal.StationClient.openContextHelp(this,"start.first"),this::addWidget,this::addWidget,
                 action->{if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);},
                 edit->net.neoforged.neoforge.network.PacketDistributor.sendToServer(
                         new net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers(menu.containerId,edit.threshold(),edit.margin(),edit.strength(),edit.enable())),

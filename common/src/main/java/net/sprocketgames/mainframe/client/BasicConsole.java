@@ -23,9 +23,7 @@ import net.sprocketgames.mainframe.runtime.StarterController;
 
 public final class BasicConsole {
     public static final int WIDTH=440, HEIGHT=235;
-    public enum Page { STATUS, DEVICES, AUTOMATION, HELP }
-    private static final String[] SECTIONS={"intro","smelting","power","connecting","first_rule","upgrade"};
-    private static final int[] PARAGRAPHS={1,4,2,4,8,2};
+    public enum Page { STATUS, DEVICES, AUTOMATION }
     private static final int CONTENT_TOP=44;
     public record State(int input,int comparison,int threshold,int margin,
                         boolean enabled,int reading,int status,int charge) {}
@@ -74,7 +72,7 @@ public final class BasicConsole {
     private final List<CellHint> cellHints=new ArrayList<>();
     private final List<Bar> bars=new ArrayList<>();
     private final PortPanel port;
-    private final Button connecting,firstRule,portNavigation,closeButton;
+    private final Button firstRule,portNavigation,closeButton,helpButton;
     private final EditBox threshold,margin,strength;
     private final Consumer<NumberEdit> numbers;
     private final IntConsumer action;
@@ -84,26 +82,23 @@ public final class BasicConsole {
     private Page page;
     private State state;
     private BasicComputerSync.Snapshot snapshot;
-    private int cursor,maxScroll,pendingSection=-1;
+    private int cursor,maxScroll;
     private int oldThreshold=-1,oldMargin=-1,oldStrength=-1;
     private boolean editor,editorRequested,restoring,portRequested;
     private String pendingThreshold,pendingMargin,pendingStrength;
 
-    public BasicConsole(Font font,int left,int top,int width,int height,boolean showHelp,PortMenuData portData,
+    public BasicConsole(Font font,int left,int top,int width,int height,PortMenuData portData,Runnable openHelp,
                         Consumer<Button> register,Consumer<EditBox> registerField,IntConsumer action,
                         Consumer<NumberEdit> numbers,Consumer<BasicComputerSync.Selection> selection,Runnable close,IntFunction<String> chemicalName){
-        page=showHelp?Page.HELP:Page.STATUS;
+        page=Page.STATUS;
         this.font=font;this.left=left;this.top=top;this.width=width;this.height=height;
         this.action=action;this.numbers=numbers;this.selection=selection;
         contentX=left+94;contentWidth=width-104;
         for(Page choice:Page.values()){
             int y=top+32+22*choice.ordinal();
-            if(choice==Page.HELP){
-                navigation.put(choice, titleButton(register,35,label(choice),()->select(choice)));
-                continue;
-            }
             navigation.put(choice,button(register,left+8,y,72,label(choice),()->select(choice)));
         }
+        helpButton=titleButton(register,35,ui("help_button"),openHelp);
         closeButton=titleButton(register,18,ui("close"),close);
         editorLayout=EditorLayout.fit(height);
         labelWidth=Math.min((contentWidth-7)*3/5,Math.max(67,List.of(ui("margin"),ui("threshold"),ui("condition"),
@@ -121,8 +116,7 @@ public final class BasicConsole {
         int enableWidth=Math.max(font.width(ui("enable")),font.width(ui("disable")))+14;
         rule[6]=control(register,6,contentX+contentWidth-enableWidth,editorLayout.footer,enableWidth,null);
         int diskWidth=font.width(key("save_rule"))+12;
-        int helpWidth=font.width(ui("automation_help_button"))+14;
-        rule[9]=control(register,9,contentX+contentWidth-helpWidth-4-diskWidth,25,diskWidth,null);
+        rule[9]=control(register,9,contentX+contentWidth-diskWidth,25,diskWidth,null);
         rule[ACTION]=control(register,ACTION,fieldX,editorLayout.action,fieldWidth,null);
         rule[STRENGTH_DOWN]=control(register,STRENGTH_DOWN,fieldX,editorLayout.strength,16,null);
         rule[STRENGTH_UP]=control(register,STRENGTH_UP,fieldX+fieldWidth-16,editorLayout.strength,16,null);
@@ -134,16 +128,14 @@ public final class BasicConsole {
         int portWidth=font.width(ui("resource_interface"))+12;
         portNavigation=button(register,contentX+contentWidth-portWidth,25+top,portWidth,ui("resource_interface"),
                 ()->portRequested=!portRequested);
-        connecting=button(register,contentX,top+height-23,contentWidth,ui("help.connecting"),()->openHelp(3));
         firstRule=button(register,contentX,top+height-23,contentWidth,ui("first_rule_button"),()->editorRequested=true);
     }
     public Page page(){return page;}
     private void select(Page choice){
         if(page!=choice){editorRequested=false;portRequested=false;}
         closeDropdown();
-        page=choice;maxScroll=0;pendingSection=-1;
+        page=choice;maxScroll=0;
     }
-    private void openHelp(int section){select(Page.HELP);pendingSection=section;}
     private static Component key(String key){return Component.translatable("gui.mainframe."+key);}
     private static Component ui(String key,Object... args){return Component.translatable("gui.mainframe.console."+key,args);}
     private static Component label(Page page){return ui(page.name().toLowerCase(Locale.ROOT));}
@@ -369,7 +361,6 @@ public final class BasicConsole {
         portNavigation.visible=page==Page.DEVICES && (port.open() || snapshot!=null && snapshot.portAvailable());
         portNavigation.active=port.open() || snapshot!=null && snapshot.portAvailable();
         portNavigation.setMessage(port.open()?Component.translatable("mainframe.station.back"):ui("resource_interface"));
-        connecting.visible=page==Page.DEVICES && !port.open();
     }
     private void placeEditorControls(){
         int offset=scroll.getOrDefault(Page.AUTOMATION,0);
@@ -410,7 +401,7 @@ public final class BasicConsole {
         return true;
     }
     private int bodyTop(){return editor?top+32:top+(page==Page.STATUS || page==Page.DEVICES && !portNavigation.visible?30:CONTENT_TOP);}
-    private int bodyBottom(){return editor?top+editorLayout.footer-5:top+height-(connecting.visible || firstRule.visible?28:7);}
+    private int bodyBottom(){return editor?top+editorLayout.footer-5:top+height-(firstRule.visible?28:7);}
     private void add(Component value,int x,int width,int colour,int gap){
         for(var line:font.split(value,Math.max(1,width))){
             lines.add(new Line(line,x,cursor,colour));cursor+=font.lineHeight+2;
@@ -419,19 +410,6 @@ public final class BasicConsole {
     }
     private void paragraph(Component value){add(value,0,contentWidth-7,ScreenFrame.TEXT,4);}
     private void heading(Component value){add(value,0,contentWidth-7,ScreenFrame.ACCENT,3);}
-    private void help(){
-        for(int i=0;i<SECTIONS.length;i++){
-            if(i>0)cursor+=Math.max(0,font.lineHeight+2-4);
-            if(pendingSection==i)scroll.put(Page.HELP,cursor);
-            heading(ui("help."+SECTIONS[i]));
-            if(SECTIONS[i].equals("power")){
-                paragraph(ui("help.power.1"));
-                for(int n=1;n<=3;n++)paragraph(ui("help.generation."+n));
-                paragraph(ui("help.power.2"));
-            }else for(int n=1;n<=PARAGRAPHS[i];n++)paragraph(ui("help."+SECTIONS[i]+"."+n));
-        }
-        pendingSection=-1;
-    }
     static String fit(Font font,String label,int width){
         return font.width(label)<=width?label:font.plainSubstrByWidth(label,Math.max(0,width-font.width("…")))+"…";
     }
@@ -629,7 +607,6 @@ public final class BasicConsole {
         else if(editor)automation(surface,state,mouseX,mouseY);
         else{
             switch(page){
-                case HELP -> help();
                 case DEVICES -> devices();
                 case STATUS -> status(state);
                 case AUTOMATION -> emptyAutomation(state);
@@ -662,7 +639,7 @@ public final class BasicConsole {
         for(var b:buttons)if(b.visible){
             boolean hovered=b.isMouseOver(mouseX,mouseY);
             boolean pressed=hovered && net.minecraft.client.Minecraft.getInstance().mouseHandler.isLeftPressed();
-            if(b==closeButton || b==navigation.get(Page.HELP)){
+            if(b==closeButton || b==helpButton){
                 net.sprocketgames.mainframe.terminal.DesktopChrome.iconButton(surface,b==closeButton?"close":"help_button",b.getX(),b.getY(),b.getWidth(),b.getHeight(),hovered||b.isFocused(),pressed,0xff34474a,ScreenFrame.TITLE);
                 continue;
             }

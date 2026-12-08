@@ -34,10 +34,8 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     private long lastEdit = Long.MIN_VALUE;
     private long nextSnapshot;
 
-    boolean showHelp;
     ComputerMenu(int id,Inventory inventory,net.minecraft.network.RegistryFriendlyByteBuf data){
         this(id, inventory, (DeviceEntity)null);
-        showHelp=data.readBoolean();
         this.data.set(0,data.readVarInt());
         int initial=data.readInt();
         this.data.set(6,initial & 65535);

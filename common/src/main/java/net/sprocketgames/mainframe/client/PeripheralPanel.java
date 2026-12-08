@@ -190,6 +190,9 @@ public final class PeripheralPanel {
                 if(reading.visible){
                     text(surface,ui("reading"),8,107+sensorGap,101,ScreenFrame.MUTED,mx,my);
                     reading.setMessage(input(view.input()));
+                    if (dropdown == null && reading.isMouseOver(mx, my)) {
+                        surface.tooltip(ui("reading_tip"), mx, my);
+                    }
                 }
                 var value=unavailable;
                 if(view.available() && view.input()>=0){

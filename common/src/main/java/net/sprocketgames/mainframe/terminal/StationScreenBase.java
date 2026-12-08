@@ -2283,7 +2283,7 @@ abstract class StationScreenBase extends Screen {
                 title=prod("fabrication_result",number(choice.count()),title);
                 tip+="\n"+fabricationRequirements(choice.ingredients())+"\n"+prod("fabrication_work",number(choice.work()));
             }
-            var values=synthesiserWindow()?List.of(title,choice.availableSignatures()<0?"—":number(choice.availableSignatures())):List.of(title);
+            var values=synthesiserWindow()?List.of(title,choice.availableSignatures()<0?tr("unavailable"):number(choice.availableSignatures())):List.of(title);
             rows.add(productionRow(choice.item(),tip,values,()->{
                 if(choice.count()>0)selectedFabricationRecipe=choice.id();
                 recipePicker=false;
@@ -5552,6 +5552,7 @@ abstract class StationScreenBase extends Screen {
                 .filter(d->d.id().equals(device) && d.role().equals(deviceRole)).findFirst().orElse(null);
     }
     private String deviceArticle(StationView.Device d){
+        if(d.role().equals("resource_interface"))return "hardware.resource_interface";
         if(d.role().equals("bridge"))return "hardware.wireless";
         if(d.role().equals("actuator"))return d.hasPort()?"gate":"redstone";
         if(d.inputs().isEmpty())return "app.devices";
@@ -5595,6 +5596,17 @@ abstract class StationScreenBase extends Screen {
         UUID playerId=minecraft.player==null?minecraft.getUser().getProfileId():minecraft.player.getUUID();
         guideProgress=new GuideProgress(minecraft.gameDirectory.toPath(),playerId);
         article=guideProgress.article();
+        var references=helpReference();
+        boolean valid=java.util.stream.Stream.concat(helpChapters.stream(),references.stream())
+                .anyMatch(entry->entry.id().equals(article));
+        if(!valid){
+            article="chapter.help_discovery";
+            int chapter=java.util.stream.IntStream.range(0,DesktopReference.CHAPTERS.size())
+                    .filter(i->DesktopReference.CHAPTERS.get(i).slug().equals("help_discovery")).findFirst().orElse(0);
+            guideProgress.select(article,chapter);
+            if(!guideProgress.expanded(DesktopReference.HelpGroup.GETTING_STARTED))
+                guideProgress.toggle(DesktopReference.HelpGroup.GETTING_STARTED);
+        }
     }
     private void selectHelpEntry(String id,int chapter,boolean reveal){
         ensureHelpProgress();

@@ -29,7 +29,7 @@ public final class PeripheralConfigScreen extends Screen {
     }
     @Override protected void init(){
         panel=new PeripheralPanel(font,width,height,view,this::addWidget,this::addWidget,
-                net.neoforged.neoforge.network.PacketDistributor::sendToServer,this::onClose,()->net.sprocketgames.mainframe.terminal.StationClient.openContextHelp(this,"app.devices"),chemicalName);
+                net.neoforged.neoforge.network.PacketDistributor::sendToServer,this::onClose,()->net.sprocketgames.mainframe.terminal.StationClient.openContextHelp(this,view.resourceInterface()?"hardware.resource_interface":"app.devices"),chemicalName);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public void tick(){
