@@ -69,7 +69,7 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
                 var data=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
                 int charge=data==null ? 0 : data.copyTag().getInt("mainframe_starter_fe");
                 int credit=data==null?0:data.copyTag().getInt(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY);
-                device.power.restore(entity instanceof Player player && player.isCreative() ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : charge,credit);
+                device.power.restore(charge,credit);
                 device.setChanged();
             }
         }

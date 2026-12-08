@@ -2,7 +2,7 @@ package net.sprocketgames.mainframe.core;
 
 /** A sealed computer's rechargeable internal buffer accepts FE and powers its program. */
 public final class StarterPower {
-    public static final int CAPACITY=64000;
+    public static final int CAPACITY=32000;
     public static final int MANUFACTURING_MIPS=4;
     private static final int SAMPLE_TICKS=20;
     public record Usage(int received,int consumed,int smelting,int automation,boolean powered){
@@ -11,7 +11,7 @@ public final class StarterPower {
     private final long[] sampleTicks=new long[SAMPLE_TICKS];
     private final int[] received=new int[SAMPLE_TICKS],consumed=new int[SAMPLE_TICKS],
             smelting=new int[SAMPLE_TICKS],automation=new int[SAMPLE_TICKS];
-    private int stored=CAPACITY;
+    private int stored;
     private final WorkEnergy workEnergy=new WorkEnergy();
     public static final String WORK_CREDIT_KEY="mainframe_starter_work_credit";
 

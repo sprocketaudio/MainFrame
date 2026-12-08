@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -28,8 +27,7 @@ public class DeviceBlock extends Block implements EntityBlock,MachineMenu {
             if (state.is(Mainframe.COMPUTER.get())) {
                 var data=stack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                         net.minecraft.world.item.component.CustomData.EMPTY);
-                int defaultCharge=by instanceof Player player && player.isCreative()?net.sprocketgames.mainframe.core.StarterPower.CAPACITY:0;
-                device.starterPower().restore(data.copyTag().getIntOr(DeviceEntity.POWER_KEY,defaultCharge),
+                device.starterPower().restore(data.copyTag().getIntOr(DeviceEntity.POWER_KEY,0),
                         data.copyTag().getIntOr(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY,0));
                 device.setChanged();
             }
