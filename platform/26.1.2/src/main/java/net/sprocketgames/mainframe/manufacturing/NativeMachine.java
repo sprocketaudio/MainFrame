@@ -15,7 +15,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.capabilities.*;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.sprocketgames.mainframe.platform.Mainframe;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.ValueInput;
@@ -27,15 +26,21 @@ import net.neoforged.neoforge.transfer.transaction.*;
 public final class NativeMachine extends MachineEntity {
     public NativeMachine(BlockPos p,BlockState state){super(Mainframe.MACHINES.get(),p,state);}
     public static void install(IEventBus bus){
+        ProductionCatalogue.install(bus);
         bus.addListener(NativeMachine::capabilities);
         NeoForge.EVENT_BUS.addListener(MachineEntity::dropped);
-        NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e)->{if(e.getPlayer()==null)ManufacturingService.clearRecipes();});
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->ManufacturingService.clearRecipes());
+    }
+    static net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<ProductionCatalogue.Page> productionCatalogueType(){
+        return new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mainframe","production_catalogue"));
     }
     @Override public void onLoad(){
         super.onLoad();
         if(level instanceof ServerLevel w && getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT))
             w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
+    }
+    static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> fabricationTag(String id){
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,net.minecraft.resources.Identifier.parse(id));
     }
     static ItemStack itemStack(String name){
         var id=Identifier.tryParse(name);
@@ -86,7 +91,7 @@ public final class NativeMachine extends MachineEntity {
         void record(TransactionContext tx){updateSnapshots(tx);}
         protected ItemStack createSnapshot(){return stack(slot).copy();}
         protected void revertToSnapshot(ItemStack before){set(slot,before);}
-        protected void onRootCommit(ItemStack before){setChanged();}
+        protected void onRootCommit(ItemStack before){inputChanged(slot,before);setChanged();}
     }
     // A recipe row created by an insertion must disappear if its transaction aborts.
     private final class JobListJournal extends SnapshotJournal<List<Job>>{
@@ -135,7 +140,7 @@ public final class NativeMachine extends MachineEntity {
             set(i,r.toStack(stack(i).getCount()+n));return n;
         }
         public int extract(int i,ItemResource r,int count,TransactionContext tx){
-            var prev=stack(i);if(count<=0 || i%2==0 && !canExtractInput(i) || !permits(face(side),prev,false) || !r.equals(ItemResource.of(prev)))return 0;
+            var prev=stack(i);if(count<=0 || isInput(i) && !canExtractInput(i) || !permits(face(side),prev,false) || !r.equals(ItemResource.of(prev)))return 0;
             int n=Math.min(count,prev.getCount());
             journals.computeIfAbsent(i,SlotJournal::new).record(tx);set(i,prev.copyWithCount(prev.getCount()-n));return n;
         }

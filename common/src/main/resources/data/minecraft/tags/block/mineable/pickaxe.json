@@ -59,7 +59,16 @@
     "mainframe:reservoir_return",
     "mainframe:material_synthesiser",
     "mainframe:induction_furnace",
+    "mainframe:mineral_extractor",
     "mainframe:thermoelectric_generator",
-    "mainframe:advanced_power_input"
+    "mainframe:power_distributor",
+    "mainframe:advanced_power_input",
+    "mainframe:palestone",
+    "mainframe:silverspar_deposit",
+    "mainframe:cinderstone",
+    "mainframe:cinderglass_deposit",
+    "mainframe:deepslate_amethyst_ore",
+    "mainframe:industrial_press",
+    "mainframe:laser_fabricator"
   ]
 }

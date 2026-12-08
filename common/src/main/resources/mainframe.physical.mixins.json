@@ -3,5 +3,6 @@
   "package": "net.sprocketgames.mainframe.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["PhysicalChunkMixin"],
+  "client": ["TextureAtlasAnimationMixin"],
   "injectors": { "defaultRequire": 1 }
 }

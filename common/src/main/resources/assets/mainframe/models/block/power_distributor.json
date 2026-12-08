@@ -1,0 +1,191 @@
+{
+  "textures": {
+    "particle": "mainframe:block/chassis_dark",
+    "body": "mainframe:block/chassis_dark",
+    "lid": "mainframe:block/chassis_steel",
+    "trim": "mainframe:block/chassis_rail",
+    "jack": "mainframe:block/power_jack"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        1
+      ],
+      "to": [
+        11,
+        2.5,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#body"
+        },
+        "down": {
+          "texture": "#body"
+        },
+        "north": {
+          "texture": "#body"
+        },
+        "south": {
+          "texture": "#body"
+        },
+        "east": {
+          "texture": "#body"
+        },
+        "west": {
+          "texture": "#body"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        2.5,
+        1
+      ],
+      "to": [
+        11,
+        3,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#lid"
+        },
+        "down": {
+          "texture": "#trim"
+        },
+        "north": {
+          "texture": "#trim"
+        },
+        "south": {
+          "texture": "#trim"
+        },
+        "east": {
+          "texture": "#trim"
+        },
+        "west": {
+          "texture": "#trim"
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        3.012,
+        1.5
+      ],
+      "to": [
+        9.25,
+        3.012,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#jack",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        3.012,
+        5
+      ],
+      "to": [
+        9.25,
+        3.012,
+        7.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#jack",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        3.012,
+        8.5
+      ],
+      "to": [
+        9.25,
+        3.012,
+        11
+      ],
+      "faces": {
+        "up": {
+          "texture": "#jack",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        3.012,
+        12
+      ],
+      "to": [
+        9.25,
+        3.012,
+        14.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#jack",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        6.75,
+        0.25,
+        0.987
+      ],
+      "to": [
+        9.25,
+        2.75,
+        0.987
+      ],
+      "faces": {
+        "north": {
+          "texture": "#jack",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ],
+  "parent": "minecraft:block/block"
+}

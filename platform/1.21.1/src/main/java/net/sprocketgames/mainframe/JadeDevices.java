@@ -18,6 +18,8 @@ import snownee.jade.api.config.IPluginConfig;
 @WailaPlugin
 public final class JadeDevices implements IWailaPlugin {
     @Override public void register(IWailaCommonRegistration registration) {
+        registration.registerBlockDataProvider(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.communicationsBlockClass());
+        registration.registerBlockDataProvider(GeneratorInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.GeneratorDiagnostics.entityClass());
         registration.registerBlockDataProvider(Provider.INSTANCE,MachineEntity.class);
         registration.registerBlockDataProvider(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.DriveEntity.class);
         registration.registerBlockDataProvider(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ReservoirBlock.class);
@@ -29,6 +31,8 @@ public final class JadeDevices implements IWailaPlugin {
         registration.registerBlockDataProvider(Provider.INSTANCE, GraphicsNode.class);
     }
     @Override public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.communicationsBlockClass());
+        registration.registerBlockComponent(GeneratorInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.GeneratorDiagnostics.blockClass());
         registration.registerBlockComponent(Provider.INSTANCE,MachineBlock.class);
         registration.registerBlockComponent(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.driveBlockClass());
         registration.registerBlockComponent(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ReservoirBlock.class);
@@ -39,6 +43,21 @@ public final class JadeDevices implements IWailaPlugin {
         registration.registerBlockComponent(Provider.INSTANCE, SupplyBlock.class);
         registration.registerBlockComponent(Provider.INSTANCE, GraphicsNode.Controller.class);
         registration.registerBlockComponent(Provider.INSTANCE, GraphicsNode.Output.class);
+    }
+    private enum GeneratorInfo implements IServerDataProvider<BlockAccessor>, IBlockComponentProvider {
+        INSTANCE;
+        private static final ResourceLocation UID=ResourceLocation.fromNamespaceAndPath("mainframe","generator_status");
+        public ResourceLocation getUid(){return UID;}
+        public void appendServerData(CompoundTag tag,BlockAccessor access){
+            if(access.getLevel() instanceof ServerLevel level){tag.putLong("generatorPos",access.getPosition().asLong());tag.putLongArray("generator",net.sprocketgames.mainframe.hardware.power.GeneratorDiagnostics.inspect(level,access.getPosition(),access.getPlayer().getUUID()));}
+        }
+        public void appendTooltip(ITooltip tip,BlockAccessor access,IPluginConfig config){
+            if(access.getServerData().getLong("generatorPos")!=access.getPosition().asLong())return;
+            long[] data=access.getServerData().getLongArray("generator"); if(data.length!=3)return;
+            tip.add(net.sprocketgames.mainframe.hardware.power.GeneratorDiagnostics.status((int)data[0]));
+            tip.add(Component.translatable("mainframe.diagnostics.generator_output",data[2],
+                    java.math.BigDecimal.valueOf(data[1],1).stripTrailingZeros().toPlainString()));
+        }
     }
     private enum Cooling implements IServerDataProvider<BlockAccessor>,IBlockComponentProvider {
         INSTANCE;
@@ -120,6 +139,15 @@ public final class JadeDevices implements IWailaPlugin {
         @Override public void appendServerData(CompoundTag data, BlockAccessor access) {
             if (!(access.getPlayer() instanceof ServerPlayer actor) || !(access.getLevel() instanceof ServerLevel level)
                     || !AccessPolicy.allowed(level, access.getPosition(), actor.getUUID())) return;
+            if (!level.hasChunkAt(access.getPosition()) || !AccessPolicy.allowed(level,access.getPosition(),actor.getUUID())) return;
+            data.putLong("equipmentPos",access.getPosition().asLong());
+            data.putString("equipmentBlock",access.getBlockState().getBlock().getDescriptionId());
+            data.putString("equipmentDimension",level.dimension().toString());
+            var summary=net.sprocketgames.mainframe.hardware.HardwareReadout.jade(level,access.getPosition(),actor.getUUID());
+            if(summary.length>0) {
+                data.putIntArray("equipment",summary);
+                return;
+            }
             if (access.getBlockEntity() instanceof net.sprocketgames.mainframe.hardware.DriveEntity disk){
                 if(net.sprocketgames.mainframe.hardware.HardwareBlocks.part(access.getBlockState())==net.sprocketgames.mainframe.core.HardwareSurvey.Part.DRIVE_PLATTER
                         && disk.allows(actor.getUUID()) && AccessPolicy.allowed(level,access.getPosition(),actor.getUUID()))
@@ -134,24 +162,10 @@ public final class JadeDevices implements IWailaPlugin {
                 data.putIntArray("graphics_card",card.inspect(actor.getUUID()));return;
             }
             if (access.getBlockEntity() instanceof PowerNode power) {
-                data.putIntArray("supply_assembly", power.inspection(actor.getUUID()));
+                if(net.sprocketgames.mainframe.hardware.HardwareBlocks.part(power.getBlockState()).powerController())
+                    data.putIntArray("supply_assembly", power.inspection(actor.getUUID()));
                 if (power.canReadBackupCharge(actor.getUUID()))
                     data.putIntArray("bc_backup_charge", new int[]{power.stored(), power.capacity()});
-                return;
-            }
-            if (access.getBlockEntity() instanceof CpuEntity cpu) {
-                if (!AccessPolicy.teammate(cpu.ownerId(),actor.getUUID())) return;
-                var result=net.sprocketgames.mainframe.hardware.CpuLifecycle.report(cpu,actor.getUUID());
-                if (result!=null) {
-                    data.putString("bc_cpu",result.status().name().toLowerCase(java.util.Locale.ROOT));
-                    data.putIntArray("bc_modules",new int[]{result.powerControllers().size(),result.networkControllers().size(),result.graphicsControllers().size()});
-                    data.putInt("bc_width",result.width()); data.putInt("bc_slots",result.memoryMb()); data.putInt("bc_capacity",result.processing());
-                    if (result.location()!=null) {
-                        var at=result.location();
-                        if (AccessPolicy.allowed(level,new net.minecraft.core.BlockPos(at.x(),at.y(),at.z()),actor.getUUID()))
-                            data.putIntArray("bc_fault_pos",new int[]{at.x(),at.y(),at.z()});
-                    }
-                }
                 return;
             }
             if (!(access.getBlockEntity() instanceof DeviceEntity device)
@@ -167,6 +181,11 @@ public final class JadeDevices implements IWailaPlugin {
             if (!detail.isEmpty()) data.putString("mainframe_detail", detail);
             if (device.role()==DeviceBlock.Role.SENSOR || device.role()==DeviceBlock.Role.ACTUATOR)
                 data.putString("bc_target",level.getBlockState(device.target()).getBlock().getDescriptionId());
+            if(device.role()==DeviceBlock.Role.INTERFACE){
+                data.putLong("items",device.lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family.ITEM));
+                data.putLong("fluid",device.lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family.FLUID));
+                data.putLong("energy",device.lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family.ENERGY));
+            }
         }
         @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
             if(accessor.getBlockState().getBlock() instanceof GraphicsNode.Output){
@@ -174,6 +193,10 @@ public final class JadeDevices implements IWailaPlugin {
                 return;
             }
             var tag = accessor.getServerData();
+            if(!tag.contains("equipmentPos") || tag.getLong("equipmentPos")!=accessor.getPosition().asLong())return;
+            if(!tag.getString("equipmentBlock").equals(accessor.getBlockState().getBlock().getDescriptionId())
+                    || !tag.getString("equipmentDimension").equals(accessor.getLevel().dimension().toString()))return;
+            net.sprocketgames.mainframe.hardware.HardwareReadout.describeJade(tag.getIntArray("equipment"),tooltip::add);
             var platter=tag.getIntArray("platter");
             if(platter.length==2)tooltip.add(Component.translatable("mainframe.jade.platter",
                     Component.translatable("mainframe.station.production."+(platter[0]==1?"mining_partition":"reporting")),
@@ -181,22 +204,16 @@ public final class JadeDevices implements IWailaPlugin {
                     net.sprocketgames.mainframe.core.ComputingResources.memory(net.sprocketgames.mainframe.core.SignaturePlatter.CAPACITY)));
             if(tag.contains("productionHost"))tooltip.add(net.sprocketgames.mainframe.manufacturing.ProductionText.inspection(
                     tag.getString("productionHost"),tag.getInt("productionJobs"),tag.getInt("productionWorking")));
-            PowerNode.describe(tag.getIntArray("supply_assembly"), tooltip::add);
-            GraphicsNode.describe(tag.getIntArray("graphics_card"), tooltip::add);
+            PowerNode.describeJade(tag.getIntArray("supply_assembly"), tooltip::add);
+            net.sprocketgames.mainframe.hardware.HardwareReadout.describeGraphicsJade(tag.getIntArray("graphics_card"), tooltip::add);
             int[] charge = tag.getIntArray("bc_backup_charge");
             if (charge.length == 2)
                 tooltip.add(Component.translatable("gui.mainframe.jade.backup_charge", charge[0], charge[1]));
             if (tag.contains("mainframe_detail")) tooltip.add(Component.translatable("gui.mainframe."+tag.getString("mainframe_detail")));
             if (tag.contains("bc_target")) tooltip.add(Component.translatable("gui.mainframe.jade.target",Component.translatable(tag.getString("bc_target"))));
-            if (tag.getString("bc_cpu").equals("formed")) {
-                tooltip.add(Component.translatable("gui.mainframe.jade.cpu",tag.getInt("bc_width"),net.sprocketgames.mainframe.core.ComputingResources.memory(tag.getInt("bc_slots")),tag.getInt("bc_capacity")));
-                var modules=tag.getIntArray("bc_modules");
-                if(modules.length==3)tooltip.add(Component.translatable("mainframe.hardware.modules",modules[0],modules[1],modules[2]));
-            } else if (tag.contains("bc_cpu")) {
-                int[] p=tag.getIntArray("bc_fault_pos");
-                if (p.length==3) tooltip.add(Component.translatable("mainframe.hardware."+tag.getString("bc_cpu"),p[0],p[1],p[2]));
-                else tooltip.add(Component.translatable("gui.mainframe.status.4"));
-            }
+
+            if(tag.contains("items"))tooltip.add(Component.translatable("gui.mainframe.jade.last_transfer",
+                    tag.getLong("items"),tag.getLong("fluid"),tag.getLong("energy")));
         }
     }
 }

@@ -1,6 +1,7 @@
 """Build the native-pixel desktop sprites and Minecraft nine-slice metadata."""
 from pathlib import Path
 import json
+import sys
 from PIL import Image, ImageDraw
 
 DEST = Path(__file__).resolve().parents[1] / "common/src/main/resources/assets/mainframe/textures/gui/sprites/desktop"
@@ -30,14 +31,32 @@ def glyph(name, rows, palette=None):
     image.save(DEST / (name + ".png"))
 
 
+def control_icons():
+    # The restart sprite is hand-maintained and intentionally excluded.
+    icons = {
+        "close": ["            ", "            ", "            ", "   #    #   ", "    #  #    ", "     ##     ", "     ##     ", "    #  #    ", "   #    #   ", "            ", "            ", "            "],
+        "help_button": ["            ", "            ", "    ####    ", "   #    #   ", "        #   ", "       #    ", "      #     ", "      #     ", "            ", "      #     ", "            ", "            "],
+        "minimise": ["            ", "            ", "            ", "            ", "            ", "            ", "            ", "            ", "   ######   ", "            ", "            ", "            "],
+        "maximise": ["            ", "            ", "            ", "   ######   ", "   #    #   ", "   #    #   ", "   #    #   ", "   #    #   ", "   ######   ", "            ", "            ", "            "],
+        "restore": ["            ", "            ", "    #####   ", "    #   #   ", "   #####    ", "   #   ##   ", "   #   #    ", "   #   #    ", "   #####    ", "            ", "            ", "            "],
+        "check": ["            ", "            ", "            ", "        #   ", "       #    ", "      #     ", "   # #      ", "    #       ", "            ", "            ", "            ", "            "],
+    }
+    for name, rows in icons.items():
+        glyph(name, rows)
+    glyph("batch_confirm", icons["check"])
+    glyph("batch_confirm_disabled", icons["check"], {"#": "#829590"})
+
+
+control_icons()
+if __name__ == "__main__" and sys.argv[1:] == ["--batch-icons"]:
+    sys.exit()
+
+
 bevel("frame", 9, "#8aa49d", "#32444a")
 bevel("raised", 7, "#758e89", "#25393b")
 bevel("inset", 7, "#223133", "#68817a")
 bevel("panel", 7, "#526868", "#1a282e")
-glyph("minimise", ["       "]*4 + [" ##### ", " +++++ ", "       "])
-glyph("close", ["       "," ## ## ","  ###  ","   #   ","  ###  "," ## ## ","       "])
 glyph("grip", ["      +","       ","    + +","       ","  + + +","       ","+ + + +"])
-glyph("check", ["       ","      #","     ##","#   ## ","## ##  "," ###   ","  #    "])
 glyph("settings", ["            "," .+..+..+.  ","  +  #  +   "," ### # +++  "," +++ # +++  ","  +  #  +   ","  + ### +   ","  + +++ +   ","  +  +  +   "," .+..+..+.  ","            ","            "])
 
 glyph("help", [" +######+ "," +.++++.+ "," +. ## .+ "," +.  # .+ "," +. #  .+ "," +.    .+ "," +. #  .+ "," +.++++.+ "," +######+ ","          "])

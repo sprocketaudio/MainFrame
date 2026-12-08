@@ -2,11 +2,11 @@
   "parent": "minecraft:block/block",
   "textures": {
     "rail": "mainframe:block/chassis_rail",
-    "steel": "mainframe:block/chassis_steel",
+    "steel": "mainframe:block/tier2_gold_steel",
     "plate": "mainframe:block/chassis_plate",
     "dark": "mainframe:block/chassis_dark",
     "contact": "mainframe:block/chassis_contact",
-    "pcb": "mainframe:block/chassis_pcb",
+    "pcb": "mainframe:block/dense_ram_pcb_gold",
     "chip": "mainframe:block/chassis_chip",
     "light": "mainframe:block/chassis_light",
     "tube": "mainframe:block/chassis_tube",
@@ -439,7 +439,7 @@
       "to": [
         16,
         5,
-        15
+        15.015625
       ],
       "faces": {
         "down": {

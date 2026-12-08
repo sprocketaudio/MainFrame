@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " I ",
+    "CPC",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "P": "mainframe:coolant_pipe"
+  },
+  "result": {
+    "id": "mainframe:coolant_port",
+    "count": 2
+  }
+}

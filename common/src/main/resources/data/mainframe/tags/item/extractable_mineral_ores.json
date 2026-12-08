@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:coal_ore",
+    "minecraft:deepslate_coal_ore",
+    "minecraft:diamond_ore",
+    "minecraft:deepslate_diamond_ore",
+    "minecraft:emerald_ore",
+    "minecraft:deepslate_emerald_ore",
+    "minecraft:redstone_ore",
+    "minecraft:deepslate_redstone_ore",
+    "minecraft:lapis_ore",
+    "minecraft:deepslate_lapis_ore",
+    "minecraft:nether_quartz_ore",
+    "mainframe:deepslate_amethyst_ore",
+    "mainframe:cinderglass_deposit",
+    "mainframe:silverspar_deposit",
+    "mainframe:palestone",
+    "mainframe:cinderstone"
+  ]
+}

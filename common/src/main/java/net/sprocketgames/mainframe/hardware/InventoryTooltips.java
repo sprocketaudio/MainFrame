@@ -96,15 +96,17 @@ final class InventoryTooltips {
             case "coolant_reservoir" -> controls.add("reservoir");
             case "compact_network_switch", "network_switch", "advanced_network_switch", "compact_display_bus",
                     "standard_display_bus", "advanced_display_bus" -> controls.add("reverse");
-            case "material_synthesiser", "induction_furnace" -> controls.add("machine");
+            case "material_synthesiser", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator" -> controls.add("machine");
+            case "thermal_regulator", "resonance_controller", "reagent_injector", "attachment_connector" -> controls.add("attached_machine");
         }
         if (cable != null) controls.add(cable.patch() ? "patch" : "route");
         switch (id) {
-            case "thermoelectric_generator", "power_input", "advanced_power_input", "basic_computer", "sensor", "actuator", "terminal", "display_panel", "graphics_output",
+            case "thermoelectric_generator", "power_distributor", "power_input", "advanced_power_input", "basic_computer", "sensor", "actuator", "terminal", "display_panel", "graphics_output",
                     "network_controller", "network_router", "wireless_bridge", "group_hub", "display_socket",
                     "compact_network_switch", "network_switch", "advanced_network_switch", "freestanding_network_switch",
                     "compact_display_bus", "standard_display_bus", "advanced_display_bus", "freestanding_display_bus",
-                    "material_synthesiser", "induction_furnace" -> controls.add("unplug");
+                    "material_synthesiser", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator", "thermal_regulator",
+                    "resonance_controller", "reagent_injector", "attachment_connector" -> controls.add("unplug");
         }
         if (!hasUsage && distributor == null && controls.isEmpty()) return;
         // JEI may index stacks on a worker thread, where polling the window and baking font glyphs are unsafe.

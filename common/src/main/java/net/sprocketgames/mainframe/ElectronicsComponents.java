@@ -9,6 +9,9 @@ public final class ElectronicsComponents {
         items.registerSimpleItem("circuit_board");
         items.registerSimpleItem("silicon_wafer");
         items.registerSimpleItem("integrated_circuit");
+        items.registerSimpleItem("advanced_integrated_circuit");
         items.registerSimpleItem("battery_cell");
+        items.registerSimpleItem("conductive_plate");
+        items.registerSimpleItem("optical_lens");
     }
 }

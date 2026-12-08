@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/attachment_connector"
+    },
+    "facing=east": {
+      "model": "mainframe:block/attachment_connector",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/attachment_connector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/attachment_connector",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "mainframe:block/attachment_connector",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "mainframe:block/attachment_connector",
+      "x": 90
+    }
+  }
+}

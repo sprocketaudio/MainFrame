@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mainframe:conductive_plate"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mainframe:thermal_conductor",
+      "mainframe:power_input",
+      "mainframe:hardware_connector",
+      "mainframe:power_controller",
+      "mainframe:advanced_power_controller",
+      "mainframe:advanced_power_input",
+      "mainframe:network_controller",
+      "mainframe:network_router",
+      "mainframe:communications_array",
+      "mainframe:antenna_element",
+      "mainframe:wireless_bridge",
+      "mainframe:quantum_antenna",
+      "mainframe:material_synthesiser",
+      "mainframe:thermal_regulator",
+      "mainframe:resonance_controller",
+      "mainframe:advanced_network_switch"
+    ]
+  }
+}

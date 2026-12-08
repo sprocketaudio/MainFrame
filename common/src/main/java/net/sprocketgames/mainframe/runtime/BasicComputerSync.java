@@ -14,25 +14,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class BasicComputerSync {
-    private static final String PLAYER_PERSISTED="PlayerPersisted", VISITS="MainFrameBasicHelp";
-
-    private static net.minecraft.nbt.CompoundTag child(net.minecraft.nbt.CompoundTag parent,String key){
-        if(parent.get(key) instanceof net.minecraft.nbt.CompoundTag existing)return existing;
-        var tag=new net.minecraft.nbt.CompoundTag();
-        parent.put(key,tag);
-        return tag;
-    }
-
-    public static boolean needsHelp(net.minecraft.nbt.CompoundTag playerData,UUID computer){
-        return !(playerData.get(PLAYER_PERSISTED) instanceof net.minecraft.nbt.CompoundTag saved
-                && saved.get(VISITS) instanceof net.minecraft.nbt.CompoundTag visits
-                && visits.contains(computer.toString()));
-    }
-
-    public static void markHelpSeen(net.minecraft.nbt.CompoundTag playerData,UUID computer){
-        child(child(playerData,PLAYER_PERSISTED),VISITS).putBoolean(computer.toString(),true);
-    }
-
     public interface Menu {
         void receive(Snapshot snapshot);
         void numbers(ServerPlayer player, Numbers edit);
@@ -161,7 +142,7 @@ public final class BasicComputerSync {
                 }
             }
         }
-        if(network!=null)for(var machine:network.furnaces(actor)){
+        if(network!=null)for(var machine:network.manufacturingMachines(actor)){
             int active=powered?machine.activeProductionJobs():0;
             devices.add(row(machine,machine.deviceId(),machine.configuredName(),"",-1,active,usable && powered,false,false));
             furnaces++;jobs+=active;

@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mainframe:coolant_reservoir"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mainframe:reservoir_glass",
+      "mainframe:reservoir_input",
+      "mainframe:reservoir_output",
+      "mainframe:reservoir_supply",
+      "mainframe:reservoir_return"
+    ]
+  }
+}

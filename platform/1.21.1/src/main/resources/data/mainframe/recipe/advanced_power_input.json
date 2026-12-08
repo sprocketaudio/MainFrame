@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IRI",
+    "IAI",
     "GPG",
     "IRI"
   ],
@@ -10,14 +10,17 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
-    },
     "G": {
       "item": "minecraft:gold_ingot"
     },
     "P": {
       "item": "mainframe:power_input"
+    },
+    "A": {
+      "item": "mainframe:advanced_integrated_circuit"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {

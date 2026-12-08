@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IWI",
+    "RP "
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "mainframe:silicon_wafer"
+    },
+    "R": {
+      "item": "mainframe:coolant_reservoir"
+    },
+    "P": {
+      "item": "mainframe:coolant_pipe"
+    }
+  },
+  "result": {
+    "id": "mainframe:reservoir_output",
+    "count": 1
+  }
+}

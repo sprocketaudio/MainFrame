@@ -14,6 +14,9 @@ final class GuideProgress {
     private final EnumSet<DesktopReference.HelpGroup> expanded = EnumSet.noneOf(DesktopReference.HelpGroup.class);
     private String chapterId = "help_discovery";
     private String article = "";
+    private static final java.util.List<String> LEGACY_CHAPTERS=java.util.List.of(
+            "help_discovery","first_steps","furnaces","power","basic_automation","wiring","modular_computer",
+            "hardware","peripherals","operating_system","gpu_mining","material_synthesis","advanced_automation","monitoring","beyond_foundations");
 
     GuideProgress(Path gameDirectory, UUID player) {
         file=gameDirectory.resolve("config/mainframe-help").resolve(player+".properties");
@@ -25,10 +28,8 @@ final class GuideProgress {
             if(saved!=null){
                 if(DesktopReference.CHAPTERS.stream().anyMatch(chapter->chapter.slug().equals(saved)))chapterId=saved;
             }else{
-                int index=Math.clamp(Integer.parseInt(values.getProperty("chapter","0")),0,DesktopReference.CHAPTERS.size()-1);
-                // Legacy indices put modular construction before the hardware overview.
-                int currentIndex=switch(index){case 6 -> 7;case 7 -> 6;default -> index;};
-                chapterId=DesktopReference.CHAPTERS.get(currentIndex).slug();
+                int index=Math.clamp(Integer.parseInt(values.getProperty("chapter","0")),0,LEGACY_CHAPTERS.size()-1);
+                chapterId=LEGACY_CHAPTERS.get(index);
             }
         } catch(IOException | IllegalArgumentException ignored) {
             chapterId="help_discovery";

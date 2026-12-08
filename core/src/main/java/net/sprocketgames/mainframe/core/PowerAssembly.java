@@ -23,7 +23,7 @@ public record PowerAssembly(Fault fault, Pos controller, int poles, List<Pos> ba
     public enum Fault { NONE, NO_CONTROLLER, SHARED, POLES, TOO_LARGE, UNAVAILABLE, GAP, EXTRA_CONNECTOR, SURVEY_LIMIT, INTERIOR_INPUT, MISSING_INPUT, STANDARD_BATTERY_REQUIRED, ADVANCED_BATTERY_REQUIRED, WRONG_INPUT_TIER }
     public static final int STANDARD_RATE = 256;
     public static final int ADVANCED_RATE = 4 * STANDARD_RATE;
-    public static final int BATTERY_CAPACITY = 64_000;
+    public static final int BATTERY_CAPACITY = 32_000;
     public static final int ADVANCED_BATTERY_CAPACITY = 4 * BATTERY_CAPACITY;
     private static final int MAX_BATTERIES = 256;
     private static final int SURVEY_LIMIT = 16384;

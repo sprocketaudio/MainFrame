@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 public final class StationPacket {
     static final int VIEW_CHARS=300_000;
     public enum Action { REFRESH, SELECT, NEW, SAVE, TOGGLE, RENAME, DEVICES, PROGRAMS, EXPORT, IMPORT, CLOSE,
-        HISTORY_SELECT, HISTORY_RECORD, PANEL, POLL, LOCATE, PORT_SELECT, PORT_EDIT, FOLDER, DELETE, SAVE_ENABLE, RESTORE, INSPECT, DIRECTORY, LOG_PAUSE, LOG_RETENTION, ARCHIVE_NEXT, ARCHIVE_SELECT, ARCHIVE_FIRST, BOARD_SELECT, BOARD_SAVE, BOARD_DELETE, DISPLAY_ASSIGN, BOARD_CONTROL, CHART_SELECT, CHART_SAVE, CHART_DELETE, CHART_RANGE, ARCHIVE_CLEAR, PROCESS_GROUP, DISPLAY_SETTINGS, DISPLAY_LOCATE, DISPLAY_SELECT, CHART_DETAILS, LOG_LIST, DISPLAY_PAGE, PRODUCTION, PRODUCTION_LIVE, ASSEMBLY_LOCATE, ASSEMBLY_RENAME, SAVE_CONFIGURATION, RESTORE_CONFIGURATION, LOG_CREATE, LOGGER_OPEN, BRIDGE_CONFIG, PORT_RENAME, DETECTION_RANGE }
+        HISTORY_SELECT, HISTORY_RECORD, PANEL, POLL, LOCATE, PORT_SELECT, PORT_EDIT, FOLDER, DELETE, SAVE_ENABLE, RESTORE, INSPECT, DIRECTORY, LOG_PAUSE, LOG_RETENTION, ARCHIVE_NEXT, ARCHIVE_SELECT, ARCHIVE_FIRST, BOARD_SELECT, BOARD_SAVE, BOARD_DELETE, DISPLAY_ASSIGN, BOARD_CONTROL, CHART_SELECT, CHART_SAVE, CHART_DELETE, CHART_RANGE, ARCHIVE_CLEAR, PROCESS_GROUP, DISPLAY_SETTINGS, DISPLAY_LOCATE, DISPLAY_SELECT, CHART_DETAILS, LOG_LIST, DISPLAY_PAGE, PRODUCTION, PRODUCTION_LIVE, ASSEMBLY_LOCATE, ASSEMBLY_RENAME, SAVE_CONFIGURATION, RESTORE_CONFIGURATION, LOG_CREATE, LOGGER_OPEN, BRIDGE_CONFIG, PORT_RENAME, DETECTION_RANGE, CONFIGURE_DEVICE }
     public record Edit(UUID session, long revision, Action action, UUID target, int page, String text, byte[] program, int views, int windowRequest)
             implements CustomPacketPayload {
         public Edit(UUID session,long revision,Action action,UUID target,int page,String text,byte[] program,int views) {
@@ -123,6 +123,8 @@ public final class StationPacket {
                 b.writeUtf(row.job(),256);
                 writeBuffer(b,row.input());
                 writeBuffer(b,row.output());
+                b.writeVarInt(row.extraInputs().size());
+                for(var input:row.extraInputs())writeBuffer(b,input);
             }
             ItemStack.OPTIONAL_STREAM_CODEC.encode(b,p.carried);
         },b->{
@@ -131,7 +133,16 @@ public final class StationPacket {
             int count=b.readVarInt();
             if(count<0 || count>BATCH)throw new IllegalArgumentException("Too many manufacturing inventory rows");
             var rows=new ArrayList<MachineInventory.Row>(count);
-            for(int i=0;i<count;i++)rows.add(new MachineInventory.Row(b.readUtf(256),readBuffer(b),readBuffer(b)));
+            for(int i=0;i<count;i++){
+                String job=b.readUtf(256);
+                var input=readBuffer(b);
+                var output=readBuffer(b);
+                int extra=b.readVarInt();
+                if(extra<0 || extra>2)throw new IllegalArgumentException("Too many fabrication inputs");
+                var inputs=new ArrayList<MachineInventory.Buffer>(extra);
+                for(int j=0;j<extra;j++)inputs.add(readBuffer(b));
+                rows.add(new MachineInventory.Row(job,input,output,List.copyOf(inputs)));
+            }
             return new MachineSlots(session,machine,List.copyOf(rows),ItemStack.OPTIONAL_STREAM_CODEC.decode(b),reset);
         });
         private static void writeBuffer(RegistryFriendlyByteBuf b,MachineInventory.Buffer buffer){
@@ -142,7 +153,11 @@ public final class StationPacket {
             return new MachineInventory.Buffer(b.readVarInt(),ItemStack.OPTIONAL_STREAM_CODEC.decode(b));
         }
         static boolean sameRow(MachineInventory.Row row,MachineInventory.Row other){
-            return same(row.input(),other.input()) && same(row.output(),other.output());
+            if(!same(row.input(),other.input()) || !same(row.output(),other.output())
+                    || row.extraInputs().size()!=other.extraInputs().size())return false;
+            for(int i=0;i<row.extraInputs().size();i++)
+                if(!same(row.extraInputs().get(i),other.extraInputs().get(i)))return false;
+            return true;
         }
         private static boolean same(MachineInventory.Buffer a,MachineInventory.Buffer b){
             return a.slot()==b.slot() && ItemStack.matches(a.stack(),b.stack());

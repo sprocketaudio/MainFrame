@@ -83,7 +83,7 @@ public final class MiningService {
         var jobs=cpu.mining.jobs;
         var job=jobs.get(id);
         if(action.equals("add")){
-            if(job!=null || jobs.size()>=MAX_TARGETS || resource(id)==null || !resource(id).available())return false;
+            if(job!=null || jobs.size()>=MAX_TARGETS || resource(id)==null || !resource(id).mineable())return false;
             jobs.put(id,new Target(id));
         }else{
             if(job==null)return false;
@@ -147,6 +147,13 @@ public final class MiningService {
     public static int count(CpuEntity cpu,UUID actor,String item){
         return allowed(cpu,actor)?count(cpu.mounts.mounted(actor),item):0;
     }
+    public static java.util.function.ToLongFunction<String> availableSignatures(CpuEntity cpu,UUID actor,UUID owner){
+        if(!allowed(cpu,actor) || !allowed(cpu,owner))return item->-1;
+        if(cpu.formation().platters().isEmpty())return item->0;
+        var mounted=cpu.mounts.mounted(owner);
+        if(mounted.isEmpty() || cpu.mounts.mounted(actor).isEmpty())return item->-1;
+        return item->count(mounted,item);
+    }
     private static int count(List<DriveEntity> mounted,String id){
         int n=0;
         for(var disk:mounted)if(disk.mining())n+=disk.signatures().count(id);
@@ -164,6 +171,18 @@ public final class MiningService {
         cpu.mounts.signatureChanged(disk,item);
         return true;
     }
+    public static int largestCardVram(CpuEntity cpu,UUID actor){
+        if(!allowed(cpu,actor))return 0;
+        var world=(ServerLevel)cpu.getLevel();
+        int largest=0;
+        for(var pos:cpu.formation().graphicsControllers().keySet()){
+            var node=GraphicsNode.at(world,pos);
+            if(node!=null && node.shape()!=null && node.shape().valid() && node.shape().rated()>0 && node.permitted(actor))
+                largest=Math.max(largest,node.shape().vram());
+        }
+        return largest;
+    }
+
     public static ProductionView.Mining view(CpuEntity cpu,UUID actor,int offset){
         return view(cpu,actor,offset,"",false,"");
     }
@@ -205,7 +224,7 @@ public final class MiningService {
             else if(skip-->0)continue;
             if(order==null && rows.size()==ProductionView.Choices.LIMIT)break;
             var r=resource(job.id);int goal=r==null?0:r.miningSteps();
-            String state=!job.enabled?"Paused":r==null || !r.available()?"Resource unavailable":!online?"Offline":job.state;
+            String state=!job.enabled || r!=null && r.legacy()?"Paused":r==null || !r.available()?"Resource unavailable":!online?"Offline":job.state;
             rows.add(new ProductionView.Target(job.id,job.enabled,job.priority,job.progress,goal,r==null?0:r.vramMb(),r==null?0:r.signatureSizeMb(),
                     count(disks,job.id),recent && job.reservation>0 && goal>0?60.0*job.lastWindowWork/goal:0,state,
                     job.card,assignedCardName(cpu,job.card),job.cap,plan.shortfall().getOrDefault(job,0)));
@@ -217,7 +236,7 @@ public final class MiningService {
         boolean mounted=cpu.storageAccessible(actor);
         boolean targetCannotFit=mounted && capacity>0 && m.jobs.values().stream().anyMatch(job->{
             var resource=resource(job.id);
-            return job.enabled && resource!=null && resource.available()
+            return job.enabled && resource!=null && resource.mineable()
                     && resource.signatureSizeMb()<=SignaturePlatter.CAPACITY
                     && cpu.mounts.destination(actor,resource.signatureSizeMb())==null;
         });
@@ -234,7 +253,7 @@ public final class MiningService {
         var waiting=new ArrayList<Context>();
         for(var job:jobs.values()){
             var resource=resource(job.id);
-            if(!job.enabled || resource==null)continue;
+            if(!job.enabled || resource==null || !resource.mineable())continue;
             required+=resource.vramMb();
             if(job.reservation>0 && free.containsKey(job.assigned)){
                 free.computeIfPresent(job.assigned,(pos,remaining)->Math.max(0,remaining-resource.vramMb()));
@@ -310,10 +329,10 @@ public final class MiningService {
                 job.window=window;
             }
             var resource=resource(job.id);
-            enabled|=job.enabled;
-            configured|=job.enabled && resource!=null && resource.available();
+            enabled|=job.enabled && (resource==null || !resource.legacy());
+            configured|=job.enabled && resource!=null && resource.mineable();
             if(!job.enabled)job.state="Paused";
-            else if(resource==null || !resource.available())job.state="Resource unavailable";
+            else if(resource==null || !resource.mineable())job.state="Resource unavailable";
             else if(resource.signatureSizeMb()>SignaturePlatter.CAPACITY)job.state="Signature exceeds platter capacity";
             else if(!partition)job.state="Needs a Mining platter";
             else if(cpu.mounts.destination(actor,resource.signatureSizeMb())==null)job.state="Mining storage full";

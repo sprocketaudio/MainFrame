@@ -19,6 +19,7 @@ final class ProductionSession {
     UUID machine, selectedPlatter;
     int miningOffset, platterOffset, machinesOffset, miningChoiceOffset, recipeOffset;
     String miningSearch, recipeSearch;
+    String targetSort=""; boolean targetDescending;
     String machineSearch="",miningSort="",inspectedTarget="";
     boolean miningDescending;
     private List<String> matchingSignatures=List.of();
@@ -58,7 +59,7 @@ final class ProductionSession {
         if(section.equals("targets") || section.equals("recipes")){
             if(!op.equals("search") && !op.equals("close"))return "invalid";
             String query=op.equals("close")?null:c.value().strip();
-            if(section.equals("targets")){miningSearch=query;miningChoiceOffset=page;}
+            if(section.equals("targets")){miningSearch=query;miningChoiceOffset=page; if(op.equals("search")){targetSort=c.id().replace("-","");targetDescending=c.id().startsWith("-");}}
             else {recipeSearch=query;recipeOffset=page;}
             return "";
         }
@@ -73,7 +74,7 @@ final class ProductionSession {
             case "mining" -> Set.of("add","enabled","priority","card","cap","remove").contains(op) &&
                     MiningService.edit(cpu,player.getUUID(),c.id(),op,c.value());
             case "jobs" -> machine!=null && machine.equals(subject) &&
-                    Set.of("add","enabled","priority","batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter").contains(op) &&
+                    Set.of("add","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter").contains(op) &&
                     ManufacturingService.edit(cpu,player,machine,local,c.id(),op,c.value());
             default -> false;
         };
@@ -96,11 +97,14 @@ final class ProductionSession {
         var detail=!manufacturing || machine==null?null:local!=null?ManufacturingService.local(player,local):
                 ManufacturingService.view(cpu,player,machine);
         if(detail!=null && !detail.machine().id().equals(machine))detail=null;
+        boolean synthesis=detail!=null && detail.machine().type().equals("material_synthesiser");
         return new ProductionView(mining?MiningService.view(cpu,actor,miningOffset,miningSort,miningDescending,inspectedTarget):null,
                 storage?MiningService.platters(cpu,actor,platterOffset,selectedPlatter):null,
                 directory,detail,
                 choices && mining && miningSearch!=null?signatureChoices(cpu,actor):null,
-                choices && detail!=null && !detail.machine().type().equals("induction_furnace") && recipeSearch!=null?recipeChoices((net.minecraft.server.level.ServerLevel)player.level(),detail):null,
+                (choices || synthesis) && detail!=null && !detail.machine().type().equals("induction_furnace")
+                        && !detail.machine().type().equals("mineral_extractor") && recipeSearch!=null
+                        ?recipeChoices(player,local,detail,cpu):null,
                 local!=null);
     }
     private ProductionView.Choices signatureChoices(CpuEntity cpu,UUID actor){
@@ -112,7 +116,18 @@ final class ProductionSession {
                     .map(MiningCatalogue.Resource::item).toList();
             signatureCatalogue=catalogue;signatureQuery=miningSearch;
         }
-        return unconfiguredChoices(miningSearch,miningChoiceOffset,matchingSignatures,id->MiningService.targetConfigured(cpu,id));
+        var ids=new java.util.ArrayList<>(matchingSignatures.stream().filter(id->!MiningService.targetConfigured(cpu,id)).toList());
+        java.util.Comparator<String> order=switch(targetSort){
+            case "vram" -> java.util.Comparator.comparingInt(id->catalogue.get(id).vramMb());
+            case "difficulty" -> java.util.Comparator.comparingInt(id->catalogue.get(id).miningDifficulty());
+            case "signature_size" -> java.util.Comparator.comparingInt(id->catalogue.get(id).signatureSizeMb());
+            default -> java.util.Comparator.naturalOrder();
+        };
+        ids.sort(targetDescending?order.reversed():order);
+        int start=Math.min(miningChoiceOffset,ids.size()), end=Math.min(start+ProductionView.Choices.LIMIT,ids.size());
+        int available=MiningService.largestCardVram(cpu,actor);
+        var rows=ids.subList(start,end).stream().map(id->{var r=catalogue.get(id);return new ProductionView.Choice(id,id,"",0,0,List.of(),r.vramMb(),r.miningDifficulty(),r.signatureSizeMb(),available);}).toList();
+        return new ProductionView.Choices(miningSearch,start,ids.size(),rows);
     }
     private static ProductionView.Choices unconfiguredChoices(String query,int offset,List<String> matches,Predicate<String> configured){
         return choices(query,offset,matches.stream().filter(configured.negate()).toList());
@@ -123,7 +138,10 @@ final class ProductionSession {
         var rows=matches.subList(from,to).stream().map(id->new ProductionView.Choice(id,id,"")).toList();
         return new ProductionView.Choices(query,from,matches.size(),rows);
     }
-    private ProductionView.Choices recipeChoices(net.minecraft.server.level.ServerLevel world,ProductionView.MachineDetail detail){
+    private ProductionView.Choices recipeChoices(ServerPlayer player,BlockPos local,ProductionView.MachineDetail detail,CpuEntity cpu){
+        var world=(net.minecraft.server.level.ServerLevel)player.level();
+        if(net.sprocketgames.mainframe.manufacturing.MachineKind.isFabrication(detail.machine().type()))
+            return ManufacturingService.fabricationChoices(world,detail.machine().type(),recipeSearch,recipeOffset);
         boolean furnace=detail.machine().type().equals("induction_furnace");
         int revision=ManufacturingService.catalogueRevision();
         var mining=MiningCatalogue.resources();
@@ -137,6 +155,12 @@ final class ProductionSession {
         }
         var configured=new java.util.HashSet<String>();
         for(var job:detail.jobs())configured.add(job.item());
-        return unconfiguredChoices(recipeSearch,recipeOffset,matchingRecipes,configured::contains);
+        var availability=furnace?null:ManufacturingService.signatureAvailability(cpu,player,local,detail.machine().id());
+        var choices=unconfiguredChoices(recipeSearch,recipeOffset,matchingRecipes,id->configured.contains(id)
+                || !furnace && mining.get(id).legacy() && !MiningService.has(cpu,player.getUUID(),id));
+        if(availability==null)return choices;
+        var rows=choices.rows().stream().map(choice->new ProductionView.Choice(choice.id(),choice.item(),choice.input(),
+                0,0,List.of(),0,0,0,0,availability.applyAsLong(choice.item()))).toList();
+        return new ProductionView.Choices(choices.query(),choices.start(),choices.total(),rows);
     }
 }

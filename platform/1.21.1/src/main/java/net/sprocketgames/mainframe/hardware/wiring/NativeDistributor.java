@@ -1,0 +1,30 @@
+package net.sprocketgames.mainframe.hardware.wiring;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+
+record NativeDistributor(ServerLevel world, BlockPos pos, Direction input) implements IEnergyStorage {
+    static void capabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, entity, side) ->
+                level instanceof ServerLevel world && PowerDistributor.socketFace(state, side)
+                        ? new NativeDistributor(world, pos.immutable(), side) : null, PowerDistributor.block);
+    }
+
+    @Override
+    public int receiveEnergy(int amount, boolean simulate) {
+        return PowerSockets.distribute(world, pos, input, amount, (end, remaining) -> {
+            var target = world.getCapability(Capabilities.EnergyStorage.BLOCK, end.pos(), end.side());
+            return target == null || !target.canReceive() ? 0 : target.receiveEnergy(remaining, simulate);
+        });
+    }
+
+    @Override public int extractEnergy(int amount, boolean simulate) { return 0; }
+    @Override public int getEnergyStored() { return 0; }
+    @Override public int getMaxEnergyStored() { return 0; }
+    @Override public boolean canExtract() { return false; }
+    @Override public boolean canReceive() { return true; }
+}

@@ -22,10 +22,8 @@ import net.sprocketgames.mainframe.runtime.PortMenuData;
 import net.sprocketgames.mainframe.runtime.StarterController;
 
 public final class BasicConsole {
-    public static final int WIDTH=372, HEIGHT=235;
-    public enum Page { STATUS, DEVICES, AUTOMATION, HELP }
-    private static final String[] SECTIONS={"intro","smelting","power","connecting","first_rule","upgrade"};
-    private static final int[] PARAGRAPHS={1,4,2,4,8,2};
+    public static final int WIDTH=440, HEIGHT=235;
+    public enum Page { STATUS, DEVICES, AUTOMATION }
     private static final int CONTENT_TOP=44;
     public record State(int input,int comparison,int threshold,int margin,
                         boolean enabled,int reading,int status,int charge) {}
@@ -34,11 +32,13 @@ public final class BasicConsole {
         void clip(int x,int y,int w,int h);
         void unclip();
         void item(String id,int x,int y);
+        default void resource(net.sprocketgames.mainframe.terminal.DesktopResource resource,int x,int y){item(resource.id(),x,y);}
         void field(EditBox field);
         void smallText(FormattedCharSequence value,int x,int y,int colour);
         default void overlay(Runnable paint){paint.run();}
         void tooltip(Component message,int x,int y);
     }
+    public interface ChromeSurface extends Surface, net.sprocketgames.mainframe.terminal.DesktopChrome.Surface {}
     private record Line(FormattedCharSequence value,int x,int y,int colour) {}
     private record Icon(String item,int y) {}
     private record CellHint(Component label,int x,int y,int width) {}
@@ -46,7 +46,7 @@ public final class BasicConsole {
                         int live,int divider,int then,int actuator,int action,int strength,int falseMode,int footer) {
         static EditorLayout fit(int height){
             int spacing=height>=225?20:Math.clamp((height-100)/6,15,18);
-            int sensor=56,reading=sensor+spacing;
+            int sensor=46,reading=sensor+spacing;
             int live=reading+18,condition=reading+spacing+13,margin=condition+2*spacing;
             int divider=margin+24,then=divider+10;
             int actuator=then+13;
@@ -72,7 +72,7 @@ public final class BasicConsole {
     private final List<CellHint> cellHints=new ArrayList<>();
     private final List<Bar> bars=new ArrayList<>();
     private final PortPanel port;
-    private final Button connecting,firstRule,automationHelp,portNavigation;
+    private final Button firstRule,portNavigation,closeButton,helpButton;
     private final EditBox threshold,margin,strength;
     private final Consumer<NumberEdit> numbers;
     private final IntConsumer action;
@@ -82,23 +82,24 @@ public final class BasicConsole {
     private Page page;
     private State state;
     private BasicComputerSync.Snapshot snapshot;
-    private int cursor,maxScroll,pendingSection=-1;
+    private int cursor,maxScroll;
     private int oldThreshold=-1,oldMargin=-1,oldStrength=-1;
     private boolean editor,editorRequested,restoring,portRequested;
     private String pendingThreshold,pendingMargin,pendingStrength;
 
-    public BasicConsole(Font font,int left,int top,int width,int height,boolean showHelp,PortMenuData portData,
+    public BasicConsole(Font font,int left,int top,int width,int height,PortMenuData portData,Runnable openHelp,
                         Consumer<Button> register,Consumer<EditBox> registerField,IntConsumer action,
                         Consumer<NumberEdit> numbers,Consumer<BasicComputerSync.Selection> selection,Runnable close,IntFunction<String> chemicalName){
-        page=showHelp?Page.HELP:Page.STATUS;
+        page=Page.STATUS;
         this.font=font;this.left=left;this.top=top;this.width=width;this.height=height;
         this.action=action;this.numbers=numbers;this.selection=selection;
         contentX=left+94;contentWidth=width-104;
         for(Page choice:Page.values()){
-            int y=choice==Page.HELP?top+height-23:top+32+22*choice.ordinal();
+            int y=top+32+22*choice.ordinal();
             navigation.put(choice,button(register,left+8,y,72,label(choice),()->select(choice)));
         }
-        button(register,left+width-55,top+3,49,ui("close"),close);
+        helpButton=titleButton(register,35,ui("help"),openHelp);
+        closeButton=titleButton(register,18,ui("close"),close);
         editorLayout=EditorLayout.fit(height);
         labelWidth=Math.min((contentWidth-7)*3/5,Math.max(67,List.of(ui("margin"),ui("threshold"),ui("condition"),
                 key("actuator"),ui("action"),ui("signal_strength"),ui("false_condition")).stream()
@@ -115,8 +116,7 @@ public final class BasicConsole {
         int enableWidth=Math.max(font.width(ui("enable")),font.width(ui("disable")))+14;
         rule[6]=control(register,6,contentX+contentWidth-enableWidth,editorLayout.footer,enableWidth,null);
         int diskWidth=font.width(key("save_rule"))+12;
-        int helpWidth=font.width(ui("automation_help_button"))+14;
-        rule[9]=control(register,9,contentX+contentWidth-helpWidth-4-diskWidth,25,diskWidth,null);
+        rule[9]=control(register,9,contentX+contentWidth-diskWidth,25,diskWidth,null);
         rule[ACTION]=control(register,ACTION,fieldX,editorLayout.action,fieldWidth,null);
         rule[STRENGTH_DOWN]=control(register,STRENGTH_DOWN,fieldX,editorLayout.strength,16,null);
         rule[STRENGTH_UP]=control(register,STRENGTH_UP,fieldX+fieldWidth-16,editorLayout.strength,16,null);
@@ -128,17 +128,14 @@ public final class BasicConsole {
         int portWidth=font.width(ui("resource_interface"))+12;
         portNavigation=button(register,contentX+contentWidth-portWidth,25+top,portWidth,ui("resource_interface"),
                 ()->portRequested=!portRequested);
-        connecting=button(register,contentX,top+height-23,contentWidth,ui("help.connecting"),()->openHelp(3));
         firstRule=button(register,contentX,top+height-23,contentWidth,ui("first_rule_button"),()->editorRequested=true);
-        automationHelp=button(register,contentX+contentWidth-helpWidth,top+25,helpWidth,ui("automation_help_button"),()->openHelp(4));
     }
     public Page page(){return page;}
     private void select(Page choice){
         if(page!=choice){editorRequested=false;portRequested=false;}
         closeDropdown();
-        page=choice;maxScroll=0;pendingSection=-1;
+        page=choice;maxScroll=0;
     }
-    private void openHelp(int section){select(Page.HELP);pendingSection=section;}
     private static Component key(String key){return Component.translatable("gui.mainframe."+key);}
     private static Component ui(String key,Object... args){return Component.translatable("gui.mainframe.console."+key,args);}
     private static Component label(Page page){return ui(page.name().toLowerCase(Locale.ROOT));}
@@ -150,6 +147,10 @@ public final class BasicConsole {
     }
     static boolean showEditor(boolean configured,boolean requested){return configured || requested;}
     static boolean canConfigure(int sensors,int outputs){return sensors>0 && outputs>0;}
+    private Button titleButton(Consumer<Button> register,int offset,Component label,Runnable click){
+        var button=Button.builder(label,b->click.run()).bounds(left+width-offset,top+4,14,12).build();
+        buttons.add(button);register.accept(button);return button;
+    }
     private Button button(Consumer<Button> register,int x,int y,int width,Component label,Runnable click){
         var b=Button.builder(label,ignored->click.run()).bounds(x,y,width,16).build();
         register.accept(b);buttons.add(b);return b;
@@ -356,12 +357,10 @@ public final class BasicConsole {
         rule[9].visible=editor && disk;rule[9].active=writable;
         firstRule.visible=page==Page.AUTOMATION && !editor;
         firstRule.active=canConfigure(choices(true).size(),choices(false).size());
-        automationHelp.visible=editor;
         port.update(page==Page.DEVICES && portRequested);
         portNavigation.visible=page==Page.DEVICES && (port.open() || snapshot!=null && snapshot.portAvailable());
         portNavigation.active=port.open() || snapshot!=null && snapshot.portAvailable();
         portNavigation.setMessage(port.open()?Component.translatable("mainframe.station.back"):ui("resource_interface"));
-        connecting.visible=page==Page.DEVICES && !port.open();
     }
     private void placeEditorControls(){
         int offset=scroll.getOrDefault(Page.AUTOMATION,0);
@@ -401,8 +400,8 @@ public final class BasicConsole {
         setScroll((int)((y-start)*maxScroll/(end-start)));
         return true;
     }
-    private int bodyTop(){return editor?top+42:top+(page==Page.STATUS || page==Page.DEVICES && !portNavigation.visible?30:CONTENT_TOP);}
-    private int bodyBottom(){return editor?top+editorLayout.footer-5:top+height-(connecting.visible || firstRule.visible?28:7);}
+    private int bodyTop(){return editor?top+32:top+(page==Page.STATUS || page==Page.DEVICES && !portNavigation.visible?30:CONTENT_TOP);}
+    private int bodyBottom(){return editor?top+editorLayout.footer-5:top+height-(firstRule.visible?28:7);}
     private void add(Component value,int x,int width,int colour,int gap){
         for(var line:font.split(value,Math.max(1,width))){
             lines.add(new Line(line,x,cursor,colour));cursor+=font.lineHeight+2;
@@ -411,19 +410,6 @@ public final class BasicConsole {
     }
     private void paragraph(Component value){add(value,0,contentWidth-7,ScreenFrame.TEXT,4);}
     private void heading(Component value){add(value,0,contentWidth-7,ScreenFrame.ACCENT,3);}
-    private void help(){
-        for(int i=0;i<SECTIONS.length;i++){
-            if(i>0)cursor+=Math.max(0,font.lineHeight+2-4);
-            if(pendingSection==i)scroll.put(Page.HELP,cursor);
-            heading(ui("help."+SECTIONS[i]));
-            if(SECTIONS[i].equals("power")){
-                paragraph(ui("help.power.1"));
-                for(int n=1;n<=3;n++)paragraph(ui("help.generation."+n));
-                paragraph(ui("help.power.2"));
-            }else for(int n=1;n<=PARAGRAPHS[i];n++)paragraph(ui("help."+SECTIONS[i]+"."+n));
-        }
-        pendingSection=-1;
-    }
     static String fit(Font font,String label,int width){
         return font.width(label)<=width?label:font.plainSubstrByWidth(label,Math.max(0,width-font.width("…")))+"…";
     }
@@ -446,7 +432,14 @@ public final class BasicConsole {
         var online=Component.translatable("mainframe.hardware.ui.assembly.connected");
         var offline=Component.translatable("mainframe.hardware.ui.assembly.unavailable");
         int statusWidth=Math.min(contentWidth/3,Math.max(font.width(online),font.width(offline))+4);
-        int status=contentWidth-7-statusWidth,details=status*46/100;
+        int status=contentWidth-7-statusWidth;
+        int preferredDetails=font.width(ui("table_details"));
+        for(var device:snapshot.devices()){
+            if(device.jobs()>=0)preferredDetails=Math.max(preferredDetails,font.width(ui(device.jobs()==1?"device_job":"device_jobs",device.jobs())));
+            else if(device.input()>=0)preferredDetails=Math.max(preferredDetails,font.width(key("input."+device.input())));
+            if(!device.attachment().isEmpty())preferredDetails=Math.max(preferredDetails,font.width(Component.translatable(device.attachment())));
+        }
+        int details=status-Math.min(Math.max(0,status*55/100),preferredDetails+17);
         cell(ui("table_device_count",snapshot.devices().size()),0,details-5,ScreenFrame.ACCENT);
         cell(ui("table_details"),details,status-details-5,ScreenFrame.ACCENT);
         cell(ui("table_status"),status,statusWidth,ScreenFrame.ACCENT);
@@ -497,7 +490,17 @@ public final class BasicConsole {
         cursor+=font.lineHeight;
         heading(ui("processing"));
         int total=usage==null?0:usage.smelting()+usage.automation();
-        add(usage==null?unavailable:ui("utilisation",rate(total),StarterPower.MANUFACTURING_MIPS),0,contentWidth,ScreenFrame.TEXT,0);
+        var capacity=ui("work_capacity",format.format(net.sprocketgames.mainframe.core.ProcessingCapacity.workPerSecond(total/20.0)),
+                format.format(net.sprocketgames.mainframe.core.ProcessingCapacity.workPerSecond(
+                        usage!=null && usage.powered()?StarterPower.MANUFACTURING_MIPS:0)));
+        int capacityWidth=font.width(capacity);
+        int capacityX=Math.max(0,contentWidth-7-capacityWidth);
+        int processingY=cursor;
+        add(usage==null?unavailable:ui("utilisation",rate(total),StarterPower.MANUFACTURING_MIPS),0,Math.max(1,capacityX-5),ScreenFrame.TEXT,0);
+        if(usage!=null){
+            lines.add(new Line(capacity.getVisualOrderText(),capacityX,processingY,ScreenFrame.MUTED));
+            cellHints.add(new CellHint(Component.translatable("mainframe.processing.capacity_tip"),capacityX,processingY,capacityWidth));
+        }
         bar(total,20*StarterPower.MANUFACTURING_MIPS);
         pair(usage==null?unavailable:ui("smelting_work",rate(usage.smelting())),
                 usage==null?unavailable:ui("automation_work",rate(usage.automation())));
@@ -588,15 +591,13 @@ public final class BasicConsole {
         surface.rect(x,start,4,height,ScreenFrame.FIELD);
         surface.rect(x,start+(height-thumb)*offset/maxScroll,4,thumb,ScreenFrame.ACCENT);
     }
-    public void render(Surface surface,Component title,State state,BasicComputerSync.Snapshot snapshot,
+    public void render(ChromeSurface surface,Component title,State state,BasicComputerSync.Snapshot snapshot,
                        boolean hasFloppy,boolean writableFloppy,int mouseX,int mouseY){
         this.state=state;this.snapshot=snapshot;
         update(state,hasFloppy,writableFloppy);
-        surface.rect(left,top,width,height,ScreenFrame.LINE);
-        surface.rect(left+1,top+1,width-2,height-2,ScreenFrame.PANEL);
-        surface.rect(left+1,top+1,width-2,20,ScreenFrame.TITLE);
-        surface.rect(left+1,top+21,width-2,1,ScreenFrame.ACCENT);
-        text(surface,title,left+8,top+7,width-70,ScreenFrame.TEXT);
+        net.sprocketgames.mainframe.terminal.DesktopChrome.window(surface,left,top,width,height,ScreenFrame.PANEL,ScreenFrame.TITLE,ScreenFrame.ACCENT);
+        surface.item("mainframe:basic_computer",left+5,top+2);
+        text(surface,title,left+24,top+6,width-63,ScreenFrame.TEXT);
         surface.rect(left+86,top+28,1,height-36,ScreenFrame.LINE);
         if(port.open() || !editor && page!=Page.STATUS && page!=Page.DEVICES)
             text(surface,port.open()?ui("resource_interface"):label(page),contentX,top+30,
@@ -606,7 +607,6 @@ public final class BasicConsole {
         else if(editor)automation(surface,state,mouseX,mouseY);
         else{
             switch(page){
-                case HELP -> help();
                 case DEVICES -> devices();
                 case STATUS -> status(state);
                 case AUTOMATION -> emptyAutomation(state);
@@ -633,10 +633,21 @@ public final class BasicConsole {
                 }
             paintScrollbar(surface,start,height,offset);
         }
-        int footer=top+height-58;
+        int footer=top+height-31;
         text(surface,ui(state.charge>0?"powered":"no_power"),left+8,footer,72,state.charge>0?ScreenFrame.ACCENT:0xffefbc73);
         text(surface,ui("charge_percent",state.charge*100/StarterPower.CAPACITY),left+8,footer+15,72,ScreenFrame.MUTED);
         for(var b:buttons)if(b.visible){
+            boolean hovered=b.isMouseOver(mouseX,mouseY);
+            boolean pressed=hovered && net.minecraft.client.Minecraft.getInstance().mouseHandler.isLeftPressed();
+            if(b==closeButton || b==helpButton){
+                net.sprocketgames.mainframe.terminal.DesktopChrome.iconButton(surface,b==closeButton?"close":"help_button",b.getX(),b.getY(),b.getWidth(),b.getHeight(),hovered||b.isFocused(),pressed,0xff34474a,ScreenFrame.TITLE);
+                continue;
+            }
+            if(navigation.containsValue(b)){
+                net.sprocketgames.mainframe.terminal.DesktopChrome.surface(surface,pressed || b==navigation.get(page)?"inset":"raised",b.getX(),b.getY(),b.getWidth(),b.getHeight(),hovered?ScreenFrame.TITLE:0xff34474a);
+                text(surface,b.getMessage(),b.getX()+(b.getWidth()-font.width(b.getMessage()))/2,b.getY()+4,b.getWidth(),ScreenFrame.TEXT);
+                continue;
+            }
             boolean select=b==rule[0] || b==rule[1] || b==rule[2] || b==rule[3] || b==rule[ACTION] || b==rule[FALSE_MODE];
             ScreenFrame.button(surface,font,b,mouseX,mouseY,null,b==navigation.get(page),select,0,select?11:0);
             if(select)surface.text("▼",b.getX()+b.getWidth()-12,b.getY()+4,b.active?ScreenFrame.TEXT:ScreenFrame.MUTED);

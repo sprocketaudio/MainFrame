@@ -17,9 +17,9 @@ public final class DesktopReference {
     enum HelpGroup { GETTING_STARTED, COMPUTING_HARDWARE, POWER_AND_COOLING, WIRING_AND_NETWORKING, PRODUCTION, AUTOMATION, MAINFRAME_OS, MONITORING, INTEGRATIONS }
     record Chapter(String slug) {}
     static final List<Chapter> CHAPTERS=List.of(
-            new Chapter("help_discovery"),new Chapter("first_steps"),new Chapter("furnaces"),
-            new Chapter("power"),new Chapter("basic_automation"),new Chapter("wiring"),
-            new Chapter("hardware"),new Chapter("modular_computer"),new Chapter("peripherals"),
+            new Chapter("help_discovery"),new Chapter("first_steps"),new Chapter("power"),
+            new Chapter("furnaces"),new Chapter("basic_automation"),new Chapter("wiring"),
+            new Chapter("electronics"),new Chapter("hardware"),new Chapter("modular_computer"),new Chapter("peripherals"),
             new Chapter("operating_system"),new Chapter("gpu_mining"),new Chapter("material_synthesis"),
             new Chapter("advanced_automation"),new Chapter("monitoring"),new Chapter("beyond_foundations"));
     public record Entry(Section section,String group,String id,String title,String text,Input input,String action,
@@ -41,7 +41,7 @@ public final class DesktopReference {
     static HelpGroup helpGroup(Entry entry){
         String id=entry.id();
         if(id.startsWith("integration."))return HelpGroup.INTEGRATIONS;
-        if(id.equals("hardware.devices"))return HelpGroup.AUTOMATION;
+        if(id.equals("hardware.devices") || id.equals("hardware.resource_interface"))return HelpGroup.AUTOMATION;
         if(id.startsWith("input.coolant"))return HelpGroup.POWER_AND_COOLING;
         if(id.startsWith("input.") || id.startsWith("redstone") || id.startsWith("gate") || id.startsWith("node.") || id.startsWith("example."))return HelpGroup.AUTOMATION;
         if(id.startsWith("production.") || id.equals("app.manufacturing") || id.equals("app.mining"))return HelpGroup.PRODUCTION;
@@ -63,8 +63,9 @@ public final class DesktopReference {
                 "input.coolant_volume","input.coolant_fill","input.coolant_circulation","input.coolant_temperature","input.coolant_heat",
                 "hardware.cables","hardware.network","hardware.freestanding","hardware.concealed","hardware.broadcast",
                 "hardware.wireless","hardware.router","tablet","start.access","production.induction_furnace",
+                "production.mineral_extractor","production.recovery","production.industrial_press","production.laser_fabricator",
                 "app.manufacturing","app.mining","production.partitions","production.material_synthesiser","production.io",
-                "production.line","hardware.devices","redstone","gate","node.sensor",
+                "production.line","hardware.devices","hardware.resource_interface","redstone","gate","node.sensor",
                 "node.threshold","node.and","node.or","node.not","node.delay",
                 "node.clock","node.trend","node.action","example.light","example.generator",
                 "example.stock","example.filter","example.cycle","example.fall","input.player_nearby",
@@ -192,6 +193,7 @@ public final class DesktopReference {
             default -> List.of();
         };
     }
+    public static Entry generatorArticle(){return catalog(List.of()).stream().filter(e->e.id().equals("power_generation")).findFirst().orElseThrow();}
     public static Entry cpuHardwareArticle(){
         return new Entry(Section.HARDWARE,"hardware",CPU_HARDWARE,text(CPU_HARDWARE),text("cpu.overview"),
                 null,"",List.of(),List.of(),List.of(part("cpu.construction","cpu.build"),
@@ -217,7 +219,11 @@ public final class DesktopReference {
     static List<Entry> catalog(List<String> providers){
         var entries=new ArrayList<Entry>();
         entries.add(topic(Section.GETTING_STARTED,"start.first",
-                part("first.workshop","first.rule"),part("first.expand","first.next")));
+                part("first.power","first.power.body"),
+                part("first.manufacturing","first.manufacturing.body"),
+                part("first.workshop","first.rule"),
+                part("first.automation_settings","first.automation_settings.body"),
+                part("first.expand","first.next")));
         entries.add(topic(Section.GETTING_STARTED,"start.board",
                 part("cpu.construction","board.tiles"),part("board.circuits","board.traces"),part("board.boot","board.desktop")));
         entries.add(topic(Section.GETTING_STARTED,"start.faults",
@@ -249,6 +255,10 @@ public final class DesktopReference {
                 part("how","display.terminal"),part("upgrade","display.panels")));
         entries.add(topic(Section.HARDWARE,"hardware.devices",
                 part("how","devices.mount"),part("settings_heading","devices.control")));
+        entries.add(topic(Section.HARDWARE,"hardware.resource_interface",
+                part("hardware.resource_interface.connect_heading","hardware.resource_interface.connect"),
+                part("hardware.resource_interface.configure_heading","hardware.resource_interface.configure"),
+                part("hardware.resource_interface.preview_heading","hardware.resource_interface.preview")));
         entries.add(cpuHardwareArticle());
         entries.add(new Entry(Section.HARDWARE,"hardware","hardware.broadcast",text("group"),
                 text("broadcast.overview"),null,"",List.of("mainframe:group_hub","mainframe:sensor","mainframe:actuator"),
@@ -312,7 +322,8 @@ public final class DesktopReference {
                     text(id),null,"",switch(app){
                         case ANALYTICS -> List.of("mainframe:drive_controller","mainframe:drive_platter");
                         case MINING -> List.of("mainframe:graphics_processor","mainframe:drive_platter");
-                        case MANUFACTURING -> List.of("mainframe:material_synthesiser","mainframe:induction_furnace");
+                        case MANUFACTURING -> List.of("mainframe:material_synthesiser","mainframe:induction_furnace",
+                                "mainframe:mineral_extractor","mainframe:industrial_press","mainframe:laser_fabricator");
                         case EDIT,PROGRAMS -> List.of("mainframe:ram");
                         case DEVICES -> List.of("mainframe:network_controller","mainframe:sensor","mainframe:actuator");
                         case PORT -> List.of("mainframe:resource_interface");default -> List.of();
@@ -332,14 +343,37 @@ public final class DesktopReference {
             String id="production."+machine;
             entries.add(new Entry(Section.HARDWARE,"hardware",id,Component.translatable("block.mainframe."+machine).getString(),
                     text(id),null,"",List.of("mainframe:"+machine),List.of(),
-                    machine.equals("induction_furnace")?List.of(part("how",id+".use"),part("power_processing",id+".work"),
-                            part("expanding_production",id+".expand")):List.of(part("how",id+".use"),part("production.material_synthesiser.processing_heading",id+".work"))));
+                    machine.equals("induction_furnace")?List.of(part("how",id+".use"),
+                            part("production.induction_furnace.recovery_heading","production.induction_furnace.recovery"),
+                            part("power_processing",id+".work"),part("expanding_production",id+".expand")):
+                            List.of(part("how",id+".use"),part("production.material_synthesiser.processing_heading",id+".work"))));
+        }
+        entries.add(new Entry(Section.HARDWARE,"hardware","production.mineral_extractor",
+                Component.translatable("block.mainframe.mineral_extractor").getString(),
+                text("production.mineral_extractor"),null,"",List.of("mainframe:mineral_extractor"),List.of(),
+                List.of(part("how","production.mineral_extractor.use"),
+                        part("power_processing","production.mineral_extractor.work"),
+                        part("production.mineral_extractor.materials_heading","production.mineral_extractor.materials"))));
+        entries.add(new Entry(Section.HARDWARE,"hardware","production.recovery",
+                text("production.recovery"),text("production.recovery.body"),null,"",
+                List.of("mainframe:thermal_regulator","mainframe:resonance_controller",
+                        "mainframe:reagent_injector","mainframe:attachment_connector",
+                        "mainframe:mineral_flux","mainframe:cinder_salts"),List.of(),
+                List.of(part("needs","production.recovery.equipment"),
+                        part("production.recovery.mount_heading","production.recovery.mount"),
+                        part("production.recovery.modes_heading","production.recovery.modes"),
+                        part("production.recovery.reagents_heading","production.recovery.reagents"),
+                        part("production.recovery.waiting_heading","production.recovery.waiting"))));
+        for(String machine:List.of("industrial_press","laser_fabricator")){
+            String id="production."+machine;
+            entries.add(new Entry(Section.HARDWARE,"hardware",id,Component.translatable("block.mainframe."+machine).getString(),
+                    text(id),null,"",List.of("mainframe:"+machine),List.of(),List.of(part("how",id+".use"),part("power_processing",id+".work"))));
         }
         entries.add(new Entry(Section.HARDWARE,"hardware","production.io",text("production.io"),text("production.io.body"),null,"",
                 List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of(),
                 List.of(part("how","production.io.use"),part("production.io.buffer_heading","production.io.buffers"))));
         entries.add(new Entry(Section.EXAMPLES,"examples","production.line",text("production.line"),text("production.line.body"),null,"",
-                List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of("minecraft:raw_iron","minecraft:raw_copper"),
+                List.of("mainframe:material_synthesiser","mainframe:induction_furnace"),List.of("minecraft:iron_ore","minecraft:copper_ore"),
                 List.of(part("how","production.line.use"),part("try","production.line.buffers"))));
         entries.add(new Entry(Section.APPLICATIONS,"applications","tablet",text("tablet"),text("tablet.body"),null,"",
                 List.of("mainframe:tablet","mainframe:communications_array"),List.of(),

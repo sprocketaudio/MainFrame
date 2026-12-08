@@ -1,0 +1,173 @@
+package net.sprocketgames.mainframe.manufacturing;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.sprocketgames.mainframe.hardware.MiningCatalogue;
+import net.sprocketgames.mainframe.hardware.MiningCatalogue;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/** Server-validated production recipes for optional client recipe viewers. */
+public final class ProductionCatalogue {
+    public record Row(String machine,String stage,String input,int inputs,String output,int outputs,
+                      String reagent,int reagents,int work,String recipeId,List<FabricationRecipes.Ingredient> ingredients,
+                      List<String> attachments,String yield,
+                      @com.google.gson.annotations.SerializedName("min_mips") int minMips) {
+        public Row {
+            if(attachments==null)attachments=List.of();
+            if(yield==null)yield="";
+            if(attachments.size()>4)throw new IllegalArgumentException("Too many recipe attachments");
+        }
+        Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work,
+            String recipeId,List<FabricationRecipes.Ingredient> ingredients,List<String> attachments,String yield){
+            this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,recipeId,ingredients,attachments,yield,0);
+        }
+        Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work,
+            String recipeId,List<FabricationRecipes.Ingredient> ingredients){
+            this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,recipeId,ingredients,List.of(),"");
+        }
+        Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work){
+            this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,"",List.of());
+        }
+    }
+    private static final int PAGE=16;
+    private static final com.google.gson.Gson JSON=new com.google.gson.Gson();
+    private static List<Row> visible=List.of();
+    private static List<Row> incoming;
+    private static Consumer<List<Row>> listener=rows->{};
+    private ProductionCatalogue() {}
+
+    public static void listen(Consumer<List<Row>> next){
+        listener=next;
+        listener.accept(visible);
+    }
+
+    public static void clearClient(){
+        incoming=null;
+        visible=List.of();
+        listener.accept(visible);
+    }
+
+    public static ItemStack stack(String id,int count){return NativeMachine.itemStack(id).copyWithCount(count);}
+
+    public static void install(IEventBus bus){
+        bus.addListener((RegisterPayloadHandlersEvent event)->event.registrar("1")
+                .playToClient(Page.TYPE,Page.CODEC,(packet,context)->receive(packet.first,packet.last,packet.json)));
+        NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event)->{
+            var world=event.getPlayerList().getServer().overworld();
+            if(event.getPlayer()==null)ManufacturingService.clearRecipes();
+            MiningCatalogue.refresh(event.getPlayerList().getServer());
+            var rows=rows(world);
+            for(int i=0;i==0 || i<rows.size();){
+                int end=Math.min(i+PAGE,rows.size());
+                String json=JSON.toJson(rows.subList(i,end));
+                while(json.length()>32767 && end>i+1)json=JSON.toJson(rows.subList(i,--end));
+                var packet=new Page(i==0,end==rows.size(),json);
+                event.getRelevantPlayers().forEach(player->PacketDistributor.sendToPlayer(player,packet));
+                if(end==0)break;
+                i=end;
+            }
+        });
+    }
+
+    static void receive(boolean first,boolean last,String json){
+        if(first)incoming=new ArrayList<>();
+        if(incoming==null)return;
+        Row[] rows;
+        try{rows=JSON.fromJson(json,Row[].class);}
+        catch(com.google.gson.JsonParseException error){clearClient();return;}
+        if(rows==null || rows.length>PAGE || incoming.size()+rows.length>8192
+                || java.util.Arrays.stream(rows).anyMatch(java.util.Objects::isNull)){clearClient();return;}
+        incoming.addAll(List.of(rows));
+        if(last){
+            visible=List.copyOf(incoming);
+            incoming=null;
+            listener.accept(visible);
+        }
+    }
+
+    private static List<Row> rows(ServerLevel world){
+        var rows=new java.util.LinkedHashSet<Row>();
+        for(var recipe:FabricationRecipes.all(world).values()){
+            var row=new Row(recipe.machine(),recipe.machine().equals("industrial_press")?"pressing":"fabrication","",0,
+                    recipe.output(),recipe.count(),"",0,recipe.work(),recipe.id(),recipe.ingredients(),List.of(),"",recipe.minMips());
+            if(JSON.toJson(row).length()<32760)rows.add(row);
+            else com.mojang.logging.LogUtils.getLogger().warn("Fabrication recipe {} exceeds the viewer packet limit",recipe.id());
+        }
+        for(var resource:MiningCatalogue.resources().values())if(resource.mineable()){
+            rows.add(new Row("material_synthesiser","synthesis",resource.item(),resource.signatureSizeMb(),
+                    resource.item(),1,"",0,resource.synthesisSteps(),"mainframe:synthesis/"+resource.item(),List.of()));
+        }
+        for(boolean extract:new boolean[]{false,true}){
+            String machine=extract?"mineral_extractor":"induction_furnace";
+            var index=FurnaceRecipes.at(world,extract);
+            // Build the cycling previews during recipe sync, before a machine window requests them.
+            for(String mode:List.of("standard","precision","assisted"))index.acceptedInputs(world,mode);
+            for(var variants:index.outputs().values())for(var recipe:variants)for(var input:recipe.inputs()){
+                if(input.length()>256 || recipe.output().length()>256)continue;
+                var item=stack(input,1);
+                if(index.match(world,recipe.output(),item)!=recipe)continue;
+                if(extract){
+                    var definition=recipe.extraction();
+                    int baseIn=definition.base().inputs(),baseOut=definition.base().outputs();
+                    add(rows,machine,"standard",input,recipe.output(),"",definition.base(),"1");
+                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision(),
+                            yieldLabel(definition.precision(),baseIn,baseOut,3,2,"1.5"));
+                    if(definition.assisted()!=null)
+                        add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted(),
+                                yieldLabel(definition.assisted(),baseIn,baseOut,2,1,"2"));
+                }else{
+                    var ordinary=NativeMachine.result(world,recipe.recipe(),item);
+                    var definition=RecoveryRecipes.metal(world,item,recipe.output());
+                    if(definition!=null && definition.base()!=null)
+                        add(rows,machine,"standard",input,recipe.output(),"",definition.base(),"1");
+                    else if(!ordinary.isEmpty())rows.add(new Row(machine,"standard",input,1,recipe.output(),
+                            ordinary.getCount(),"",0,NativeMachine.steps(recipe.recipe()),"",List.of(),List.of(),
+                            definition==null?"":"1"));
+                    if(!RecoveryRecipes.supports(world,recipe,item,"precision"))continue;
+                    int baseIn=definition.base()==null?1:definition.base().inputs();
+                    int baseOut=definition.base()==null?ordinary.getCount():definition.base().outputs();
+                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision(),
+                            yieldLabel(definition.precision(),baseIn,baseOut,3,2,"1.5"));
+                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted(),
+                            yieldLabel(definition.assisted(),baseIn,baseOut,2,1,"2"));
+                }
+            }
+        }
+        return rows.stream().limit(8192).toList();
+    }
+
+    static void add(java.util.Set<Row> rows,String machine,String stage,String input,String output,
+                            String reagent,RecoveryRecipes.Batch batch,String multiplier){
+        if(batch==null)return;
+        boolean furnace=machine.equals("induction_furnace");
+        String precision=furnace?"mainframe:thermal_regulator":"mainframe:resonance_controller";
+        List<String> attachments=switch(stage){
+            case "precision" -> List.of(precision);
+            case "assisted" -> List.of(precision,"mainframe:reagent_injector","mainframe:attachment_connector");
+            default -> List.of();
+        };
+        if(reagent.length()<=256)rows.add(new Row(machine,stage,input,batch.inputs(),output,batch.outputs(),
+                reagent,batch.reagent(),batch.work(),"",List.of(),attachments,multiplier));
+    }
+    static String yieldLabel(RecoveryRecipes.Batch batch,int baseIn,int baseOut,int numerator,int denominator,String label){
+        return batch.outputs()*baseIn*denominator==baseOut*batch.inputs()*numerator?label:"";
+    }
+
+    record Page(boolean first,boolean last,String json) implements CustomPacketPayload {
+        static final Type<Page> TYPE=NativeMachine.productionCatalogueType();
+        static final StreamCodec<RegistryFriendlyByteBuf,Page> CODEC=StreamCodec.of((buf,page)->{
+            buf.writeBoolean(page.first);buf.writeBoolean(page.last);buf.writeUtf(page.json,32767);
+        },buf->new Page(buf.readBoolean(),buf.readBoolean(),buf.readUtf(32767)));
+        @Override public Type<Page> type(){return TYPE;}
+    }
+}

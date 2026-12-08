@@ -73,6 +73,10 @@ public final class PortGeometry {
     static boolean isJackAnchor(int anchor){return (anchor&JACK_ANCHOR)!=0;}
     static int anchor(BlockState state,WireMap.Port port){
         if(port.power())return PowerSockets.anchor(state,port);
+        if(net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)){
+            return port.physical() && port.face()==CableRoutes.back(state)
+                    ? faceAnchor(CableGeometry.fabricationNetworkSocket(port.face())) : -1;
+        }
         if(port.jack())return state.getBlock() instanceof JackFixtureBlock fixture && fixture.hasJack(state,port.jackIndex())
                 ?fixture.anchor(state,port.jackIndex()):-1;
         return port.physical()?anchor(state,port.face()):-1;
@@ -82,6 +86,14 @@ public final class PortGeometry {
         if(port.power())return PowerSockets.previousInputAnchor(state,port,saved);
         if(state.getBlock() instanceof BroadcastHubBlock)
             return saved>=0 && BroadcastHubBlock.previousAnchor(JackFixtureBlock.front(state),port.index())==saved;
+        if(net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)
+                && port.physical() && port.face()==CableRoutes.back(state)){
+            var previous=CableGeometry.machineSocket(port.face(),false);
+            return saved==faceAnchor(previous) || saved==pack(previous,port.face());
+        }
+        if(state.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock)
+            return port.physical() && port.face()==CableRoutes.back(state)
+                    && saved==pack(CableGeometry.machineSocket(port.face(),false),port.face());
         if(!port.physical())return false;
         // Existing worlds store the approved endpoint on the previous housing.
         return switch(CableRoutes.id(state)){

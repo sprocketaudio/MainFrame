@@ -8,13 +8,13 @@
   ],
   "key": {
     "G": {
-      "item": "minecraft:glass"
+      "item": "mainframe:optical_lens"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:conductive_plate"
     },
     "R": {
-      "item": "minecraft:redstone"
+      "item": "mainframe:integrated_circuit"
     },
     "E": {
       "item": "minecraft:amethyst_shard"

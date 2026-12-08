@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 2
+    },
+    {
+      "item": "mainframe:circuit_board",
+      "count": 2
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 4
+    }
+  ],
+  "result": {
+    "item": "mainframe:graphics_capacity",
+    "count": 2
+  },
+  "work": 800
+}

@@ -10,6 +10,11 @@ import net.sprocketgames.mainframe.hardware.GuideAccess;
 @EventBusSubscriber(modid="mainframe", value=Dist.CLIENT)
 public final class ClientRegistration {
     private ClientRegistration() {}
+    @SubscribeEvent static void reload(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) {
+        event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","help_cache"),
+                (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
+                        net.sprocketgames.mainframe.terminal.HelpStartup.resourcesReloaded());
+    }
     @SubscribeEvent static void keys(RegisterKeyMappingsEvent event) {
         GuideAccess.register(event);
     }

@@ -10,6 +10,7 @@ public record DesktopResource(String family,String id,String name,ItemStack stac
     String label(){return !caption.equals(id)?caption:name.equals(id)?id:name+" · "+id;}
     private static final java.util.LinkedHashMap<String,DesktopResource> cache=new java.util.LinkedHashMap<>(128,.75f,true);
     private static net.minecraft.locale.Language language;
+    static void invalidate(){cache.clear();language=null;}
     public static DesktopResource lookup(String family,String id){
         if(id==null || id.isEmpty())return null;
         var current=net.minecraft.locale.Language.getInstance();

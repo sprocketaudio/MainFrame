@@ -1,0 +1,23 @@
+{
+  "input": "minecraft:gold_ore",
+  "output": "minecraft:gold_ingot",
+  "reagent": "mainframe:mineral_flux",
+  "base": {
+    "inputs": 4,
+    "outputs": 10,
+    "reagent": 0,
+    "work": 2000
+  },
+  "precision": {
+    "inputs": 4,
+    "outputs": 15,
+    "reagent": 0,
+    "work": 4000
+  },
+  "assisted": {
+    "inputs": 4,
+    "outputs": 20,
+    "reagent": 5,
+    "work": 8000
+  }
+}

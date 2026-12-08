@@ -232,7 +232,8 @@ final class WireView {
                     return new Aim(dimension,pos,context,"denied",0,port.index());
                 var data=NativeWireData.at(world);
                 String fault=data.fault();
-                if(fault==null)fault=Wiring.patchFree(world,data,port,state,domain)?"":"occupied";
+                if(fault==null)fault=Wiring.patchFree(world,data,port,state,domain)
+                        && CableRoutes.assemblySocket(world,port,actor.getUUID())?"":"occupied";
                 int free=port.jack() && !port.power() && fault.isEmpty()?1<<port.jackIndex():0;
                 return new Aim(dimension,pos,context,fault,free,port.index());
             }

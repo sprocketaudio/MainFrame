@@ -307,7 +307,7 @@ public final class AdvancedNetwork {
             double rate=-1,fe=-1;
             if(ticks>0 && ticks<=120 && old!=null){
                 rate=Math.max(0,item.cpuUnits()-old.cpuUnits())/(double)ticks;
-                fe=Math.max(0,item.workFe()-old.workFe())/(double)ticks;
+                fe=Math.max(0,item.workFeQuarters()-old.workFeQuarters())/(ticks*(double)net.sprocketgames.mainframe.core.WorkEnergy.QUARTERS_PER_FE);
             }
             Object id=item.job().id();
             HistoryLog.Channel source=id instanceof HistoryLog.Channel key?key:id instanceof PlotKey range?range.channel:id instanceof SampleKey k?new HistoryLog.Channel(k.device,k.input,k.resource):null;
@@ -471,8 +471,6 @@ public final class AdvancedNetwork {
         if(block.isRemoved() || !(block.getLevel() instanceof ServerLevel world)){forgetStarter(block);return;}
         long now=world.getGameTime(), due=next.getValue();
         var device=(WiredDevice)block;
-        var production=STARTERS.get(block);
-        if(production!=null)production.runManufacturing();
         if(now>=due && device.ownerId()!=null && LoadedWorld.blockEntity(world,block.getBlockPos())==block) {
             var existing=STARTERS.get(block);
             if(existing!=null)existing.discover(now);
@@ -511,9 +509,13 @@ public final class AdvancedNetwork {
             else network.nextSegment();
         }
         refreshStarters();
-        int count = Math.min(NETWORKS.size(), 8);
+        for(var network:List.copyOf(STARTERS.values()))
+            if(!network.removed() && LoadedWorld.blockEntity(network.level,network.hostBlock.getBlockPos())==network.hostBlock)
+                network.runManufacturing();
+        int count = NETWORKS.size();
         for (int i = 0; i < count; i++) {
             var entry = NETWORKS.pollFirstEntry();
+            if(entry==null)break;
             var network = entry.getValue();
             if (network.cpu.isRemoved() || network.cpu.formation() == null) { network.clear(); continue; }
             NETWORKS.put(entry.getKey(),network);
@@ -755,6 +757,25 @@ public final class AdvancedNetwork {
         var network=NETWORKS.get(cpu);
         return network!=null && network.valid()?network:null;
     }
+    public record ControllerReading(WiredNetwork.Status status,int localDevices,int used,int capacity,int waiting) {}
+
+    public static ControllerReading inspectController(CpuEntity cpu,BlockPos pos,UUID actor){
+        var net=NETWORKS.get(cpu);
+        var formation=cpu.formation();
+        if(net==null || formation==null || !formation.networkControllers().contains(new Pos(pos.getX(),pos.getY(),pos.getZ()))
+                || !net.permits(actor))return null;
+        boolean sole=formation.networkControllers().size()==1;
+        if(!net.valid())return sole?new ControllerReading(net.status==WiredNetwork.Status.READY
+                ?WiredNetwork.Status.INCOMPLETE:net.status,-1,-1,-1,-1):null;
+        for(var route:net.routes){
+            if(!route.startsAt(net.level,pos))continue;
+            int devices=route.addressedDevices(cpu.addressBook());
+            return new ControllerReading(WiredNetwork.Status.READY,devices,sole?cpu.addressBook().size():-1,
+                    sole?addressCapacity(cpu):-1,sole?net.waiting:-1);
+        }
+        return null;
+    }
+
     public Map<UUID,BlockPos> sensors() { return Collections.unmodifiableMap(sensors); }
     public Map<UUID,BlockPos> actuators() { return Collections.unmodifiableMap(actuators); }
     public Wait recordingWait(HistoryLog.Channel channel) {
@@ -849,7 +870,7 @@ public final class AdvancedNetwork {
     }
     public static boolean operating(net.sprocketgames.mainframe.manufacturing.MachineEntity machine) {
         var host = manufacturingHost(machine, machine.ownerId());
-        return host != null && (host.cpu != null || machine.furnace()) && host.online();
+        return host != null && (host.cpu != null || machine.supportsBasicComputer()) && host.online();
     }
 
     public static AdvancedNetwork manufacturingHost(net.sprocketgames.mainframe.manufacturing.MachineEntity machine,UUID actor){
@@ -872,11 +893,15 @@ public final class AdvancedNetwork {
     }
     private List<UUID> productionDevices=List.of();
     private final Set<UUID> lastProduction=new HashSet<>();
+    private long lastManufacturingTick=Long.MIN_VALUE;
     public List<UUID> machineIds(){return productionDevices;}
 
     public int manufacturingCapacity(){return online()?hostCpuCapacity():0;}
     private int hostCpuCapacity(){return cpu==null?net.sprocketgames.mainframe.core.StarterPower.MANUFACTURING_MIPS:Math.max(0,PowerSystem.status(cpu).workLimit());}
     public void runManufacturing(){
+        long tick=level.getGameTime();
+        if(lastManufacturingTick==tick)return;
+        lastManufacturingTick=tick;
         if(producers.isEmpty() || !online()){
             if(!lastProduction.isEmpty()){scheduler.retain(Service.MANUFACTURING,Set.of());lastProduction.clear();}
             return;
@@ -886,20 +911,16 @@ public final class AdvancedNetwork {
         var ids=machineIds();
         int start=Math.floorMod(producerTurn++,ids.size()),count=Math.min(8,ids.size());
         int capacity=hostCpuCapacity();
-        long tick=hostBlock.getLevel().getGameTime();
         int remaining=cpu==null?((PoweredStarter)hostBlock).starterPower().availableWork(tick):capacity;
         for(int i=0;i<count;i++){
             UUID id=ids.get((start+i)%ids.size());var m=installedMachine(id,producers.get(id),owner());
             var job=new Job(Service.MANUFACTURING,id);
-            if(m==null || cpu==null && !m.furnace()){scheduler.forget(job);continue;}
+            if(m==null || cpu==null && !m.supportsBasicComputer()){scheduler.forget(job);continue;}
             if(cpu!=null){lastProduction.add(id);scheduler.reserve(job,0,Wait.INPUT);}
             remaining-=m.visit(cpu,cpu==null?"Basic Computer":"MainFrame",wanted->{
                 if(cpu!=null)return productionWork(job,wanted);
                 var starter=(PoweredStarter)hostBlock;
-                int steps=Math.min(wanted,starter.starterPower().stored());
-                if(steps<=0 || !starter.spendStarter(steps))return 0;
-                starter.starterPower().worked(tick,steps,false);
-                return steps;
+                return starter.spendStarterWork(wanted,false);
             },capacity,remaining,()->cpu==null || reserveProduction(job,16));
         }
     }

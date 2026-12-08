@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:integrated_circuit",
+      "count": 2
+    },
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 2
+    },
+    {
+      "item": "mainframe:conductive_plate",
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "mainframe:graphics_processor",
+    "count": 2
+  },
+  "work": 1600
+}

@@ -14,7 +14,8 @@
   },
   "rewards": {
     "recipes": [
-      "mainframe:circuit_board"
+      "mainframe:circuit_board",
+      "mainframe:contact_bridge"
     ]
   }
 }

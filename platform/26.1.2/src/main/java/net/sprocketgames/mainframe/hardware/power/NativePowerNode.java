@@ -25,6 +25,8 @@ final class NativePowerNode extends PowerNode {
     }
     NativePowerNode(BlockPos pos, BlockState state) { super(PowerRegistration.NODES.get(), pos, state); }
     static int[] readCells(CpuEntity cpu) { return cpu.getPersistentData().getIntArray("thermalCells").orElse(null); }
+    static int readWorkCredit(CpuEntity cpu) { return cpu.getPersistentData().getIntOr("workEnergyCredit", 0); }
+
     static double readHeat(CpuEntity cpu) { return cpu.getPersistentData().getDoubleOr("temperature", 20); }
     static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Energy.BLOCK, PowerRegistration.NODES.get(),
@@ -45,12 +47,13 @@ final class NativePowerNode extends PowerNode {
         loadCabinet(input.getIntArray("cabinet").orElseGet(() -> new int[0]));
         owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
     }
-    private record Balance(int amount, long tick, int received) {}
+    private record Balance(int amount, long tick, int received,long inputTotal,long batteryInputTotal) {}
     private final class Deposits extends SnapshotJournal<Balance> {
         void track(TransactionContext tx) { updateSnapshots(tx); }
-        @Override protected Balance createSnapshot() { return new Balance(amount, inputTick, received); }
+        @Override protected Balance createSnapshot() { return new Balance(amount, inputTick, received,inputTotal,batteryInputTotal); }
         @Override protected void revertToSnapshot(Balance s) {
             amount = s.amount(); inputTick = s.tick(); received = s.received();
+            inputTotal=s.inputTotal();batteryInputTotal=s.batteryInputTotal();
         }
         @Override protected void onRootCommit(Balance previous) { setChanged(); }
     }

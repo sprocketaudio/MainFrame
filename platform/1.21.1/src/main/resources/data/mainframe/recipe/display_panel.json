@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "GGG",
-    "CRC",
+    "CLC",
     "III"
   ],
   "key": {
@@ -13,11 +13,11 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
+    },
+    "L": {
+      "item": "mainframe:optical_lens"
     }
   },
   "result": {

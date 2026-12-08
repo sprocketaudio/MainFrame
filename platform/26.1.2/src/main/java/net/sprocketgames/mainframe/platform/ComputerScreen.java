@@ -19,7 +19,7 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     @Override protected void init(){
         super.init();
         int consoleWidth=BasicConsole.fitWidth(width),consoleHeight=BasicConsole.fitHeight(height);
-        console=new BasicConsole(font,(width-consoleWidth)/2,(height-consoleHeight)/2,consoleWidth,consoleHeight,menu.showHelp,menu.portData,this::addWidget,this::addWidget,
+        console=new BasicConsole(font,(width-consoleWidth)/2,(height-consoleHeight)/2,consoleWidth,consoleHeight,menu.portData,()->net.sprocketgames.mainframe.terminal.StationClient.openContextHelp(this,"start.first"),this::addWidget,this::addWidget,
                 action->{if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);},
                 edit->net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(
                         new net.sprocketgames.mainframe.runtime.BasicComputerSync.Numbers(menu.containerId,edit.threshold(),edit.margin(),edit.strength(),edit.enable())),
@@ -50,7 +50,8 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     }
 
     @Override public void extractContents(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float tick){
-        var surface=new BasicConsole.Surface(){
+        var surface=new BasicConsole.ChromeSurface(){
+            public void sprite(String id,int x,int y,int w,int h){graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+id),x,y,w,h);}
             public void overlay(Runnable paint){
                 graphics.nextStratum();
                 paint.run();

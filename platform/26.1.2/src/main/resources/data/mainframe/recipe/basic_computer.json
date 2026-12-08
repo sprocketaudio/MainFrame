@@ -15,11 +15,6 @@
   },
   "result": {
     "id": "mainframe:basic_computer",
-    "components": {
-      "minecraft:custom_data": {
-        "mainframe_starter_fe": 64000
-      }
-    },
     "count": 1
   }
 }

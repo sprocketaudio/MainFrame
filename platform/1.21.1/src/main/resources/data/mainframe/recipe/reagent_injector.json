@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ICI",
+    "BXB",
+    "ICI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "B": {
+      "item": "mainframe:circuit_board"
+    },
+    "X": {
+      "item": "minecraft:dispenser"
+    }
+  },
+  "result": {
+    "id": "mainframe:reagent_injector",
+    "count": 1
+  }
+}

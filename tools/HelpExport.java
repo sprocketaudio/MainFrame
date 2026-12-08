@@ -240,7 +240,7 @@ public final class HelpExport {
         line("Player-facing English follows the Help catalogue and keeps the order of individual article sections. "
                 +"Interface notes describe controls, conditions and live data. Optional articles appear only when their provider is installed. "
                 +"Equipment icons are represented by their display labels and registry IDs.");gap();
-        annotation("The sidebar starts with collapsed categories for a new player. **"+md(help("search_help"))+
+        annotation("Opening full Help without a saved article shows the introductory chapter with Getting started expanded. Later visits restore the saved article and category choices, while contextual Help opens the relevant topic. **"+md(help("search_help"))+
                 "** searches chapters and reference articles. **"+md(help("none"))+"** appears when no results match. "
                 +"The title-bar × closes the window in MainFrame OS or returns to Minecraft from the Guide Tablet.");
         heading(2,"Contents");

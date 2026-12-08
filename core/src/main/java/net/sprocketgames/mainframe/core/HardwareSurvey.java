@@ -722,9 +722,13 @@ public final class HardwareSurvey {
                 if (part.getValue() == expansionType) { expansionRoot = part.getKey(); break; }
             }
         }
+        for(var socket:peripheralSockets){
+            if(!expansion.blocks.containsKey(socket))expansion.add(socket,Part.HARDWARE_CONNECTOR);
+        }
+        boolean exteriorSockets=peripheralSockets.stream().allMatch(expansion::exterior);
         int blocks = expansion.count(expansionType.expansionBlock());
         if(expansionType==Part.COMMUNICATIONS_ARRAY) blocks+=expansion.count(Part.QUANTUM_ANTENNA);
-        if (expansion.count(expansionType) != 1 || blocks == 0 || !expansion.full() || expansion.count(Part.QUANTUM_ANTENNA)>1) {
+        if (expansion.count(expansionType) != 1 || blocks == 0 || !expansion.full() || !exteriorSockets || expansion.count(Part.QUANTUM_ANTENNA)>1) {
             warnAssembly(category,expansionRoot,switch(expansionType) {
                 case DRIVE_CONTROLLER -> Status.DRIVE_SHAPE;
                 case COMMUNICATIONS_ARRAY -> Status.ARRAY_SHAPE;

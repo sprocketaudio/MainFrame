@@ -14,9 +14,7 @@
   },
   "rewards": {
     "recipes": [
-      "mainframe:integrated_circuit",
-      "mainframe:ram",
-      "mainframe:graphics_capacity"
+      "mainframe:laser_fabricator"
     ]
   }
 }

@@ -1,0 +1,17 @@
+{
+  "input": "mainframe:palestone",
+  "output": "mainframe:mineral_flux",
+  "reagent": "mainframe:cinder_salts",
+  "base": {
+    "inputs": 1,
+    "outputs": 2,
+    "reagent": 0,
+    "work": 200
+  },
+  "precision": {
+    "inputs": 1,
+    "outputs": 3,
+    "reagent": 0,
+    "work": 400
+  }
+}

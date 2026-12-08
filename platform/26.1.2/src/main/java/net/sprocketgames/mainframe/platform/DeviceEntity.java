@@ -353,7 +353,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (getBlockState().is(Mainframe.COMPUTER.get())) {
             var charge=input.getInt(POWER_KEY);
             migratePower=supportedFormat && charge.isEmpty();
-            starterPower.restore(charge.orElse(migratePower?net.sprocketgames.mainframe.core.StarterPower.CAPACITY:0));
+            starterPower.restore(charge.orElse(migratePower?net.sprocketgames.mainframe.core.StarterPower.CAPACITY:0),
+                    input.getIntOr(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY,0));
             String encoded = input.read("addressBook",com.mojang.serialization.Codec.BYTE_BUFFER)
                     .filter(bytes -> bytes.remaining() <= 42 * net.sprocketgames.mainframe.core.AddressBook.MAXIMUM + 1)
                     .map(bytes -> java.nio.charset.StandardCharsets.UTF_8.decode(bytes.asReadOnlyBuffer()).toString())
@@ -393,6 +394,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         output.storeNullable("owner",UUIDUtil.CODEC,owner);
         if (getBlockState().is(Mainframe.COMPUTER.get())) {
             output.putInt(POWER_KEY,starterPower.stored());
+            output.putInt(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY,starterPower.workCredit());
             output.store("addressBook",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.charset.StandardCharsets.UTF_8.encode(addresses.encode()));
         }
         output.storeNullable("sensor",UUIDUtil.CODEC,controller.sensor);

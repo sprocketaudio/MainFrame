@@ -1,0 +1,18 @@
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {
+      "item": "minecraft:diamond_pickaxe",
+      "count": 1
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "mainframe:precision_pickaxe",
+    "count": 1
+  },
+  "work": 1600
+}

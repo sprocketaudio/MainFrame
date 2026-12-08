@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "LP",
+    "RC"
+  ],
+  "key": {
+    "L": "mainframe:silicon_wafer",
+    "P": "mainframe:coolant_pipe",
+    "R": "mainframe:coolant_reservoir",
+    "C": "mainframe:conductive_plate"
+  },
+  "result": {
+    "id": "mainframe:reservoir_supply",
+    "count": 1
+  }
+}

@@ -35,10 +35,12 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     private java.util.List<java.util.UUID> sensors=java.util.List.of();
     private java.util.List<java.util.UUID> actuators=java.util.List.of();
     private long nextSnapshot;
-    boolean showHelp;
+    private int liveReading=-1;
     ComputerMenu(int id,Inventory inventory,net.minecraft.network.RegistryFriendlyByteBuf data){
         this(id, inventory, null,null);
-        showHelp=data.readBoolean();
+        this.data.set(2,data.readVarInt());
+        this.data.set(7,data.readInt());
+        if(data.readBoolean())console=BasicComputerSync.Snapshot.CODEC.decode(data);
     }
 
     ComputerMenu(int id, Inventory inv, DeviceEntity device,StarterNetwork route) {
@@ -47,6 +49,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         viewer = inv.player;
         viewNetwork=route;
         updateChoices();
+        if(device!=null)liveReading=initialReading(device,viewer,route);
         data = device == null ? new SimpleContainerData(COUNT) : new ContainerData() {
             public int get(int key) {
                 var program = device.controller;
@@ -58,7 +61,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
                     case 4 -> program.settings.threshold();
                     case 5 -> program.settings.hysteresis();
                     case 6 -> program.enabled ? 1 : 0;
-                    case 7 -> hiddenBinding()? -1 : program.reading;
+                    case 7 -> hiddenBinding()? -1 : liveReading;
                     case 8 -> hiddenBinding() && program.enabled?5:program.status;
                     case 9 -> sensors.size();
                     case 10 -> actuators.size();
@@ -71,6 +74,19 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         };
         addDataSlots(data);
         addDataSlots(portData);
+    }
+    static BasicComputerSync.Snapshot initialSnapshot(DeviceEntity device,Player viewer,StarterNetwork route){
+        if(route==null || !device.permits(viewer.getUUID()))return null;
+        var level=(ServerLevel)device.getLevel();
+        return route.console(0,device.deviceId(),viewer.getUUID(),device.controller,
+                route.valid(viewer.getUUID()),true,device.starterPower().usage(level.getGameTime()));
+    }
+    static int initialReading(DeviceEntity device,Player viewer,StarterNetwork route){
+        if(route==null || !device.permits(viewer.getUUID()) || !route.valid(viewer.getUUID()))return -1;
+        var sensor=route.endpoint(device.controller.sensor,true,viewer.getUUID());
+        if(sensor==null)return -1;
+        var reading=sensor.readMeasurement(viewer.getUUID(),device.controller.settings.input());
+        return reading.available()?Math.clamp(reading.value(),0,Integer.MAX_VALUE):-1;
     }
     private void updateChoices() {
         if (viewNetwork==null || !viewNetwork.valid(viewer.getUUID())) {
@@ -95,6 +111,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
             nextSnapshot=device.getLevel().getGameTime()+8;
             viewNetwork=ComputerService.route(device);
             updateChoices();
+            if(device.controller.reading>=0 || device.controller.status==3)liveReading=device.controller.reading;
             if(viewer instanceof net.minecraft.server.level.ServerPlayer actor){
                 var state=viewNetwork.console(containerId,device.deviceId(),actor.getUUID(),device.controller,
                         viewNetwork.valid(actor.getUUID()),true,device.starterPower().usage(device.getLevel().getGameTime()));

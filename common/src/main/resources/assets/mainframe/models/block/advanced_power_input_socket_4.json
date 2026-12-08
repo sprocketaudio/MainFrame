@@ -1,7 +1,8 @@
 {
   "parent": "mainframe:block/power_input_socket_4",
   "textures": {
-    "paint": "mainframe:block/supply_oxide"
+    "paint": "mainframe:block/supply_oxide",
+    "contact": "mainframe:block/tier2_gold_contact"
   },
   "elements": [
     {
@@ -212,12 +213,12 @@
       "from": [
         6.5,
         0.57,
-        6
+        5.675
       ],
       "to": [
         9,
         0.76,
-        6.65
+        6.325
       ],
       "faces": {
         "down": {
@@ -246,12 +247,12 @@
       "from": [
         6.5,
         0.57,
-        8
+        7.675
       ],
       "to": [
         9,
         0.76,
-        8.65
+        8.325
       ],
       "faces": {
         "down": {
@@ -280,12 +281,12 @@
       "from": [
         6.5,
         0.57,
-        10
+        9.675
       ],
       "to": [
         9,
         0.76,
-        10.65
+        10.325
       ],
       "faces": {
         "down": {

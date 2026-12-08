@@ -1,0 +1,7 @@
+{
+  "parent": "mainframe:block/mineral_extractor",
+  "textures": {
+    "jaws": "mainframe:block/extractor_jaws_active",
+    "jaw_top": "mainframe:block/extractor_jaw_top_active"
+  }
+}

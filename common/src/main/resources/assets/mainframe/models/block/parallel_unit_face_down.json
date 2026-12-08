@@ -10,7 +10,7 @@
     "cpu": "mainframe:block/package_cpu",
     "graphics": "mainframe:block/package_graphics",
     "spreader": "mainframe:block/package_spreader",
-    "pins": "mainframe:block/package_pins",
+    "pins": "mainframe:block/tier2_gold_steel",
     "particle": "mainframe:block/chassis_rail",
     "graphics_carrier": "mainframe:block/package_graphics_carrier",
     "graphics_lid": "mainframe:block/package_graphics_lid",
@@ -135,7 +135,7 @@
         4.6
       ],
       "to": [
-        7.0,
+        7,
         0.62,
         11.4
       ],
@@ -241,7 +241,7 @@
     },
     {
       "from": [
-        9.0,
+        9,
         0.28,
         4.6
       ],

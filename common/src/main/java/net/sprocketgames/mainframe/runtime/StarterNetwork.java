@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.function.Function;
 import net.sprocketgames.mainframe.hardware.wiring.CableRoutes;
 import net.minecraft.core.BlockPos;
+import net.sprocketgames.mainframe.manufacturing.MachineAttachment;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,6 +22,9 @@ public final class StarterNetwork implements WiredNetwork.Access {
     private final Function<BlockState, WiredNetwork.Node> classify;
     private final Map<BlockPos, WiredNetwork.Node> route = new LinkedHashMap<>();
     private final Set<CableRoutes.Link> physicalLinks = new java.util.HashSet<>();
+    private record AttachmentRoute(BlockPos host, Direction rear) {}
+    private final Map<BlockPos,AttachmentRoute> attachmentRoots = new LinkedHashMap<>();
+    private final Set<BlockPos> dormantAttachmentSockets = new java.util.HashSet<>();
     private final Map<BlockPos,Byte> rigid = new LinkedHashMap<>();
     private PassiveCableCache cableMemory;
     private final Map<UUID, BlockPos> sensors = new LinkedHashMap<>();
@@ -44,6 +48,8 @@ public final class StarterNetwork implements WiredNetwork.Access {
     public void discover(boolean registerAddresses) {
         route.clear();
         physicalLinks.clear();
+        attachmentRoots.clear();
+        dormantAttachmentSockets.clear();
         rigid.clear();
         sensors.clear();
         actuators.clear();
@@ -107,6 +113,19 @@ public final class StarterNetwork implements WiredNetwork.Access {
         if(fabric!=null)return fabric.online() && fabric.permits(actor);
         if (status != WiredNetwork.Status.READY) return false;
         for(var link:physicalLinks)if(!link.valid(level,actor))return false;
+        for(var pos:dormantAttachmentSockets){
+            if(MachineAttachment.connection(level,pos,actor)==null)continue;
+            var part=level.getBlockState(pos);
+            if(MachineAttachment.exposed(level,pos,MachineAttachment.rear(part)))return false;
+        }
+        for(var entry:attachmentRoots.entrySet()){
+            var assembly=MachineAttachment.connection(level,entry.getKey(),actor);
+            var recorded=entry.getValue();
+            if(assembly==null || !recorded.host().equals(assembly.host()))return false;
+            var part=level.getBlockState(entry.getKey());
+            if(recorded.rear()!=MachineAttachment.rear(part)
+                    || !MachineAttachment.exposed(level,entry.getKey(),recorded.rear()))return false;
+        }
         for (var entry : route.entrySet()) {
             var pos = entry.getKey();
             if (!LoadedWorld.loaded(level,pos)) {
@@ -182,10 +201,28 @@ public final class StarterNetwork implements WiredNetwork.Access {
             }
             return new WiredNetwork.Hop(next.asLong(),face ^ 1);
         }
-        var link=CableRoutes.link(level,source,face,owner,CableRoutes.Domain.NETWORK,p->{});
+        var link=CableRoutes.link(level,source,face,owner,CableRoutes.Domain.NETWORK,p->{
+            if(!LoadedWorld.loaded(level,p))return;
+            var part=level.getBlockState(p);
+            if((MachineAttachment.part(part) || MachineAttachment.host(part))
+                    && (MachineAttachment.connection(level,p,owner)==null
+                    || !MachineAttachment.exposed(level,p,MachineAttachment.rear(part))))dormantAttachmentSockets.add(p.immutable());
+        });
         if(link==null)return null;
         if(link.special())physicalLinks.add(link);
-        return new WiredNetwork.Hop(link.destination().asLong(),link.arrivalPort(),link.copperUnits(),link.status());
+        var destination=link.destination();
+        int arrival=link.arrivalPort();
+        if(link.status()==WiredNetwork.Status.READY && LoadedWorld.loaded(level,destination)){
+            var state=level.getBlockState(destination);
+            if(MachineAttachment.part(state) || MachineAttachment.host(state)){
+                var assembly=MachineAttachment.connection(level,destination,owner);
+                if(assembly==null)return null;
+                attachmentRoots.put(destination,new AttachmentRoute(assembly.host(),MachineAttachment.rear(state)));
+                destination=assembly.host();
+                arrival=MachineAttachment.rear(level.getBlockState(destination)).ordinal();
+            }
+        }
+        return new WiredNetwork.Hop(destination.asLong(),arrival,link.copperUnits(),link.status());
     }
     @Override public int cableUnits(long packed) {
         var pos = BlockPos.of(packed);
@@ -196,6 +233,22 @@ public final class StarterNetwork implements WiredNetwork.Access {
     private PassiveCableCache memory() {
         if (cableMemory == null) cableMemory = PassiveCableCache.at(level);
         return cableMemory;
+    }
+
+    boolean startsAt(ServerLevel world,BlockPos pos){
+        return level==world && computer.equals(pos);
+    }
+
+    int addressedDevices(net.sprocketgames.mainframe.core.AddressBook book){
+        var ids=new java.util.HashSet<>(sensors.keySet());
+        ids.addAll(actuators.keySet());
+        ids.addAll(terminals.keySet());
+        infrastructure.forEach((pos,kind)->{
+            if(kind==WiredNetwork.Node.MACHINE || kind==WiredNetwork.Node.ROUTER){
+                if(LoadedWorld.blockEntity(level,pos) instanceof WiredDevice device)ids.add(device.deviceId());
+            }
+        });
+        return (int)ids.stream().filter(id->book.address(id)>0).count();
     }
 
     public WiredNetwork.Status status() { return status; }
@@ -217,12 +270,12 @@ public final class StarterNetwork implements WiredNetwork.Access {
     public BasicComputerSync.Snapshot console(int menu,UUID computer,UUID actor,StarterController rule,boolean usable,boolean allowed,net.sprocketgames.mainframe.core.StarterPower.Usage usage){
         return BasicComputerSync.snapshot(this,menu,computer,actor,rule,usable,allowed,usage);
     }
-    java.util.List<net.sprocketgames.mainframe.manufacturing.MachineEntity> furnaces(UUID actor){
+    java.util.List<net.sprocketgames.mainframe.manufacturing.MachineEntity> manufacturingMachines(UUID actor){
         if(fabric==null)return java.util.List.of();
         var result=new ArrayList<net.sprocketgames.mainframe.manufacturing.MachineEntity>();
         for(var id:fabric.machineIds()){
             var machine=fabric.machine(id,actor);
-            if(machine!=null && machine.furnace())result.add(machine);
+            if(machine!=null && machine.supportsBasicComputer())result.add(machine);
         }
         return result;
     }

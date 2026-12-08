@@ -170,21 +170,27 @@ public class GraphicsNode extends BlockEntity {
         var r=reading(CpuLifecycle.graphicsHost((ServerLevel)level,root(),actor));
         return new int[]{r.width,r.height,r.depth,r.processors,r.memory,r.rated,r.vram,r.online?1:0,r.effective,r.used,
                 (int)Math.round(r.hottest*10),r.trip?1:0,r.flow,(int)Math.round(r.passive*10),(int)Math.round(r.active*10),
-                card.displayOutputs().size(),card.displaySlots()};
+                card.displayOutputs().size(),card.displaySlots(),r.reservedMb};
     }
     public static void describe(int[] values,java.util.function.Consumer<Component> line){
         if(values.length==4){
             if(values[0]>=0 && values[0]<Status.values().length)line.accept(HardwareReadout.status("mainframe.hardware."+
                     Status.values()[values[0]].name().toLowerCase(Locale.ROOT),ChatFormatting.RED,values[1],values[2],values[3]));
-        }else if(values.length==17){
+        }else if(values.length==18){
             line.accept(HardwareReadout.detail("mainframe.gpu.shape",values[0],values[1],values[2],values[3],values[4]));
             line.accept(HardwareReadout.detail("mainframe.gpu.rated",gpu(values[5]),memory(values[6])));
             line.accept(HardwareReadout.detail("mainframe.gpu.outputs",values[15],values[16]));
             if(values[3]>0){
-                if(values[7]==0)line.accept(HardwareReadout.status("mainframe.gpu.offline",ChatFormatting.YELLOW));
-                else line.accept(HardwareReadout.detail("mainframe.gpu.work",gpu(values[9]),gpu(values[8]),values[9]));
-                if(values[7]!=0 || values[11]!=0) line.accept(HardwareReadout.status(values[11]!=0?"mainframe.gpu.trip":"mainframe.gpu.heat",values[11]!=0 ? ChatFormatting.RED : ChatFormatting.GRAY,
-                        String.format(Locale.ROOT,"%.1f",values[10]/10d),values[12]));
+                if(values[7]!=0) {
+                    line.accept(HardwareReadout.detail("mainframe.gpu.work",gpu(values[9]),gpu(values[8]),values[9]));
+                    line.accept(HardwareReadout.detail("mainframe.diagnostics.gpu_vram",memory(values[17]),memory(values[6])));
+                }
+                if(values[7]!=0 || values[11]!=0){
+                    line.accept(HardwareReadout.detail("mainframe.jade.temperature",String.format(Locale.ROOT,"%.1f",values[10]/10d)));
+                    line.accept(HardwareReadout.detail("mainframe.diagnostics.gpu_cooling",
+                            String.format(Locale.ROOT,"%.1f",values[13]/10d),
+                            String.format(Locale.ROOT,"%.1f",values[14]/10d),values[12]));
+                }
             }
         }
     }

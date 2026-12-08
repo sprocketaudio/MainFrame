@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PCP",
+    "LSL",
+    "PCP"
+  ],
+  "key": {
+    "C": "mainframe:display_cable",
+    "L": "mainframe:optical_lens",
+    "P": "mainframe:conductive_plate",
+    "S": "mainframe:standard_display_bus"
+  },
+  "result": {
+    "id": "mainframe:advanced_display_bus",
+    "count": 1
+  }
+}

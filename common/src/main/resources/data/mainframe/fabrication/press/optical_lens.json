@@ -1,0 +1,18 @@
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {
+      "item": "mainframe:cinderglass",
+      "count": 1
+    },
+    {
+      "item": "minecraft:glass_pane",
+      "count": 4
+    }
+  ],
+  "result": {
+    "item": "mainframe:optical_lens",
+    "count": 1
+  },
+  "work": 400
+}

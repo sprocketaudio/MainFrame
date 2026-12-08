@@ -35,7 +35,8 @@ final class NetworkCable extends Block {
         return state;
     }
     private boolean connects(BlockState state) {
-        return NetworkRuntime.classify(state) != net.sprocketgames.mainframe.runtime.WiredNetwork.Node.EMPTY;
+        return net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)
+                || NetworkRuntime.classify(state) != net.sprocketgames.mainframe.runtime.WiredNetwork.Node.EMPTY;
     }
     @Override protected BlockState updateShape(BlockState state, Direction side, BlockState other, LevelAccessor level,
                                                BlockPos pos, BlockPos neighbor) {

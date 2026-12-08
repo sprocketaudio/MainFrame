@@ -63,6 +63,7 @@ public final class PowerRegistration {
         ENTITIES.register(bus);
         bus.addListener(NativePowerNode::capabilities);
         bus.addListener(NativeGenerator::capabilities);
+        GeneratorWindow.install(bus);
         GeneratorNetwork.install();
         bus.addListener(NativeReservoir::capabilities);
         PowerSystem.install();

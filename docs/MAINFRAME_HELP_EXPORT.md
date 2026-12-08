@@ -1,9 +1,9 @@
 # MainFrame Help export
 
-9 categories, 15 progression chapters and 97 standard reference articles. 10 additional reference articles are available across optional integrations for 107 reference articles total.
+9 categories, 16 progression chapters and 99 standard reference articles. 10 additional reference articles are available across optional integrations for 109 reference articles total.
 
-- Minecraft 1.21.1: 107 reference articles with all supported integrations enabled (Applied Energistics 2, Mekanism, Create).
-- Minecraft 26.1.2: 99 reference articles with all supported integrations enabled (Applied Energistics 2).
+- Minecraft 1.21.1: 109 reference articles with all supported integrations enabled (Applied Energistics 2, Mekanism, Create).
+- Minecraft 26.1.2: 101 reference articles with all supported integrations enabled (Applied Energistics 2).
 
 Player-facing English follows the Help catalogue and keeps the order of individual article sections. Interface notes describe controls, conditions and live data. Optional articles appear only when their provider is installed. Equipment icons are represented by their display labels and registry IDs.
 
@@ -18,15 +18,16 @@ Player-facing English follows the Help catalogue and keeps the order of individu
   - [4. Generating power](#help-chapter-power)
   - [5. Basic automation](#help-chapter-basic-automation)
   - [6. Wiring and networking](#help-chapter-wiring)
-  - [7. Essential and optional hardware](#help-chapter-hardware)
-  - [8. Building a modular computer](#help-chapter-modular-computer)
-  - [9. Connecting peripherals](#help-chapter-peripherals)
-  - [10. Using MainFrame OS](#help-chapter-operating-system)
-  - [11. GPU mining](#help-chapter-gpu-mining)
-  - [12. Material synthesis](#help-chapter-material-synthesis)
-  - [13. Advanced automation](#help-chapter-advanced-automation)
-  - [14. Monitoring and optimisation](#help-chapter-monitoring)
-  - [15. Beyond the foundations](#help-chapter-beyond-foundations)
+  - [7. Manufacturing electronics](#help-chapter-electronics)
+  - [8. Essential and optional hardware](#help-chapter-hardware)
+  - [9. Building a modular computer](#help-chapter-modular-computer)
+  - [10. Connecting peripherals](#help-chapter-peripherals)
+  - [11. Using MainFrame OS](#help-chapter-operating-system)
+  - [12. GPU mining](#help-chapter-gpu-mining)
+  - [13. Material synthesis](#help-chapter-material-synthesis)
+  - [14. Advanced automation](#help-chapter-advanced-automation)
+  - [15. Monitoring and optimisation](#help-chapter-monitoring)
+  - [16. Beyond the foundations](#help-chapter-beyond-foundations)
 - [Computing hardware](#help-category-computing-hardware)
   - [Basic Computer](#help-start-first)
   - [Build a modular computer](#help-start-board)
@@ -56,6 +57,8 @@ Player-facing English follows the Help catalogue and keeps the order of individu
   - [Ownership and multiplayer access](#help-start-access)
 - [Production](#help-category-production)
   - [Induction Furnace](#help-production-induction-furnace)
+  - [Industrial Press](#help-production-industrial-press)
+  - [Laser Fabricator](#help-production-laser-fabricator)
   - [Manufacturing](#help-app-manufacturing)
   - [Mining](#help-app-mining)
   - [Hard drives and platter allocation](#help-production-partitions)
@@ -165,9 +168,9 @@ Help remembers the article you were reading and which categories you had open wh
 
 The Basic Computer is the easiest way to get started with MainFrame. It comes charged when crafted and has its own control console, so you can use it without building a motherboard or connecting an external terminal.
 
-Start by building an Induction Furnace and connecting it to the Basic Computer with a Network Patch Lead. Hold the lead, aim at an orange socket on the computer and right-click when its outline appears, then right-click the furnace's orange network socket. The furnace can then smelt materials using the computer's processing capacity instead of fuel. You can also connect a Sensor and an Actuator to run a simple automation while the furnace is working.
+Start by building an Induction Furnace and connecting it to the Basic Computer with a Network Patch Lead. Hold the lead, aim at an orange socket on the computer and right-click when its outline appears, then right-click the furnace's orange network socket. The furnace can then smelt materials using the computer's processing capacity instead of fuel. The same computer can operate a Mineral Extractor, Industrial Press or Laser Fabricator as your workshop grows. You can also connect a Sensor and an Actuator to run a simple automation while the furnace is working.
 
-Right-click the computer to open its console. Status shows the remaining charge, power input, consumption and processing utilisation, while Devices lists the equipment connected to the computer. The Basic Computer has 4 MIPS of processing capacity, shared between smelting and automation, and supports one automation rule.
+Right-click the computer to open its console. Status shows the remaining charge, power input, consumption and processing utilisation, while Devices lists the equipment connected to the computer. The Basic Computer has 4 MIPS of processing capacity, shared between manufacturing and automation, and supports one automation rule.
 
 Before the charge runs out, build a power source to keep your workshop running. As your requirements grow, you will be able to replace the Basic Computer with a modular computer of your own design.
 
@@ -224,6 +227,19 @@ Right-click in the air to cancel an unfinished run. To remove an exposed cable, 
 To hide network or display cables inside walls and floors, hold the Wiring Tool in your main hand and the matching concealed cable in your offhand. Sneak and scroll to choose a colour, then right-click the solid blocks along the route. Different colours can run through the same block without joining. Use the wiring overlay to find and connect the rear sockets of compatible wall equipment, and sneak and right-click a wired block away from the sockets to remove a cable segment.
 
 The Wiring Tool can also separate adjoining Circuit Trace arms on a motherboard. Refer to the cable and Wiring Tool tooltips for their controls, and browse Wiring and networking for more information about concealed connections, reversible switches, Wireless Bridges and Network Routers.
+
+<a id="help-chapter-electronics"></a>
+### Manufacturing electronics
+
+Manufacturing provides the electronic components needed for a modular computer. You can craft Electronic Substrates by hand, allowing you to build the Basic Computer and Industrial Press before you have a production line.
+
+Connect an Industrial Press to the Basic Computer using their orange network sockets. Open the press and choose the Logic Wafer recipe. It uses two Electronic Substrates, one Silverspar and one Redstone to produce four Logic Wafers. Silverspar comes from the deposits embedded within underground Palestone formations. Place the ingredients in the slots shown by the recipe, or shift-click them from your inventory.
+
+To make Integrated Circuits, press Cinderglass into an Optical Lens, then build a Laser Fabricator using the lens and a Logic Wafer. Cinderglass deposits are found within Cinderstone formations around Nether lava lakes. The fabricator can run from the Basic Computer, so a modular computer is not needed to make the components for one. Its Integrated Circuit recipe combines two Logic Wafers, two Gold Nuggets and two Circuit Traces to produce four chips.
+
+Logic Wafers and Integrated Circuits are used throughout processors, memory and controllers. The press also makes bulk construction parts, while the fabricator offers more efficient batches of processors and memory. Both machines share the computer's processing capacity, so keep an eye on its power and CPU readings as the workshop grows.
+
+Motherboard Tiles remain a common construction material. Three Copper Ingots, three Smooth Stone and one Electronic Substrate make 32 tiles, allowing you to build a large board without spending your Silverspar on its foundations.
 
 <a id="help-chapter-hardware"></a>
 ### Essential and optional hardware
@@ -336,7 +352,7 @@ MainFrame is still in early development, with plans to expand material processin
 <a id="help-start-first"></a>
 ### Basic Computer
 
-The Basic Computer supplies processing capacity to connected Induction Furnaces and can run one automation. It comes charged when crafted and can be recharged by a Thermoelectric Generator or another Forge Energy (FE) source. Open its Help page for instructions on smelting, power and basic automation.
+The Basic Computer supplies processing capacity to connected Induction Furnaces, Mineral Extractors, Industrial Presses and Laser Fabricators, and can run one automation. It comes charged when crafted and can be recharged by a Thermoelectric Generator or another Forge Energy (FE) source. Open its Help page for instructions on manufacturing, power and basic automation.
 
 #### Build a presence light
 
@@ -484,7 +500,7 @@ The Thermoelectric Generator produces Forge Energy (FE) from the temperature dif
 
 #### Building your first generator
 
-Place a Thermoelectric Generator directly above lava. Attach a Cooling Fin to its top or either side, leaving the fin exposed to the surrounding air. You can also carry heat from lava to the bottom of the generator using Thermal Conductors.
+Craft a Thermoelectric Generator using raw Silverspar, then place it directly above lava. Attach a Cooling Fin to its top or either side, leaving the fin exposed to the surrounding air. You can also carry heat from lava to the bottom of the generator using Thermal Conductors.
 
 Hold a Power Cable and right-click the red socket on the rear of the generator, then connect it to a red input socket on a Basic Computer, Power Input or Advanced Power Input. Pin bends along the route where needed.
 
@@ -492,7 +508,7 @@ Hold a Power Cable and right-click the red socket on the rear of the generator, 
 
 Increasing the temperature difference between the hot and cold sides improves generation, up to a maximum of 64 FE/t per generator.
 
-Attach additional Cooling Fins to the top and sides of the generator, or use Thermal Conductors to extend the cooling surfaces and support more fins.
+Attach additional Cooling Fins to the top and sides of the generator, or use Thermal Conductors to extend the cooling surfaces and support more fins. Each Thermal Conductor requires four Conductive Plates, four Iron Ingots and a Copper Block.
 
 Packed Ice and Blue Ice can provide stronger cooling than the same number of directly attached Cooling Fins. Larger arrangements using Thermal Conductors and multiple exposed Cooling Fins can provide greater sustained generation.
 
@@ -756,8 +772,8 @@ Use a Network Patch Lead, Network Cable or Fibre Network Cable with the switch. 
 
 #### Examples from this pack
 
-- Compact Network Switch (Freestanding) · mainframe:freestanding\_network\_switch
-- Compact Display Bus (Freestanding) · mainframe:freestanding\_display\_bus
+- Freestanding Network Switch · mainframe:freestanding\_network\_switch
+- Freestanding Display Bus · mainframe:freestanding\_display\_bus
 
 <a id="help-hardware-concealed"></a>
 ### Run cable inside a wall
@@ -891,10 +907,44 @@ Processing speed: Increase your computer's processing capacity by adding Process
 
 Production capacity: Connect additional Induction Furnaces to process more materials simultaneously. Ensure your computer has sufficient processing capacity to support the additional workloads.
 
+<a id="help-production-industrial-press"></a>
+### Industrial Press
+
+The Industrial Press forms Silverspar into Conductive Plates, Cinderglass into Optical Lenses, and Electronic Substrates, Silverspar and Redstone into Logic Wafers, and produces larger batches of useful construction parts and components. A Basic Computer can operate the press while you prepare the hardware for your first modular computer.
+
+#### How to use it
+
+Connect the orange socket on the rear of the press to a powered computer, then open the press and choose a recipe. A production row appears with a slot for each ingredient and a separate output slot. Hover over an ingredient slot to see how much the recipe needs.
+
+Place the required materials in those slots, or shift-click matching items from your inventory. The press begins work when all ingredients are available and the output slot has enough room for a complete batch. Collect the finished items from the output slot. The row remains until you remove it, and all its buffered items must be collected before removal.
+
+#### Power and processing
+
+The press shares its computer's processing capacity and uses the computer's power supply. It does not need fuel or a separate power connection. Open Settings to limit its CPU allocation or configure item transfers.
+
+Recipes consume their ingredients and produce their complete output together when a batch finishes. Fixed batch quantities are rounded up to a whole recipe batch. A blocked output pauses production without consuming more materials.
+
+<a id="help-production-laser-fabricator"></a>
+### Laser Fabricator
+
+The Laser Fabricator uses Cinderglass optics to make Integrated Circuits from Logic Wafers, Gold Nuggets and Circuit Traces. It also offers efficient batch recipes for processors and memory, making it useful as your computing infrastructure grows.
+
+#### How to use it
+
+Connect the orange socket on the rear of the fabricator to a powered computer, then open it and choose a recipe. Supply the ingredients shown in the production row, either through their slots or by shift-clicking matching items from your inventory. Hover over the slots to check the quantities needed for each batch.
+
+The fabricator starts when all ingredients are available and its output slot can hold the complete result. Collect the finished components from that slot, or configure item transfers in Settings. Remove a production row only after collecting all of its remaining ingredients and output.
+
+#### Power and processing
+
+A Basic Computer can operate the Laser Fabricator, so you can make the Integrated Circuits needed to build your first modular computer. The fabricator shares its host computer's processing capacity and power supply, and needs no separate power connection.
+
+Use Fixed batch to make a limited quantity or Unlimited to keep producing while materials are available. Fixed batch quantities are rounded up to a whole recipe batch. Ingredients are consumed together when each complete batch finishes.
+
 <a id="help-app-manufacturing"></a>
 ### Manufacturing
 
-Select a connected machine by name in the sidebar. Choose Add output on a Material Synthesiser to select an item to produce. To start a new production row on an Induction Furnace, supply smeltable materials locally or through a configured item input. Click a resource name to change its priority, batch quantity or production state. Use Settings to rename the machine, limit its share of CPU capacity or configure item transfers.
+Select a connected machine by name in the sidebar. The Induction Furnace and Mineral Extractor create production rows when compatible materials are supplied. Use Choose recipe on an Industrial Press or Laser Fabricator to select a recipe and see its ingredients. The Material Synthesiser uses Add output to select an item to produce from stored signatures. Use the controls in each production row to change its priority, batch quantity or enabled state, and use Settings to configure CPU allocation and item transfers.
 
 #### What you need
 
@@ -902,6 +952,8 @@ Right-click a machine to open its production controls and move items between its
 
 - Material Synthesiser · mainframe:material\_synthesiser
 - Induction Furnace · mainframe:induction\_furnace
+- Industrial Press · mainframe:industrial\_press
+- Laser Fabricator · mainframe:laser\_fabricator
 
 #### Item transfers
 
@@ -909,7 +961,7 @@ In Settings, choose each face's item access and add any items that face should a
 
 #### Estimated workload
 
-Each manufacturing machine can process up to four operations simultaneously, sharing the computer's available CPU capacity. Open the machine's Settings to choose automatic CPU allocation or set a percentage limit. The Basic Computer can also run ordinary smelting recipes through a connected Induction Furnace.
+Manufacturing machines share the computer's available processing capacity with its other workloads. Open a machine's Settings to choose automatic CPU allocation or limit its share. The Basic Computer can operate an Induction Furnace, Mineral Extractor, Industrial Press or Laser Fabricator within its shared 4 MIPS capacity. The Material Synthesiser requires a modular computer and accessible stored signatures.
 
 > **Interface:** MainFrame OS only. **Hardware** opens Hardware.
 
@@ -2679,7 +2731,7 @@ This section records editorial and implementation findings. It does not change t
 
 ### Coverage and localisation
 
-Validated 122 unique article and chapter IDs. Reference articles follow catalogue ranks. New unranked entries follow the ranked entries in title and ID order. The chapters retain their explicit progression order.
+Validated 125 unique article and chapter IDs. Reference articles follow catalogue ranks. New unranked entries follow the ranked entries in title and ID order. The chapters retain their explicit progression order.
 
 No missing, empty, or unresolved translations detected in the rendered catalogue and its exported controls.
 

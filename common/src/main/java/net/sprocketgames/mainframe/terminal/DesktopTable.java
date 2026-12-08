@@ -6,7 +6,7 @@ import net.minecraft.client.gui.Font;
 
 /** Fixed header, scrollable rows and a single geometry for painting and pointer input. */
 public final class DesktopTable<T> {
-    public interface Surface {
+    public interface Surface extends DesktopChrome.Surface {
         void rect(int x,int y,int w,int h,int color);
         void text(String value,int x,int y,int color);
         void sprite(String id,int x,int y,int width,int height);
@@ -121,6 +121,15 @@ public final class DesktopTable<T> {
     int columnCenter(String key){
         for(int i=0;i<columns.size();i++)if(columns.get(i).key.equals(key))return (starts[i]+starts[i+1])/2;
         return -1;
+    }
+    record ColumnSpan(int x,int w) {}
+    ColumnSpan columnBounds(String key,int pan){
+        for(int i=0;i<columns.size();i++)if(columns.get(i).key.equals(key)){
+            int x=starts[i]-pan;
+            int right=starts[i+1]-pan;
+            return x>=0 && right<=width?new ColumnSpan(x,right-x):null;
+        }
+        return null;
     }
     String column(int x,int pan){
         int index=columnIndex(x,pan);

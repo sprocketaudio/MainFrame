@@ -1,0 +1,22 @@
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_nugget",
+      "count": 2
+    },
+    {
+      "item": "minecraft:copper_ingot",
+      "count": 1
+    },
+    {
+      "item": "mainframe:conductive_plate",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:battery_cell",
+    "count": 4
+  },
+  "work": 400
+}

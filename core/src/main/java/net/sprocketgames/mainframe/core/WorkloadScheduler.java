@@ -14,7 +14,7 @@ public final class WorkloadScheduler {
     public enum Service { SYSTEM, AUTOMATION, POLLING, RECORDING, RECORDING_POOL, HISTORY, DELIVERY, DASHBOARD, MINING, MANUFACTURING }
     public enum Wait { NONE, TURN, CPU, THERMAL, POWER, RAM, STORAGE, INPUT, DISABLED }
     public record Job(Service service, Object id) {}
-    public record Usage(Job job, long cpuUnits, long workFe, int ramMb, Wait waiting, long lastWork) {}
+    public record Usage(Job job, long cpuUnits, long workFeQuarters, int ramMb, Wait waiting, long lastWork) {}
     public record Allocation(int automationCount, int recordingCount, int memoryMb) {}
     public static final class MemoryBudget {
         private int remaining;
@@ -123,7 +123,7 @@ public final class WorkloadScheduler {
     public List<Usage> usage() {
         return accounts.entrySet().stream().map(e -> {
             var a = e.getValue();
-            return new Usage(e.getKey(), a.units, a.units+a.gpuUnits, a.ram, a.waiting, a.lastWork);
+            return new Usage(e.getKey(), a.units, (a.units+a.gpuUnits)*WorkEnergy.MODULAR_COST, a.ram, a.waiting, a.lastWork);
         }).toList();
     }
     public int limited(Service service) {

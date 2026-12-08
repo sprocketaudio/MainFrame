@@ -23,6 +23,13 @@ public final class PortPanel {
     private final Button[] families = new Button[Family.values().length];
     private final java.util.function.IntFunction<String> chemicalName;
     private final Button useHeld, allowAll, release;
+    private final List<Button> steppers = new ArrayList<>();
+    private EditBox search;
+    private java.util.function.BiConsumer<Integer,String> selectFilter;
+    private List<net.sprocketgames.mainframe.terminal.DesktopResource> results=List.of();
+    private int resultOffset;
+    private boolean picking;
+    private Consumer<String> readingSelection;
     private boolean hideRelease;
     private Family family = Family.ITEM;
     private boolean opened;
@@ -35,10 +42,10 @@ public final class PortPanel {
         this.data=data; this.left=left; this.top=top; this.width=width; this.register=register; this.send=send;
         int tabWidth=(width-9)/families.length;
         for (var f : Family.values()) families[f.ordinal()] = make(f.ordinal()*(tabWidth+3),0,tabWidth,18,f.name().toLowerCase(java.util.Locale.ROOT),() -> select(f));
-        useHeld=make(0,37,114,17,"held",() -> action(0));
+        useHeld=make(0,37,114,17,"held",() -> {if(search==null)action(0);else openPicker();});
         allowAll=make(118,37,width-118,17,"any",() -> action(1));
-        make(width-46,59,21,17,"-",() -> action(2)); make(width-21,59,21,17,"+",() -> action(3));
-        make(width-46,79,21,17,"-",() -> action(4)); make(width-21,79,21,17,"+",() -> action(5));
+        steppers.add(make(width-46,59,21,17,"-",() -> action(2))); steppers.add(make(width-21,59,21,17,"+",() -> action(3)));
+        steppers.add(make(width-46,79,21,17,"-",() -> action(4))); steppers.add(make(width-21,79,21,17,"+",() -> action(5)));
         make(0,118,82,17,"reset",() -> action(6));
         release=make(width-105,118,105,17,"release",() -> send.accept(PortMenuData.RELEASE));
         update(false);
@@ -67,6 +74,87 @@ public final class PortPanel {
         }
         numeric=List.copyOf(entries);
     }
+    void enableResourceSelection(Font font,Consumer<EditBox> fields,java.util.function.BiConsumer<Integer,String> sendFilter){
+        selectFilter=sendFilter;
+        search=new EditBox(font,left+4,top+23,width-8,16,text("search"));
+        search.setMaxLength(64);
+        search.setVisible(false);
+        search.setResponder(query->updateResults());
+        fields.accept(search);
+        allowAll.setMessage(text("clear_filter"));
+        release.setTooltip(net.minecraft.client.gui.components.Tooltip.create(text("confirm_release")));
+        controls.get(controls.size()-2).setTooltip(net.minecraft.client.gui.components.Tooltip.create(text("confirm_reset")));
+    }
+    private net.sprocketgames.mainframe.core.StarterRule.Input filterInput(){
+        return switch(family){
+            case FLUID->net.sprocketgames.mainframe.core.StarterRule.Input.STORED_FLUID;
+            case CHEMICAL->net.sprocketgames.mainframe.core.StarterRule.Input.MEKANISM_CHEMICAL;
+            default->net.sprocketgames.mainframe.core.StarterRule.Input.ITEM_COUNT;
+        };
+    }
+    private void openPicker(){
+        picking=true;
+        search.setValue("");
+        updateResults();
+        search.setVisible(true);
+    }
+    void chooseReading(net.sprocketgames.mainframe.core.StarterRule.Input input,Consumer<String> action){
+        family=input.chemical()?Family.CHEMICAL:input.fluid()?Family.FLUID:Family.ITEM;
+        readingSelection=action;
+        openPicker();
+    }
+    private void updateResults(){
+        String query=search.getValue().toLowerCase(java.util.Locale.ROOT).strip();
+        String type=family.name().toLowerCase(java.util.Locale.ROOT);
+        results=net.sprocketgames.mainframe.terminal.StationPlatform.resources(filterInput()).stream()
+                .filter(id->!id.toString().equals("minecraft:air") && !id.toString().equals("minecraft:empty")
+                        && !id.toString().startsWith("minecraft:flowing_") && !id.toString().equals("mekanism:empty"))
+                .map(id->net.sprocketgames.mainframe.terminal.DesktopResource.lookup(type,id.toString()))
+                .filter(r->r!=null && (r.name().toLowerCase(java.util.Locale.ROOT).contains(query) || r.id().contains(query)))
+                .sorted(java.util.Comparator.comparing(net.sprocketgames.mainframe.terminal.DesktopResource::name))
+                .toList();
+        resultOffset=0;
+    }
+    boolean closePicker(){
+        if(!picking)return false;
+        picking=false;
+        search.setVisible(false);
+        search.setFocused(false);
+        results=List.of();
+        readingSelection=null;
+        return true;
+    }
+    boolean scroll(double amount){
+        if(!picking)return false;
+        resultOffset=Math.clamp(resultOffset+(amount>0?-1:1),0,Math.max(0,results.size()-5));
+        return true;
+    }
+    boolean click(double x,double y){
+        if(!picking)return false;
+        if(x>=left+4 && x<left+width-4 && y>=top+23 && y<top+39)return false;
+        int row=(int)(y-top-41)/16;
+        if(x>=left && x<left+width && y>=top+41 && row<5 && resultOffset+row<results.size()){
+            String id=results.get(resultOffset+row).id();
+            if(readingSelection==null)selectFilter.accept(PortMenuData.button(family,0),id);
+            else readingSelection.accept(id);
+        }
+        closePicker();
+        return true;
+    }
+    void paintPicker(BasicConsole.Surface surface,Font font,int mx,int my){
+        if(!picking)return;
+        surface.rect(left,top+20,width,104,ScreenFrame.LINE);
+        surface.rect(left+1,top+21,width-2,102,ScreenFrame.FIELD);
+        surface.field(search);
+        for(int i=0;i<5 && i+resultOffset<results.size();i++){
+            var resource=results.get(i+resultOffset);
+            int y=top+41+i*16;
+            if(mx>=left && mx<left+width && my>=y && my<y+16)surface.rect(left+1,y,width-2,16,ScreenFrame.TITLE);
+            surface.text(BasicConsole.fit(font,resource.name(),width-28),left+24,y+4,ScreenFrame.TEXT);
+            surface.resource(resource,left+4,y);
+        }
+        if(results.isEmpty())surface.text(text("no_resources").getString(),left+5,top+46,ScreenFrame.MUTED);
+    }
     private Component text(String part,Object... args) { return Component.translatable("gui.mainframe.port."+part,args); }
     private Button make(int x,int y,int w,int h,String label,Runnable click) {
         var title=label.equals("+") || label.equals("-") ? Component.literal(label) : text(label);
@@ -82,17 +170,30 @@ public final class PortPanel {
     }
     private void action(int id) { send.accept(PortMenuData.button(family,id)); }
     public boolean open() { return opened; }
+    private int limitOffset(){return search!=null && family==Family.ENERGY?-36:0;}
     void hideRelease(){hideRelease=true;}
     public void update(boolean visible) {
         opened=visible && data.available();
         for (var control : controls) control.visible = open();
+        if(!numeric.isEmpty())for(var stepper:steppers)stepper.visible=false;
         if(hideRelease)release.visible=false;
         families[Family.CHEMICAL.ordinal()].visible=open() && data.chemicals();
-        if (!data.chemicals() && family==Family.CHEMICAL) family=Family.ITEM;
+        if (!data.chemicals() && family==Family.CHEMICAL && readingSelection==null) family=Family.ITEM;
         for (var f : Family.values()) families[f.ordinal()].active=f!=family;
         useHeld.active = allowAll.active = family!=Family.ENERGY;
+        if(search!=null){
+            useHeld.visible=allowAll.visible=open() && family!=Family.ENERGY;
+            allowAll.active=data.number(family,Field.FILTER)>=0;
+        }
+        int offset=limitOffset();
+        for(int i=0;i<steppers.size();i++)steppers.get(i).setY(top+59+20*(i/2)+offset);
+        controls.get(controls.size()-2).setY(top+118+offset);
+        release.setY(top+118+offset);
         for(var entry:numeric){
             var box=entry.box();
+            int y=top+(entry.field()==Field.RATE?59:79)+offset;
+            box.setY(y+1);
+            entry.apply().setY(y);
             box.setVisible(open());
             entry.apply().visible=open();
             String current=Integer.toString(data.number(family,entry.field()));
@@ -101,7 +202,7 @@ public final class PortPanel {
             entry.apply().active=!box.getValue().isEmpty() && !current.equals(box.getValue())
                     && Integer.parseInt(box.getValue())<=net.sprocketgames.mainframe.core.PortLimits.MAX_LIMIT;
         }
-        useHeld.setMessage(text(family==Family.FLUID?"held_fluid":family==Family.CHEMICAL?"held_chemical":"held"));
+        useHeld.setMessage(text(search!=null?"choose":family==Family.FLUID?"held_fluid":family==Family.CHEMICAL?"held_chemical":"held"));
     }
     public void labels(DrawLabel draw) {
         int filter=data.number(family,Field.FILTER);
@@ -110,16 +211,45 @@ public final class PortPanel {
             String name = family==Family.CHEMICAL ? chemicalName.apply(filter)
                     : family==Family.ITEM ? BuiltInRegistries.ITEM.getKey(BuiltInRegistries.ITEM.byId(filter)).toString()
                     : BuiltInRegistries.FLUID.getKey(BuiltInRegistries.FLUID.byId(filter)).toString();
-            filterText=Component.literal(name);
+            var resource=net.sprocketgames.mainframe.terminal.DesktopResource.lookup(family.name().toLowerCase(java.util.Locale.ROOT),name);
+            filterText=resource==null?Component.translatable("gui.mainframe.unavailable"):Component.literal(resource.name());
         }
-        draw.draw(text("filter",filterText),0,23);
-        draw.draw(numeric.isEmpty()?text("rate",amount(Field.RATE)):text("rate_label"),0,64);
-        draw.draw(numeric.isEmpty()?text("batch",amount(Field.BATCH)):text("batch_label"),0,84);
+        if(family!=Family.ENERGY)draw.draw(text("filter",filterText),search==null?0:20,23);
+        int offset=limitOffset();
+        draw.draw(numeric.isEmpty()?text("rate",amount(Field.RATE)):text("rate_label"),0,64+offset);
+        draw.draw(numeric.isEmpty()?text("batch",amount(Field.BATCH)):text("batch_label"),0,84+offset);
         int flow=data.number(family,Field.FLOW);
-        draw.draw(flow<0 ? text("delivered",data.number(family,Field.DELIVERED))
-                : text("flow",flow,data.number(family,Field.DELIVERED)),0,103);
+        int delivered=data.number(family,Field.DELIVERED),batch=data.number(family,Field.BATCH);
+        if(search==null)draw.draw(flow<0 ? text("delivered",delivered):text("flow",flow,delivered),0,103);
+        else {
+            var unit=text(family.name().toLowerCase(java.util.Locale.ROOT)+"_unit");
+            var batchState=batch==0?text("continuous"):text(delivered>=batch?"batch_complete":"batch_progress",delivered,batch,unit);
+            draw.draw(text("activity",Math.max(flow,0),unit,batchState),0,102+offset);
+        }
     }
     void paint(ScreenFrame.Surface surface,net.minecraft.client.gui.Font font,int mouseX,int mouseY) {
+        if(open() && search!=null && surface instanceof BasicConsole.Surface panel){
+            int id=data.number(family,Field.FILTER);
+            if(id>=0 && family!=Family.ENERGY){
+                String key=family==Family.CHEMICAL?chemicalName.apply(id):family==Family.ITEM
+                        ?BuiltInRegistries.ITEM.getKey(BuiltInRegistries.ITEM.byId(id)).toString()
+                        :BuiltInRegistries.FLUID.getKey(BuiltInRegistries.FLUID.byId(id)).toString();
+                var resource=net.sprocketgames.mainframe.terminal.DesktopResource.lookup(family.name().toLowerCase(java.util.Locale.ROOT),key);
+                if(resource!=null)panel.resource(resource,left,top+19);
+            }
+            String unit=text(family.name().toLowerCase(java.util.Locale.ROOT)+"_unit").getString();
+            int flow=data.number(family,Field.FLOW),batch=data.number(family,Field.BATCH),delivered=data.number(family,Field.DELIVERED);
+            int offset=limitOffset();
+            surface.text(unit+"/t",left+width-47,top+64+offset,ScreenFrame.MUTED);
+            surface.text(unit,left+width-47,top+84+offset,ScreenFrame.MUTED);
+            if(batch>0){
+                surface.rect(left,top+113+offset,width,3,ScreenFrame.FIELD);
+                surface.rect(left,top+113+offset,(int)(width*Math.min((double)delivered/batch,1)),3,ScreenFrame.ACCENT);
+            }
+            for(var action:List.of(controls.get(controls.size()-2),release))
+                if(action.visible && action.isMouseOver(mouseX,mouseY))
+                    panel.tooltip(text(action==release?"confirm_release":"confirm_reset"),mouseX,mouseY);
+        }
         for(var control:controls)if(control.visible){
             var tone=control==allowAll || control==controls.getLast()?ActionTone.REMOVE:
                     control==controls.get(controls.size()-2)?ActionTone.DELETE:null;

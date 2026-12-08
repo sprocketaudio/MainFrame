@@ -12,6 +12,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.sprocketgames.mainframe.core.HardwareSurvey;
 import net.sprocketgames.mainframe.core.WorkloadScheduler;
+import net.sprocketgames.mainframe.core.WorkEnergy;
 import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
 import net.sprocketgames.mainframe.hardware.CpuLifecycle;
@@ -35,6 +36,15 @@ public final class PowerSystem {
 
     public record Status(boolean online, int idleDemand, int supplied, int workDone, int workLimit,
                          int batteryDischarged, int waterUsed, double temperature, int deliveryLimit) {}
+    public record Meter(double incoming,double idle,double cpu,double gpu,double demand,double charge,double discharge,
+                        boolean deficit,boolean sustainedDischarge){
+        public double consumption(){return idle+cpu+gpu;}
+        public double netDischarge(){return discharge-charge;}
+    }
+    public static Meter meter(CpuEntity cpu){
+        var cycle=active.get(cpu);
+        return cycle==null?new Meter(0,0,0,0,0,0,0,false,false):cycle.meter.reading();
+    }
     private PowerSystem() {}
 
     static void install() {
@@ -83,7 +93,7 @@ public final class PowerSystem {
         if (requestedUnits <= 0 || cycle == null || !cycle.current()) return 0;
         int wanted = Math.min(requestedUnits, cycle.workLimit - cycle.work);
         if (wanted <= 0) return 0;
-        int paid = cycle.draw(wanted);
+        int paid = cycle.payWork(wanted,false);
         cycle.work += paid;
         cycle.recentActivity |= paid>0;
         return paid;
@@ -128,7 +138,7 @@ public final class PowerSystem {
         boolean online = c.current();
         return new WorkloadScheduler.Usage(
                 new WorkloadScheduler.Job(WorkloadScheduler.Service.SYSTEM,cpu.computerId()),
-                c.systemUnits,c.idleFe,online ? net.sprocketgames.mainframe.core.ComputingResources.OS_MB : 0,online ? WorkloadScheduler.Wait.NONE
+                c.systemUnits,c.idleFe*WorkEnergy.QUARTERS_PER_FE,online ? net.sprocketgames.mainframe.core.ComputingResources.OS_MB : 0,online ? WorkloadScheduler.Wait.NONE
                 : shortage(cpu),c.tick);
     }
     public static void saveCells(CpuEntity cpu) {
@@ -208,6 +218,13 @@ public final class PowerSystem {
         long systemUnits, idleFe;
         final int[] workSamples=new int[40],supplySamples=new int[40];
         int sampleCursor,samples,recentWork,recentSupply;
+        final PowerMeter meter=new PowerMeter();
+        final WorkEnergy workEnergy=new WorkEnergy();
+        final java.util.Map<PowerNode,Intake> intake=new java.util.IdentityHashMap<>();
+        private record Intake(long total,long battery){}
+        int idleDraw,cpuDraw,gpuDraw;
+        long demandQuarters;
+        boolean shortOfPower;
         double heat;
         final CpuThermals thermal;
         final List<HardwareSurvey.Pos> computeLights;
@@ -266,6 +283,7 @@ public final class PowerSystem {
         Cycle(CpuEntity cpu) {
             this.cpu = cpu;
             world = (ServerLevel)cpu.getLevel();
+            workEnergy.restore(NativePowerNode.readWorkCredit(cpu));
             double saved = NativePowerNode.readHeat(cpu);
             heat = Double.isFinite(saved) ? saved : 20;
             thermalTrip=cpu.getPersistentData().contains("thermalTrip");
@@ -327,13 +345,29 @@ public final class PowerSystem {
                     charge(contact);
                 }
             }
+            if(consecutive){
+                long incoming=0,externalCharge=0;
+                for(var contact:controllers){
+                    var controller=contact.controller();
+                    var before=intake.get(controller);
+                    if(before!=null){
+                        incoming+=Math.max(0,controller.inputTotal-before.total);
+                        externalCharge+=Math.max(0,controller.batteryInputTotal-before.battery);
+                    }
+                }
+                meter.sample(new PowerMeter.Tick(incoming,idleDraw,cpuDraw,gpuDraw,demandQuarters,
+                        charged+externalCharge,backup,shortOfPower));
+            }else meter.clear();
             if (!validFormation()) return;
             thermal.tick(consecutive ? Math.min(supplied,idle) : 0,consecutive ? Math.max(0,work-1) : 0);
             heat=thermal.hottest();
             if (!validFormation()) return;
             tick = now;
             controllers.clear();
+            intake.clear();
             work = supplied = backup = water = 0;
+            idleDraw=cpuDraw=gpuDraw=0;
+            shortOfPower=false;
             idle = 1 + (geometry.processing() + 7) / 8 + geometry.connectedBanks();
             var contacts = geometry.powerControllers();
             deliveryLimit = 0;
@@ -347,6 +381,7 @@ public final class PowerSystem {
                 var contact = new Contact(controller, group);
                 if (permitted && contact.current()) {
                     controllers.add(contact);
+                    intake.put(controller,new Intake(controller.inputTotal,controller.batteryInputTotal));
                     deliveryLimit += controller.rate();
                 }
             }
@@ -360,7 +395,10 @@ public final class PowerSystem {
             }
             reason=PowerAdmission.idle(this::validSupply, thermalTrip, deliveryLimit, idle, now<retryAt,
                     geometry.memoryMb(), net.sprocketgames.mainframe.core.ComputingResources.OS_MB,
-                    this::available, this::draw);
+                    this::available, this::drawFe);
+            idleDraw=supplied;
+            shortOfPower=reason==StopReason.STORAGE || reason==StopReason.DELIVERY || reason==StopReason.BROWNOUT;
+            demandQuarters=reason==StopReason.NONE || shortOfPower?(long)idle*WorkEnergy.QUARTERS_PER_FE:0;
             idleFe += supplied;
             if (!validSupply()) {
                 if (!retired) clearLights();
@@ -410,7 +448,23 @@ public final class PowerSystem {
             return available;
         }
 
-        @Override public int draw(int wanted) {
+        @Override public int draw(int wanted) {return payWork(wanted,true);}
+
+        private int payWork(int wanted,boolean gpu){
+            if(wanted<=0 || !validSupply())return 0;
+            demandQuarters+=(long)wanted*WorkEnergy.MODULAR_COST;
+            int before=supplied,previousCredit=workEnergy.credit();
+            int paid=workEnergy.pay(wanted,WorkEnergy.MODULAR_COST,this::drawFe);
+            if(gpu)gpuDraw+=supplied-before;else cpuDraw+=supplied-before;
+            shortOfPower|=paid<wanted;
+            if(workEnergy.credit()!=previousCredit){
+                cpu.getPersistentData().putInt("workEnergyCredit",workEnergy.credit());
+                cpu.setChanged();
+            }
+            return paid;
+        }
+
+        private int drawFe(int wanted) {
             int delivered = 0;
             for (var contact : controllers) {
                 if (!validSupply() || delivered == wanted) break;

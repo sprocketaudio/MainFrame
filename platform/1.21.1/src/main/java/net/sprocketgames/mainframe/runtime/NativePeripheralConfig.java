@@ -27,7 +27,8 @@ final class NativePeripheralConfig {
     private static final class Client {
         static void receive(PeripheralConfig.View view){
             var client=Minecraft.getInstance();
-            if(view.open())client.setScreen(new PeripheralConfigScreen(view,net.sprocketgames.mainframe.MachineMeasurements::chemicalName));
+            if(net.sprocketgames.mainframe.terminal.StationClient.receiveResourceInterface(view))return;
+            if(view.open()){ var screen=new PeripheralConfigScreen(view,net.sprocketgames.mainframe.MachineMeasurements::chemicalName); if(view.remote())screen.parent(client.screen); client.setScreen(screen); }
             else if(client.screen instanceof PeripheralConfigScreen screen)screen.receive(view);
         }
     }

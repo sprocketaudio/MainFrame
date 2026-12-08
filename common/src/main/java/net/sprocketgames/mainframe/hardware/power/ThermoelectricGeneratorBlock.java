@@ -41,6 +41,6 @@ final class ThermoelectricGeneratorBlock extends Block implements net.minecraft.
 
     @Override public void openMachineMenu(BlockState state,net.minecraft.server.level.ServerLevel level,
             net.minecraft.core.BlockPos pos,net.minecraft.server.level.ServerPlayer player){
-        if(level.getBlockEntity(pos) instanceof GeneratorNode node)node.inspect(level,player);
+        if(level.getBlockEntity(pos) instanceof GeneratorNode node)GeneratorWindow.open(level,player,node);
     }
 }

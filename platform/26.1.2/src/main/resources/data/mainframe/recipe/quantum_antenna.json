@@ -3,14 +3,14 @@
   "category": "redstone",
   "pattern": [
     "ESE",
-    "CAC",
+    "PAP",
     "ESE"
   ],
   "key": {
+    "A": "mainframe:antenna_element",
     "E": "minecraft:ender_pearl",
-    "S": "minecraft:shulker_shell",
-    "C": "minecraft:copper_ingot",
-    "A": "mainframe:antenna_element"
+    "P": "mainframe:advanced_integrated_circuit",
+    "S": "minecraft:shulker_shell"
   },
   "result": {
     "id": "mainframe:quantum_antenna",

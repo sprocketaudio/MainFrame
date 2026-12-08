@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gold_nugget",
+      "count": 2
+    },
+    {
+      "item": "mainframe:circuit_trace",
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "mainframe:integrated_circuit",
+    "count": 4
+  },
+  "work": 800
+}

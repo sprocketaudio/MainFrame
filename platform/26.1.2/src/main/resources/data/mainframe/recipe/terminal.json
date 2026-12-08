@@ -8,12 +8,13 @@
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "G": "minecraft:glass_pane",
+    "G": "mainframe:optical_lens",
     "R": "minecraft:redstone",
     "C": "mainframe:circuit_board",
     "S": "minecraft:smooth_stone_slab"
   },
   "result": {
-    "id": "mainframe:terminal"
+    "id": "mainframe:terminal",
+    "count": 1
   }
 }

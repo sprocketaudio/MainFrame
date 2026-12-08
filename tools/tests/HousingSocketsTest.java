@@ -45,12 +45,11 @@ public final class HousingSocketsTest {
             check(CableGeometry.hit(List.of(tip,BlockPos.ZERO.getCenter()),radius,false,terrain)!=null,
                     "A cable turning through the housing is still obstructed");
         }
-        var exit=new Vec3(.5,1.24,.56);
-        var floor=new Vec3(-.5,.05,.56);
-        var shoulder=CableGeometry.topShoulder(exit,floor,new Vec3(0,1,0));
-        check(shoulder.y==exit.y && shoulder.x<exit.x && shoulder.x>floor.x,
-                "Top socket curves sideways before descending");
-        check(CableGeometry.topShoulder(exit,floor,new Vec3(-1,0,0)).equals(exit),
+        var tip=new Vec3(.5,1.05,.56);
+        var exit=CableGeometry.routedExit(tip,new Vec3(0,1,0));
+        check(exit.x==tip.x && exit.z==tip.z && exit.y>tip.y && exit.y-tip.y<.06,
+                "Top socket keeps a short aligned exit");
+        check(CableGeometry.routedExit(tip,new Vec3(-1,0,0)).equals(tip.add(-.22,0,0)),
                 "Side socket keeps its original departure");
     }
     private static void checkRoutedCableUnits() {

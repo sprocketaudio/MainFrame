@@ -1,0 +1,9 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_overworld",
+  "features": [
+    "mainframe:palestone_formation",
+    "mainframe:palestone_outcrop"
+  ],
+  "step": "underground_ores"
+}

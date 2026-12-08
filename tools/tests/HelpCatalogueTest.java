@@ -42,7 +42,8 @@ public final class HelpCatalogueTest {
                 if(progress.expanded(group))throw new AssertionError("A new Help profile must have no expanded categories");
             progress.toggle(gettingStarted);
             progress.toggle(hardware);
-            progress.select("chapter.material_synthesis",11);
+            int synthesis=DesktopReference.CHAPTERS.stream().map(DesktopReference.Chapter::slug).toList().indexOf("material_synthesis");
+            progress.select("chapter.material_synthesis",synthesis);
             var tablet=new GuideProgress(root,player);
             if(!tablet.chapterId().equals("material_synthesis") || !tablet.article().equals("chapter.material_synthesis")
                     || !tablet.expanded(gettingStarted) || !tablet.expanded(hardware))
@@ -100,6 +101,13 @@ public final class HelpCatalogueTest {
                 translated(english, "mainframe.board." + layout.key());
             }
         }
+        var equipmentArticles=Set.of("power_generation","hardware.cpu","hardware.power","hardware.graphics",
+                "production.partitions","hardware.network","tablet");
+        if(!ids.containsAll(equipmentArticles)){
+            var missing=new HashSet<>(equipmentArticles);
+            missing.removeAll(ids);
+            throw new AssertionError("Missing equipment Help articles: "+missing);
+        }
         for(var group:DesktopReference.HelpGroup.values())
             if(group!=DesktopReference.HelpGroup.GETTING_STARTED
                     && (group!=DesktopReference.HelpGroup.INTEGRATIONS || !providers.isEmpty()) && !groups.contains(group))
@@ -112,10 +120,10 @@ public final class HelpCatalogueTest {
             if(DesktopReference.helpGroup(entries.stream().filter(entry->entry.id().equals(id)).findFirst().orElseThrow())
                     !=DesktopReference.HelpGroup.COMPUTING_HARDWARE)
                 throw new AssertionError(id+" should be in Computing hardware");
-        var chapterOrder=List.of("help_discovery","first_steps","furnaces","power","basic_automation","wiring",
-                "hardware","modular_computer","peripherals","operating_system","gpu_mining","material_synthesis",
+        var chapterOrder=List.of("help_discovery","first_steps","power","furnaces","basic_automation","wiring",
+                "electronics","hardware","modular_computer","peripherals","operating_system","gpu_mining","material_synthesis",
                 "advanced_automation","monitoring","beyond_foundations");
-        if(DesktopReference.CHAPTERS.size()!=chapterOrder.size())throw new AssertionError("Expected 15 ordered guide chapters");
+        if(DesktopReference.CHAPTERS.size()!=chapterOrder.size())throw new AssertionError("Expected 16 ordered guide chapters");
         var chapters=DesktopReference.chapters();
         for(int i=0;i<chapterOrder.size();i++){
             var chapter=DesktopReference.CHAPTERS.get(i);
@@ -170,9 +178,12 @@ public final class HelpCatalogueTest {
             var english = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
             int base = check(english, List.of());
             int full = check(english, List.of("ae2", "create", "mekanism"));
-            if(check(english,List.of("ae2"))!=99)throw new AssertionError("Unexpected AE2 catalogue size");
-            if(base!=97 || full!=107)throw new AssertionError("Unexpected reference catalogue sizes: "+base+" / "+full);
+            if(check(english,List.of("ae2"))!=104)throw new AssertionError("Unexpected AE2 catalogue size");
+            if(base!=102 || full!=112)throw new AssertionError("Unexpected reference catalogue sizes: "+base+" / "+full);
             chapterProgress();
+            long revision=HelpIndexCache.revision();
+            HelpIndexCache.invalidate();
+            if(HelpIndexCache.revision()!=revision+1)throw new AssertionError("Help reload must invalidate cached indexes");
             var guide=StationView.guide(UUID.randomUUID(),UUID.randomUUID(),List.of());
             if(!guide.guideOnly() || !guide.programs().isEmpty() || !guide.selectedProgram().isEmpty()
                     || guide.production()!=null || guide.hardware()!=null || guide.powered())

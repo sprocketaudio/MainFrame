@@ -71,7 +71,6 @@ def junctions():
 def generate_networking():
     junctions()
     cable_items()
-    junction_recipes()
 
 
 def cable_items():
@@ -80,17 +79,6 @@ def cable_items():
                          ("fibre_cable", "fibre_cable"), ("patch_lead", "network_cable_jacket"),
                          ("display_patch_lead", "display_cable_jacket")):
         item(name, cable_model(ref(jacket), patch=name.endswith("patch_lead")))
-
-
-def junction_recipes():
-    for version in ("1.21.1", "26.1.2"):
-        recipes = ROOT / "platform" / version / "src/main/resources/data/mainframe/recipe"
-        for family, name in (("display", "freestanding_display_bus"), ("network", "freestanding_network_switch")):
-            keys = {"C": "mainframe:" + family + "_cable", "B": "mainframe:circuit_board", "I": "minecraft:iron_ingot"}
-            if version == "1.21.1":
-                keys = {k: {"item": v} for k, v in keys.items()}
-            write_json(recipes / (name + ".json"), {"type": "minecraft:crafting_shaped", "category": "redstone",
-                       "pattern": ["CCC", "CBC", "I I"], "key": keys, "result": {"id": "mainframe:" + name}})
 
 
 if __name__ == "__main__":

@@ -14,6 +14,23 @@ import net.sprocketgames.mainframe.core.PortLimits.Family;
 public final class PortEditor {
     private PortEditor() {}
 
+    public static boolean selectFilter(ConfiguredPort port,int button,String id){
+        if(port==null || !PortMenuData.validButton(button) || button==PortMenuData.RELEASE || PortMenuData.operation(button)!=0)return false;
+        var family=PortMenuData.family(button);
+        if(family==Family.ENERGY || family==Family.CHEMICAL && !port.supportsChemicals())return false;
+        var reading=switch(family){
+            case ITEM -> net.sprocketgames.mainframe.core.StarterRule.Input.ITEM_COUNT;
+            case FLUID -> net.sprocketgames.mainframe.core.StarterRule.Input.STORED_FLUID;
+            case CHEMICAL -> net.sprocketgames.mainframe.core.StarterRule.Input.MEKANISM_CHEMICAL;
+            default -> throw new IllegalStateException();
+        };
+        if(id.isBlank() || id.equals("minecraft:air") || id.equals("minecraft:empty") || id.equals("mekanism:empty")
+                || id.startsWith("minecraft:flowing_") || !net.sprocketgames.mainframe.terminal.StationPlatform.resourceExists(reading,id)
+                || !port.limits().edit(family,0,id))return false;
+        port.takeControl();
+        return true;
+    }
+
     public static ConfiguredPort resolve(ServerLevel level, StarterNetwork network, UUID binding, UUID actor, Block interfaceBlock) {
         if (network == null || binding == null || !network.valid()) return null;
         if(network.linked())return network.linkedPort(binding,actor);

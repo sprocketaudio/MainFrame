@@ -3,21 +3,21 @@
   "category": "redstone",
   "pattern": [
     "ESE",
-    "CAC",
+    "PAP",
     "ESE"
   ],
   "key": {
+    "A": {
+      "item": "mainframe:antenna_element"
+    },
     "E": {
       "item": "minecraft:ender_pearl"
     },
+    "P": {
+      "item": "mainframe:advanced_integrated_circuit"
+    },
     "S": {
       "item": "minecraft:shulker_shell"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "A": {
-      "item": "mainframe:antenna_element"
     }
   },
   "result": {

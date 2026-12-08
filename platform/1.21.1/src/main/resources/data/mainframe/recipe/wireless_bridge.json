@@ -4,23 +4,24 @@
   "pattern": [
     " A ",
     "CWC",
-    " G "
+    " P "
   ],
   "key": {
     "A": {
-      "item": "minecraft:amethyst_shard"
+      "item": "mainframe:advanced_integrated_circuit"
     },
     "C": {
-      "item": "minecraft:copper_ingot"
+      "item": "mainframe:antenna_element"
     },
     "W": {
       "item": "mainframe:network_switch"
     },
-    "G": {
-      "item": "minecraft:gold_ingot"
+    "P": {
+      "item": "mainframe:conductive_plate"
     }
   },
   "result": {
-    "id": "mainframe:wireless_bridge"
+    "id": "mainframe:wireless_bridge",
+    "count": 1
   }
 }

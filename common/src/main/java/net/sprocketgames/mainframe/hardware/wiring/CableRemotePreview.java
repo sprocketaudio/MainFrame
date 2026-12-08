@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 
-/** Predict locally whenever possible. Ask for the authoritative path if only the server witnessed part of it. */
+/** Preview the same server-side geometry used for installation. */
 final class CableRemotePreview {
     private static final Map<UUID,Integer> lastRequest=new HashMap<>();
     private CableRemotePreview(){}
@@ -73,7 +73,7 @@ final class CableRemotePreview {
         var hand=CableDraft.hand(actor);
         if(hand==null || actor.isSpectator())return;
         var draft=CableDraft.active(actor,actor.getItemInHand(hand));
-        if(draft==null || draft.kind().patch() || !draft.token().equals(ask.token) || draft.pins().size()!=ask.pins)return;
+        if(draft==null || !draft.token().equals(ask.token) || draft.pins().size()!=ask.pins)return;
         Integer last=lastRequest.get(actor.getUUID());
         if(last!=null && actor.tickCount>=last && actor.tickCount-last<5)return;
         lastRequest.put(actor.getUUID(),actor.tickCount);
@@ -86,7 +86,7 @@ final class CableRemotePreview {
         if(dest!=null){if(dest.index()!=t.port)return;}
         else {
             if(t.port!=-1 || t.face!=hit.getDirection() || CableRoutes.endpoint(state,CableRoutes.Domain.NETWORK)
-                    || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY))return;
+                    || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY) || PowerSockets.endpoint(state) || kind.patch())return;
             var actual=CableGeometry.pin(hit,kind);
             if(!(actual.position().distanceToSqr(t.point)<=.04))return;
             pin=new CableGeometry.Pin(t.point,t.face);
@@ -113,7 +113,7 @@ final class CableRemotePreview {
 
     static CableGeometry.Plan fallback(Level world,CableDraft draft,WireMap.Port destination,CableGeometry.Pin surface,CableGeometry.Plan local) {
         var target=Target.of(destination,surface,draft.kind());
-        return target==null?local:Client.fallback(world,draft,target,local);
+        return target==null?local:Client.fallback(world,draft,target);
     }
 
     static void clear() {
@@ -128,7 +128,8 @@ final class CableRemotePreview {
         private static Reply received;
         private static long nextRequest,receivedAt;
         private static int serial;
-        static CableGeometry.Plan fallback(Level level,CableDraft draft,Target target,CableGeometry.Plan local) {
+        private static final CableGeometry.Plan CHECKING = new CableGeometry.Plan(List.of(),0,null,-1,"checking_route",List.of());
+        static CableGeometry.Plan fallback(Level level,CableDraft draft,Target target) {
             long tick=level.getGameTime();
             if(pending==null || !pending.token.equals(draft.token())){
                 pending=null;received=null;nextRequest=tick;
@@ -142,7 +143,7 @@ final class CableRemotePreview {
                 if(player!=null)player.connection.send(new ServerboundCustomPayloadPacket(pending));
                 nextRequest=tick+8;matches=true;
             }
-            return matches && received!=null && tick-receivedAt<=24?received.plan:local;
+            return matches && received!=null && tick-receivedAt<=24?received.plan:CHECKING;
         }
         static void receive(Reply reply) {
             if(pending!=null && reply.token.equals(pending.token) && reply.serial==pending.serial) {

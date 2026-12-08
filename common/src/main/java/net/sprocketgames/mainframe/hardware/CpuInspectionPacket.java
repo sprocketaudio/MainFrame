@@ -10,9 +10,12 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.sprocketgames.mainframe.terminal.StationPlatform;
 
-record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) implements CustomPacketPayload {
+record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows, String article) implements CustomPacketPayload {
+    CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) {
+        this(control,action,rows,"");
+    }
     enum Action { OPEN, UPDATE, CLOSE }
-    enum Tone { SECTION, VALUE, READY, ABSENT, WARNING, ERROR, DETAIL }
+    enum Tone { SECTION, VALUE, READY, ABSENT, WARNING, ERROR, DETAIL, METER }
     record Row(boolean system, Tone tone, String label, Component value, BlockPos target) {
         Row(boolean system,Tone tone,String label,Component value){this(system,tone,label,value,null);}
     }
@@ -20,6 +23,7 @@ record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) impl
     static final StreamCodec<RegistryFriendlyByteBuf,CpuInspectionPacket> CODEC = StreamCodec.of((b,p) -> {
         b.writeBlockPos(p.control);
         b.writeEnum(p.action);
+        b.writeUtf(p.article,64);
         b.writeVarInt(p.rows.size());
         for (var row : p.rows) {
             b.writeBoolean(row.system);
@@ -32,12 +36,13 @@ record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) impl
     }, b -> {
         var pos = b.readBlockPos();
         var action = b.readEnum(Action.class);
+        var article = b.readUtf(64);
         int count = b.readVarInt();
         if (count < 0 || count > 64) throw new IllegalArgumentException("Invalid CPU inspection row count");
         var rows = new ArrayList<Row>(count);
         for (int i = 0; i < count; i++) rows.add(new Row(b.readBoolean(), b.readEnum(Tone.class),
                 b.readUtf(64), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean()?b.readBlockPos():null));
-        return new CpuInspectionPacket(pos, action, List.copyOf(rows));
+        return new CpuInspectionPacket(pos, action, List.copyOf(rows),article);
     });
     public Type<CpuInspectionPacket> type() { return TYPE; }
 

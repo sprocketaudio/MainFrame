@@ -27,10 +27,12 @@ final class ComputerService {
     private ComputerService() {}
     static void invalidate(ServerLevel level) { TOPOLOGY.merge(level,1L,Long::sum); }
     static void edited(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && classify(event.getPlacedBlock()) != WiredNetwork.Node.EMPTY) invalidate(level);
+        if (event.getLevel() instanceof ServerLevel level && (classify(event.getPlacedBlock()) != WiredNetwork.Node.EMPTY
+                || net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(event.getPlacedBlock()))) invalidate(level);
     }
     static void broken(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
-        if (event.getLevel() instanceof ServerLevel level && classify(event.getState()) != WiredNetwork.Node.EMPTY) invalidate(level);
+        if (event.getLevel() instanceof ServerLevel level && (classify(event.getState()) != WiredNetwork.Node.EMPTY
+                || net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(event.getState()))) invalidate(level);
     }
     static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) { QUEUES.remove(event.getServer()); }
     static void schedule(DeviceEntity device) {
@@ -116,8 +118,7 @@ final class ComputerService {
         if (!cpu.permits(actor)) { fail(cpu,5); return; }
         long tick=level.getGameTime();
         if(cpu.starterPower().availableWork(tick)==0)return;
-        if (!cpu.spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { fail(cpu,6); return; }
-        cpu.starterPower().worked(tick,1,true);
+        if (cpu.spendStarterWork(1,true)==0) { fail(cpu,6); return; }
         var network = route(cpu);
         if (network.status() != WiredNetwork.Status.READY) { fail(cpu,network.status()==WiredNetwork.Status.BRANCHED?7:4); return; }
         var sensor=network.endpoint(cpu.controller.sensor,true,actor);

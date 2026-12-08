@@ -39,6 +39,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     private boolean asserted;
     private boolean controlled;
     final net.sprocketgames.mainframe.core.PortLimits limits = new net.sprocketgames.mainframe.core.PortLimits();
+    private final long[] lastCommittedTransfers=new long[net.sprocketgames.mainframe.core.PortLimits.Family.values().length];
     @Override public net.sprocketgames.mainframe.core.PortLimits limits() { return limits; }
     @Override public boolean isResourcePort() { return role()==DeviceBlock.Role.INTERFACE; }
     private final net.sprocketgames.mainframe.runtime.ResourcePortName portName = new net.sprocketgames.mainframe.runtime.ResourcePortName();
@@ -285,8 +286,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (!rule.enabled) { NetworkRuntime.unwatch(this); closeLast(); return; }
         long tick=level.getGameTime();
         if(power.availableWork(tick)==0){nextRun=tick+1;return;}
-        if (!spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { rule.fault(6); NetworkRuntime.unwatch(this); closeLast(); return; }
-        power.worked(tick,1,true);
+        if (spendStarterWork(1,true)==0) { rule.fault(6); NetworkRuntime.unwatch(this); closeLast(); return; }
         if (!refresh()) { rule.fault(network!=null && network.status()==WiredNetwork.Status.BRANCHED?7:4); closeLast(); return; }
         var sensor = network.endpoint(rule.sensor,true,owner);
         var actuator = network.endpoint(rule.actuator,false,owner);
@@ -480,8 +480,13 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
                 && world.getBlockEntity(commandActuator) instanceof DeviceEntity actuator
                 && actuator.attachedGate==this && AccessPolicy.teammate(actuator.owner,commandActor);
     }
+    long lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family family) {
+        return lastCommittedTransfers[family.ordinal()];
+    }
     void measured(net.sprocketgames.mainframe.core.PortLimits.Family family, long count) {
-        if (limits.commit(family,level.getGameTime(),count)) setChanged();
+        long tick=level.getGameTime();
+        if(count>0 && tick>=0)lastCommittedTransfers[family.ordinal()]=count;
+        if (limits.commit(family,tick,count)) setChanged();
     }
 
     @Override protected void saveAdditional(CompoundTag n, HolderLookup.Provider registries) {
@@ -503,6 +508,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         }
         if (role() != DeviceBlock.Role.COMPUTER) return;
         n.putInt("mainframe_starter_fe",power.stored());
+        n.putInt(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY,power.workCredit());
         n.putByteArray("addresses", addresses.encode().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         n.putBoolean("Enabled", rule.enabled);
         if (rule.sensor != null) n.putUUID("Sensor", rule.sensor);
@@ -531,7 +537,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         }
         if (role() != DeviceBlock.Role.COMPUTER) return;
         writeMigratedCharge=!n.contains("mainframe_starter_fe") && n.getInt("Format")==1 && n.hasUUID("Device");
-        power.restore(writeMigratedCharge ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : n.getInt("mainframe_starter_fe"));
+        power.restore(writeMigratedCharge ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : n.getInt("mainframe_starter_fe"),
+                n.getInt(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY));
         addresses.restore(n.contains("addresses",net.minecraft.nbt.Tag.TAG_BYTE_ARRAY)
                 ? new String(n.getByteArray("addresses"),java.nio.charset.StandardCharsets.UTF_8) : n.getString("addresses"));
         rule.sensor = n.hasUUID("Sensor") ? n.getUUID("Sensor") : null;

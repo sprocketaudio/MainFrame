@@ -96,6 +96,20 @@ public final class CpuLifecycle {
         return match;
     }
 
+    static HardwareSurvey.Fault peripheralFault(ServerLevel level,HardwareSurvey.Pos point,
+                                               HardwareSurvey.Category category,java.util.UUID actor){
+        var candidates=BY_CHUNK.get(new Chunk(level,InspectionLocation.block(point)));
+        if(candidates==null)return null;
+        var key=new HardwareSurvey.AssemblyKey(category,point);
+        for(var cpu:candidates){
+            var result=report(cpu,actor);
+            if(result==null)continue;
+            var fault=result.inspection().assemblyFaults().get(key);
+            if(fault!=null)return fault;
+        }
+        return null;
+    }
+
     // Physical inspection can still identify a card when its computer failed POST.
     static CpuEntity graphicsInspectionHost(ServerLevel level,HardwareSurvey.Pos point){
         var candidates=BY_CHUNK.get(new Chunk(level,new BlockPos(point.x(),point.y(),point.z())));

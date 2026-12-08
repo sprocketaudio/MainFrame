@@ -22,14 +22,7 @@ final class CpuParts {
         Port(Properties props) { super(props); registerDefaultState(defaultBlockState().setValue(BlockStateProperties.FACING,Direction.NORTH)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) { b.add(BlockStateProperties.FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-            var face=ctx.getClickedFace();
-            if(face==Direction.UP){
-                var look=ctx.getHorizontalDirection();
-                var hit=ctx.getClickLocation();
-                var centre=ctx.getClickedPos().getCenter();
-                double forward=(hit.x-centre.x)*look.getStepX()+(hit.z-centre.z)*look.getStepZ();
-                if(forward>0)face=look.getOpposite();
-            }
+            var face=FloorPlacement.facePlayer(ctx,0,ctx.getClickedFace());
             return defaultBlockState().setValue(BlockStateProperties.FACING,face);
         }
     }
@@ -44,13 +37,70 @@ final class CpuParts {
         }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) { b.add(ALONG_X,START,END); }
         @Override protected BlockState initial(BlockPlaceContext ctx) {
-            return defaultBlockState().setValue(ALONG_X,ctx.getHorizontalDirection().getAxis()==Direction.Axis.X);
+            boolean alongX=ctx.getHorizontalDirection().getAxis()==Direction.Axis.X;
+            if(ctx.getLevel() instanceof net.minecraft.server.level.ServerLevel world
+                    && ctx.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player){
+                alongX=placementAxis(world,player,ctx.getClickedPos(),alongX);
+            }
+            return defaultBlockState().setValue(ALONG_X,alongX);
         }
         @Override protected BlockState connect(BlockState s, Direction face, BlockState n, BlockGetter l, BlockPos pos) {
             var axis=s.getValue(ALONG_X)?Direction.Axis.X:Direction.Axis.Z;
             if(face.getAxis()!=axis)return s;
             boolean joined=n.is(this) && n.getValue(ALONG_X)==s.getValue(ALONG_X);
             return s.setValue(face.getAxisDirection()==Direction.AxisDirection.NEGATIVE?START:END,!joined);
+        }
+        @Override public void setPlacedBy(net.minecraft.world.level.Level level,BlockPos pos,BlockState state,
+                                          net.minecraft.world.entity.LivingEntity placer,net.minecraft.world.item.ItemStack stack) {
+            if(!(level instanceof net.minecraft.server.level.ServerLevel world)
+                    || !(placer instanceof net.minecraft.server.level.ServerPlayer player))return;
+            boolean alongX=state.getValue(ALONG_X);
+            for(var face:Direction.Plane.HORIZONTAL){
+                if((face.getAxis()==Direction.Axis.X)!=alongX)continue;
+                var adjacent=pos.relative(face);
+                if(!net.sprocketgames.mainframe.runtime.LoadedWorld.loaded(world,adjacent))continue;
+                var neighbor=world.getBlockState(adjacent);
+                if(neighbor.is(this) && neighbor.getValue(ALONG_X)!=alongX && canRotate(world,player,adjacent,neighbor))
+                    align(world,adjacent,alongX);
+            }
+        }
+        private boolean placementAxis(net.minecraft.server.level.ServerLevel world,net.minecraft.server.level.ServerPlayer player,
+                                      BlockPos pos,boolean preferred){
+            boolean alongX=preferred;
+            int best=0;
+            for(var face:Direction.Plane.HORIZONTAL){
+                boolean candidate=face.getAxis()==Direction.Axis.X;
+                var adjacent=pos.relative(face);
+                if(!net.sprocketgames.mainframe.runtime.LoadedWorld.loaded(world,adjacent))continue;
+                var neighbor=world.getBlockState(adjacent);
+                if(!neighbor.is(this))continue;
+                int score=neighbor.getValue(ALONG_X)==candidate?4:canRotate(world,player,adjacent,neighbor)?2:0;
+                if(candidate==preferred && score>0)score++;
+                if(score>best){best=score;alongX=candidate;}
+            }
+            return alongX;
+        }
+        private boolean canRotate(net.minecraft.server.level.ServerLevel world,net.minecraft.server.level.ServerPlayer player,
+                                  BlockPos pos,BlockState state){
+            if(!net.sprocketgames.mainframe.runtime.AccessPolicy.mayBuild(player,world,pos))return false;
+            boolean alongX=state.getValue(ALONG_X);
+            var direction=alongX?Direction.EAST:Direction.SOUTH;
+            for(var side:new Direction[]{direction,direction.getOpposite()}){
+                var adjacent=pos.relative(side);
+                if(!net.sprocketgames.mainframe.runtime.LoadedWorld.loaded(world,adjacent))return false;
+                var neighbor=world.getBlockState(adjacent);
+                if(neighbor.is(this) && neighbor.getValue(ALONG_X)==alongX)return false;
+            }
+            return true;
+        }
+        private void align(net.minecraft.server.level.ServerLevel world,BlockPos pos,boolean alongX){
+            var state=world.getBlockState(pos).setValue(ALONG_X,alongX).setValue(START,true).setValue(END,true);
+            for(var face:Direction.Plane.HORIZONTAL){
+                var adjacent=pos.relative(face);
+                if(net.sprocketgames.mainframe.runtime.LoadedWorld.loaded(world,adjacent))
+                    state=connect(state,face,world.getBlockState(adjacent),world,adjacent);
+            }
+            world.setBlock(pos,state,Block.UPDATE_ALL);
         }
     }
 

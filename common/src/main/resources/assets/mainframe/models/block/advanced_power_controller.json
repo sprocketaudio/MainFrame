@@ -1,6 +1,7 @@
 {
   "parent": "mainframe:block/power_controller",
   "textures": {
+    "steel": "mainframe:block/tier2_gold_steel",
     "accent": "mainframe:block/supply_oxide",
     "indicator": "mainframe:block/supply_red"
   }

@@ -2,19 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
+    " B ",
     "CCC",
-    "TTT"
+    "SSS"
   ],
   "key": {
+    "B": {
+      "item": "mainframe:circuit_board"
+    },
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "T": {
+    "S": {
       "item": "minecraft:smooth_stone"
     }
   },
   "result": {
     "id": "mainframe:motherboard_tile",
-    "count": 12
+    "count": 32
   }
 }

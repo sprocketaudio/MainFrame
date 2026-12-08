@@ -15,7 +15,24 @@
   "rewards": {
     "recipes": [
       "mainframe:circuit_trace",
-      "mainframe:battery_cell"
+      "mainframe:actuator",
+      "mainframe:attachment_connector",
+      "mainframe:concealed_display_cable",
+      "mainframe:concealed_network_cable",
+      "mainframe:configuration_floppy",
+      "mainframe:coolant_pipe",
+      "mainframe:cooling_fin",
+      "mainframe:display_cable",
+      "mainframe:display_patch_lead",
+      "mainframe:guide_tablet",
+      "mainframe:hardware_casing",
+      "mainframe:hardware_inspection_casing",
+      "mainframe:network_cable",
+      "mainframe:patch_lead",
+      "mainframe:power_cable",
+      "mainframe:power_distributor",
+      "mainframe:sensor",
+      "mainframe:wiring_tool"
     ]
   }
 }

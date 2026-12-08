@@ -37,8 +37,18 @@ public final class Mainframe {
 
     static final DeferredBlock<Block> SYNTHESISER = block("material_synthesiser", p -> new MachineBlock(p,false));
     static final DeferredBlock<Block> FURNACE = block("induction_furnace", p -> new MachineBlock(p,true));
+    private static final DeferredBlock<Block> INJECTOR = block("reagent_injector",
+            net.sprocketgames.mainframe.manufacturing.NativeInjector.Housing::new);
+    private static final DeferredBlock<Block> EXTRACTOR = block("mineral_extractor",
+            properties -> new MachineBlock(properties,false,true));
+    private static final DeferredBlock<Block> PRESS = block("industrial_press",
+            properties -> new MachineBlock(properties,net.sprocketgames.mainframe.manufacturing.MachineKind.PRESS));
+    private static final DeferredBlock<Block> LASER = block("laser_fabricator",
+            properties -> new MachineBlock(properties,net.sprocketgames.mainframe.manufacturing.MachineKind.LASER));
+    public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<net.sprocketgames.mainframe.manufacturing.NativeInjector>> INJECTOR_ENTITY =
+            ENTITIES.register("reagent_injector", () -> BlockEntityType.Builder.of(net.sprocketgames.mainframe.manufacturing.NativeInjector::new,INJECTOR.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeMachine>> MACHINES = ENTITIES.register(
-            "manufacturing", () -> BlockEntityType.Builder.of(NativeMachine::new,SYNTHESISER.get(),FURNACE.get()).build(null));
+            "manufacturing", () -> BlockEntityType.Builder.of(NativeMachine::new,SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get(),PRESS.get(),LASER.get()).build(null));
     public Mainframe(IEventBus bus, net.neoforged.fml.ModContainer container) {
         net.sprocketgames.mainframe.runtime.NetworkConfig.register(container);
         HardwareBlocks.register(bus, Mainframe::block);
@@ -48,8 +58,18 @@ public final class Mainframe {
         net.sprocketgames.mainframe.hardware.display.DisplayRegistration.install(bus);
         net.sprocketgames.mainframe.hardware.wiring.WireRegistration.install(bus);
         NativeMachine.install(bus);
+        bus.addListener(net.sprocketgames.mainframe.manufacturing.NativeInjector::capabilities);
         BLOCKS.register(bus);
+        net.sprocketgames.mainframe.Geology.register(bus, (id, factory) -> block(id, factory), ITEMS);
         net.sprocketgames.mainframe.ElectronicsComponents.register(ITEMS);
+        ITEMS.register("precision_pickaxe", () -> new PickaxeItem(Tiers.DIAMOND, new Item.Properties()) {
+            @Override public boolean supportsEnchantment(net.minecraft.world.item.ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
+                return !enchantment.is(net.minecraft.world.item.enchantment.Enchantments.FORTUNE) && super.supportsEnchantment(stack,enchantment);
+            }
+            @Override public net.minecraft.world.item.enchantment.ItemEnchantments getAllEnchantments(net.minecraft.world.item.ItemStack stack, net.minecraft.core.HolderLookup.RegistryLookup<net.minecraft.world.item.enchantment.Enchantment> lookup){
+                return net.sprocketgames.mainframe.hardware.PrecisionPickaxe.withSilkTouch(stack,lookup);
+            }
+        });
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
@@ -68,7 +88,8 @@ public final class Mainframe {
 
     private static DeferredBlock<Block> block(String name, Function<BlockBehaviour.Properties, Block> factory) {
         var result = BLOCKS.register(name, () -> factory.apply(BlockBehaviour.Properties.of().strength(2)));
-        if (!net.sprocketgames.mainframe.hardware.NetworkHardware.retired(name)) ITEMS.registerSimpleBlockItem(result);
+        if (name.equals("network_cable")) ITEMS.registerSimpleItem(name);
+        else if (!net.sprocketgames.mainframe.hardware.NetworkHardware.retired(name)) ITEMS.registerSimpleBlockItem(result);
         return result;
     }
 

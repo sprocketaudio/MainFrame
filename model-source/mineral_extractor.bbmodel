@@ -1,0 +1,1193 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "mineral_extractor",
+  "parent": "minecraft:block/block",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "name": "mineral_extractor_1",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2.5,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "99056af7-44d6-573f-9dc1-f516d9c63cc6",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            0,
+            13.5,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            13.5,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            13.5,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            13.5,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_2",
+      "from": [
+        0,
+        2.5,
+        11
+      ],
+      "to": [
+        16,
+        14,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "2c9d212a-b9dd-5ea5-adec-0a742b28eaa6",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            5
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            11,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            0,
+            2,
+            16,
+            13.5
+          ],
+          "texture": 3
+        },
+        "south": {
+          "uv": [
+            0,
+            2,
+            16,
+            13.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            11,
+            2,
+            16,
+            13.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            2,
+            5,
+            13.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_3",
+      "from": [
+        0,
+        2.5,
+        2
+      ],
+      "to": [
+        4,
+        15,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "69f58c02-7577-5dcb-8124-4c83589d1701",
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            5,
+            4,
+            14
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            2,
+            4,
+            11
+          ],
+          "texture": 4
+        },
+        "north": {
+          "uv": [
+            12,
+            1,
+            16,
+            13.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            1,
+            4,
+            13.5
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            2,
+            1,
+            11,
+            13.5
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            5,
+            1,
+            14,
+            13.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_4",
+      "from": [
+        12,
+        2.5,
+        2
+      ],
+      "to": [
+        16,
+        15,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c1edd21d-4ee1-5d02-a2ba-7912dcfe9f6a",
+      "faces": {
+        "down": {
+          "uv": [
+            12,
+            5,
+            16,
+            14
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            12,
+            2,
+            16,
+            11
+          ],
+          "texture": 4
+        },
+        "north": {
+          "uv": [
+            0,
+            1,
+            4,
+            13.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            12,
+            1,
+            16,
+            13.5
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            2,
+            1,
+            11,
+            13.5
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            5,
+            1,
+            14,
+            13.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_5",
+      "from": [
+        0.5,
+        15,
+        4
+      ],
+      "to": [
+        3.5,
+        16,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "0aacf97f-9c51-55d1-b2ce-f05549b2b698",
+      "faces": {
+        "down": {
+          "uv": [
+            0.5,
+            5,
+            3.5,
+            12
+          ],
+          "texture": 4
+        },
+        "up": {
+          "uv": [
+            0.5,
+            4,
+            3.5,
+            11
+          ],
+          "texture": 4
+        },
+        "north": {
+          "uv": [
+            12.5,
+            0,
+            15.5,
+            1
+          ],
+          "texture": 4
+        },
+        "south": {
+          "uv": [
+            0.5,
+            0,
+            3.5,
+            1
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            11,
+            1
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            12,
+            1
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_6",
+      "from": [
+        12.5,
+        15,
+        4
+      ],
+      "to": [
+        15.5,
+        16,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "fcd1856d-1fe7-5a98-ac6c-b5a3c9e0f5a1",
+      "faces": {
+        "down": {
+          "uv": [
+            12.5,
+            5,
+            15.5,
+            12
+          ],
+          "texture": 4
+        },
+        "up": {
+          "uv": [
+            12.5,
+            4,
+            15.5,
+            11
+          ],
+          "texture": 4
+        },
+        "north": {
+          "uv": [
+            0.5,
+            0,
+            3.5,
+            1
+          ],
+          "texture": 4
+        },
+        "south": {
+          "uv": [
+            12.5,
+            0,
+            15.5,
+            1
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            11,
+            1
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            12,
+            1
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_7",
+      "from": [
+        4,
+        12,
+        3
+      ],
+      "to": [
+        12,
+        14,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "6352ac7e-5eed-56b3-8a27-7ae71fdefcab",
+      "faces": {
+        "down": {
+          "uv": [
+            4,
+            5,
+            12,
+            13
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            4,
+            3,
+            12,
+            11
+          ],
+          "texture": 4
+        },
+        "north": {
+          "uv": [
+            4,
+            2,
+            12,
+            4
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            4,
+            2,
+            12,
+            4
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            3,
+            2,
+            11,
+            4
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            2,
+            13,
+            4
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_8",
+      "from": [
+        5,
+        14,
+        6
+      ],
+      "to": [
+        11,
+        15,
+        12
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "5c2ff4a6-b035-5e08-a297-31633ec9a82f",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            4,
+            11,
+            10
+          ],
+          "texture": 4
+        },
+        "up": {
+          "uv": [
+            5,
+            6,
+            11,
+            12
+          ],
+          "texture": 4
+        },
+        "north": {
+          "uv": [
+            5,
+            1,
+            11,
+            2
+          ],
+          "texture": 4
+        },
+        "south": {
+          "uv": [
+            5,
+            1,
+            11,
+            2
+          ],
+          "texture": 4
+        },
+        "west": {
+          "uv": [
+            6,
+            1,
+            12,
+            2
+          ],
+          "texture": 4
+        },
+        "east": {
+          "uv": [
+            4,
+            1,
+            10,
+            2
+          ],
+          "texture": 4
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_9",
+      "from": [
+        3,
+        2.5,
+        1
+      ],
+      "to": [
+        5,
+        5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "700da251-6a18-57ac-8e13-fe25329fdd3f",
+      "faces": {
+        "down": {
+          "uv": [
+            3,
+            5,
+            5,
+            15
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            3,
+            1,
+            5,
+            11
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            11,
+            11,
+            13,
+            13.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            3,
+            11,
+            5,
+            13.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            11,
+            11,
+            13.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            11,
+            15,
+            13.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_10",
+      "from": [
+        11,
+        2.5,
+        1
+      ],
+      "to": [
+        13,
+        5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "d9cb74aa-47a8-50c7-99ef-47c700eff430",
+      "faces": {
+        "down": {
+          "uv": [
+            11,
+            5,
+            13,
+            15
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            11,
+            1,
+            13,
+            11
+          ],
+          "texture": 0
+        },
+        "north": {
+          "uv": [
+            3,
+            11,
+            5,
+            13.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            11,
+            11,
+            13,
+            13.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            11,
+            11,
+            13.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            5,
+            11,
+            15,
+            13.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_11",
+      "from": [
+        5,
+        2.5,
+        5
+      ],
+      "to": [
+        11,
+        3.5,
+        11
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "f6fb35d1-e7f8-5365-bb2d-2e3576dbf7d4",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5,
+            12.5,
+            11,
+            13.5
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            5,
+            12.5,
+            11,
+            13.5
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            5,
+            12.5,
+            11,
+            13.5
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            5,
+            12.5,
+            11,
+            13.5
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_12",
+      "from": [
+        5,
+        2.5,
+        1
+      ],
+      "to": [
+        11,
+        3,
+        5
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "c76a8a5b-e42c-5e52-865b-38c0f7510702",
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            11,
+            11,
+            15
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            5,
+            1,
+            11,
+            5
+          ],
+          "texture": 2
+        },
+        "north": {
+          "uv": [
+            5,
+            13,
+            11,
+            13.5
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            5,
+            13,
+            11,
+            13.5
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            1,
+            13,
+            5,
+            13.5
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            11,
+            13,
+            15,
+            13.5
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_13",
+      "from": [
+        4.5,
+        12.4,
+        2.99
+      ],
+      "to": [
+        11.5,
+        13.65,
+        2.99
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e475bdee-06ae-50a8-a968-9cfef0709351",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 5
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_14",
+      "from": [
+        4,
+        4.5,
+        5.75
+      ],
+      "to": [
+        12,
+        11.5,
+        5.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "63abdeaa-2cb1-5deb-ab8f-453bc1d23df5",
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 6
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_15",
+      "from": [
+        4,
+        10.19,
+        5.75
+      ],
+      "to": [
+        12,
+        10.19,
+        9.75
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "aff8142d-aba9-5084-b3fa-41cb922aabb1",
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 7
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_16",
+      "from": [
+        11.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        13.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "ee29b46a-2c97-5b8c-a9cd-2a9cf6475fa9",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 9
+        }
+      }
+    },
+    {
+      "name": "mineral_extractor_17",
+      "from": [
+        2.25,
+        11.25,
+        16.015
+      ],
+      "to": [
+        4.75,
+        13.75,
+        16.015
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "afb84f33-bc9d-53b7-81fa-8dd41b9423f1",
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 8
+        }
+      }
+    }
+  ],
+  "outliner": [
+    "99056af7-44d6-573f-9dc1-f516d9c63cc6",
+    "2c9d212a-b9dd-5ea5-adec-0a742b28eaa6",
+    "69f58c02-7577-5dcb-8124-4c83589d1701",
+    "c1edd21d-4ee1-5d02-a2ba-7912dcfe9f6a",
+    "0aacf97f-9c51-55d1-b2ce-f05549b2b698",
+    "fcd1856d-1fe7-5a98-ac6c-b5a3c9e0f5a1",
+    "6352ac7e-5eed-56b3-8a27-7ae71fdefcab",
+    "5c2ff4a6-b035-5e08-a297-31633ec9a82f",
+    "700da251-6a18-57ac-8e13-fe25329fdd3f",
+    "d9cb74aa-47a8-50c7-99ef-47c700eff430",
+    "f6fb35d1-e7f8-5365-bb2d-2e3576dbf7d4",
+    "c76a8a5b-e42c-5e52-865b-38c0f7510702",
+    "e475bdee-06ae-50a8-a968-9cfef0709351",
+    "63abdeaa-2cb1-5deb-ab8f-453bc1d23df5",
+    "aff8142d-aba9-5084-b3fa-41cb922aabb1",
+    "ee29b46a-2c97-5b8c-a9cd-2a9cf6475fa9",
+    "afb84f33-bc9d-53b7-81fa-8dd41b9423f1"
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "extractor_shell.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcUlEQVR4nO2SsQ3AMAgE7YhBGMUtWzC4C+/w7RdRhC0XkRwGyDV88Y9eiGpmJQ1JiZEMALhCtdbO1rYM1cxIjjE+16sqgKdSILL1G67as1Ke6w8k2LdX1YOv9x5intXdecTdwzlfI1Mmnk9IAkgGSik3ELxHG2rKeGoAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "8d3e50b5-7d05-53ef-8fac-dce4c3768374",
+      "internal": true
+    },
+    {
+      "id": "1",
+      "name": "extractor_ribs.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAb0lEQVR4nGPMzc1lIBrcuHGDBUIRqeHBgwcgDQwMDE+ePCGoWkZGhoGBgYmBRMCEzNH1CP/z5w9WBhxQZsOI1HB+y1JcDDiAxjQDA4OLiwseg/fs2YOuAS6EH0A1QNIJURpu3Ljx4MEDIlUzMDAAABWoKIsLpOy/AAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "8a9e7d49-31e4-5bd3-b8fa-a61aaf2340c0",
+      "internal": true
+    },
+    {
+      "id": "2",
+      "name": "extractor_deck.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAApElEQVR4nJ2SvQ0CMQxGH6dro1sgQ7DBrUNHidJQ0F1Jxzr0LhghRTbIAggZmbskEoGvif+ebCfZhRDoloiMenQCMcYXAOScv1Y754A3AOwPR7PvywWYT2eLPG5XNT6A1dXuvCIHftRY+N77IpJSagM6QJG21DRNf440mKWb+Upsly53aI5Es0OnNh2sdf1wDcDeEtA7WUdKQP9J10giEmPsrAaeQPw00IOVhosAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "53d01321-f40a-592a-9017-0e0583707581",
+      "internal": true
+    },
+    {
+      "id": "3",
+      "name": "extractor_shutter.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAATUlEQVR4nGP09PRkIBo8ePCABUIRqeHPnz9MDCQCJvI18PPzE2QwUGQDkYBpJGpggbMEwQDORmN8/PgRXQORKYp0Jz148ODPnz/EawAABt8VvrPkQp0AAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "347e4934-fa15-58d4-ac33-c7ee217e1adc",
+      "internal": true
+    },
+    {
+      "id": "4",
+      "name": "extractor_cap.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAeElEQVR4nGPMzc1lIBrcuHGDBUIRqeHBgwdMEJaDgwN+pQ4wBSAbGBgYDhw4wMICZWMFBw4cQNEAtxGragUFBTgb6iTiAQsyh5+fnzQNHz9+xKpIUFBw+DpJASm8cQFE0viDF8CTBlQDPOZxAUTSuHHjBq4UgRUAAG8yQas/TmS3AAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "628aab7f-3ba7-58c4-bbd6-a5d3fbc1418e",
+      "internal": true
+    },
+    {
+      "id": "5",
+      "name": "extractor_trim.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAVElEQVR4nGPMzc1lIBrcuHGDBUIRqeHBgwdMDCQCpmGggQXO0k7OgjCuzp2GR5AFLre1tgzTvAcwQQUFBYqdpAAzY8gFKxOpGlhu3Ljx4MED4jUAAEy/GIRgBzsaAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "6ed77e0f-aad1-5ac9-a083-f2a7d8d705e1",
+      "internal": true
+    },
+    {
+      "id": "6",
+      "name": "extractor_jaws.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAq0lEQVR4nGNgGF6gd/bi/yBMijxLcWM3XOD6nYd4LYDJI+thNHXxg3P0jc0YdPS0weyC6EBGZM0Tlq4Hq7ty6SrDxbOnGFAM0PbxgTjn+SswPaezBkUzDKSUt4AN+SMpBuZf3bKFgQXGgLmAGABTDwJM6JIgL8Cci+4FmPeQARO6AMiP6P4HAZAYSI6gAaQCpmdPHjPAMLFeQNfDAAPGzn7/QRiXbYTkhygAADe5Xee0kU6wAAAAAElFTkSuQmCC",
+      "width": 16,
+      "height": 16,
+      "uuid": "2b9d995b-35bd-5473-b40d-1e9748f9d88e",
+      "internal": true
+    },
+    {
+      "id": "7",
+      "name": "extractor_jaw_top.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAXElEQVR4nGNgGAWMhU09/5GD4S8zK8Ok6nxGbEGT1zrxP/Pf3yhiLOcvXEYR0DM2whus6OqZkDnqTg4E4wRdDRMDhYBpcBlwc98BghrQ1bA8ffiApFhAV88wChgAXXoa6Od0dOQAAAAASUVORK5CYII=",
+      "width": 16,
+      "height": 16,
+      "uuid": "4e102c6c-7d15-59de-a247-5a75dec479e9",
+      "internal": true
+    },
+    {
+      "id": "8",
+      "name": "switch_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwLPBTIVJ1wqY7IA0MDAxa1tIEVV87+hRqAzKfKCdBQNTSMwy4wbJoEwiDCU3iwjR/XAzsGggCJko1GGRtxMWgl5NY4CxIwGEGLjxAKbYBq3mYAGoDkemCgYGBkdTkDQAkeB1f6hg32AAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "ebdf4e2e-cf95-515a-8149-83e9bb85c8c0",
+      "internal": true
+    },
+    {
+      "id": "9",
+      "name": "power_jack.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAcElEQVR4nGMUV9VkIAWwMDAwzNFSIFJ1yrUHIA0MDAwa9lYEVd84eAxqAzKfKCdBQNzJCwy4wSJzAwiDCU3iVFkWLgZ2DQQBE6UazLqm4WLQy0kscBYk4DADFx6gFNuA1TxMALWByHTBwMDASGryBgB8iBzFejJKvgAAAABJRU5ErkJggg==",
+      "width": 16,
+      "height": 16,
+      "uuid": "dcf2665e-8cf2-5bcf-8292-ffdad26c2702",
+      "internal": true
+    }
+  ]
+}

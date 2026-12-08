@@ -18,6 +18,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.sprocketgames.mainframe.manufacturing.ManufacturingService;
 import net.sprocketgames.mainframe.manufacturing.MachineBlock;
+import net.sprocketgames.mainframe.manufacturing.MachineAttachment;
 import net.sprocketgames.mainframe.manufacturing.MachineInventory;
 import net.sprocketgames.mainframe.hardware.MiningService;
 import net.minecraft.network.chat.Component;
@@ -53,7 +54,7 @@ import net.sprocketgames.mainframe.runtime.RoutedControl;
 
 public final class StationRoom {
     static final Gson JSON = new Gson();
-    private static final int PAGE = 8;
+    private static final int DIRECTORY_BATCH=48;
     private static final int LOG_PAGE=64, DISPLAY_PAGE=16;
     private static final Map<UUID,Session> OPEN = new HashMap<>();
     private static final Map<UUID,String> TABLET_STATE = new HashMap<>();
@@ -94,13 +95,14 @@ public final class StationRoom {
         long detailFrom,detailTo;
         int range;
         String searchText="";
+        String directorySort="";
         ProcessReport.Query processQuery=ProcessReport.Query.initial();
         DeviceCapability directoryFilter=DeviceCapability.ALL;
-        int directoryPage,scan,views;
+        int directoryStart,scan,views;
         long lastRead=-1;
         boolean directoryOpen,rechecking;
         final java.util.LinkedHashMap<String,AdvancedNetwork.Entry> known=new java.util.LinkedHashMap<>();
-        final java.util.Set<AdvancedNetwork.Entry> matches=new java.util.LinkedHashSet<>();
+        final java.util.Map<AdvancedNetwork.Entry,StationView.Device> matches=new java.util.HashMap<>();
         UUID inspected;
         boolean inspectingSensor;
         StarterRule.Input preview;
@@ -195,10 +197,17 @@ public final class StationRoom {
         if(!sensor){
             var machine=network.machine(id,player.getUUID());
             if(machine!=null && machine.getLevel()==player.level())return machine.getBlockPos();
+            var port=interfaceLocation(player,network,id);
+            if(port!=null)return port;
         }
         var known=s.known.get((sensor?"sensor":"actuator")+id);
         return known!=null && known.dimension().equals(StationPlatform.dimension((ServerLevel)player.level()))
                 && disconnected(player,s,network,known)!=null?known.pos():null;
+    }
+    private static BlockPos interfaceLocation(ServerPlayer player,AdvancedNetwork network,UUID id){
+        var port=configurationPorts(network,player.getUUID()).get(id);
+        return port instanceof net.minecraft.world.level.block.entity.BlockEntity block && block.getLevel()==player.level()
+                && LoadedWorld.loaded((ServerLevel)player.level(),block.getBlockPos())?block.getBlockPos():null;
     }
     private static void showMarker(ServerPlayer player,Session s,UUID id,boolean sensor,BlockPos pos){
         showMarker(player,s,id,sensor,pos,0,0);
@@ -307,7 +316,12 @@ public final class StationRoom {
         if(!HardwareBlocks.mainHandClick(event) || !level.hasChunkAt(pos))return;
         var state=level.getBlockState(pos);
         boolean bridge=net.sprocketgames.mainframe.hardware.NetworkHardware.kind(state.getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE;
-        boolean machine=state.getBlock() instanceof MachineBlock;
+        boolean attachment=MachineAttachment.part(state);
+        boolean machine=attachment || state.getBlock() instanceof MachineBlock;
+        if(machine && event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem item
+                && item.getBlock() instanceof MachineAttachment module
+                && module.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(
+                        event.getEntity(),event.getHand(),event.getItemStack(),event.getHitVec()))!=null)return;
         boolean sensor=HardwareBlocks.sensor(state);
         boolean peripheral=sensor || HardwareBlocks.actuator(state);
         if(peripheral && (wiringTool(event.getEntity().getMainHandItem()) || wiringTool(event.getEntity().getOffhandItem())))return;
@@ -323,6 +337,11 @@ public final class StationRoom {
             return;
         }
         if(machine){
+            if(attachment){
+                var assembly=MachineAttachment.connection(world,pos,player.getUUID());
+                if(assembly==null)return;
+                pos=assembly.host();
+            }
             if(world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity endpoint && !endpoint.readable()){
                 PlayerFeedback.actionBar(player,"mainframe.machine.unreadable");
                 return;
@@ -541,12 +560,15 @@ public final class StationRoom {
             }
             case DIRECTORY -> {
                 s.directoryOpen=p.page()>=0;
+                int split=p.text().indexOf('\n');
+                String query=split<0?p.text():p.text().substring(split+1);
+                s.directorySort=split<0?"":p.text().substring(0,split);
                 var filter=DeviceCapability.decode(p.program());
-                if(!s.directoryOpen || !s.searchText.equals(p.text()) || !s.directoryFilter.equals(filter)){
+                if(!s.directoryOpen || !s.searchText.equals(query) || !s.directoryFilter.equals(filter)){
                     s.directoryFilter=filter;
-                    s.matches.clear();s.scan=0;s.searchText=p.text();
+                    s.matches.clear();s.scan=0;s.searchText=query;
                 }
-                s.directoryPage=Math.clamp(p.page(),0,512);
+                s.directoryStart=Math.max(0,p.page());
                 s.inspected=null;s.inspectedBridge=null;s.preview=null;s.previewResource="";
             }
             case INSPECT -> {
@@ -596,13 +618,39 @@ public final class StationRoom {
             }
             case LOCATE -> {
                 boolean sensor=p.page()==0;
-                var pos=location(player,s,network,p.target(),sensor);
+                var pos=p.page()==2?interfaceLocation(player,network,p.target()):location(player,s,network,p.target(),sensor);
                 if(pos==null){
                     clearMarker(player);s.notice="locate_unavailable";
                 }else{
                     showMarker(player,s,p.target(),sensor,pos);
                     s.notice="located_device";
                 }
+            }
+            case CONFIGURE_DEVICE -> {
+                var actor=player.getUUID();
+                if(p.page()==2){
+                    var ports=configurationPorts(network,actor);
+                    var port=ports.get(p.target());
+                    if(port instanceof net.minecraft.world.level.block.entity.BlockEntity block && block.getLevel() instanceof ServerLevel world){
+                        net.sprocketgames.mainframe.runtime.PeripheralConfig.openInterface(player,world,block.getBlockPos(),viewer->{
+                            var active=configurationNetwork(viewer,s);
+                            return active!=null && configurationPorts(active,viewer.getUUID()).get(p.target())==port;
+                        });
+                        return;
+                    }
+                }else{
+                    boolean sensor=p.page()==0;
+                    var endpoint=network.endpoint(p.target(),sensor,actor);
+                    if(endpoint instanceof net.minecraft.world.level.block.entity.BlockEntity block && block.getLevel() instanceof ServerLevel world
+                            && endpoint.peripheralName()!=null && endpoint.inspectionVisible(actor)){
+                        net.sprocketgames.mainframe.runtime.PeripheralConfig.openDevice(player,world,block.getBlockPos(),sensor,viewer->{
+                            var active=configurationNetwork(viewer,s);
+                            return active!=null && active.endpoint(p.target(),sensor,viewer.getUUID())==endpoint;
+                        });
+                        return;
+                    }
+                }
+                s.notice="device_inaccessible";
             }
             case PORT_SELECT -> s.selectedPort=network.port(p.target(),player.getUUID())==null?null:p.target();
             case PORT_EDIT -> {
@@ -1194,6 +1242,34 @@ public final class StationRoom {
         for(String word:query.toLowerCase(java.util.Locale.ROOT).strip().split("\\s+"))if(!lower.contains(word))return false;
         return true;
     }
+    private static List<AdvancedNetwork.Entry> directoryOrder(List<AdvancedNetwork.Entry> candidates,
+            Map<AdvancedNetwork.Entry,StationView.Device> rows,String sort){
+        var results=new ArrayList<AdvancedNetwork.Entry>();
+        var groups=new java.util.LinkedHashMap<UUID,AdvancedNetwork.Entry>();
+        var preferred=java.util.Comparator.comparing(StationView.Device::connected)
+                .thenComparing(row->!row.inputs().isEmpty()).thenComparing(row->row.role().equals("sensor"));
+        for(var entry:candidates){
+            var row=rows.get(entry);
+            if(row==null)continue;
+            if(row.group())groups.merge(row.id(),entry,(old,next)->preferred.compare(rows.get(next),rows.get(old))>0?next:old);
+            else results.add(entry);
+        }
+        results.addAll(groups.values());
+        boolean descending=sort.startsWith("-");
+        String column=descending?sort.substring(1):sort;
+        var byName=java.util.Comparator.comparing(StationRoom::directoryName,String.CASE_INSENSITIVE_ORDER);
+        java.util.Comparator<StationView.Device> order=switch(column){
+            case "role" -> java.util.Comparator.comparing(row->row.group()?"group":row.role());
+            case "status" -> java.util.Comparator.comparing(StationView.Device::connected).reversed();
+            default -> byName;
+        };
+        if(descending)order=order.reversed();
+        results.sort(java.util.Comparator.comparing(rows::get,order.thenComparing(byName).thenComparing(StationView.Device::id)));
+        return results;
+    }
+    private static String directoryName(StationView.Device row){
+        return row.name().isEmpty()?Component.translatable(row.blockName()).getString():row.name();
+    }
     private static CpuEntity localBridge(ServerPlayer player,Session s){
         return LoadedWorld.blockEntity(s.level,s.terminal) instanceof CpuEntity bridge && bridge.deviceId().equals(s.computer)
                 && WirelessBridges.accessible(bridge,player.getUUID())?bridge:null;
@@ -1236,6 +1312,27 @@ public final class StationRoom {
         var tablet=heldTablet(player);
         var cpu=tablet.isEmpty()?null:paired(player,tablet);
         return cpu==null?null:AdvancedNetwork.remote(cpu,player);
+    }
+
+    private static AdvancedNetwork configurationNetwork(ServerPlayer player,Session session){
+        if(OPEN.get(player.getUUID())!=session || session.level.getGameTime()>session.expires
+                || !session.remote && (player.level()!=session.level || player.distanceToSqr(session.terminal.getCenter())>64))return null;
+        var network=desktopNetwork(player,session);
+        if(network==null || !network.cpu().computerId().equals(session.computer))return null;
+        session.expires=session.level.getGameTime()+2400;
+        return network;
+    }
+
+    private static Map<UUID,net.sprocketgames.mainframe.runtime.ConfiguredPort> configurationPorts(AdvancedNetwork network,UUID actor){
+        var ports=new java.util.LinkedHashMap<UUID,net.sprocketgames.mainframe.runtime.ConfiguredPort>();
+        for(var entry:network.devices(actor)){
+            if(!entry.role().equals("sensor") && !entry.role().equals("actuator"))continue;
+            var endpoint=network.endpoint(entry.id(),entry.role().equals("sensor"),actor);
+            if(endpoint==null)continue;
+            var port=net.sprocketgames.mainframe.runtime.PeripheralSettings.attachedPort(endpoint,actor);
+            if(port!=null)ports.putIfAbsent(port.deviceId(),port);
+        }
+        return ports;
     }
 
     private static void refreshRestoredComputer(Session current,AdvancedNetwork network){
@@ -1300,7 +1397,7 @@ public final class StationRoom {
             return;
         }
         if(s.lastMachineSlots==null || s.lastMachineSlots.rows().stream().noneMatch(row->
-                row.job().equals(click.job()) && (row.input().slot()==click.buffer() || row.output().slot()==click.buffer())))return;
+                row.job().equals(click.job()) && row.hasSlot(click.buffer())))return;
         s.inventory.interact(click.job(),click.buffer(),click.action(),click.button(),click.slots());
         sendProduction(player,s,null,4096);
     }
@@ -1378,7 +1475,7 @@ public final class StationRoom {
         }
         s.nextDevice=devicesComplete?0:deviceEnd;
         List<StationView.Device> directory=new ArrayList<>();
-        int resultPages=1;
+        int directoryTotal=0;
         boolean directoryPending=false;
         var wireless=s.directoryOpen || s.inspectedBridge!=null?network.wirelessBridges(player.getUUID()):Map.<UUID,CpuEntity>of();
         if(s.directoryOpen){
@@ -1390,24 +1487,33 @@ public final class StationRoom {
                 }
             }
             var candidates=new ArrayList<>(ids);
+            var configurationPorts=configurationPorts(network,player.getUUID());
+            for(var port:configurationPorts.values())
+                if(port instanceof net.minecraft.world.level.block.entity.BlockEntity block && block.getLevel() instanceof ServerLevel world)
+                    candidates.add(new AdvancedNetwork.Entry(port.deviceId(),"resource_interface",block.getBlockPos(),
+                            StationPlatform.dimension(world),0,false));
             for(var bridge:wireless.values())candidates.add(new AdvancedNetwork.Entry(bridge.deviceId(),"bridge",bridge.getBlockPos(),
                     StationPlatform.dimension((ServerLevel)bridge.getLevel()),0,false));
             for(var entry:s.known.values())if(!live.contains(entry))candidates.add(entry);
-            java.util.function.Function<AdvancedNetwork.Entry,StationView.Device> resolve=e->e.role().equals("bridge")?bridgeRow(wireless.get(e.id())):live.contains(e)
+            java.util.function.Function<AdvancedNetwork.Entry,StationView.Device> resolve=e->e.role().equals("resource_interface")
+                    ?new StationView.Device(e.id(),e.role(),0,configurationPorts.get(e.id()).portName().displayName(),
+                            e.pos().getX(),e.pos().getY(),e.pos().getZ(),List.of(),0,false,false,e.dimension(),0,"",false,0)
+                    :e.role().equals("bridge")?bridgeRow(wireless.get(e.id())):live.contains(e)
                     ?describe(player,network,e):disconnected(player,s,network,e);
-            s.matches.retainAll(new java.util.HashSet<>(candidates));
-            boolean filtered=!s.searchText.isBlank() || !s.directoryFilter.equals(DeviceCapability.ALL);
-            if(!candidates.isEmpty() && filtered){
-                for(int step=0;step<Math.min(PAGE,candidates.size());step++){
+            s.matches.keySet().retainAll(new java.util.HashSet<>(candidates));
+            if(!candidates.isEmpty()){
+                for(int step=0;step<Math.min(DIRECTORY_BATCH,candidates.size());step++){
                     var entry=candidates.get(Math.floorMod(s.scan++,candidates.size()));
                     var row=seen.computeIfAbsent(entry,resolve);
-                    if(row!=null && s.directoryFilter.matches(row) && matches(row,s.searchText))s.matches.add(entry);else s.matches.remove(entry);
+                    if(row!=null && s.directoryFilter.matches(row) && matches(row,s.searchText))s.matches.put(entry,row);
+                    else s.matches.remove(entry);
                 }
             }
-            directoryPending=filtered && s.scan<candidates.size();
-            var results=!filtered?candidates:candidates.stream().filter(s.matches::contains).toList();
-            resultPages=Math.max(1,Math.ceilDiv(results.size(),PAGE));s.directoryPage=Math.min(s.directoryPage,resultPages-1);
-            for(var entry:results.subList(s.directoryPage*PAGE,Math.min(results.size(),(s.directoryPage+1)*PAGE))){
+            directoryPending=s.scan<candidates.size();
+            var results=directoryOrder(candidates,s.matches,s.directorySort);
+            directoryTotal=results.size();
+            s.directoryStart=Math.min(s.directoryStart,Math.max(0,directoryTotal-DIRECTORY_BATCH));
+            for(var entry:results.subList(s.directoryStart,Math.min(directoryTotal,s.directoryStart+DIRECTORY_BATCH))){
                 var row=seen.computeIfAbsent(entry,resolve);
                 if(row!=null && s.directoryFilter.matches(row) && matches(row,s.searchText))directory.add(row);
             }
@@ -1511,7 +1617,7 @@ public final class StationRoom {
                     return new StationView.Panel(p.panel().asLong(),p.width(),p.height(),displayName(row),p.primary(),p.profile(),picture);
                 }).toList(),network.signals(s.selected),network.intervals(s.selected),policies,s.folder,folders,
                 schedules.size(),
-                providers(),inspection,s.directoryOpen,directory,s.directoryPage,resultPages,inspectedDevice,
+                providers(),inspection,s.directoryOpen,directory,s.directoryStart,directoryTotal,inspectedDevice,
                 hardware,
                 (s.views&16)==0?null:archiveView(cpu,network,s,player.getUUID(),(s.views&512)!=0?logRows.stream().map(Map.Entry::getKey).toList():List.of()),(s.views&32)==0?List.of():ProcessReport.read(network,player.getUUID(),s.processQuery,assignedPanels,hardware),
                 (s.views&193)==0?List.of():cpu.controlRoom.list(),(s.views&193)==0?null:board,
