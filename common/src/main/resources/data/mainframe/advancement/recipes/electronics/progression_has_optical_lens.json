@@ -19,7 +19,9 @@
       "mainframe:display_panel",
       "mainframe:graphics_output",
       "mainframe:graphics_controller",
-      "mainframe:advanced_display_bus"
+      "mainframe:advanced_display_bus",
+      "mainframe:precision_pickaxe",
+      "mainframe:tablet"
     ]
   }
 }

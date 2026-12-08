@@ -28,7 +28,8 @@
       "mainframe:quantum_antenna",
       "mainframe:material_synthesiser",
       "mainframe:thermal_regulator",
-      "mainframe:resonance_controller"
+      "mainframe:resonance_controller",
+      "mainframe:advanced_network_switch"
     ]
   }
 }

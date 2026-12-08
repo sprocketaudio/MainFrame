@@ -10,7 +10,7 @@
     "I": "minecraft:iron_ingot",
     "Q": "mainframe:integrated_circuit",
     "R": "minecraft:redstone",
-    "H": "minecraft:hopper",
+    "H": "mainframe:hardware_connector",
     "C": "mainframe:circuit_board"
   },
   "result": {

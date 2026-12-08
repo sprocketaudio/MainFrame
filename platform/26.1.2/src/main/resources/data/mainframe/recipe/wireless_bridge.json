@@ -7,12 +7,13 @@
     " P "
   ],
   "key": {
-    "A": "minecraft:amethyst_shard",
-    "C": "minecraft:copper_ingot",
+    "A": "mainframe:advanced_integrated_circuit",
+    "C": "mainframe:antenna_element",
     "W": "mainframe:network_switch",
     "P": "mainframe:conductive_plate"
   },
   "result": {
-    "id": "mainframe:wireless_bridge"
+    "id": "mainframe:wireless_bridge",
+    "count": 1
   }
 }

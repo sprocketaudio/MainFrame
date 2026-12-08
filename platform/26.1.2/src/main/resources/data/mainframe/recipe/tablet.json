@@ -7,9 +7,9 @@
     "ICI"
   ],
   "key": {
-    "G": "minecraft:glass",
-    "C": "minecraft:copper_ingot",
-    "R": "minecraft:redstone",
+    "G": "mainframe:optical_lens",
+    "C": "mainframe:conductive_plate",
+    "R": "mainframe:integrated_circuit",
     "E": "minecraft:amethyst_shard",
     "I": "minecraft:iron_ingot"
   },

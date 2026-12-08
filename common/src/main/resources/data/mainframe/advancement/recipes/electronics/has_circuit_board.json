@@ -16,8 +16,17 @@
     "recipes": [
       "mainframe:basic_computer",
       "mainframe:communications_array",
-      "mainframe:display_bus",
-      "mainframe:terminal"
+      "mainframe:terminal",
+      "mainframe:compact_network_switch",
+      "mainframe:freestanding_display_bus",
+      "mainframe:freestanding_network_switch",
+      "mainframe:group_hub",
+      "mainframe:induction_furnace",
+      "mainframe:mineral_extractor",
+      "mainframe:motherboard_tile",
+      "mainframe:network_switch",
+      "mainframe:reagent_injector",
+      "mainframe:resource_interface"
     ]
   }
 }

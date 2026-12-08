@@ -17,7 +17,7 @@
       "item": "minecraft:redstone"
     },
     "H": {
-      "item": "minecraft:hopper"
+      "item": "mainframe:hardware_connector"
     },
     "C": {
       "item": "mainframe:circuit_board"

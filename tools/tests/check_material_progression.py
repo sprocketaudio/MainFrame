@@ -23,7 +23,7 @@ for a in P[0].glob('*.json'):
         assert set(''.join(d['pattern'])) - {' '} == set(d['key']), a.name
 for n, source in [('conductive_plate','silverspar'),('optical_lens','cinderglass')]:
     d=load(F/'press'/f'{n}.json')
-    expected = {'conductive_plate': [('mainframe:silverspar', 1), ('minecraft:copper', 2)], 'optical_lens': [('mainframe:cinderglass', 1), ('minecraft:glass_pane', 4)]}
+    expected = {'conductive_plate': [('mainframe:silverspar', 1), ('minecraft:copper_ingot', 2)], 'optical_lens': [('mainframe:cinderglass', 1), ('minecraft:glass_pane', 4)]}
     assert d['machine']=='industrial_press' and [(i['item'],i['count']) for i in d['ingredients']]==expected[n] and d['result']=={'item':'mainframe:'+n,'count':1} and d['work']==400
     assert (R/'common/src/main/resources/assets/mainframe/textures/item'/f'{n}.png').is_file()
     assert (R/'platform/26.1.2/src/main/resources/assets/mainframe/items'/f'{n}.json').is_file()

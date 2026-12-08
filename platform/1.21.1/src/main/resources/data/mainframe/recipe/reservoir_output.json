@@ -2,19 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "I",
-    "B",
-    "R"
+    "IWI",
+    "RP "
   ],
   "key": {
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "B": {
-      "item": "minecraft:bucket"
+    "W": {
+      "item": "mainframe:silicon_wafer"
     },
     "R": {
       "item": "mainframe:coolant_reservoir"
+    },
+    "P": {
+      "item": "mainframe:coolant_pipe"
     }
   },
   "result": {

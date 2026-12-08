@@ -17,7 +17,8 @@
       "mainframe:cpu_control",
       "mainframe:graphics_controller",
       "mainframe:drive_controller",
-      "mainframe:network_controller"
+      "mainframe:network_controller",
+      "mainframe:advanced_backup_battery"
     ]
   }
 }

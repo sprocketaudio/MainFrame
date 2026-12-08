@@ -94,12 +94,15 @@ public final class RecoveryCheck {
                 var assisted=row.select("assisted");
                 String ore=row.input().split(":",2)[1].replace("deepslate_","");
                 var expected=switch(ore){
-                    case "coal_ore","diamond_ore","emerald_ore","nether_quartz_ore","amethyst_ore","cinderglass_deposit","silverspar_deposit" ->
+                    case "coal_ore","diamond_ore","emerald_ore","nether_quartz_ore","amethyst_ore" ->
                         java.util.List.of(new RecoveryRecipes.Batch(2,3,0,400),
                                 new RecoveryRecipes.Batch(4,9,0,1600),new RecoveryRecipes.Batch(2,6,1,1600));
+                    case "cinderglass_deposit","silverspar_deposit" ->
+                        java.util.List.of(new RecoveryRecipes.Batch(2,6,0,400),
+                                new RecoveryRecipes.Batch(4,18,0,1600),new RecoveryRecipes.Batch(2,12,1,1600));
                     case "palestone","cinderstone" -> java.util.List.of(new RecoveryRecipes.Batch(1,2,0,200),
                             new RecoveryRecipes.Batch(1,3,0,400));
-                    case "redstone_ore" -> java.util.List.of(new RecoveryRecipes.Batch(1,4,0,200),
+                    case "redstone_ore" -> java.util.List.of(new RecoveryRecipes.Batch(1,5,0,200),
                             new RecoveryRecipes.Batch(1,6,0,400),new RecoveryRecipes.Batch(1,8,1,800));
                     case "lapis_ore" -> java.util.List.of(new RecoveryRecipes.Batch(1,10,0,200),
                             new RecoveryRecipes.Batch(1,15,0,400),new RecoveryRecipes.Batch(1,20,1,800));

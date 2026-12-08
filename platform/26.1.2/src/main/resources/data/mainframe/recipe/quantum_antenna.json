@@ -9,7 +9,7 @@
   "key": {
     "A": "mainframe:antenna_element",
     "E": "minecraft:ender_pearl",
-    "P": "mainframe:conductive_plate",
+    "P": "mainframe:advanced_integrated_circuit",
     "S": "minecraft:shulker_shell"
   },
   "result": {

@@ -4,7 +4,7 @@
   "reagent": "mainframe:cinder_salts",
   "base": {
     "inputs": 1,
-    "outputs": 4,
+    "outputs": 5,
     "reagent": 0,
     "work": 200
   },

@@ -8,7 +8,7 @@
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "Q": "minecraft:quartz",
+    "Q": "mainframe:silicon_wafer",
     "R": "minecraft:redstone",
     "C": "minecraft:copper_ingot",
     "L": "mainframe:optical_lens"

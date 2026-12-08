@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "ICI",
-    " X ",
+    " H ",
     "ICI"
   ],
   "key": {
@@ -13,8 +13,8 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "X": {
-      "item": "minecraft:piston"
+    "H": {
+      "item": "mainframe:hardware_connector"
     }
   },
   "result": {

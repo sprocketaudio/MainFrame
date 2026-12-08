@@ -17,7 +17,7 @@
       "item": "mainframe:integrated_circuit"
     },
     "R": {
-      "item": "minecraft:repeater"
+      "item": "mainframe:silicon_wafer"
     },
     "P": {
       "item": "mainframe:conductive_plate"

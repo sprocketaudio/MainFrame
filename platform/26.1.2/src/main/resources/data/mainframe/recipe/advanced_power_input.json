@@ -11,9 +11,7 @@
     "G": "minecraft:gold_ingot",
     "P": "mainframe:power_input",
     "A": "mainframe:advanced_integrated_circuit",
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "mainframe:advanced_power_input",
