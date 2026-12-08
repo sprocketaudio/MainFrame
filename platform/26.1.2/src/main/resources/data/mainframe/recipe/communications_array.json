@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " C ",
+    " D ",
     "GPG",
     "IRI"
   ],
   "key": {
-    "C": "minecraft:copper_ingot",
     "G": "minecraft:gold_ingot",
     "P": "mainframe:processor",
     "I": "minecraft:iron_ingot",
-    "R": "mainframe:circuit_board"
+    "R": "mainframe:circuit_board",
+    "D": "mainframe:advanced_integrated_circuit"
   },
   "result": {
     "id": "mainframe:communications_array",

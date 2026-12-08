@@ -1,13 +1,23 @@
 {
   "machine": "laser_fabricator",
   "ingredients": [
-    {"item": "mainframe:ram", "count": 2},
-    {"item": "mainframe:integrated_circuit", "count": 2},
-    {"item": "mainframe:silicon_wafer", "count": 1}
+    {
+      "item": "mainframe:ram",
+      "count": 2
+    },
+    {
+      "item": "mainframe:integrated_circuit",
+      "count": 2
+    },
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 1
+    }
   ],
   "result": {
     "item": "mainframe:dense_ram",
     "count": 1
   },
-  "work": 1600
+  "work": 1600,
+  "min_mips": 40
 }

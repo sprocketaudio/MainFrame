@@ -4,11 +4,12 @@
   "pattern": [
     "C C",
     " G ",
-    " C "
+    " P "
   ],
   "key": {
     "C": "minecraft:copper_ingot",
-    "G": "minecraft:glass"
+    "G": "minecraft:glass",
+    "P": "mainframe:conductive_plate"
   },
   "result": {
     "id": "mainframe:antenna_element",

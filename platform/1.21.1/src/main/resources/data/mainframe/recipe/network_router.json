@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "GQG",
+    "PQP",
     "RSR",
-    "INI"
+    "PWP"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_ingot"
+    "P": {
+      "item": "mainframe:conductive_plate"
     },
     "Q": {
-      "item": "minecraft:comparator"
+      "item": "mainframe:integrated_circuit"
     },
     "R": {
       "item": "minecraft:redstone"
@@ -19,11 +19,8 @@
     "S": {
       "item": "mainframe:network_switch"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "N": {
-      "item": "minecraft:netherite_scrap"
+    "W": {
+      "item": "mainframe:silicon_wafer"
     }
   },
   "result": {

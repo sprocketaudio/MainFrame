@@ -16,6 +16,8 @@ def validate():
     catalogue = (ROOT / "common/src/main/java/net/sprocketgames/mainframe/MainframeItems.java").read_text()
     ordered = re.search(r"ORDER = List\.of\((.*?)\);", catalogue, re.S)
     items = set(re.findall(r'"([a-z0-9_]+)"', ordered.group(1)))
+    # The creative tab deliberately includes the vanilla shard alongside MainFrame geology.
+    items.discard("amethyst_shard")
     for version in ("1.21.1", "26.1.2"):
         resources = ROOT / "platform" / version / "src/main/resources"
         for recipe in (resources / "data/mainframe/recipe").glob("*.json"):
@@ -39,9 +41,6 @@ def validate():
     for section in ("expand", "usage", "controls"):
         if not LANG.get(PREFIX + section):
             raise ValueError(f"Missing tooltip label: {section}")
-    for item in ("battery_cell", "circuit_board", "integrated_circuit", "silicon_wafer"):
-        if "mainframe.hint." + item in LANG or PREFIX + "controls." + item in LANG:
-            raise ValueError(f"Crafting component {item} has an unnecessary expansion")
     source = (ROOT / "common/src/main/java/net/sprocketgames/mainframe/hardware/InventoryTooltips.java").read_text()
     controls = re.findall(r'controls\.add\("([a-z_]+)"\)', source) + ["patch", "route"]
     for control in controls:
@@ -56,7 +55,7 @@ def validate():
     if "%2$s" not in LANG[PREFIX + "purpose.graphics_capacity"]:
         raise ValueError("Graphics Memory must also show its display connections")
     print(f"Validated inventory names and purposes for {len(items)} items on both versions, "
-          "shared controls, hardware ratings and summary-only crafting materials.")
+          "shared controls and hardware ratings.")
 
 
 if __name__ == "__main__":

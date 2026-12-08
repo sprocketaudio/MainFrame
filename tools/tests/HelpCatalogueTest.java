@@ -101,6 +101,13 @@ public final class HelpCatalogueTest {
                 translated(english, "mainframe.board." + layout.key());
             }
         }
+        var equipmentArticles=Set.of("power_generation","hardware.cpu","hardware.power","hardware.graphics",
+                "production.partitions","hardware.network","tablet");
+        if(!ids.containsAll(equipmentArticles)){
+            var missing=new HashSet<>(equipmentArticles);
+            missing.removeAll(ids);
+            throw new AssertionError("Missing equipment Help articles: "+missing);
+        }
         for(var group:DesktopReference.HelpGroup.values())
             if(group!=DesktopReference.HelpGroup.GETTING_STARTED
                     && (group!=DesktopReference.HelpGroup.INTEGRATIONS || !providers.isEmpty()) && !groups.contains(group))

@@ -46,15 +46,7 @@ public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
     }
 
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer sender) {
-        if (!hasMachineMenu(state)) return;
-        if (level.getBlockEntity(pos) instanceof PowerNode node) {
-            var values = node.inspection(sender.getUUID());
-            if (values.length > 0) {
-                var report = net.sprocketgames.mainframe.hardware.HardwareReadout.at(level,pos,sender,state.getBlock().getName());
-                PowerNode.describe(values, report::line,true);
-                report.send(sender);
-            }
-        }
+        if (hasMachineMenu(state)) net.sprocketgames.mainframe.hardware.CpuInspection.openEquipment(sender,level,pos);
     }
 
     public static final class Input extends SupplyBlock {

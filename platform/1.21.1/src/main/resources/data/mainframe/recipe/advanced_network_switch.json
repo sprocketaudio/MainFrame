@@ -2,19 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "EFE",
-    "RSR",
-    "EFE"
+    "PFP",
+    "ISI",
+    "PFP"
   ],
   "key": {
-    "E": {
-      "item": "minecraft:ender_pearl"
-    },
     "F": {
       "item": "mainframe:fibre_cable"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "I": {
+      "item": "mainframe:integrated_circuit"
+    },
+    "P": {
+      "item": "mainframe:conductive_plate"
     },
     "S": {
       "item": "mainframe:network_switch"

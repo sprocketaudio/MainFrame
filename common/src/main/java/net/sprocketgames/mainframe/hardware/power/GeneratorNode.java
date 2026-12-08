@@ -1,16 +1,12 @@
 package net.sprocketgames.mainframe.hardware.power;
 
-import java.util.Locale;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.sprocketgames.mainframe.core.Thermoelectric;
-import net.sprocketgames.mainframe.hardware.HardwareReadout;
 import net.sprocketgames.mainframe.hardware.wiring.PowerSockets;
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
 
@@ -82,22 +78,16 @@ abstract class GeneratorNode extends BlockEntity {
 
     abstract int push(ServerLevel world,BlockPos pos,Direction face);
 
-    void inspect(ServerLevel world,ServerPlayer player){
-        var report=HardwareReadout.at(world,worldPosition,player,getBlockState().getBlock().getName());
+    record Diagnostics(Thermoelectric.Status status,double capacity,int generation,int output,
+                       int reserve,int reserveCapacity,double hot,double cold) {}
+
+    Diagnostics diagnostics(ServerLevel world){
         long previousTick=world.getGameTime()-1;
         double capacity=Thermoelectric.generation(hot.temperature,cold.temperature,heated);
         int generation=generationTick==previousTick?generated:exportTick==previousTick+1?lastGeneration:0;
         int supplied=exportTick==previousTick?exported:exportTick==previousTick+1?lastExport:0;
-        var status=Thermoelectric.status(heated,capacity,stored,generation,supplied);
-        report.line(HardwareReadout.status("mainframe.generator."+status.name().toLowerCase(Locale.ROOT),
-                status==Thermoelectric.Status.GENERATING || status==Thermoelectric.Status.FULL && heated
-                        ?ChatFormatting.GREEN:ChatFormatting.GRAY));
-        report.line(HardwareReadout.detail("mainframe.generator.capacity",String.format(Locale.ROOT,"%.1f",capacity)));
-        report.line(HardwareReadout.detail("mainframe.generator.generation",generation));
-        report.line(HardwareReadout.detail("mainframe.generator.output",supplied));
-        report.line(HardwareReadout.detail("mainframe.generator.hot",String.format(Locale.ROOT,"%.1f",hot.temperature)));
-        report.line(HardwareReadout.detail("mainframe.generator.cold",String.format(Locale.ROOT,"%.1f",cold.temperature)));
-        report.line(HardwareReadout.detail("mainframe.generator.reserve",stored,Thermoelectric.CAPACITY));
-        report.send(player);
+        return new Diagnostics(Thermoelectric.status(heated,capacity,stored,generation,supplied),capacity,
+                generation,supplied,stored,Thermoelectric.CAPACITY,hot.temperature,cold.temperature);
     }
+
 }

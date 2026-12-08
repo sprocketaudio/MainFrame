@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " C ",
+    " P ",
     "IFI",
     " R "
   ],
   "key": {
-    "C": "minecraft:copper_ingot",
     "I": "minecraft:iron_ingot",
     "F": "mainframe:hardware_casing",
-    "R": "minecraft:redstone"
+    "R": "minecraft:redstone",
+    "P": "mainframe:conductive_plate"
   },
   "result": {
     "id": "mainframe:hardware_connector",

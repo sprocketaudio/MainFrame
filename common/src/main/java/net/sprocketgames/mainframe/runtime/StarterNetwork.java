@@ -235,6 +235,22 @@ public final class StarterNetwork implements WiredNetwork.Access {
         return cableMemory;
     }
 
+    boolean startsAt(ServerLevel world,BlockPos pos){
+        return level==world && computer.equals(pos);
+    }
+
+    int addressedDevices(net.sprocketgames.mainframe.core.AddressBook book){
+        var ids=new java.util.HashSet<>(sensors.keySet());
+        ids.addAll(actuators.keySet());
+        ids.addAll(terminals.keySet());
+        infrastructure.forEach((pos,kind)->{
+            if(kind==WiredNetwork.Node.MACHINE || kind==WiredNetwork.Node.ROUTER){
+                if(LoadedWorld.blockEntity(level,pos) instanceof WiredDevice device)ids.add(device.deviceId());
+            }
+        });
+        return (int)ids.stream().filter(id->book.address(id)>0).count();
+    }
+
     public WiredNetwork.Status status() { return status; }
     public int pendingDevices() { return pendingDevices; }
     public Set<BlockPos> positions() { return Collections.unmodifiableSet(route.keySet()); }

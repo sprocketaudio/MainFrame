@@ -6,7 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-final class NativeResources {
+public final class NativeResources {
     static DesktopResource resolve(String family,String id){
         var key=ResourceLocation.tryParse(id);
         if(key!=null)switch(family){
@@ -31,7 +31,7 @@ final class NativeResources {
         }
         return new DesktopResource(family,id,id,ItemStack.EMPTY);
     }
-    static void draw(GuiGraphics graphics,DesktopResource r,int x,int y){
+    public static void draw(GuiGraphics graphics,DesktopResource r,int x,int y){
         if(!r.stack().isEmpty()){
             graphics.renderItem(r.stack(),x,y);
             return;

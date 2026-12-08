@@ -29,14 +29,19 @@ public class DeviceBlock extends Block implements EntityBlock,MachineMenu {
                 var data=stack.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                         net.minecraft.world.item.component.CustomData.EMPTY);
                 int defaultCharge=by instanceof Player player && player.isCreative()?net.sprocketgames.mainframe.core.StarterPower.CAPACITY:0;
-                device.starterPower().restore(data.copyTag().getIntOr(DeviceEntity.POWER_KEY,defaultCharge));
+                device.starterPower().restore(data.copyTag().getIntOr(DeviceEntity.POWER_KEY,defaultCharge),
+                        data.copyTag().getIntOr(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY,0));
                 device.setChanged();
             }
         }
     }
 
-    @Override public boolean hasMachineMenu(BlockState state){return state.is(Mainframe.COMPUTER.get());}
+    @Override public boolean hasMachineMenu(BlockState state){return state.is(Mainframe.COMPUTER.get()) || state.is(Mainframe.INTERFACE.get());}
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer server) {
+        if(state.is(Mainframe.INTERFACE.get())){
+            net.sprocketgames.mainframe.runtime.PeripheralConfig.openInterface(server,level,pos,null);
+            return;
+        }
         if (level.getBlockEntity(pos) instanceof DeviceEntity device
                 && device.permits(server.getUUID())){
             var saved=server.getPersistentData();

@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
+    "IPI",
     "CMC",
     "IRI"
   ],
@@ -10,7 +10,8 @@
     "I": "minecraft:iron_ingot",
     "C": "minecraft:copper_ingot",
     "M": "mainframe:integrated_circuit",
-    "R": "minecraft:repeater"
+    "R": "minecraft:repeater",
+    "P": "mainframe:conductive_plate"
   },
   "result": {
     "id": "mainframe:material_synthesiser",

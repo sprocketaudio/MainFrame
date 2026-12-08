@@ -11,6 +11,10 @@
     "minecraft:lapis_ore",
     "minecraft:deepslate_lapis_ore",
     "minecraft:nether_quartz_ore",
-    "mainframe:deepslate_amethyst_ore"
+    "mainframe:deepslate_amethyst_ore",
+    "mainframe:cinderglass_deposit",
+    "mainframe:silverspar_deposit",
+    "mainframe:palestone",
+    "mainframe:cinderstone"
   ]
 }

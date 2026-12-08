@@ -193,6 +193,7 @@ public final class DesktopReference {
             default -> List.of();
         };
     }
+    public static Entry generatorArticle(){return catalog(List.of()).stream().filter(e->e.id().equals("power_generation")).findFirst().orElseThrow();}
     public static Entry cpuHardwareArticle(){
         return new Entry(Section.HARDWARE,"hardware",CPU_HARDWARE,text(CPU_HARDWARE),text("cpu.overview"),
                 null,"",List.of(),List.of(),List.of(part("cpu.construction","cpu.build"),

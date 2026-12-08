@@ -2,20 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " C ",
-    "CIC",
-    " C "
+    "IPI",
+    "PCP",
+    "IPI"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "mainframe:conductive_plate"
+    },
+    "C": {
+      "item": "minecraft:copper_block"
     }
   },
   "result": {
     "id": "mainframe:thermal_conductor",
-    "count": 4
+    "count": 1
   }
 }

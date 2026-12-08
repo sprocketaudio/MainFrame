@@ -496,6 +496,11 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             }else if(kind.fabrication()){
                 var recipe=activeFabrication(w,j);
                 if(recipe==null)continue;
+                if(recipe.minMips()>0 && (cpu==null || cpu.formation()==null
+                        || cpu.formation().processing()<recipe.minMips())){
+                    j.status="Requires "+recipe.minMips()+" MIPS";
+                    continue;
+                }
                 var waiting=fabricationWaiting(j,recipe);
                 if(waiting!=null){j.status=waiting;continue;}
                 output=recipe.result();

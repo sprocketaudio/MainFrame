@@ -24,10 +24,16 @@ final class CableGeometry {
     private CableGeometry() {}
 
     static int socketAnchor(BlockState state, WireMap.Port port) {
-        if (port.power() || !CableRoutes.machine(state)) return PortGeometry.anchor(state,port);
+        if (port.power() || !(state.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock))
+            return PortGeometry.anchor(state,port);
         if (!port.physical() || port.face()!=CableRoutes.back(state)) return -1;
         Direction face = CableRoutes.back(state);
-        return PortGeometry.pack(machineSocket(face,false),face);
+        return PortGeometry.pack(fabricationNetworkSocket(face),face);
+    }
+    static Vec3 fabricationNetworkSocket(Direction rear) {
+        var up=rear.getAxis().isHorizontal()?Direction.UP:rear==Direction.UP?Direction.NORTH:Direction.SOUTH;
+        return new Vec3(.5,.5,.5).add(PortGeometry.normal(rear).scale(.5))
+                .add(PortGeometry.normal(up).scale(4.5/16));
     }
     static Vec3 machineSocket(Direction rear, boolean power) {
         var up = rear.getAxis().isHorizontal() ? Direction.UP : rear == Direction.UP ? Direction.NORTH : Direction.SOUTH;

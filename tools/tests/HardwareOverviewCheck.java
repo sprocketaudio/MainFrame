@@ -17,6 +17,7 @@ public final class HardwareOverviewCheck {
         storage();
         memory();
         graphics();
+        equipmentSummaries();
         System.out.println("Hardware overview checks passed");
     }
 
@@ -94,6 +95,29 @@ public final class HardwareOverviewCheck {
         expect(hot.circuits()==1 && hot.flow()==8 && hot.inlet()<hot.outlet(),"liquid cooling diagnostics");
         var wire = new com.google.gson.Gson();
         expect(wire.fromJson(wire.toJson(hot),Reading.class).equals(hot),"graphics snapshot round trip");
+    }
+
+    private static void equipmentSummaries(){
+        var lines=new java.util.ArrayList<net.minecraft.network.chat.Component>();
+        var online=net.minecraft.ChatFormatting.GREEN.getColor();
+        var offline=net.minecraft.ChatFormatting.GRAY.getColor();
+
+        net.sprocketgames.mainframe.hardware.HardwareReadout.describeJade(new int[]{3,1,4,128,4},lines::add);
+        expect(lines.size()==2 && lines.getFirst().getStyle().getColor().getValue()==online,
+                "network summary starts with green operational status");
+
+        lines.clear();
+        var card=new int[18];
+        card[5]=16;
+        card[6]=512;
+        net.sprocketgames.mainframe.hardware.HardwareReadout.describeGraphicsJade(card,lines::add);
+        expect(lines.size()==2 && lines.getFirst().getStyle().getColor().getValue()==offline,
+                "offline graphics keeps installed VRAM and omits unmeasured GPU work and temperature");
+
+        lines.clear();
+        net.sprocketgames.mainframe.hardware.HardwareReadout.describeJade(new int[]{2,0},lines::add);
+        expect(lines.size()==1 && lines.getFirst().getStyle().getColor().getValue()==offline,
+                "offline drive omits unverified storage utilisation");
     }
 
     private static Reading card(int rated,int effective,boolean thermal,boolean trip) {

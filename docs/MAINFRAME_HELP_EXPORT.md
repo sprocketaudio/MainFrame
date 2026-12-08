@@ -235,7 +235,7 @@ Manufacturing provides the electronic components needed for a modular computer. 
 
 Connect an Industrial Press to the Basic Computer using their orange network sockets. Open the press and choose the Logic Wafer recipe. It uses two Electronic Substrates, one Silverspar and one Redstone to produce four Logic Wafers. Silverspar comes from the deposits embedded within underground Palestone formations. Place the ingredients in the slots shown by the recipe, or shift-click them from your inventory.
 
-To make Integrated Circuits, build a Laser Fabricator using a Logic Wafer and Cinderglass. Cinderglass deposits are found within Cinderstone formations around Nether lava lakes. The fabricator can run from the Basic Computer, so a modular computer is not needed to make the components for one. Its Integrated Circuit recipe combines two Logic Wafers, two Gold Nuggets and two Circuit Traces to produce four chips.
+To make Integrated Circuits, press Cinderglass into an Optical Lens, then build a Laser Fabricator using the lens and a Logic Wafer. Cinderglass deposits are found within Cinderstone formations around Nether lava lakes. The fabricator can run from the Basic Computer, so a modular computer is not needed to make the components for one. Its Integrated Circuit recipe combines two Logic Wafers, two Gold Nuggets and two Circuit Traces to produce four chips.
 
 Logic Wafers and Integrated Circuits are used throughout processors, memory and controllers. The press also makes bulk construction parts, while the fabricator offers more efficient batches of processors and memory. Both machines share the computer's processing capacity, so keep an eye on its power and CPU readings as the workshop grows.
 
@@ -500,7 +500,7 @@ The Thermoelectric Generator produces Forge Energy (FE) from the temperature dif
 
 #### Building your first generator
 
-Place a Thermoelectric Generator directly above lava. Attach a Cooling Fin to its top or either side, leaving the fin exposed to the surrounding air. You can also carry heat from lava to the bottom of the generator using Thermal Conductors.
+Craft a Thermoelectric Generator using raw Silverspar, then place it directly above lava. Attach a Cooling Fin to its top or either side, leaving the fin exposed to the surrounding air. You can also carry heat from lava to the bottom of the generator using Thermal Conductors.
 
 Hold a Power Cable and right-click the red socket on the rear of the generator, then connect it to a red input socket on a Basic Computer, Power Input or Advanced Power Input. Pin bends along the route where needed.
 
@@ -508,7 +508,7 @@ Hold a Power Cable and right-click the red socket on the rear of the generator, 
 
 Increasing the temperature difference between the hot and cold sides improves generation, up to a maximum of 64 FE/t per generator.
 
-Attach additional Cooling Fins to the top and sides of the generator, or use Thermal Conductors to extend the cooling surfaces and support more fins.
+Attach additional Cooling Fins to the top and sides of the generator, or use Thermal Conductors to extend the cooling surfaces and support more fins. Each Thermal Conductor requires four Conductive Plates, four Iron Ingots and a Copper Block.
 
 Packed Ice and Blue Ice can provide stronger cooling than the same number of directly attached Cooling Fins. Larger arrangements using Thermal Conductors and multiple exposed Cooling Fins can provide greater sustained generation.
 
@@ -772,8 +772,8 @@ Use a Network Patch Lead, Network Cable or Fibre Network Cable with the switch. 
 
 #### Examples from this pack
 
-- Compact Network Switch (Freestanding) · mainframe:freestanding\_network\_switch
-- Compact Display Bus (Freestanding) · mainframe:freestanding\_display\_bus
+- Freestanding Network Switch · mainframe:freestanding\_network\_switch
+- Freestanding Display Bus · mainframe:freestanding\_display\_bus
 
 <a id="help-hardware-concealed"></a>
 ### Run cable inside a wall
@@ -910,7 +910,7 @@ Production capacity: Connect additional Induction Furnaces to process more mater
 <a id="help-production-industrial-press"></a>
 ### Industrial Press
 
-The Industrial Press forms Electronic Substrates, Silverspar and Redstone into Logic Wafers, and produces larger batches of useful construction parts and components. A Basic Computer can operate the press while you prepare the hardware for your first modular computer.
+The Industrial Press forms Silverspar into Conductive Plates, Cinderglass into Optical Lenses, and Electronic Substrates, Silverspar and Redstone into Logic Wafers, and produces larger batches of useful construction parts and components. A Basic Computer can operate the press while you prepare the hardware for your first modular computer.
 
 #### How to use it
 

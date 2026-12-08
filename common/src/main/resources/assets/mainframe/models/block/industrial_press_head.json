@@ -1,0 +1,66 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "steel": "mainframe:block/chassis_steel",
+    "particle": "mainframe:block/chassis_steel",
+    "detail": "mainframe:block/industrial_press_detail"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        10,
+        4
+      ],
+      "to": [
+        11,
+        11,
+        10
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "north": {
+          "texture": "#detail",
+          "uv": [
+            8.5,
+            11.5,
+            11.5,
+            12.0
+          ]
+        },
+        "south": {
+          "texture": "#detail",
+          "uv": [
+            8.5,
+            11.5,
+            11.5,
+            12.0
+          ]
+        },
+        "west": {
+          "texture": "#detail",
+          "uv": [
+            8.5,
+            11.5,
+            11.5,
+            12.0
+          ]
+        },
+        "east": {
+          "texture": "#detail",
+          "uv": [
+            8.5,
+            11.5,
+            11.5,
+            12.0
+          ]
+        }
+      }
+    }
+  ]
+}

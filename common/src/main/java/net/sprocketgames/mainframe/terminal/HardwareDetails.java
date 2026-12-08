@@ -21,7 +21,7 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
                        int networkControllers,int addresses,int networkLimit,int effectiveAddresses,boolean invalidCableRoute,
                        int arrays,int range,boolean quantum,int fins,int coolantPorts,int waterUsed,int platterCount,
                        int usedMemoryMb,int availableMemoryMb,int ramPaused, Map<Service,Integer> memoryReservations,StorageUsage storage,java.util.List<net.sprocketgames.mainframe.hardware.display.GraphicsNode.Reading> cards,
-                       HardwareAssemblies.Page assemblies,HardwareAlerts alerts){
+                       HardwareAssemblies.Page assemblies,HardwareAlerts alerts,PowerSystem.Meter powerMeter){
     int gpuWork(){return cards.stream().mapToInt(card->card.used()).sum();}
     int gpuCapacity(){return cards.stream().mapToInt(card->card.effective()).sum();}
     int thermallyLostGpuCapacity(){return cards.stream().filter(c->c.thermalLimited()).mapToInt(c->Math.max(0,c.rated()-c.effective())).sum();}
@@ -47,7 +47,8 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
         var storage = StorageSnapshot.read(cpu, actor, selection==Category.STORAGE.ordinal()+1);
         var memory = network.memoryReservations();
         int usedMemory = AdvancedNetwork.usedMemoryMb(cpu);
-        var alerts=HardwareAlerts.read(cpu,actor,network,power,reserve,cards,displays,ramPaused);
+        var powerMeter=PowerSystem.meter(cpu);
+        var alerts=HardwareAlerts.read(cpu,actor,network,power,powerMeter,cards,displays,ramPaused);
         var cooling=selection==Category.COOLING.ordinal()+1?ReservoirNetwork.installation(cpu,actor):null;
         int coolantPorts=f.coolantPorts().size();
         for(var card:cards){
@@ -63,6 +64,6 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
                 f.communications().size(),AdvancedNetwork.tabletRange(f.communications().values().stream().mapToInt(Integer::intValue).max().orElse(0)),
                 f.quantumCommunications(),f.coolingFins().size(),coolantPorts,circulation,f.platters().size(),
                 usedMemory,Math.max(0,f.memoryMb()-usedMemory),ramPaused,memory,storage.total(),
-                cards,HardwareAssemblies.read(cpu,actor,selection,cards,alerts,power,cooling,storage),alerts);
+                cards,HardwareAssemblies.read(cpu,actor,selection,cards,alerts,power,cooling,storage),alerts,powerMeter);
     }
 }

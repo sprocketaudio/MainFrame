@@ -68,6 +68,17 @@ public final class Mainframe {
         BLOCKS.register(bus);
         net.sprocketgames.mainframe.Geology.register(bus, (id, factory) -> block(id, factory), ITEMS);
         net.sprocketgames.mainframe.ElectronicsComponents.register(ITEMS);
+        ITEMS.registerItem("precision_pickaxe", properties -> new net.minecraft.world.item.Item(properties
+                .pickaxe(net.minecraft.world.item.ToolMaterial.DIAMOND, 1.0F, -2.8F)
+                .delayedComponent(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
+                        net.sprocketgames.mainframe.hardware.PrecisionPickaxe::silkTouchEnchantments)) {
+            @Override public boolean supportsEnchantment(net.minecraft.world.item.ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
+                return !enchantment.is(net.minecraft.world.item.enchantment.Enchantments.FORTUNE) && super.supportsEnchantment(stack,enchantment);
+            }
+            @Override public net.minecraft.world.item.enchantment.ItemEnchantments getAllEnchantments(net.minecraft.world.item.ItemStack stack, net.minecraft.core.HolderLookup.RegistryLookup<net.minecraft.world.item.enchantment.Enchantment> lookup){
+                return net.sprocketgames.mainframe.hardware.PrecisionPickaxe.withSilkTouch(stack,lookup);
+            }
+        });
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);

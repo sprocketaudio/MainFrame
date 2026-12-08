@@ -51,6 +51,11 @@ public final class HardwareBlocks {
     static volatile Block driveBlock,platterBlock;
     static Block quantumAntenna;
 
+    private static final class CommunicationsBlock extends Block {
+        CommunicationsBlock(Properties properties){super(properties);}
+    }
+
+    public static Class<? extends Block> communicationsBlockClass(){return CommunicationsBlock.class;}
     public static Class<? extends Block> driveBlockClass(){return DriveBlock.class;}
     public static Class<? extends net.minecraft.world.level.block.Block> coolantPipeClass(){return CpuParts.Pipe.class;}
     public static BlockState pipeWater(net.minecraft.world.level.BlockGetter world,net.minecraft.core.BlockPos pos,BlockState state,int mode,int inward,int outward){
@@ -92,6 +97,7 @@ public final class HardwareBlocks {
                     case COOLANT_PIPE -> new CpuParts.Pipe(properties);
                     case COOLANT_PORT -> new CpuParts.Port(properties);
                     case CPU_CONTROL -> controlBlock = new CpuControlBlock.Control(properties);
+                    case COMMUNICATIONS_ARRAY -> new CommunicationsBlock(properties);
                     case NETWORK_CONTROLLER -> networkController = new NetworkControllerBlock(properties);
                     case DRIVE_CONTROLLER -> driveBlock = new DriveBlock(properties);
                     case DRIVE_PLATTER -> platterBlock = new DriveBlock(properties);
@@ -163,7 +169,7 @@ public final class HardwareBlocks {
         if(event.getEntity() instanceof ServerPlayer actor && level instanceof ServerLevel server){
             if(menu!=null)menu.openMachineMenu(state,server,pos,actor);
             else if(isControl(block))CpuInspection.open(actor,server,pos);
-            else HardwareReadout.inspect(server,pos,actor,part(state));
+            else CpuInspection.openEquipment(actor,server,pos);
         }
         consumeClick(event);
     }

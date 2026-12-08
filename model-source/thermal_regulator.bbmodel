@@ -579,711 +579,6 @@
       }
     },
     {
-      "name": "thermal_regulator_19",
-      "from": [
-        1.75,
-        11,
-        13
-      ],
-      "to": [
-        5,
-        11,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "25c3bf2f-aab0-5d04-8810-8eed8e8bb078",
-      "faces": {
-        "down": {
-          "uv": [
-            1.75,
-            2,
-            5,
-            3
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_20",
-      "from": [
-        11,
-        11,
-        13
-      ],
-      "to": [
-        14.25,
-        11,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "a2c55fda-5016-5f31-ad97-ba727e621182",
-      "faces": {
-        "down": {
-          "uv": [
-            11,
-            2,
-            14.25,
-            3
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_21",
-      "from": [
-        1.75,
-        11,
-        13
-      ],
-      "to": [
-        5,
-        14,
-        13
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "00114082-4e64-517e-98b4-fd384779e2fa",
-      "faces": {
-        "north": {
-          "uv": [
-            11,
-            2,
-            14.25,
-            5
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_22",
-      "from": [
-        11,
-        11,
-        13
-      ],
-      "to": [
-        14.25,
-        14,
-        13
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "1c75e137-513c-538f-ac07-bfbdc0e9f07a",
-      "faces": {
-        "north": {
-          "uv": [
-            1.75,
-            2,
-            5,
-            5
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_23",
-      "from": [
-        5,
-        12.5,
-        13
-      ],
-      "to": [
-        11,
-        14,
-        13
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "ee2e6f0c-47d6-53eb-b833-cfb1393021ff",
-      "faces": {
-        "north": {
-          "uv": [
-            5,
-            2,
-            11,
-            3.5
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_24",
-      "from": [
-        5.25,
-        12,
-        14
-      ],
-      "to": [
-        10.75,
-        14,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "32296fee-25ab-5143-8063-11b2d7806e52",
-      "faces": {
-        "south": {
-          "uv": [
-            5.25,
-            2,
-            10.75,
-            4
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_25",
-      "from": [
-        1.75,
-        11,
-        13
-      ],
-      "to": [
-        14.25,
-        14,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "0bd63955-c7eb-5d4c-b898-19f2292071b4",
-      "faces": {
-        "up": {
-          "uv": [
-            1.75,
-            13,
-            14.25,
-            14
-          ],
-          "texture": 0
-        },
-        "west": {
-          "uv": [
-            13,
-            2,
-            14,
-            5
-          ],
-          "texture": 0
-        },
-        "east": {
-          "uv": [
-            2,
-            2,
-            3,
-            5
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_26",
-      "from": [
-        5.25,
-        12,
-        14
-      ],
-      "to": [
-        5.25,
-        14.25,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "ba6312a4-c102-52cd-b399-92af3272905d",
-      "faces": {
-        "east": {
-          "uv": [
-            0,
-            1.75,
-            2,
-            4
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_27",
-      "from": [
-        5.25,
-        10.75,
-        15
-      ],
-      "to": [
-        5.25,
-        12,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "3387b84a-1fca-5b52-8501-3c31e777b85b",
-      "faces": {
-        "east": {
-          "uv": [
-            0,
-            4,
-            1,
-            5.25
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_28",
-      "from": [
-        1.75,
-        10.75,
-        14
-      ],
-      "to": [
-        5,
-        10.75,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "eaa99ca1-87c0-54f0-b30c-dace6bbb7a16",
-      "faces": {
-        "down": {
-          "uv": [
-            1.75,
-            0,
-            5,
-            2
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_29",
-      "from": [
-        5,
-        10.75,
-        15
-      ],
-      "to": [
-        5.25,
-        10.75,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "03701881-fe64-5710-a2dd-3b97fd7863c1",
-      "faces": {
-        "down": {
-          "uv": [
-            5,
-            0,
-            5.25,
-            1
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_30",
-      "from": [
-        1.75,
-        10.75,
-        14
-      ],
-      "to": [
-        5,
-        11,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "be31e05f-b212-5137-9dd0-c66baecd3e78",
-      "faces": {
-        "north": {
-          "uv": [
-            11,
-            5,
-            14.25,
-            5.25
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_31",
-      "from": [
-        1.75,
-        14,
-        14
-      ],
-      "to": [
-        5.25,
-        14.25,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "143e7b58-08a9-5eab-aba4-b8435bfb83b9",
-      "faces": {
-        "north": {
-          "uv": [
-            10.75,
-            1.75,
-            14.25,
-            2
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_32",
-      "from": [
-        1.75,
-        10.75,
-        14
-      ],
-      "to": [
-        5.25,
-        14.25,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "f96c3930-f29c-5f40-92a7-fae82f4b7d58",
-      "faces": {
-        "up": {
-          "uv": [
-            1.75,
-            14,
-            5.25,
-            16
-          ],
-          "texture": 0
-        },
-        "south": {
-          "uv": [
-            1.75,
-            1.75,
-            5.25,
-            5.25
-          ],
-          "texture": 0
-        },
-        "west": {
-          "uv": [
-            14,
-            1.75,
-            16,
-            5.25
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_33",
-      "from": [
-        10.75,
-        12,
-        14
-      ],
-      "to": [
-        10.75,
-        14.25,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "02b986b1-5ccf-52fa-8f26-096539a9ddf9",
-      "faces": {
-        "west": {
-          "uv": [
-            14,
-            1.75,
-            16,
-            4
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_34",
-      "from": [
-        10.75,
-        10.75,
-        15
-      ],
-      "to": [
-        10.75,
-        12,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "f2aabea3-c56a-5e78-bc8a-51c460c933e8",
-      "faces": {
-        "west": {
-          "uv": [
-            15,
-            4,
-            16,
-            5.25
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_35",
-      "from": [
-        11,
-        10.75,
-        14
-      ],
-      "to": [
-        14.25,
-        10.75,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "52d90348-8a88-5169-a550-1c1f2a64f27d",
-      "faces": {
-        "down": {
-          "uv": [
-            11,
-            0,
-            14.25,
-            2
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_36",
-      "from": [
-        10.75,
-        10.75,
-        15
-      ],
-      "to": [
-        11,
-        10.75,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "d99daae5-5e66-5ae3-bbb1-0d080d1ec42d",
-      "faces": {
-        "down": {
-          "uv": [
-            10.75,
-            0,
-            11,
-            1
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_37",
-      "from": [
-        11,
-        10.75,
-        14
-      ],
-      "to": [
-        14.25,
-        11,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "bc71abf4-fec7-5315-8993-4b21e5067286",
-      "faces": {
-        "north": {
-          "uv": [
-            1.75,
-            5,
-            5,
-            5.25
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_38",
-      "from": [
-        10.75,
-        14,
-        14
-      ],
-      "to": [
-        14.25,
-        14.25,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "732556d0-c1d3-58eb-a9bd-4c82535f94e2",
-      "faces": {
-        "north": {
-          "uv": [
-            1.75,
-            1.75,
-            5.25,
-            2
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_39",
-      "from": [
-        10.75,
-        10.75,
-        14
-      ],
-      "to": [
-        14.25,
-        14.25,
-        16
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "8fecf1b9-d2e8-5667-b375-0e584e49000d",
-      "faces": {
-        "up": {
-          "uv": [
-            10.75,
-            14,
-            14.25,
-            16
-          ],
-          "texture": 0
-        },
-        "south": {
-          "uv": [
-            10.75,
-            1.75,
-            14.25,
-            5.25
-          ],
-          "texture": 0
-        },
-        "east": {
-          "uv": [
-            0,
-            1.75,
-            2,
-            5.25
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
       "name": "thermal_regulator_40",
       "from": [
         5,
@@ -1309,37 +604,6 @@
             5.25,
             15,
             6
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_41",
-      "from": [
-        5,
-        10.75,
-        13
-      ],
-      "to": [
-        5,
-        11,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "ddb61859-8c40-5fec-b8d6-def82599937f",
-      "faces": {
-        "west": {
-          "uv": [
-            13,
-            5,
-            14,
-            5.25
           ],
           "texture": 0
         }
@@ -1408,37 +672,6 @@
       }
     },
     {
-      "name": "thermal_regulator_44",
-      "from": [
-        11,
-        10.75,
-        13
-      ],
-      "to": [
-        11,
-        11,
-        14
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "4f9d3b0d-cd9a-5305-8382-c7b659a86e98",
-      "faces": {
-        "east": {
-          "uv": [
-            2,
-            5,
-            3,
-            5.25
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
       "name": "thermal_regulator_45",
       "from": [
         11,
@@ -1495,130 +728,6 @@
             1,
             11,
             2
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_47",
-      "from": [
-        5.25,
-        12,
-        14
-      ],
-      "to": [
-        10.75,
-        12,
-        15
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "c0ed309f-6414-5250-a745-39929a5b28a6",
-      "faces": {
-        "up": {
-          "uv": [
-            5.25,
-            14,
-            10.75,
-            15
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_48",
-      "from": [
-        5.25,
-        6,
-        15
-      ],
-      "to": [
-        10.75,
-        12,
-        15
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "5a47c896-6f75-5ae4-a8fb-03eccad09eb8",
-      "faces": {
-        "south": {
-          "uv": [
-            5.25,
-            4,
-            10.75,
-            10
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_49",
-      "from": [
-        10.75,
-        6,
-        15
-      ],
-      "to": [
-        11,
-        10.75,
-        15
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "45b8b96e-b938-5f58-ae6a-c490cac25ce1",
-      "faces": {
-        "south": {
-          "uv": [
-            10.75,
-            5.25,
-            11,
-            10
-          ],
-          "texture": 0
-        }
-      }
-    },
-    {
-      "name": "thermal_regulator_50",
-      "from": [
-        5,
-        6,
-        15
-      ],
-      "to": [
-        5.25,
-        10.75,
-        15
-      ],
-      "origin": [
-        8,
-        8,
-        8
-      ],
-      "box_uv": false,
-      "uuid": "2d81b669-50cb-5a61-a5d5-0990839c6ad8",
-      "faces": {
-        "south": {
-          "uv": [
-            5,
-            5.25,
-            5.25,
-            10
           ],
           "texture": 0
         }
@@ -4599,12 +3708,12 @@
     {
       "name": "thermal_regulator_137",
       "from": [
-        2.25,
+        6.75,
         11.25,
         16.015
       ],
       "to": [
-        4.75,
+        9.25,
         13.75,
         16.015
       ],
@@ -4628,16 +3737,16 @@
       }
     },
     {
-      "name": "thermal_regulator_138",
+      "name": "Machine-facing socket cover",
       "from": [
-        11.25,
-        11.25,
-        16.015
+        6.25,
+        10.75,
+        -0.03125
       ],
       "to": [
-        13.75,
-        13.75,
-        16.015
+        9.75,
+        14.25,
+        1.96875
       ],
       "origin": [
         8,
@@ -4645,16 +3754,310 @@
         8
       ],
       "box_uv": false,
-      "uuid": "6620046f-0a26-5ec3-baf5-bc04d40bca10",
+      "uuid": "229b88df-5b70-4955-8ea2-5ee03edb87cd",
       "faces": {
-        "south": {
+        "north": {
+          "texture": 0,
           "uv": [
             0,
             0,
             16,
             16
-          ],
-          "texture": 9
+          ]
+        },
+        "south": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rear shoulder",
+      "from": [
+        5,
+        10.75,
+        13
+      ],
+      "to": [
+        11,
+        14.25,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "de34d7b1-12ee-48a5-a567-fa577914d15b",
+      "faces": {
+        "north": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Left shoulder face",
+      "from": [
+        5,
+        10.75,
+        15
+      ],
+      "to": [
+        6.25,
+        14.25,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "e2328cf0-aff2-4c17-8c44-0af8ffe3036f",
+      "faces": {
+        "south": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Right shoulder face",
+      "from": [
+        9.75,
+        10.75,
+        15
+      ],
+      "to": [
+        11,
+        14.25,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "89201ccf-e491-41cc-a433-ead456ab11f5",
+      "faces": {
+        "south": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Network socket housing",
+      "from": [
+        6.25,
+        10.75,
+        15
+      ],
+      "to": [
+        9.75,
+        14.25,
+        16
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "1a32e0f4-6a88-49f2-81a0-cde676504861",
+      "faces": {
+        "south": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "up": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rear casing face",
+      "from": [
+        5,
+        6,
+        15
+      ],
+      "to": [
+        11,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "718e16f5-19bb-48de-9834-739923aaa4d6",
+      "faces": {
+        "south": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rear shoulder underside",
+      "from": [
+        5,
+        10.75,
+        14
+      ],
+      "to": [
+        11,
+        10.75,
+        15
+      ],
+      "origin": [
+        8,
+        8,
+        8
+      ],
+      "box_uv": false,
+      "uuid": "46e8d76a-c19b-48c9-baf9-748daa1fad8b",
+      "faces": {
+        "down": {
+          "texture": 0,
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         }
       }
     }
@@ -4678,38 +4081,11 @@
     "7d1f736a-1281-57e2-a714-0c1fca51be40",
     "a24544ed-9721-5c42-9a28-6fa2bbffbe3f",
     "33f3db8e-86f7-5b43-be40-848fa9642293",
-    "25c3bf2f-aab0-5d04-8810-8eed8e8bb078",
-    "a2c55fda-5016-5f31-ad97-ba727e621182",
-    "00114082-4e64-517e-98b4-fd384779e2fa",
-    "1c75e137-513c-538f-ac07-bfbdc0e9f07a",
-    "ee2e6f0c-47d6-53eb-b833-cfb1393021ff",
-    "32296fee-25ab-5143-8063-11b2d7806e52",
-    "0bd63955-c7eb-5d4c-b898-19f2292071b4",
-    "ba6312a4-c102-52cd-b399-92af3272905d",
-    "3387b84a-1fca-5b52-8501-3c31e777b85b",
-    "eaa99ca1-87c0-54f0-b30c-dace6bbb7a16",
-    "03701881-fe64-5710-a2dd-3b97fd7863c1",
-    "be31e05f-b212-5137-9dd0-c66baecd3e78",
-    "143e7b58-08a9-5eab-aba4-b8435bfb83b9",
-    "f96c3930-f29c-5f40-92a7-fae82f4b7d58",
-    "02b986b1-5ccf-52fa-8f26-096539a9ddf9",
-    "f2aabea3-c56a-5e78-bc8a-51c460c933e8",
-    "52d90348-8a88-5169-a550-1c1f2a64f27d",
-    "d99daae5-5e66-5ae3-bbb1-0d080d1ec42d",
-    "bc71abf4-fec7-5315-8993-4b21e5067286",
-    "732556d0-c1d3-58eb-a9bd-4c82535f94e2",
-    "8fecf1b9-d2e8-5667-b375-0e584e49000d",
     "c21ca120-49bd-57cd-96e3-1182a99c7d01",
-    "ddb61859-8c40-5fec-b8d6-def82599937f",
     "e7383f02-5144-52d8-82d6-210151eaac5d",
     "ddd794a4-bd28-506a-80e4-e8c0ea12a713",
-    "4f9d3b0d-cd9a-5305-8382-c7b659a86e98",
     "d7c45ebf-c695-54c9-8a41-cde5161f4abe",
     "7a2beeec-eb0c-525a-9c14-78251bf96391",
-    "c0ed309f-6414-5250-a745-39929a5b28a6",
-    "5a47c896-6f75-5ae4-a8fb-03eccad09eb8",
-    "45b8b96e-b938-5f58-ae6a-c490cac25ce1",
-    "2d81b669-50cb-5a61-a5d5-0990839c6ad8",
     "6d6c1bd7-2a34-5b44-b779-deb113e16b2e",
     "e6cf707e-af06-5c3d-a63e-8a73a7f4fffb",
     "8f213e06-6c8b-5960-b9da-2310b2c1f1f4",
@@ -4797,7 +4173,13 @@
     "58277c83-1bcb-5cfe-85fa-e3783b20d99b",
     "7f7f8bae-c014-5c9b-b73f-54bce75d8218",
     "ef2f5015-39e6-54da-b4d5-df9802ce335f",
-    "6620046f-0a26-5ec3-baf5-bc04d40bca10"
+    "229b88df-5b70-4955-8ea2-5ee03edb87cd",
+    "de34d7b1-12ee-48a5-a567-fa577914d15b",
+    "e2328cf0-aff2-4c17-8c44-0af8ffe3036f",
+    "89201ccf-e491-41cc-a433-ead456ab11f5",
+    "1a32e0f4-6a88-49f2-81a0-cde676504861",
+    "718e16f5-19bb-48de-9834-739923aaa4d6",
+    "46e8d76a-c19b-48c9-baf9-748daa1fad8b"
   ],
   "textures": [
     {

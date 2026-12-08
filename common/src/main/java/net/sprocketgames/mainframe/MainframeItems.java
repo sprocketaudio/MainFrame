@@ -29,7 +29,7 @@ public final class MainframeItems {
             "network_router", "group_hub", "wireless_bridge",
             "cooling_fin", "thermal_conductor", "coolant_port", "coolant_pipe", "coolant_reservoir", "reservoir_glass",
             "reservoir_input", "reservoir_output", "reservoir_supply", "reservoir_return",
-            "wiring_tool", "circuit_board", "silicon_wafer", "integrated_circuit", "battery_cell",
+            "wiring_tool", "precision_pickaxe", "conductive_plate", "optical_lens", "circuit_board", "silicon_wafer", "integrated_circuit", "advanced_integrated_circuit", "battery_cell",
 
             "motherboard_tile", "circuit_trace", "contact_bridge",
             "cpu_control", "processor", "parallel_unit",

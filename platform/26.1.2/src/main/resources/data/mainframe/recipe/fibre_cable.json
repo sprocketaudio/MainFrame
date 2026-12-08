@@ -3,14 +3,13 @@
   "category": "redstone",
   "pattern": [
     "GGG",
-    "ACN",
+    "LCL",
     "GGG"
   ],
   "key": {
-    "G": "minecraft:glass",
-    "A": "minecraft:amethyst_shard",
     "C": "mainframe:network_cable",
-    "N": "mainframe:cinderglass"
+    "G": "minecraft:glass",
+    "L": "mainframe:optical_lens"
   },
   "result": {
     "id": "mainframe:fibre_cable",

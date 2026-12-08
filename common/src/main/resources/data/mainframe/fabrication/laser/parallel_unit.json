@@ -1,13 +1,23 @@
 {
   "machine": "laser_fabricator",
   "ingredients": [
-    {"item": "mainframe:processor", "count": 1},
-    {"item": "mainframe:integrated_circuit", "count": 1},
-    {"item": "minecraft:redstone", "count": 2}
+    {
+      "item": "mainframe:processor",
+      "count": 1
+    },
+    {
+      "item": "mainframe:advanced_integrated_circuit",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
+      "count": 2
+    }
   ],
   "result": {
     "item": "mainframe:parallel_unit",
     "count": 1
   },
-  "work": 800
+  "work": 800,
+  "min_mips": 40
 }

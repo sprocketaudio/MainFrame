@@ -11,6 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.sprocketgames.mainframe.hardware.MiningCatalogue;
+import net.sprocketgames.mainframe.hardware.MiningCatalogue;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -18,11 +20,16 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class ProductionCatalogue {
     public record Row(String machine,String stage,String input,int inputs,String output,int outputs,
                       String reagent,int reagents,int work,String recipeId,List<FabricationRecipes.Ingredient> ingredients,
-                      List<String> attachments,String yield) {
+                      List<String> attachments,String yield,
+                      @com.google.gson.annotations.SerializedName("min_mips") int minMips) {
         public Row {
             if(attachments==null)attachments=List.of();
             if(yield==null)yield="";
             if(attachments.size()>4)throw new IllegalArgumentException("Too many recipe attachments");
+        }
+        Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work,
+            String recipeId,List<FabricationRecipes.Ingredient> ingredients,List<String> attachments,String yield){
+            this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,recipeId,ingredients,attachments,yield,0);
         }
         Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work,
             String recipeId,List<FabricationRecipes.Ingredient> ingredients){
@@ -58,6 +65,7 @@ public final class ProductionCatalogue {
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event)->{
             var world=event.getPlayerList().getServer().overworld();
             if(event.getPlayer()==null)ManufacturingService.clearRecipes();
+            MiningCatalogue.refresh(event.getPlayerList().getServer());
             var rows=rows(world);
             for(int i=0;i==0 || i<rows.size();){
                 int end=Math.min(i+PAGE,rows.size());
@@ -91,9 +99,13 @@ public final class ProductionCatalogue {
         var rows=new java.util.LinkedHashSet<Row>();
         for(var recipe:FabricationRecipes.all(world).values()){
             var row=new Row(recipe.machine(),recipe.machine().equals("industrial_press")?"pressing":"fabrication","",0,
-                    recipe.output(),recipe.count(),"",0,recipe.work(),recipe.id(),recipe.ingredients());
+                    recipe.output(),recipe.count(),"",0,recipe.work(),recipe.id(),recipe.ingredients(),List.of(),"",recipe.minMips());
             if(JSON.toJson(row).length()<32760)rows.add(row);
             else com.mojang.logging.LogUtils.getLogger().warn("Fabrication recipe {} exceeds the viewer packet limit",recipe.id());
+        }
+        for(var resource:MiningCatalogue.resources().values())if(resource.mineable()){
+            rows.add(new Row("material_synthesiser","synthesis",resource.item(),resource.signatureSizeMb(),
+                    resource.item(),1,"",0,resource.synthesisSteps(),"mainframe:synthesis/"+resource.item(),List.of()));
         }
         for(boolean extract:new boolean[]{false,true}){
             String machine=extract?"mineral_extractor":"induction_furnace";
@@ -106,9 +118,13 @@ public final class ProductionCatalogue {
                 if(index.match(world,recipe.output(),item)!=recipe)continue;
                 if(extract){
                     var definition=recipe.extraction();
-                    add(rows,machine,"standard",input,recipe.output(),"",definition.base(),"");
-                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision(),"");
-                    add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted(),"");
+                    int baseIn=definition.base().inputs(),baseOut=definition.base().outputs();
+                    add(rows,machine,"standard",input,recipe.output(),"",definition.base(),"1");
+                    add(rows,machine,"precision",input,recipe.output(),"",definition.precision(),
+                            yieldLabel(definition.precision(),baseIn,baseOut,3,2,"1.5"));
+                    if(definition.assisted()!=null)
+                        add(rows,machine,"assisted",input,recipe.output(),definition.reagent(),definition.assisted(),
+                                yieldLabel(definition.assisted(),baseIn,baseOut,2,1,"2"));
                 }else{
                     var ordinary=NativeMachine.result(world,recipe.recipe(),item);
                     var definition=RecoveryRecipes.metal(world,item,recipe.output());
@@ -130,8 +146,9 @@ public final class ProductionCatalogue {
         return rows.stream().limit(8192).toList();
     }
 
-    private static void add(java.util.Set<Row> rows,String machine,String stage,String input,String output,
+    static void add(java.util.Set<Row> rows,String machine,String stage,String input,String output,
                             String reagent,RecoveryRecipes.Batch batch,String multiplier){
+        if(batch==null)return;
         boolean furnace=machine.equals("induction_furnace");
         String precision=furnace?"mainframe:thermal_regulator":"mainframe:resonance_controller";
         List<String> attachments=switch(stage){

@@ -68,7 +68,8 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
             if (role==Role.COMPUTER) {
                 var data=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
                 int charge=data==null ? 0 : data.copyTag().getInt("mainframe_starter_fe");
-                device.power.restore(entity instanceof Player player && player.isCreative() ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : charge);
+                int credit=data==null?0:data.copyTag().getInt(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY);
+                device.power.restore(entity instanceof Player player && player.isCreative() ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : charge,credit);
                 device.setChanged();
             }
         }
@@ -80,8 +81,12 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
         if (s.getBlock() != next.getBlock()) NetworkRuntime.cut(level, p);
         super.onRemove(s, level, p, next, piston);
     }
-    @Override public boolean hasMachineMenu(BlockState state){return role==Role.COMPUTER;}
+    @Override public boolean hasMachineMenu(BlockState state){return role==Role.COMPUTER || role==Role.INTERFACE;}
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos p,ServerPlayer actor) {
+        if(role==Role.INTERFACE){
+            net.sprocketgames.mainframe.runtime.PeripheralConfig.openInterface(actor,level,p,null);
+            return;
+        }
         if (level.getBlockEntity(p) instanceof DeviceEntity device) {
             if (device.canUse(actor)) {
                 var saved=actor.getPersistentData();

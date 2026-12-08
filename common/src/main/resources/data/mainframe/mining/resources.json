@@ -71,6 +71,34 @@
       "synthesis_difficulty": 450
     },
     {
+      "item": "mainframe:cinderglass_deposit",
+      "mining_difficulty": 6336,
+      "vram_mb": 2048,
+      "signature_size_mb": 16,
+      "synthesis_difficulty": 450
+    },
+    {
+      "item": "mainframe:silverspar_deposit",
+      "mining_difficulty": 6336,
+      "vram_mb": 2048,
+      "signature_size_mb": 16,
+      "synthesis_difficulty": 450
+    },
+    {
+      "item": "mainframe:palestone",
+      "mining_difficulty": 540,
+      "vram_mb": 256,
+      "signature_size_mb": 2,
+      "synthesis_difficulty": 125
+    },
+    {
+      "item": "mainframe:cinderstone",
+      "mining_difficulty": 1267,
+      "vram_mb": 1024,
+      "signature_size_mb": 4,
+      "synthesis_difficulty": 155
+    },
+    {
       "item": "minecraft:raw_copper",
       "mining_difficulty": 144,
       "vram_mb": 256,

@@ -27,6 +27,7 @@ public final class NativeGuideJei extends GuideJei {
 
     private static final RecipeType<Row> PRESS=RecipeType.create("mainframe","industrial_pressing",Row.class);
     private static final RecipeType<Row> LASER=RecipeType.create("mainframe","laser_fabrication",Row.class);
+    private static final RecipeType<Row> SYNTHESIS=RecipeType.create("mainframe","material_synthesis",Row.class);
 
     @Override public ResourceLocation getPluginUid() {
         return ResourceLocation.fromNamespaceAndPath("mainframe","construction_guide");
@@ -40,7 +41,8 @@ public final class NativeGuideJei extends GuideJei {
                 new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace")),cpu),
                 new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor")),cpu),
                 new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press")),cpu),
-                new Category(LASER,"laser_fabricator",gui.createDrawableItemStack(stack("laser_fabricator")),cpu));
+                new Category(LASER,"laser_fabricator",gui.createDrawableItemStack(stack("laser_fabricator")),cpu),
+                new Category(SYNTHESIS,"material_synthesiser",gui.createDrawableItemStack(stack("material_synthesiser")),cpu));
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){
@@ -48,6 +50,7 @@ public final class NativeGuideJei extends GuideJei {
         registration.addRecipeCatalysts(EXTRACTOR,stack("mineral_extractor").getItem());
         registration.addRecipeCatalysts(PRESS,stack("industrial_press").getItem());
         registration.addRecipeCatalysts(LASER,stack("laser_fabricator").getItem());
+        registration.addRecipeCatalysts(SYNTHESIS,stack("material_synthesiser").getItem());
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime){
@@ -58,7 +61,7 @@ public final class NativeGuideJei extends GuideJei {
         JeiManufacturingOrder.apply(Minecraft.getInstance().gameDirectory.toPath());
         ProductionCatalogue.listen(rows->{
             var visible=new HashSet<>(rows);
-            for(var type:List.of(FURNACE,EXTRACTOR,PRESS,LASER)){
+            for(var type:List.of(FURNACE,EXTRACTOR,PRESS,LASER,SYNTHESIS)){
                 var selected=rows.stream().filter(r->type(r)==type).toList();
                 var additions=selected.stream().filter(r->!registered.contains(r)).toList();
                 var restored=selected.stream().filter(registered::contains).toList();
@@ -80,6 +83,7 @@ public final class NativeGuideJei extends GuideJei {
         return switch(row.machine()){
             case "industrial_press" -> PRESS;
             case "laser_fabricator" -> LASER;
+            case "material_synthesiser" -> SYNTHESIS;
             case "mineral_extractor" -> EXTRACTOR;
             default -> FURNACE;
         };
@@ -96,7 +100,9 @@ public final class NativeGuideJei extends GuideJei {
             var design=ProductionRecipeLayout.of(row);
             int y=ProductionRecipeLayout.SLOT_Y;
             int index=0;
-            if(row.ingredients().isEmpty()){
+            if(row.machine().equals("material_synthesiser")){
+                index++;
+            }else if(row.ingredients().isEmpty()){
                 layout.addInputSlot(design.inputX(index++),y)
                         .addItemStacks(List.of(ProductionCatalogue.stack(row.input(),row.inputs())));
             }else for(var ingredient:row.ingredients()){
@@ -118,7 +124,25 @@ public final class NativeGuideJei extends GuideJei {
             if(!row.yield().isEmpty())stage.append(" ("+row.yield()+"×)");
             graphics.drawString(font,stage,2,5,0xff333333,false);
             for(int i=0;i<design.inputs();i++)
-                slotFrame(graphics,design.inputX(i),design.inputColour(i,row.reagents()>0));
+                slotFrame(graphics,design.inputX(i),row.machine().equals("material_synthesiser")
+                        ?ProductionRecipeLayout.SIGNATURE:design.inputColour(i,row.reagents()>0));
+            if(row.machine().equals("material_synthesiser")){
+                int ix=design.inputX(0),iy=ProductionRecipeLayout.SLOT_Y;
+                var tile=ResourceLocation.fromNamespaceAndPath("mainframe","textures/gui/sprites/desktop/signature_tile.png");
+                var grid=ResourceLocation.fromNamespaceAndPath("mainframe","textures/gui/sprites/desktop/signature_grid.png");
+                graphics.blit(tile,ix+1,iy+1,0,0,16,16,16,16);
+                graphics.blit(grid,ix+1,iy+1,0,0,16,16,16,16);
+                graphics.pose().pushPose();
+                graphics.pose().translate(ix+3,iy+3,0);
+                graphics.pose().scale(.75f,.75f,1);
+                graphics.renderItem(ProductionCatalogue.stack(row.input(),1),0,0);
+                graphics.pose().popPose();
+                graphics.pose().pushPose();
+                graphics.pose().translate(0,0,200);
+                var count=Integer.toString(row.inputs());
+                graphics.drawString(font,count,ix+17-font.width(count),iy+8,0xffffffff,true);
+                graphics.pose().popPose();
+            }
             slotFrame(graphics,ProductionRecipeLayout.OUTPUT_X,ProductionRecipeLayout.OUTPUT);
             for(int i=0;i<row.attachments().size();i++){
                 int accent=design.attachmentX(i)+6;
@@ -134,6 +158,11 @@ public final class NativeGuideJei extends GuideJei {
             int x=design.barCenter()-(19+font.width(work))/2;
             cpu.draw(graphics,x,ProductionRecipeLayout.WORK_Y);
             graphics.drawString(font,work,x+19,ProductionRecipeLayout.WORK_Y+4,0xff333333,false);
+            if(row.minMips()>0){
+                var minimum=Component.translatable("mainframe.jei.production.min_mips",row.minMips());
+                graphics.drawString(font,minimum,ProductionRecipeLayout.MIN_MIPS_X,
+                        ProductionRecipeLayout.MIN_MIPS_Y,0xff333333,false);
+            }
         }
         private static void slotFrame(GuiGraphics graphics,int x,int color){
             int y=ProductionRecipeLayout.SLOT_Y;
@@ -146,6 +175,12 @@ public final class NativeGuideJei extends GuideJei {
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint"));
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint_description"));
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint_compare"));
+            }
+            if(row.minMips()>0){
+                var minimum=Component.translatable("mainframe.jei.production.min_mips",row.minMips());
+                int left=ProductionRecipeLayout.MIN_MIPS_X;
+                if(x>=left && x<left+Minecraft.getInstance().font.width(minimum) && y>=ProductionRecipeLayout.MIN_MIPS_Y && y<ProductionRecipeLayout.HEIGHT)
+                    tooltip.add(Component.translatable("mainframe.jei.production.min_mips_hint",row.minMips()));
             }
         }
     }

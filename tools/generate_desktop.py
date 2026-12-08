@@ -31,68 +31,23 @@ def glyph(name, rows, palette=None):
     image.save(DEST / (name + ".png"))
 
 
-def batch_icons():
-    confirm = [
-        "            ",
-        "            ",
-        "         ## ",
-        "        ### ",
-        "       ###  ",
-        " ##   ###   ",
-        " ### ###    ",
-        "  #####     ",
-        "   ###      ",
-        "    #       ",
-        "            ",
-        "            ",
-    ]
-    glyph("batch_confirm", confirm)
-    glyph("batch_confirm_disabled", confirm, {"#": "#829590"})
-    glyph("batch_restart", [
-        "            ",
-        "    ####    ",
-        "   ##  ##   ",
-        "  ##    ##  ",
-        " ##     ##  ",
-        " ##   ##### ",
-        " ##    ###  ",
-        " ##     #   ",
-        "  ##        ",
-        "   ##       ",
-        "    #####   ",
-        "            ",
-    ])
-    glyph("help_button", [
-        "            ",
-        "   ######   ",
-        "  ##    ##  ",
-        "  ##    ##  ",
-        "       ##   ",
-        "      ##    ",
-        "     ##     ",
-        "     ##     ",
-        "            ",
-        "     ##     ",
-        "     ##     ",
-        "            ",
-    ])
-    glyph("close", [
-        "            ",
-        "            ",
-        "  ##    ##  ",
-        "  ###  ###  ",
-        "   ##  ##   ",
-        "    ####    ",
-        "    ####    ",
-        "   ##  ##   ",
-        "  ###  ###  ",
-        "  ##    ##  ",
-        "            ",
-        "            ",
-    ])
+def control_icons():
+    # The restart sprite is hand-maintained and intentionally excluded.
+    icons = {
+        "close": ["            ", "            ", "            ", "   #    #   ", "    #  #    ", "     ##     ", "     ##     ", "    #  #    ", "   #    #   ", "            ", "            ", "            "],
+        "help_button": ["            ", "            ", "    ####    ", "   #    #   ", "        #   ", "       #    ", "      #     ", "      #     ", "            ", "      #     ", "            ", "            "],
+        "minimise": ["            ", "            ", "            ", "            ", "            ", "            ", "            ", "            ", "   ######   ", "            ", "            ", "            "],
+        "maximise": ["            ", "            ", "            ", "   ######   ", "   #    #   ", "   #    #   ", "   #    #   ", "   #    #   ", "   ######   ", "            ", "            ", "            "],
+        "restore": ["            ", "            ", "    #####   ", "    #   #   ", "   #####    ", "   #   ##   ", "   #   #    ", "   #   #    ", "   #####    ", "            ", "            ", "            "],
+        "check": ["            ", "            ", "            ", "        #   ", "       #    ", "      #     ", "   # #      ", "    #       ", "            ", "            ", "            ", "            "],
+    }
+    for name, rows in icons.items():
+        glyph(name, rows)
+    glyph("batch_confirm", icons["check"])
+    glyph("batch_confirm_disabled", icons["check"], {"#": "#829590"})
 
 
-batch_icons()
+control_icons()
 if __name__ == "__main__" and sys.argv[1:] == ["--batch-icons"]:
     sys.exit()
 
@@ -101,9 +56,7 @@ bevel("frame", 9, "#8aa49d", "#32444a")
 bevel("raised", 7, "#758e89", "#25393b")
 bevel("inset", 7, "#223133", "#68817a")
 bevel("panel", 7, "#526868", "#1a282e")
-glyph("minimise", ["       "]*4 + [" ##### ", " +++++ ", "       "])
 glyph("grip", ["      +","       ","    + +","       ","  + + +","       ","+ + + +"])
-glyph("check", ["       ","      #","     ##","#   ## ","## ##  "," ###   ","  #    "])
 glyph("settings", ["            "," .+..+..+.  ","  +  #  +   "," ### # +++  "," +++ # +++  ","  +  #  +   ","  + ### +   ","  + +++ +   ","  +  +  +   "," .+..+..+.  ","            ","            "])
 
 glyph("help", [" +######+ "," +.++++.+ "," +. ## .+ "," +.  # .+ "," +. #  .+ "," +.    .+ "," +. #  .+ "," +.++++.+ "," +######+ ","          "])

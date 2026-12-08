@@ -307,7 +307,7 @@ public final class AdvancedNetwork {
             double rate=-1,fe=-1;
             if(ticks>0 && ticks<=120 && old!=null){
                 rate=Math.max(0,item.cpuUnits()-old.cpuUnits())/(double)ticks;
-                fe=Math.max(0,item.workFe()-old.workFe())/(double)ticks;
+                fe=Math.max(0,item.workFeQuarters()-old.workFeQuarters())/(ticks*(double)net.sprocketgames.mainframe.core.WorkEnergy.QUARTERS_PER_FE);
             }
             Object id=item.job().id();
             HistoryLog.Channel source=id instanceof HistoryLog.Channel key?key:id instanceof PlotKey range?range.channel:id instanceof SampleKey k?new HistoryLog.Channel(k.device,k.input,k.resource):null;
@@ -757,6 +757,25 @@ public final class AdvancedNetwork {
         var network=NETWORKS.get(cpu);
         return network!=null && network.valid()?network:null;
     }
+    public record ControllerReading(WiredNetwork.Status status,int localDevices,int used,int capacity,int waiting) {}
+
+    public static ControllerReading inspectController(CpuEntity cpu,BlockPos pos,UUID actor){
+        var net=NETWORKS.get(cpu);
+        var formation=cpu.formation();
+        if(net==null || formation==null || !formation.networkControllers().contains(new Pos(pos.getX(),pos.getY(),pos.getZ()))
+                || !net.permits(actor))return null;
+        boolean sole=formation.networkControllers().size()==1;
+        if(!net.valid())return sole?new ControllerReading(net.status==WiredNetwork.Status.READY
+                ?WiredNetwork.Status.INCOMPLETE:net.status,-1,-1,-1,-1):null;
+        for(var route:net.routes){
+            if(!route.startsAt(net.level,pos))continue;
+            int devices=route.addressedDevices(cpu.addressBook());
+            return new ControllerReading(WiredNetwork.Status.READY,devices,sole?cpu.addressBook().size():-1,
+                    sole?addressCapacity(cpu):-1,sole?net.waiting:-1);
+        }
+        return null;
+    }
+
     public Map<UUID,BlockPos> sensors() { return Collections.unmodifiableMap(sensors); }
     public Map<UUID,BlockPos> actuators() { return Collections.unmodifiableMap(actuators); }
     public Wait recordingWait(HistoryLog.Channel channel) {
@@ -901,10 +920,7 @@ public final class AdvancedNetwork {
             remaining-=m.visit(cpu,cpu==null?"Basic Computer":"MainFrame",wanted->{
                 if(cpu!=null)return productionWork(job,wanted);
                 var starter=(PoweredStarter)hostBlock;
-                int steps=Math.min(wanted,starter.starterPower().stored());
-                if(steps<=0 || !starter.spendStarter(steps))return 0;
-                starter.starterPower().worked(tick,steps,false);
-                return steps;
+                return starter.spendStarterWork(wanted,false);
             },capacity,remaining,()->cpu==null || reserveProduction(job,16));
         }
     }

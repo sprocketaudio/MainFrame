@@ -11,8 +11,7 @@
     "jaws": "mainframe:block/extractor_jaws",
     "jaw_top": "mainframe:block/extractor_jaw_top",
     "particle": "mainframe:block/extractor_shell",
-    "network": "mainframe:block/switch_jack",
-    "power": "mainframe:block/power_jack"
+    "network": "mainframe:block/switch_jack"
   },
   "elements": [
     {
@@ -468,37 +467,15 @@
         }
       }
     },
+
     {
       "from": [
-        11.25,
+        6.75,
         11.25,
         16.015
       ],
       "to": [
-        13.75,
-        13.75,
-        16.015
-      ],
-      "faces": {
-        "south": {
-          "texture": "#power",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        2.25,
-        11.25,
-        16.015
-      ],
-      "to": [
-        4.75,
+        9.25,
         13.75,
         16.015
       ],

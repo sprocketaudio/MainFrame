@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IQI",
+    "PQP",
     "RNR",
-    "ICI"
+    "PCP"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "Q": "mainframe:integrated_circuit",
-    "R": "minecraft:redstone",
+    "C": "mainframe:circuit_board",
     "N": "mainframe:network_switch",
-    "C": "mainframe:circuit_board"
+    "P": "mainframe:conductive_plate",
+    "Q": "mainframe:integrated_circuit",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "mainframe:network_controller"

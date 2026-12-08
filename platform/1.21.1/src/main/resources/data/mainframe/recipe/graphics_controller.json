@@ -2,28 +2,28 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "GPG",
+    "LPL",
     "RCR",
     "IQI"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:glass"
-    },
-    "P": {
-      "item": "mainframe:processor"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
     "C": {
       "item": "mainframe:circuit_board"
     },
     "I": {
       "item": "minecraft:iron_ingot"
     },
+    "L": {
+      "item": "mainframe:optical_lens"
+    },
+    "P": {
+      "item": "mainframe:processor"
+    },
     "Q": {
       "item": "mainframe:silicon_wafer"
+    },
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {

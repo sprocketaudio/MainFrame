@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ECE",
-    "RSR",
-    "ECE"
+    "PCP",
+    "LSL",
+    "PCP"
   ],
   "key": {
-    "E": "minecraft:ender_pearl",
     "C": "mainframe:display_cable",
-    "R": "minecraft:redstone",
+    "L": "mainframe:optical_lens",
+    "P": "mainframe:conductive_plate",
     "S": "mainframe:standard_display_bus"
   },
   "result": {

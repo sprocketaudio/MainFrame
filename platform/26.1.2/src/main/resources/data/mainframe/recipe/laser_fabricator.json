@@ -11,7 +11,7 @@
     "W": "mainframe:silicon_wafer",
     "B": "mainframe:circuit_board",
     "A": "minecraft:amethyst_shard",
-    "C": "mainframe:cinderglass"
+    "C": "mainframe:optical_lens"
   },
   "result": {
     "id": "mainframe:laser_fabricator",

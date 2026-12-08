@@ -106,8 +106,8 @@ final class RecoveryRecipes {
                         || NativeMachine.itemStack(entry.output).isEmpty()
                         || NativeInjector.mineralOre(NativeMachine.itemStack(entry.output))
                         || !NativeInjector.reagent(NativeMachine.itemStack(entry.reagent))
-                        || entry.base==null || entry.precision==null || entry.assisted==null
-                        || entry.base.reagent!=0 || entry.precision.reagent!=0 || entry.assisted.reagent<1)
+                        || entry.base==null || entry.precision==null
+                        || entry.base.reagent!=0 || entry.precision.reagent!=0 || entry.assisted!=null && entry.assisted.reagent<1)
                     throw new IllegalArgumentException("Invalid mineral extraction recipe");
                 var variant=new FurnaceRecipes.Variant(id.toString(),entry.output,java.util.List.of(entry.input),null,entry);
                 if(entries.putIfAbsent(entry.input,variant)!=null)conflicts.add(entry.input);

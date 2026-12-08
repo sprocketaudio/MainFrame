@@ -13,17 +13,25 @@ import net.sprocketgames.mainframe.core.RecordingPool;
 import net.sprocketgames.mainframe.hardware.display.GraphicsNode;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
+import net.sprocketgames.mainframe.runtime.WiredNetwork;
 
 /** One chat entry per physical inspection. Secondary labels leave measured values easy to find. */
 public final class HardwareReadout {
     private final MutableComponent text;
+    private final java.util.List<Component> lines=new java.util.ArrayList<>();
     private Component locate;
+    private double fraction=-1;
+    BlockPos faultPosition;
+    double fraction(){return fraction;}
 
     public HardwareReadout(Component title) {
         text = Component.empty().append(title.copy().withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
     }
 
-    public void line(Component line) { text.append("\n").append(line); }
+    public void line(Component line) { lines.add(line.copy()); text.append("\n").append(line); }
+
+    /** Immutable inspection lines retain their translatable content and severity styling. */
+    public java.util.List<Component> lines(){return java.util.List.copyOf(lines);}
 
     public static MutableComponent detail(String key, Object... values) {
         Object[] styled = new Object[values.length];
@@ -55,24 +63,33 @@ public final class HardwareReadout {
                 part==Part.COMMUNICATIONS_ARRAY || part==Part.GRAPHICS_CONTROLLER;
     }
 
-    static void inspect(ServerLevel world, BlockPos pos, ServerPlayer player, Part part) {
+    static HardwareReadout snapshot(ServerLevel world, BlockPos pos, ServerPlayer player, Part part) {
         var actor = player.getUUID();
-        if (!AccessPolicy.allowed(world, pos, actor)) return;
+        if (!AccessPolicy.allowed(world, pos, actor)) return null;
         var entity = world.getBlockEntity(pos);
         if (entity instanceof DriveEntity drive && !drive.allows(actor)
-                || entity instanceof CpuEntity node && !AccessPolicy.teammate(node.ownerId(), actor)) return;
-        var report = at(world,pos,player,world.getBlockState(pos).getBlock().getName());
+                || entity instanceof CpuEntity node && !AccessPolicy.teammate(node.ownerId(), actor)) return null;
+        var report = new HardwareReadout(world.getBlockState(pos).getBlock().getName());
         if (entity instanceof GraphicsNode graphics) {
-            if (!graphics.permitted(actor)) return;
+            if (!graphics.permitted(actor)) return null;
             var data = graphics.inspect(actor);
             if (data.length == 0) report.line(status("mainframe.readout.pending", ChatFormatting.YELLOW));
-            else if(data.length==4)report.line(HardwareDiagnosis.text(HardwareSurvey.Status.values()[data[0]]).copy().withStyle(ChatFormatting.RED));
-            else GraphicsNode.describe(data, report::line);
+            else {
+                if(data.length==18)report.line(status(data[11]!=0?"mainframe.diagnostics.overheated":
+                        data[7]!=0?"mainframe.jade.online":"mainframe.gpu.offline",
+                        data[11]!=0?ChatFormatting.RED:data[7]!=0?ChatFormatting.GREEN:ChatFormatting.GRAY));
+                if(data.length==4){
+                    var reason=HardwareSurvey.Status.values()[data[0]];
+                    report.fault(world,actor,new HardwareSurvey.Fault(reason,new HardwareSurvey.Pos(data[1],data[2],data[3])));
+                }else GraphicsNode.describe(data,report::line);
+            }
         } else {
             var point = new HardwareSurvey.Pos(pos.getX(), pos.getY(), pos.getZ());
             var host = CpuLifecycle.peripheralHost(world, point, part, actor);
             if (host == null) {
-                report.line(status("mainframe.readout.unattached", ChatFormatting.YELLOW));
+                var fault=peripheralFault(world,point,part,actor);
+                if(fault!=null)report.fault(world,actor,fault);
+                else report.line(status("mainframe.readout.unattached", ChatFormatting.YELLOW));
                 switch (part) {
                     case DRIVE_CONTROLLER -> report.line(detail("mainframe.readout.platter_rating",
                             ComputingResources.memory((long) RecordingPool.PER_PLATTER * ComputingResources.RECORD_MB)));
@@ -83,27 +100,201 @@ public final class HardwareReadout {
                 report.line(detail("mainframe.readout.connector"));
             } else {
                 var result = CpuLifecycle.report(host, actor);
-                report.line(status("mainframe.readout.detected", ChatFormatting.GREEN));
+                boolean online=online(host);
+                var network=online && part==Part.NETWORK_CONTROLLER?AdvancedNetwork.inspectController(host,pos,actor):null;
+                report.line(network!=null && network.status()!=WiredNetwork.Status.READY?networkFault(network.status()):operational(online));
                 switch (part) {
                     case DRIVE_CONTROLLER -> {
                         int platters = result.drives().get(point);
                         long capacity = (long) platters * RecordingPool.PER_PLATTER * ComputingResources.RECORD_MB;
                         report.line(detail("mainframe.readout.platters", platters, ComputingResources.memory(capacity)));
+                        var storage=StorageSnapshot.read(host,actor,true).drives().get(point);
+                        if(storage!=null && storage.complete()){
+                            report.line(storageSummary(storage.usedMb(),storage.capacityMb()));
+                            if(storage.capacityMb()>0)report.fraction=storage.usedMb()/(double)storage.capacityMb();
+                            for(var type:net.sprocketgames.mainframe.core.StorageUsage.Assignment.values()){
+                                var allocation=storage.allocation(type);
+                                report.line(detail("mainframe.diagnostics.partition",
+                                        Component.translatable("mainframe.station.production."+type.label()),
+                                        ComputingResources.memory(allocation.usedMb()),ComputingResources.memory(allocation.capacityMb())));
+                            }
+                        }
                     }
                     case NETWORK_CONTROLLER -> {
                         report.line(detail("mainframe.readout.addresses", HardwareSurvey.ADDRESSES_PER_CONTROLLER));
-                        if (host.formation() != null)
-                            report.line(detail("mainframe.readout.address_book", host.addressBook().size(), AdvancedNetwork.addressCapacity(host)));
+                        if(network!=null && network.localDevices()>=0)
+                            report.line(detail("mainframe.diagnostics.network_devices",network.localDevices()));
+                        if(network!=null && network.used()>=0){
+                            report.line(addressSummary(network.used(),network.capacity()));
+                            report.line(detail("mainframe.diagnostics.free_addresses",Math.max(0,network.capacity()-network.used())));
+                            if(network.waiting()>0)report.line(status("mainframe.diagnostics.address_wait",ChatFormatting.YELLOW,network.waiting()));
+                        }else if(result.networkControllers().size()>1)
+                            report.line(detail("mainframe.diagnostics.shared_addresses"));
                     }
                     case COMMUNICATIONS_ARRAY -> {
                         int elements = result.communications().get(point);
-                        report.line(detail("mainframe.readout.antenna", elements, AdvancedNetwork.tabletRange(elements)));
-                        if (result.quantumCommunications()) report.line(detail("mainframe.readout.quantum"));
+                        boolean quantum=quantum(result,point);
+                        report.line(detail("mainframe.diagnostics.antenna_elements",elements));
+                        report.line(detail("mainframe.diagnostics.range",AdvancedNetwork.tabletRange(elements)));
+                        report.line(detail("mainframe.diagnostics.quantum",
+                                Component.translatable(quantum?"mainframe.diagnostics.installed":"mainframe.diagnostics.not_installed")));
+                        report.line(crossDimensional(quantum && online));
                     }
                     default -> throw new IllegalStateException(part.name());
                 }
             }
         }
-        report.send(player);
+        return report;
+    }
+
+    private static HardwareSurvey.Fault peripheralFault(ServerLevel world,HardwareSurvey.Pos point,Part part,java.util.UUID actor){
+        var category=switch(part){
+            case NETWORK_CONTROLLER -> HardwareSurvey.Category.NETWORKING;
+            case DRIVE_CONTROLLER -> HardwareSurvey.Category.STORAGE;
+            case COMMUNICATIONS_ARRAY -> HardwareSurvey.Category.COMMUNICATIONS;
+            default -> throw new IllegalArgumentException(part.name());
+        };
+        return CpuLifecycle.peripheralFault(world,point,category,actor);
+    }
+
+    private void fault(ServerLevel world,java.util.UUID actor,HardwareSurvey.Fault fault){
+        var reason=fault.reason();
+        line(HardwareDiagnosis.text(reason).copy().withStyle(reason.operationalLimitation()?ChatFormatting.YELLOW:ChatFormatting.RED));
+        if(reason.hasFaultSite() && fault.position()!=null){
+            var pos=InspectionLocation.block(fault.position());
+            if(world.hasChunkAt(pos) && AccessPolicy.allowed(world,pos,actor))faultPosition=pos;
+        }
+    }
+
+    private static boolean quantum(HardwareSurvey.Result result,HardwareSurvey.Pos point){
+        var bounds=result.inspection().assemblyBounds().getOrDefault(point,java.util.List.of());
+        return result.quantumAntennas().stream().anyMatch(antenna->bounds.stream().anyMatch(box->
+                antenna.x()>=box.min().x() && antenna.x()<=box.max().x()
+                && antenna.y()>=box.min().y() && antenna.y()<=box.max().y()
+                && antenna.z()>=box.min().z() && antenna.z()<=box.max().z()));
+    }
+
+    private static boolean online(CpuEntity cpu){
+        return cpu.formation()!=null && net.sprocketgames.mainframe.hardware.power.PowerSystem.displayStatus(cpu).online();
+    }
+
+    private static Component operational(boolean online){
+        return status(online?"mainframe.jade.online":"mainframe.diagnostics.offline",
+                online?ChatFormatting.GREEN:ChatFormatting.GRAY);
+    }
+
+    private static Component networkFault(WiredNetwork.Status status){
+        return HardwareReadout.status("mainframe.diagnostics.network_fault",ChatFormatting.YELLOW,
+                Component.translatable("mainframe.diagnostics.network."+status.name().toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    private static Component storageSummary(long used,long capacity){
+        return detail("mainframe.diagnostics.storage",ComputingResources.memory(used),ComputingResources.memory(capacity));
+    }
+
+    private static Component addressSummary(int used,int capacity){
+        return detail("mainframe.diagnostics.addresses",used,capacity);
+    }
+
+    private static Component crossDimensional(boolean available){
+        return detail("mainframe.diagnostics.cross_dimension",
+                Component.translatable(available?"mainframe.diagnostics.available":"mainframe.diagnostics.unavailable"));
+    }
+
+    public static int[] jade(ServerLevel world,BlockPos pos,java.util.UUID actor){
+        if(!world.hasChunkAt(pos) || !AccessPolicy.allowed(world,pos,actor))return new int[0];
+        var state=world.getBlockState(pos);
+        var part=HardwareBlocks.part(state);
+        var entity=world.getBlockEntity(pos);
+        if(HardwareBlocks.isControl(state.getBlock()) && entity instanceof CpuEntity cpu){
+            var result=CpuLifecycle.report(cpu,actor);
+            if(result==null)return new int[0];
+            var power=net.sprocketgames.mainframe.hardware.power.PowerSystem.displayStatus(cpu);
+            return new int[]{0,online(cpu)?1:0,result.status().ordinal(),power.workDone(),power.workLimit(),result.memoryMb()};
+        }
+        if(!supports(part) || part==Part.GRAPHICS_CONTROLLER)return new int[0];
+        if(entity instanceof DriveEntity drive && !drive.allows(actor)
+                || entity instanceof CpuEntity cpu && !AccessPolicy.teammate(cpu.ownerId(),actor))return new int[0];
+        var point=new HardwareSurvey.Pos(pos.getX(),pos.getY(),pos.getZ());
+        var host=CpuLifecycle.peripheralHost(world,point,part,actor);
+        if(host==null){
+            var fault=peripheralFault(world,point,part,actor);
+            return fault==null?new int[]{1}:new int[]{1,fault.reason().ordinal()};
+        }
+        var result=CpuLifecycle.report(host,actor);
+        if(result==null)return new int[0];
+        int live=online(host)?1:0;
+        return switch(part){
+            case DRIVE_CONTROLLER -> {
+                var storage=StorageSnapshot.read(host,actor,true).drives().get(point);
+                yield storage!=null && storage.complete()?new int[]{2,live,(int)storage.usedMb(),(int)storage.capacityMb()}:new int[]{2,live};
+            }
+            case NETWORK_CONTROLLER -> {
+                var network=live==1?AdvancedNetwork.inspectController(host,pos,actor):null;
+                if(network==null)yield new int[]{3,live,-1,HardwareSurvey.ADDRESSES_PER_CONTROLLER};
+                if(network.status()!=WiredNetwork.Status.READY)yield new int[]{5,network.status().ordinal()};
+                yield new int[]{3,live,network.used(),network.used()>=0?network.capacity():HardwareSurvey.ADDRESSES_PER_CONTROLLER,
+                        network.localDevices()};
+            }
+            case COMMUNICATIONS_ARRAY -> new int[]{4,live,AdvancedNetwork.tabletRange(result.communications().get(point)),live==1 && quantum(result,point)?1:0};
+            default -> new int[0];
+        };
+    }
+
+    public static void describeGraphicsJade(int[] values,java.util.function.Consumer<Component> line){
+        if(values.length==4){
+            if(values[0]>=0 && values[0]<HardwareSurvey.Status.values().length)
+                line.accept(HardwareDiagnosis.text(HardwareSurvey.Status.values()[values[0]])
+                        .copy().withStyle(ChatFormatting.RED));
+            return;
+        }
+        if(values.length!=18)return;
+        if(values[11]!=0)line.accept(HardwareReadout.status("mainframe.diagnostics.overheated",ChatFormatting.RED));
+        else if(values[7]==0)line.accept(HardwareReadout.status("mainframe.gpu.offline",ChatFormatting.GRAY));
+        else line.accept(HardwareReadout.status("mainframe.jade.online",ChatFormatting.GREEN));
+        if(values[7]!=0)line.accept(Component.translatable("mainframe.jade.gpu_summary",ComputingResources.gpu(values[9]),ComputingResources.gpu(values[5])));
+        line.accept(Component.translatable("mainframe.jade.vram_summary",ComputingResources.memory(values[6])));
+        if(values[7]!=0 || values[11]!=0)line.accept(Component.translatable("mainframe.jade.temperature",String.format(java.util.Locale.ROOT,"%.1f",values[10]/10d)));
+    }
+
+    public static void describeJade(int[] data,java.util.function.Consumer<Component> line){
+        if(data.length==0)return;
+        if(data[0]==1){
+            if(data.length==2 && data[1]>=0 && data[1]<HardwareSurvey.Status.values().length){
+                var reason=HardwareSurvey.Status.values()[data[1]];
+                line.accept(HardwareDiagnosis.text(reason).copy()
+                        .withStyle(reason.operationalLimitation()?ChatFormatting.YELLOW:ChatFormatting.RED));
+            }else line.accept(status("mainframe.readout.unattached",ChatFormatting.YELLOW));
+            return;
+        }
+        if(data.length<2)return;
+        if(data[0]==5 && data[1]>=0 && data[1]<WiredNetwork.Status.values().length){
+            line.accept(networkFault(WiredNetwork.Status.values()[data[1]]));
+            return;
+        }
+        boolean live=data[1]==1;
+        if(data[0]==0 && data.length==6){
+            if(!live && data[2]!=HardwareSurvey.Status.FORMED.ordinal()){
+                line.accept(status("mainframe.diagnostics.cpu_fault",ChatFormatting.RED));
+                return;
+            }
+            line.accept(operational(live));
+            if(live)line.accept(detail("mainframe.diagnostics.cpu",data[3],data[4]));
+            line.accept(detail("mainframe.diagnostics.ram",ComputingResources.memory(data[5])));
+            return;
+        }
+        line.accept(operational(live));
+        if(data.length<4)return;
+        switch(data[0]){
+            case 2 -> line.accept(storageSummary(data[2],data[3]));
+            case 3 -> {
+                line.accept(data[2]<0?detail("mainframe.readout.addresses",data[3]):addressSummary(data[2],data[3]));
+                if(data.length==5 && data[2]<0)line.accept(detail("mainframe.diagnostics.network_devices",data[4]));
+            }
+            case 4 -> {
+                line.accept(detail("mainframe.diagnostics.range",data[2]));
+                line.accept(crossDimensional(data[3]!=0));
+            }
+        }
     }
 }

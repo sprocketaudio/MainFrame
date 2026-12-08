@@ -3,7 +3,7 @@ package net.sprocketgames.mainframe.hardware;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
-final class NativeCpuInspection extends CpuInspectionScreen {
+final class NativeCpuInspection extends CpuPostScreen {
     private static final java.util.Map<String,Identifier> SPRITES=new java.util.HashMap<>();
     NativeCpuInspection(CpuInspectionPacket packet) { super(packet); }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
@@ -20,6 +20,7 @@ final class NativeCpuInspection extends CpuInspectionScreen {
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float tick) {
         super.extractRenderState(g,x,y,tick);
         var surface=new Surface(){
+            public void item(net.minecraft.world.item.ItemStack stack,int x,int y){g.item(stack,x,y);}
             public void clip(int x,int y,int w,int h){g.enableScissor(x,y,x+w,y+h);}
             public void unclip(){g.disableScissor();}
             public void sprite(String id,int x,int y,int w,int h){
@@ -32,3 +33,4 @@ final class NativeCpuInspection extends CpuInspectionScreen {
         draw(surface,x,y);
     }
 }
+

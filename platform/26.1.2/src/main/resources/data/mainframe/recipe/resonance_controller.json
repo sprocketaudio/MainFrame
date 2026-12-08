@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
+    "IPI",
     "WXW",
-    "ICI"
+    "IPI"
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "C": "minecraft:copper_ingot",
     "W": "mainframe:silicon_wafer",
-    "X": "minecraft:amethyst_shard"
+    "X": "minecraft:amethyst_shard",
+    "P": "mainframe:conductive_plate"
   },
   "result": {
     "id": "mainframe:resonance_controller",

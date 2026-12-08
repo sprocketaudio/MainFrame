@@ -62,6 +62,13 @@ public final class ManufacturingService {
         return machine==null?null:detail(AdvancedNetwork.manufacturingHost(machine,p.getUUID()),machine);
     }
     public static ProductionView.MachineDetail view(CpuEntity cpu,ServerPlayer p,UUID id){return detail(cpu==null?null:AdvancedNetwork.forCpu(cpu),remote(cpu,id,p.getUUID()));}
+    public static java.util.function.ToLongFunction<String> signatureAvailability(CpuEntity cpu,ServerPlayer player,BlockPos local,UUID id){
+        var actor=player.getUUID();
+        var machine=local==null?remote(cpu,id,actor):nearby(player,local);
+        if(machine==null || machine.kind!=MachineKind.SYNTHESISER || !machine.deviceId().equals(id))return item->-1;
+        var host=AdvancedNetwork.manufacturingHost(machine,actor);
+        return MiningService.availableSignatures(host==null?null:host.cpu(),actor,machine.ownerId());
+    }
     private static ProductionView.MachineDetail detail(AdvancedNetwork host,MachineEntity m){
         if(m==null)return null;
         var level=(ServerLevel)m.getLevel();
@@ -103,6 +110,9 @@ public final class ManufacturingService {
                 if(definition!=null){
                     item=definition.output();
                     goal=definition.work();
+                    if(definition.minMips()>0 && (host==null || host.cpu()==null
+                            || host.cpu().formation()==null || host.cpu().formation().processing()<definition.minMips()))
+                        reading.status="Requires "+definition.minMips()+" MIPS";
                     batchOutput=definition.count();
                     ingredients=recipeIngredients(definition,j);
                     sameProcess=definition.fingerprint().equals(j.activeRecipe);
@@ -112,7 +122,8 @@ public final class ManufacturingService {
             }
             return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
                     inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount,
-                    outputRate,ingredients);
+                    outputRate,ingredients,m.kind==MachineKind.SYNTHESISER
+                    ?MiningService.count(host==null?null:host.cpu(),m.ownerId(),j.id):0);
         }).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();

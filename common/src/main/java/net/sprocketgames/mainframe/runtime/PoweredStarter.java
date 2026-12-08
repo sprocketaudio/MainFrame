@@ -5,6 +5,19 @@ import net.sprocketgames.mainframe.core.StarterPower;
 
 public interface PoweredStarter {
     StarterPower starterPower();
+    default int spendStarterWork(int requested,boolean rule){
+        var power=starterPower();
+        int before=power.stored();
+        int paid=power.spendWork(requested);
+        if(paid>0){
+            var block=(BlockEntity)this;
+            long tick=block.getLevel().getGameTime();
+            power.consumed(tick,before-power.stored());
+            power.worked(tick,paid,rule);
+            block.setChanged();
+        }
+        return paid;
+    }
     default int acceptStarter(int amount,boolean simulate){
         int accepted=starterPower().accept(amount,simulate);
         if(!simulate && accepted>0){

@@ -21,6 +21,8 @@ final class NativePowerNode extends PowerNode {
     }
     NativePowerNode(BlockPos pos, BlockState state) { super(PowerRegistration.NODES.get(), pos, state); }
     static int[] readCells(CpuEntity cpu) { return cpu.getPersistentData().contains("thermalCells") ? cpu.getPersistentData().getIntArray("thermalCells") : null; }
+    static int readWorkCredit(CpuEntity cpu) { return cpu.getPersistentData().getInt("workEnergyCredit"); }
+
     static double readHeat(CpuEntity cpu) {
         var tag = cpu.getPersistentData();
         return tag.contains("temperature") ? tag.getDouble("temperature") : 20;

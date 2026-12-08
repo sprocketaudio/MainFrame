@@ -118,8 +118,7 @@ final class ComputerService {
         if (!cpu.permits(actor)) { fail(cpu,5); return; }
         long tick=level.getGameTime();
         if(cpu.starterPower().availableWork(tick)==0)return;
-        if (!cpu.spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { fail(cpu,6); return; }
-        cpu.starterPower().worked(tick,1,true);
+        if (cpu.spendStarterWork(1,true)==0) { fail(cpu,6); return; }
         var network = route(cpu);
         if (network.status() != WiredNetwork.Status.READY) { fail(cpu,network.status()==WiredNetwork.Status.BRANCHED?7:4); return; }
         var sensor=network.endpoint(cpu.controller.sensor,true,actor);

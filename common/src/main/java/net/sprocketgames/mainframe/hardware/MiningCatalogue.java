@@ -23,9 +23,9 @@ public final class MiningCatalogue {
         return r.mineable() && (r.item().contains(query) || names.getOrDefault(r.item(),"").contains(query));
     }
     static void install(){
-        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->reload(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e)->refresh(e.getServer()));
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e)->{
-            if(e.getPlayer()==null)reload(e.getPlayerList().getServer());
+            if(e.getPlayer()==null)refresh(e.getPlayerList().getServer());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e)->{recipes=Map.of();names=Map.of();});
     }
@@ -36,7 +36,7 @@ public final class MiningCatalogue {
         if(n<=0 || n>Integer.MAX_VALUE/20)throw new IllegalArgumentException("Invalid "+key);
         return n;
     }
-    private static void reload(MinecraftServer server){
+    public static void refresh(MinecraftServer server){
         try(var input=server.getResourceManager().open(MiningPlatform.id("mainframe:mining/resources.json"))){
             byte[] bytes=input.readNBytes(2_000_001);
             if(bytes.length>2_000_000)throw new IllegalArgumentException("Mining catalogue exceeds 2 MB");

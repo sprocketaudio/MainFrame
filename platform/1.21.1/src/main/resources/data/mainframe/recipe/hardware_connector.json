@@ -2,14 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " C ",
+    " P ",
     "IFI",
     " R "
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
@@ -18,6 +15,9 @@
     },
     "R": {
       "item": "minecraft:redstone"
+    },
+    "P": {
+      "item": "mainframe:conductive_plate"
     }
   },
   "result": {

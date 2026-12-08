@@ -96,7 +96,7 @@ final class HardwareAssemblies {
                 for(var p:f.powerControllers()){
                     if(!(LoadedWorld.blockEntity(world,block(p)) instanceof PowerNode node))continue;
                     var data=node.inspection(actor);
-                    if(data.length!=13)continue;
+                    if(data.length!=15)continue;
                     boolean valid=data[0]==PowerAssembly.Fault.NONE.ordinal();
                     var metrics=new ArrayList<>(List.of(
                             m("dimensions",dims(data[6],data[7],data[8])),m("inputs",data[12]),m("batteries",data[2]),
@@ -104,11 +104,9 @@ final class HardwareAssemblies {
                     var reserve=valid?PowerSystem.cabinetReserve(node,actor):null;
                     var severity=valid?Severity.NORMAL:Severity.ERROR;
                     if(reserve!=null && reserve.capacity()>0){
-                        if(alerts.severity(HardwareAlerts.Reading.POWER_RESERVE)==Severity.WARNING && HardwareAlerts.lowReserve(reserve.stored(),reserve.capacity()))
-                            severity=Severity.WARNING;
-                        metrics.add(m("backup",reserve.stored()+" / "+reserve.capacity()+" FE",severity));
+                        metrics.add(m("backup",reserve.stored()+" / "+reserve.capacity()+" FE"));
                     }
-                    String status=valid?(severity==Severity.WARNING?"low_reserve":"formed"):"invalid";
+                    String status=valid?"formed":"invalid";
                     sections.add(new Section("power",p,data[3]+" FE/t",status,metrics).severity(severity));
                 }
             }

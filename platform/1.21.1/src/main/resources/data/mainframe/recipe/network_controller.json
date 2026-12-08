@@ -2,25 +2,25 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IQI",
+    "PQP",
     "RNR",
-    "ICI"
+    "PCP"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "C": {
+      "item": "mainframe:circuit_board"
+    },
+    "N": {
+      "item": "mainframe:network_switch"
+    },
+    "P": {
+      "item": "mainframe:conductive_plate"
     },
     "Q": {
       "item": "mainframe:integrated_circuit"
     },
     "R": {
       "item": "minecraft:redstone"
-    },
-    "N": {
-      "item": "mainframe:network_switch"
-    },
-    "C": {
-      "item": "mainframe:circuit_board"
     }
   },
   "result": {

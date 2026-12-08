@@ -4,13 +4,13 @@
   "pattern": [
     " A ",
     "CWC",
-    " G "
+    " P "
   ],
   "key": {
     "A": "minecraft:amethyst_shard",
     "C": "minecraft:copper_ingot",
     "W": "mainframe:network_switch",
-    "G": "minecraft:gold_ingot"
+    "P": "mainframe:conductive_plate"
   },
   "result": {
     "id": "mainframe:wireless_bridge"

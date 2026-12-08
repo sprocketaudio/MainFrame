@@ -17,10 +17,13 @@ public final class FabricationRecipes {
     public record Ingredient(List<String> items,int count) {
         boolean accepts(ItemStack stack){return !stack.isEmpty() && items.contains(MachineEntity.item(stack));}
     }
-    public record Recipe(String id,String machine,List<Ingredient> ingredients,String output,int count,int work,String fingerprint) {
+    public record Recipe(String id,String machine,List<Ingredient> ingredients,String output,int count,int work,int minMips,String fingerprint) {
         Recipe(String id,String machine,List<Ingredient> ingredients,String output,int count,int work){
-            this(id,machine,ingredients,output,count,work,java.util.UUID.nameUUIDFromBytes(
-                    String.join("\n",id,machine,ingredients.toString(),output,Integer.toString(count),Integer.toString(work))
+            this(id,machine,ingredients,output,count,work,0);
+        }
+        Recipe(String id,String machine,List<Ingredient> ingredients,String output,int count,int work,int minMips){
+            this(id,machine,ingredients,output,count,work,minMips,java.util.UUID.nameUUIDFromBytes(
+                    String.join("\n",id,machine,ingredients.toString(),output,Integer.toString(count),Integer.toString(work),Integer.toString(minMips))
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
         }
         public ItemStack result(){return NativeMachine.itemStack(output).copyWithCount(count);}
@@ -69,7 +72,7 @@ public final class FabricationRecipes {
                 String output=result.get("item").getAsString();
                 int count=number(result,"count",64);
                 validateStack(output,count);
-                var definition=new Recipe(id,machine,List.copyOf(ingredients),output,count,number(row,"work",1_000_000));
+                var definition=new Recipe(id,machine,List.copyOf(ingredients),output,count,number(row,"work",1_000_000),optionalNumber(row,"min_mips",4096));
                 if(ingredients.stream().flatMap(input->input.items().stream()).mapToInt(String::length).sum()>24000)
                     throw new IllegalArgumentException("Ingredient alternatives exceed sync limits");
                 loaded.put(id,definition);
@@ -88,6 +91,9 @@ public final class FabricationRecipes {
         var stack=NativeMachine.itemStack(item);
         if(item.length()>256 || stack.isEmpty() || count>stack.getMaxStackSize())
             throw new IllegalArgumentException("Invalid stack "+item);
+    }
+    private static int optionalNumber(JsonObject object,String key,int max){
+        return object.has(key)?number(object,key,max):0;
     }
     private static int number(JsonObject object,String key,int max){
         var value=object.getAsJsonPrimitive(key);

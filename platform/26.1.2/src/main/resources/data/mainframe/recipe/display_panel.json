@@ -3,14 +3,14 @@
   "category": "redstone",
   "pattern": [
     "GGG",
-    "CRC",
+    "CLC",
     "III"
   ],
   "key": {
     "G": "minecraft:glass",
     "C": "minecraft:copper_ingot",
-    "R": "minecraft:redstone",
-    "I": "minecraft:iron_ingot"
+    "I": "minecraft:iron_ingot",
+    "L": "mainframe:optical_lens"
   },
   "result": {
     "id": "mainframe:display_panel",

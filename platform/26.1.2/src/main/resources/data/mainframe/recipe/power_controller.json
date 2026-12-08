@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IRI",
+    "PRP",
     "GQG",
-    "ICI"
+    "PCP"
   ],
   "key": {
-    "I": "minecraft:iron_ingot",
-    "R": "mainframe:battery_cell",
+    "C": "minecraft:copper_block",
     "G": "minecraft:gold_ingot",
+    "P": "mainframe:conductive_plate",
     "Q": "mainframe:integrated_circuit",
-    "C": "minecraft:copper_block"
+    "R": "mainframe:battery_cell"
   },
   "result": {
     "id": "mainframe:power_controller"

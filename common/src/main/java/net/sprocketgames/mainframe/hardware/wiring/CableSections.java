@@ -82,9 +82,86 @@ final class CableSections {
             if (b != lead.endAnchor()) adjusted.set(adjusted.size()-1,CableGeometry.plugTip(lead.end(),b));
             path = adjusted;
         }
-        var result = new CableSections(path,lead.kind(),PortGeometry.face(lead.start(),a),PortGeometry.face(lead.end(),b),lead,start,end);
+        var startFace=PortGeometry.face(lead.start(),a);
+        var endFace=PortGeometry.face(lead.end(),b);
+        if(!lead.route().isEmpty()){
+            path=socketApproach(level,lead.kind(),lead.start(),path,startFace);
+            path=socketApproach(level,lead.kind(),lead.end(),path.reversed(),endFace).reversed();
+        }
+        var result = new CableSections(path,lead.kind(),startFace,endFace,lead,start,end);
         cache.put(lead,result);
         return result;
+    }
+
+    private static List<Vec3> socketApproach(ServerLevel level,CableKind kind,WireMap.Port port,List<Vec3> path,Direction face){
+        if(kind.domain==CableRoutes.Domain.NETWORK && CableTerrain.loaded(level,port.pos())
+                && level.getBlockState(port.pos()).getBlock() instanceof NetworkSwitchBlock block && block.freestanding()){
+            return floorSwitchApproach(path,face,kind.radius,
+                    curve->CableGeometry.hit(level,curve,kind.radius,false)==null);
+        }
+        return path;
+    }
+
+    static List<Vec3> floorSwitchApproach(List<Vec3> path,Direction face,double radius,
+                                          java.util.function.Predicate<List<Vec3>> clear){
+        if(!face.getAxis().isHorizontal() || path.size()<3)return path;
+        var tip=path.getFirst();
+        var outward=PortGeometry.normal(face);
+        double floorY=Math.floor(tip.y)+radius+.012;
+        if(tip.y-floorY<.035 || tip.y-floorY>.25)return path;
+
+        // Use the existing straight stem; rounding and route subdivision can put several points on it.
+        var exit=tip;
+        for(int i=1;i<path.size();i++){
+            var offset=path.get(i).subtract(tip);
+            double distance=offset.dot(outward);
+            if(distance<=0 || offset.subtract(outward.scale(distance)).lengthSqr()>1e-8)break;
+            exit=tip.add(outward.scale(Math.min(.22,distance)));
+        }
+        if(exit.distanceToSqr(tip)<.0025)return path;
+
+        for(int i=1;i+1<path.size();i++){
+            var ground=path.get(i);
+            if(ground.distanceTo(tip)>1.25)return path;
+            if(Math.abs(ground.y-floorY)>.018)continue;
+            var delta=path.get(i+1).subtract(ground);
+            if(Math.abs(delta.y)>1e-5 || delta.horizontalDistance()<1e-5)continue;
+            var tangent=delta.normalize();
+            if(tangent.dot(outward)<-.05)continue;
+
+            // Accumulate the flat run across saved samples, stopping before its next turn.
+            int end=i+1;
+            while(end+1<path.size() && path.get(end).distanceTo(ground)<1.6){
+                var step=path.get(end+1).subtract(path.get(end));
+                if(Math.abs(step.y)>1e-5 || step.normalize().dot(tangent)<.99999)break;
+                end++;
+            }
+            double reach=Math.min(1.6,ground.distanceTo(path.get(end))*.95);
+            if(reach<.55)continue;
+            var join=ground.add(tangent.scale(reach));
+            double distance=join.subtract(exit).horizontalDistance();
+            if(distance<.65 || join.subtract(exit).dot(outward)<.12)continue;
+            var first=exit.add(outward.scale(Math.min(distance/3,.5)));
+            var last=join.subtract(tangent.scale(reach/3));
+            var curve=new ArrayList<Vec3>();
+            curve.add(exit);
+            for(int sample=1;sample<=24;sample++){
+                double t=sample/24d;
+                var a=exit.lerp(first,t);
+                var b=first.lerp(last,t);
+                var c=last.lerp(join,t);
+                curve.add(a.lerp(b,t).lerp(b.lerp(c,t),t));
+            }
+            if(!clear.test(curve))return path;
+            int next=i+1;
+            while(next<end && path.get(next).subtract(ground).dot(tangent)<=reach)next++;
+            var result=new ArrayList<Vec3>();
+            result.add(tip);
+            result.addAll(curve);
+            result.addAll(path.subList(next,path.size()));
+            return List.copyOf(result);
+        }
+        return path;
     }
 
     private static int displayAnchor(ServerLevel level,WireMap.Lead lead,WireMap.Port port,int saved,int known) {

@@ -85,6 +85,79 @@ abstract class StationScreenBase extends Screen {
         void widget(AbstractWidget widget,boolean interactive);
     }
     private StationView view;
+    private net.sprocketgames.mainframe.runtime.PeripheralConfig.View interfaceView;
+    private net.sprocketgames.mainframe.runtime.PeripheralConfig.View parentDeviceView;
+    private StationView.Device configurationDevice;
+    private int lastDirectoryRequest=-10;
+    private net.sprocketgames.mainframe.client.PeripheralPanel interfacePanel;
+    private Bounds interfaceBounds;
+    private final java.util.List<AbstractWidget> interfaceControls=new java.util.ArrayList<>();
+
+    boolean receiveResourceInterface(net.sprocketgames.mainframe.runtime.PeripheralConfig.View incoming){
+        if(incoming.open()){
+            if(!windows.containsKey(App.DEVICES) || configurationDevice==null){
+                StationPlatform.sendInterface(new net.sprocketgames.mainframe.runtime.PeripheralConfig.Request(
+                        incoming.session(),net.sprocketgames.mainframe.runtime.PeripheralConfig.Operation.CLOSE,0,""));
+                return true;
+            }
+            if(incoming.resourceInterface() && interfaceView!=null && !interfaceView.resourceInterface())
+                parentDeviceView=interfaceView;
+            interfacePanel=null;
+            interfaceBounds=null;
+            interfaceView=incoming;
+            tab(App.DEVICES);
+            rebuildWidgets();
+            return true;
+        }
+        if(interfaceView==null || !interfaceView.session().equals(incoming.session()))return false;
+        if(incoming.name().isEmpty()){
+            closeResourceInterface();
+            rebuildWidgets();
+        }else{
+            interfaceView=incoming;
+            if(interfacePanel!=null)interfacePanel.receive(incoming);
+        }
+        return true;
+    }
+
+    private void clearResourceInterface(){
+        interfaceView=null;
+        interfacePanel=null;
+        interfaceBounds=null;
+        interfaceControls.clear();
+    }
+
+    private void closeResourceInterface(){
+        if(interfaceView!=null && minecraft.getConnection()!=null){
+            sendInterface(net.sprocketgames.mainframe.runtime.PeripheralConfig.Operation.CLOSE);
+            if(parentDeviceView!=null)
+                StationPlatform.sendInterface(new net.sprocketgames.mainframe.runtime.PeripheralConfig.Request(
+                        parentDeviceView.session(),net.sprocketgames.mainframe.runtime.PeripheralConfig.Operation.CLOSE,0,""));
+        }
+        parentDeviceView=null;
+        configurationDevice=null;
+        clearResourceInterface();
+    }
+
+    private void backFromInterface(){
+        if(parentDeviceView!=null){
+            sendInterface(net.sprocketgames.mainframe.runtime.PeripheralConfig.Operation.CLOSE);
+            var parent=parentDeviceView;
+            clearResourceInterface();
+            interfaceView=parent;
+            parentDeviceView=null;
+        }else{
+            closeResourceInterface();
+            deviceDetail=false;
+            requestDirectory(windows.get(App.DEVICES).offset);
+        }
+        rebuildWidgets();
+    }
+
+    private void sendInterface(net.sprocketgames.mainframe.runtime.PeripheralConfig.Operation operation){
+        StationPlatform.sendInterface(
+                new net.sprocketgames.mainframe.runtime.PeripheralConfig.Request(interfaceView.session(),operation,0,""));
+    }
     private final DeviceChoices deviceChoices=new DeviceChoices();
     private App app = App.PROGRAMS;
     private LogicProgram draft;
@@ -330,7 +403,8 @@ abstract class StationScreenBase extends Screen {
     private boolean panning, movingWindow, launcher, openingEditor;
     private static final int BAR=23, LOGOUT_WIDTH=20, TRAY=67+LOGOUT_WIDTH+3;
     private final List<App> order=new ArrayList<>();
-    private record Label(int x,int y,String text,int color,String tip) {
+    private record Label(int x,int y,String text,int color,String tip,int right,boolean alignRight) {
+        Label(int x,int y,String text,int color,String tip){this(x,y,text,color,tip,0,false);}
         Label(int x,int y,String text,int color){this(x,y,text,color,null);}
         Label(int x,int y,String text){this(x,y,text,0xffe8efde);}
     }
@@ -357,8 +431,6 @@ abstract class StationScreenBase extends Screen {
         Button helpControl;
         UUID renameTarget;
         String renameDraft;
-        UUID namedPort;
-        String portNameDraft;
         final List<AbstractWidget> widgets=new ArrayList<>();
         final List<Button> selectors=new ArrayList<>();
         final List<Label> labels=new ArrayList<>();
@@ -518,7 +590,7 @@ abstract class StationScreenBase extends Screen {
     }
     private void refreshWindow(App item){
         waitForSnapshot(item);
-        if(item==App.DEVICES && (!deviceDetail || device==null))requestDirectory(view.directoryPage());
+        if(item==App.DEVICES && configurationDevice==null && (!deviceDetail || device==null))requestDirectory(view.directoryStart());
         else if(item==App.DEVICES)inspectDevice();
         else request(Action.REFRESH);
     }
@@ -531,9 +603,13 @@ abstract class StationScreenBase extends Screen {
         }
         send(action,null,0,query,data);
     }
+    private net.minecraft.client.gui.screens.Screen contextHelpParent;
+    void contextParent(net.minecraft.client.gui.screens.Screen parent){contextHelpParent=parent;}
+    net.minecraft.client.gui.screens.Screen contextParent(){return contextHelpParent;}
+    void contextArticle(String id){showArticle(id);}
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() {
-        if(view.guideOnly()){super.onClose();return;}
+        if(view.guideOnly()){if(contextHelpParent!=null)minecraft.setScreen(contextHelpParent);else super.onClose();return;}
         confirmDesktopExit(this::closeDesktop);
     }
     private void confirmDesktopExit(Runnable exit){
@@ -552,6 +628,7 @@ abstract class StationScreenBase extends Screen {
     private boolean sessionClosed;
     private void closeSession(){
         if(sessionClosed)return;
+        closeResourceInterface();
         sessionClosed=true;StationClient.closed(session());
         if(!view.guideOnly() && minecraft.getConnection()!=null)request(Action.CLOSE);
     }
@@ -635,6 +712,8 @@ abstract class StationScreenBase extends Screen {
     @Override public void tick() {
         if(view.guideOnly())return;
         ++age;
+        if(interfaceView!=null && minecraft.getConnection()!=null && age%10==0)
+            sendInterface(net.sprocketgames.mainframe.runtime.PeripheralConfig.Operation.REFRESH);
         if(awaitingLogger && age-loggerRequestAge>=80){
             awaitingLogger=false;request(Action.REFRESH);rebuildWidgets();
         }
@@ -682,7 +761,13 @@ abstract class StationScreenBase extends Screen {
         }
         if(workspaceDirty && age>=saveAfter && !movingWindow && !resizing && dragTrack==null)persistWorkspace();
         if(!visible(App.DEVICES) && directoryRequested){send(Action.DIRECTORY,null,-1,"",new byte[0]);directoryRequested=false;}
-        else if(focused==App.DEVICES && !deviceDetail && (!directoryRequested || directoryPending && age>=queryAt)){requestDirectory(0);}
+        else if(focused==App.DEVICES && !deviceDetail && configurationDevice==null && (!directoryRequested || directoryPending && age>=queryAt)){requestDirectory(0);}
+        else if(focused==App.DEVICES && !deviceDetail && configurationDevice==null && view.directoryOpen()
+                && age-lastDirectoryRequest>=4 && !directoryPending){
+            int offset=requestedOffset(windows.get(App.DEVICES),view.directoryStart(),view.directory().size(),view.directoryTotal());
+            if(offset>=0)requestDirectory(offset);
+            else if(age-lastSnapshotRequest>=10)request(Action.REFRESH);
+        }
         else if(age-lastSnapshotRequest>=2 && windows.values().stream().anyMatch(win->!win.hidden && win.waitingForSnapshot>0)){
             if(visible(App.DEVICES) && deviceDetail && device!=null)inspectDevice();
             else if(focused==App.DEVICES && !view.directoryOpen())requestDirectory(0);
@@ -773,6 +858,10 @@ abstract class StationScreenBase extends Screen {
     private String label(App item){if(view.localBridge() && item==App.DEVICES && view.bridge()!=null)return view.bridge().name();return tr(item.name().toLowerCase(java.util.Locale.ROOT));}
     protected boolean blocksTyping(){return flyover!=null || loginActive() || confirmation!=null || dropdownMenu!=null && searchBox==null || launcher;}
     protected boolean desktopKey(int key,boolean shift){
+        if(focused==App.DEVICES && interfacePanel!=null && !launcher && confirmation==null && openDropdown==null){
+            if(interfacePanel.key(key))return true;
+            if(key==256){backFromInterface();return true;}
+        }
         if(flyover!=null){if(key==256)dismissFlyover();return true;}
         if(loggingIn() || workspaceRestoring)return key!=256;
         if(colourPicker!=null){if(key==256){colourPicker.cancel.run();return true;}return false;}
@@ -800,6 +889,7 @@ abstract class StationScreenBase extends Screen {
     private void remove(App item){
         var old=windows.remove(item);
         if(old==null)return;
+        if(item==App.DEVICES)closeResourceInterface();
         if(item==App.ANALYTICS){clearLoggerDraft();sourceMode=null;}
         if(item==App.SETTINGS && backupPage){releaseFloppy();backupPage=false;}
         if(positions!=null)storeWindow(item,old);
@@ -999,7 +1089,7 @@ abstract class StationScreenBase extends Screen {
         for(var item:order){
             var win=windows.get(item);
             int preferredWidth=switch(item){
-                case MINING -> 496; case MANUFACTURING -> localFurnace()?528:localMachine()?456:560; case SETTINGS -> settingsWidth(); case HARDWARE -> 470; case PROCESSES -> 462; case DISPLAYS -> 458; case MONITOR -> 465;
+                case MINING -> 496; case MANUFACTURING -> localMachine()?(synthesiserWindow()?610:localFurnace()?528:456):690; case SETTINGS -> settingsWidth(); case HARDWARE -> 470; case PROCESSES -> 462; case DISPLAYS -> 458; case MONITOR -> 465;
                 case PORT -> 300; case ANALYTICS -> 472; case PROGRAMS -> 325; case DEVICES -> view.localSensor()!=null || view.localBridge()?255:390;case HELP -> 548; case EDIT -> 460;
             };
             int preferredHeight=switch(item){
@@ -1019,7 +1109,8 @@ abstract class StationScreenBase extends Screen {
             int footerHeight=win.footerLines.isEmpty()?0:win.footerLines.size()*(font.lineHeight+2)+6;
             win.footerInset=Math.max(0,footerHeight-gutter);
             int windowArea=windowAreaHeight();
-            win.height=win.maximized?windowArea-3:Math.min(windowArea-3,Math.max(minHeight(item)+win.footerInset,win.normalH>0?win.normalH:preferredHeight+win.footerInset));
+            int minimumHeight=item==App.DEVICES && interfaceView!=null?255:minHeight(item);
+            win.height=win.maximized?windowArea-3:Math.min(windowArea-3,Math.max(minimumHeight+win.footerInset,win.normalH>0?win.normalH:preferredHeight+win.footerInset));
             if(win.centreOnOpen || view.guideOnly()){
                 win.x=(width-win.width)/2;
                 win.y=(height-win.height)/2;
@@ -1039,15 +1130,16 @@ abstract class StationScreenBase extends Screen {
             field=null;folder=null;
             String articleId=contextHelpArticle(item);
             win.helpControl=articleId!=null && net.minecraft.locale.Language.getInstance().has("mainframe.help."+articleId)
-                    ?button(w-(standalone()?35:69),4,14,"?",()->showArticle(articleId)):null;
+                    ?button(w-(standalone()?DesktopChrome.HELP_FROM_RIGHT:69),DesktopChrome.TITLE_CONTROL_Y,DesktopChrome.TITLE_CONTROL_WIDTH,"?",()->showArticle(articleId)):null;
             if(win.helpControl!=null){
-                win.helpControl.setHeight(12);
+                win.helpControl.setHeight(DesktopChrome.TITLE_CONTROL_HEIGHT);
                 win.helpControl.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("mainframe.help.node_link")));
             }
             if(!standalone())button(w-52,4,14,win.maximized?"❐":"□",()->maximise(item)).setHeight(12);
             if(!standalone())button(w-35,4,14,"−",()->minimize(item)).setHeight(12);
             button(w-18,4,14,"×",()->closeWindow(item)).setHeight(12);
-            if(win.waitingForSnapshot==0 || item==App.MANUFACTURING && !localMachine())buildContents();
+            if(win.waitingForSnapshot==0 || item==App.MANUFACTURING && !localMachine()
+                    || item==App.DEVICES && interfaceView!=null)buildContents();
             else{field=win.field;folder=win.folder;}
             if(field!=null && priorText!=null && item==App.PROGRAMS)
                 field.setValue(priorText);
@@ -1217,7 +1309,7 @@ abstract class StationScreenBase extends Screen {
         return switch(page){
             case CPU -> hw("work_short",number(view.work()),number(view.capacity()));
             case RAM -> d.banks()==0?hw("missing"):hw("slots_short",memory(d.usedMemoryMb()),memory(view.memoryMb()));
-            case POWER -> hw("rate",number(d.supplied()));
+            case POWER -> powerRatio(d);
             case STORAGE -> d.drives()==0?hw("missing"):HardwareAssemblies.storageRatio(d.storage());
             case GRAPHICS -> d.cards().isEmpty()?hw("missing"):gpuRatio(d.gpuWork(),d.gpuCapacity());
             case NETWORKING -> d.networkControllers()==0?hw("missing"):hw("address_row",number(d.addresses()),number(d.effectiveAddresses()));
@@ -1252,7 +1344,7 @@ abstract class StationScreenBase extends Screen {
         return switch(page){
             case CPU -> usage(view.work(),view.capacity());
             case RAM -> usage(d.usedMemoryMb(),view.memoryMb());
-            case POWER -> usage(d.supplied(),d.delivery());
+            case POWER -> usage(Math.round(d.powerMeter().consumption()*40),40L*d.delivery());
             case STORAGE -> d.storage().complete()?usage(d.storage().usedMb(),d.storage().capacityMb()):null;
             case GRAPHICS -> new Gauge(d.gpuWork(),d.gpuCapacity(),positions.chrome.accent);
             case NETWORKING -> usage(d.addresses(),d.effectiveAddresses());
@@ -1740,7 +1832,7 @@ abstract class StationScreenBase extends Screen {
             case CPU -> {
                 if(meter!=null)y=gauge(x,y,hw("cpu_work_label"),hw("units_tick",ratio(meter)),meter);
                 String capacity=tr("work_capacity",number(net.sprocketgames.mainframe.core.ProcessingCapacity.workPerSecond(view.work())),number(net.sprocketgames.mainframe.core.ProcessingCapacity.workPerSecond(view.capacity())));
-                windows.get(app).labels.add(new Label(x,y,capacity,DesktopPalette.MUTED,tr("work_capacity_tip")));
+                windows.get(app).labels.add(new Label(x,y,capacity,DesktopPalette.MUTED,tr("work_capacity_tip"),w-18,true));
                 y+=font.lineHeight+2;
                 y=heatGauge(x,y+2,cpuHeat);
                 y=stats(x,hardwareSection(y),i->i==1?alerts.severity(CPU_QUEUE).colourOr(color):color,
@@ -1762,23 +1854,38 @@ abstract class StationScreenBase extends Screen {
                 if(!missing)y=stats(x,hardwareSection(y),hw("banks_label"),number(d.banks()),hw("total_memory"),memory(view.memoryMb()));
             }
             case POWER -> {
+                var reading=d.powerMeter();
                 var supply=alerts.severity(POWER_SUPPLY);
-                if(meter!=null)y=gauge(x,y,hw("supply"),hw("rate",ratio(meter)),meter,supply.colourOr(color));
-                if(supply!=Severity.NORMAL)y=hwText(x,y,hw("power_work_wait"),supply.colour());
-                y+=3;
+                int width=w-x-18;
+                y=gauge(x,y,hw("power.consumption"),powerRatio(d),meter);
+
+                y=hwText(x,hardwareSection(y),hw("power.breakdown"),positions.chrome.accent);
+                y=powerMetric(x,y,width,"power.idle_consumption",reading.idle());
+                y=powerMetric(x,y,width,"power.cpu_consumption",reading.cpu());
+                y=powerMetric(x,y,width,"power.gpu_consumption",reading.gpu());
+
+                y=hwText(x,hardwareSection(y),hw("power.supply_statistics"),positions.chrome.accent);
+                y=stats(x,y,hw("power.external_input"),powerRate(reading.incoming()),
+                        hw("power.demand"),powerRate(reading.demand()));
+
+                y=hwText(x,hardwareSection(y),hw("power.reserve"),positions.chrome.accent);
                 var reserve=d.reserve();
                 if(!reserve.complete())y=hwText(x,y,hw("reserve_unknown"),DesktopPalette.MUTED);
                 else if(reserve.count()==0)y=hwText(x,y,hw("no_backup"),DesktopPalette.MUTED);
                 else {
-                    var severity=alerts.severity(POWER_RESERVE);
-                    var battery=new Gauge(reserve.stored(),reserve.capacity(),severity.colourOr(positions.chrome.accent));
+                    var battery=new Gauge(reserve.stored(),reserve.capacity(),positions.chrome.accent);
                     int percent=(int)Math.round(100.0*reserve.stored()/Math.max(1,reserve.capacity()));
-                    y=gauge(x,y,hw("battery"),percent+"%",battery,severity.colourOr(color));
+                    y=gauge(x,y,hw("battery"),percent+"%",battery);
                     y=hwText(x,y,hw("fe",ratio(battery)),DesktopPalette.MUTED);
-                    if(severity!=Severity.NORMAL)y=hwText(x,y,hw("reserve_low"),severity.colour());
+                    double netDischarge=reading.netDischarge();
+                    if(netDischarge==0)y=hwText(x,y,hw("power.battery_idle"),DesktopPalette.MUTED);
+                    else y=powerMetric(x,y,width,netDischarge>0?"discharging":"charging",Math.abs(netDischarge));
+                    if(reading.sustainedDischarge())
+                        y=compactMetric(x,y,width,hw("power.runtime"),batteryRuntime(reserve.stored(),netDischarge),color);
+                    if(netDischarge>0 && supply==Severity.NORMAL)
+                        y=hwText(x,y,hw("power.battery_assist"),DesktopPalette.MUTED);
                 }
-                y=stats(x,hardwareSection(y),hw("power_controllers"),number(d.controllers()),hw("idle"),hw("rate",d.idle()));
-                if(reserve.complete() && reserve.count()>0)y=stats(x,y,hw("charging"),hw("rate",reserve.charged()),hw("discharging"),hw("rate",d.backupUsed()));
+                if(supply!=Severity.NORMAL)y=hwText(x,y,hw("power_work_wait"),supply.colour());
             }
             case STORAGE -> {
                 var storage=d.storage();
@@ -1887,12 +1994,27 @@ abstract class StationScreenBase extends Screen {
         if(partX>x)y+=20;
         endBody(y,h-9);
     }
+    private static String powerRate(double rate){
+        return hw("rate",PROCESS_POWER.format(rate));
+    }
+    private static String powerRatio(HardwareDetails details){
+        return hw("rate",hw("ratio",PROCESS_POWER.format(details.powerMeter().consumption()),number(details.delivery())));
+    }
+    private int powerMetric(int x,int y,int width,String key,double rate){
+        return compactMetric(x,y,width,hw(key),powerRate(rate),DesktopPalette.TEXT);
+    }
+    private static String batteryRuntime(long stored,double netDischarge){
+        long seconds=(long)(stored/netDischarge/20);
+        if(seconds>=3600)return hw("power.runtime_hours",number(seconds/3600),number(seconds/60%60));
+        if(seconds>=60)return hw("power.runtime_minutes",number(seconds/60),number(seconds%60));
+        return hw("power.runtime_seconds",number(seconds));
+    }
     private App productionSource;
     private App platterOrigin;
     private int platterReturnOffset,platterReturnPan,lastPlatterRequest=-10;
     private boolean targetPicker,recipePicker,showMachineSettings,showCardSettings;
     private UUID selectedPlatter,productionMachine;
-    private String miningTarget="",recipeJob="",targetSearch="",recipeSearch="",selectedFace="FRONT";
+    private String miningTarget="",targetSearch="",recipeSearch="",selectedFace="FRONT";
     private int lastMiningRequest,lastTargetRequest,lastMachineRequest;
     private String machineSearch="";
     private int machineFirst,machineSearchAt=-1;
@@ -1928,10 +2050,15 @@ abstract class StationScreenBase extends Screen {
     }
     abstract void transmitInventory(StationPacket.InventoryClick click);
 
+    private boolean synthesiserWindow(){
+        var data=productionData();
+        return data!=null && data.detail()!=null && data.detail().machine().type().equals("material_synthesiser");
+    }
     private boolean localMachine(){return view.production()!=null && view.production().local();}
     private boolean localFurnace(){
         var data=productionData();
-        return data!=null && data.local() && data.detail()!=null && (physicalProduction(data.detail().machine()) || fabricationMachine());
+        return data!=null && data.local() && data.detail()!=null
+                && (physicalProduction(data.detail().machine()) || fabricationMachine() || synthesiserWindow());
     }
     private boolean fabricationMachine(){
         var data=productionData();
@@ -1941,9 +2068,9 @@ abstract class StationScreenBase extends Screen {
     void refreshProduction(ProductionView live){
         var prior=productionData();
         if(prior==null || live==null)return;
-        // The fast snapshot excludes catalogue searches. Keep results from the full response.
+        // The synthesiser picker includes live storage counts. Other searches come from the full response.
         var next=new ProductionView(live.mining(),live.platters(),live.machines(),live.detail(),
-                prior.miningChoices(),prior.recipeChoices(),live.local());
+                prior.miningChoices(),live.recipeChoices()==null?prior.recipeChoices():live.recipeChoices(),live.local());
         if(next.equals(prior))return;
         liveProduction=next;
         updateProductionProgress(next);
@@ -1991,9 +2118,7 @@ abstract class StationScreenBase extends Screen {
         return y+11;
     }
     static void paintProgress(DesktopTable.Surface p,int x,int y,int width,int height,double fraction,int colour){
-        p.rect(x,y,width,height,DesktopPalette.FIELD);
-        int fill=(int)Math.round(fraction*width);
-        if(fill>0)p.rect(x,y,fill,height,colour);
+        DesktopChrome.progress(p,x,y,width,height,fraction,colour);
     }
     private static String materialName(String id){
         var r=DesktopResource.lookup("item",id);return r==null?id:r.name();
@@ -2085,13 +2210,15 @@ abstract class StationScreenBase extends Screen {
         if(choices.total()==0){paragraph(65,prod("no_matches"));return;}
         var rows=new ArrayList<DesktopTable.Row<Runnable>>();
         for(var choice:choices.rows()){
-            var cells=List.of(signatureName(choice.item()));
-            rows.add(productionRow(choice.item(),choice.id(),cells,()->{
+            var cells=List.of(materialName(choice.item()),memory(choice.vram()),Integer.toString(choice.difficulty()),memory(choice.size()));
+            String tip=choice.vram()>choice.availableVram()?prod("selector_vram_warning",memory(choice.vram()),memory(choice.availableVram())):materialName(choice.item());
+            var icon=DesktopResource.lookup("item",choice.item());
+            rows.add(new DesktopTable.Row<Runnable>(()->{
                 targetPicker=false;
                 production("mining","add",choice.id(),"",null,0);productionPage();
-            },true,null));
+            },cells,16,"",choice.vram()>choice.availableVram()?0xffffb86b:DesktopPalette.TEXT,tip,icon,true,-1,null));
         }
-        buildDirectoryTable(65,h-8,List.of("signature"),List.of(115),rows,"",choices.start(),choices.total(),ProductionView.Choices.LIMIT);
+        buildDirectoryTable(65,h-8,List.of("signature","vram","difficulty","signature_size"),List.of(100,75,85,80),rows,"signature",choices.start(),choices.total(),ProductionView.Choices.LIMIT);
     }
     private void productionSearch(String query,String hint,java.util.function.Consumer<String> changed,Runnable find){
         int bw=Math.max(52,font.width(tr("search"))+12);
@@ -2108,7 +2235,7 @@ abstract class StationScreenBase extends Screen {
     }
     private void requestChoices(boolean mining,int offset){
         if(mining)lastTargetRequest=age;else lastRecipeRequest=age;
-        production(mining?"targets":"recipes","search","",mining?targetSearch:recipeSearch,null,offset);
+        production(mining?"targets":"recipes","search",mining?(windows.get(app).tableDescending?"-":"")+windows.get(app).tableSort:"",mining?targetSearch:recipeSearch,null,offset);
     }
     private ProductionView.Choices matchingChoices(ProductionView data,boolean mining){
         if(data==null)return null;
@@ -2156,13 +2283,15 @@ abstract class StationScreenBase extends Screen {
                 title=prod("fabrication_result",number(choice.count()),title);
                 tip+="\n"+fabricationRequirements(choice.ingredients())+"\n"+prod("fabrication_work",number(choice.work()));
             }
-            rows.add(productionRow(choice.item(),tip,List.of(title),()->{
+            var values=synthesiserWindow()?List.of(title,choice.availableSignatures()<0?"—":number(choice.availableSignatures())):List.of(title);
+            rows.add(productionRow(choice.item(),tip,values,()->{
                 if(choice.count()>0)selectedFabricationRecipe=choice.id();
                 recipePicker=false;
                 production("jobs","add",choice.id(),"",machine.id(),0);productionPage();
             },false,null));
         }
-        buildDirectoryTable(65,h-8,List.of("output"),List.of(96),rows,"",choices.start(),choices.total(),ProductionView.Choices.LIMIT);
+        buildDirectoryTable(65,h-8,synthesiserWindow()?List.of("output","available_signatures"):List.of("output"),
+                synthesiserWindow()?List.of(96,115):List.of(96),rows,"",choices.start(),choices.total(),ProductionView.Choices.LIMIT);
     }
     private void miningApp(){
         var data=productionData();
@@ -2453,10 +2582,10 @@ abstract class StationScreenBase extends Screen {
         var machine=detail.machine();
         boolean recovery=physicalProduction(machine),fabrication=fabricationMachine();
         boolean furnace=recovery || fabrication;
+        boolean synthesiser=machine.type().equals("material_synthesiser");
+        boolean inline=furnace || synthesiser;
         if(recipePicker && !recovery){recipePicker(data);return;}
         if(showMachineSettings){machineSettings(detail);return;}
-        var job=detail.jobs().stream().filter(j->j.id().equals(recipeJob)).findFirst().orElse(null);
-        if(!furnace && job!=null){synthesisJobInspector(detail,job);return;}
         String connection=ProductionText.host(machine.status()).getString();
         if(recovery){
             String mode=prod("mode."+detail.process());
@@ -2474,9 +2603,11 @@ abstract class StationScreenBase extends Screen {
             button(buttonX,23,buttonWidth,action,()->openPicker(false));
         }
         var win=windows.get(app);
-        win.inlineJobs=furnace;
-        boolean localFurnace=furnace && localMachine();
-        if(localFurnace){
+        win.inlineJobs=inline;
+        boolean integratedInventory=inline && localMachine();
+        if(synthesiser && integratedInventory){
+            win.furnaceLayout=FurnaceLayout.fit(w,h,0,45);
+        }else if(integratedInventory){
             float scale=FurnaceLayout.guidanceScale(w);
             int guideWidth=Math.max(1,(int)(((w-FurnaceLayout.GRID_WIDTH)/2-19)/scale));
             int guidance=(font.split(Component.literal(prod("upgrade_production")),guideWidth).size()
@@ -2484,8 +2615,8 @@ abstract class StationScreenBase extends Screen {
             win.furnaceLayout=FurnaceLayout.fit(w,h,(int)Math.ceil(guidance*scale),fabrication?45:54);
         }
         int preferredSettings=Math.max(68,font.width(tr("settings"))+16);
-        int setW=localFurnace?win.furnaceLayout.settingsWidth(preferredSettings):preferredSettings;
-        button(localFurnace || !recovery?w-8-setW:8,localFurnace || !recovery?h-25:54,setW,tr("settings"),()->{
+        int setW=integratedInventory?win.furnaceLayout.settingsWidth(preferredSettings):preferredSettings;
+        button(integratedInventory || !recovery?w-8-setW:8,integratedInventory || !recovery?h-25:54,setW,tr("settings"),()->{
             if(furnace)rememberRecipeList(win);
             showMachineSettings=true;productionDrafts.remove("cpu");productionDrafts.remove("machine_name");productionPage();
         });
@@ -2493,12 +2624,12 @@ abstract class StationScreenBase extends Screen {
         for(var j:detail.jobs()){
             String item=j.item().isEmpty()?j.id():materialName(j.item());
             String progress=j.goal()>0?progressText(j.progress(),j.goal()):"-";
-            var cells=new ArrayList<>(List.of(item,furnace?"":prod(j.enabled()?"on":"off"),furnace?"":priorityText(j.priority()),progress));
-            if(furnace){
+            var cells=new ArrayList<>(List.of(item,"",inline?priorityText(j.priority()):"",progress));
+            if(inline){
                 cells.add(processRate(j.rate()*60)+"/m");
                 cells.add("");
             }
-            cells.add("");cells.add(furnace?"":j.batch()==0?prod("unlimited"):number(j.completed())+"/"+number(j.batch()));
+            cells.add("");cells.add(inline?j.batch()==0?prod("unlimited"):number(j.completed())+"/"+number(j.batch()):"");
             boolean waitingInput=furnace && j.status().equals("Missing input");
             String state=waitingInput?prod("waiting_input"):ProductionText.state(j.status());
             cells.add(switch(j.status()){
@@ -2506,28 +2637,24 @@ abstract class StationScreenBase extends Screen {
                 case "Incompatible mode" -> prod("status_incompatible");
                 default -> waitingInput || j.status().startsWith("Waiting for ")?prod("waiting"):state;
             });
-            if(furnace)cells.add("");
+            if(inline)cells.add("");
             String tip=item+" · "+state;
             if(j.goal()>0)tip+=" · "+progress;
             if(recovery && j.batchInput()>0)tip+=" · "+batchDescription(j);
             if(fabrication)tip+="\n"+fabricationTip(j);
             var row=productionRow(j.item(),tip,cells,
-                    furnace?()->{}:()->{
-                        if(!flyoverCarried().isEmpty())return;
-                        rememberRecipeList(win);
-                        recipeJob=j.id();productionDrafts.remove("batch");productionPage();
-                    },false,productionProgress.get(jobProgressKey(machine,j.id())));
+                    ()->{},false,productionProgress.get(jobProgressKey(machine,j.id())));
             rows.add(row);
             win.machineRows.put(row,j);
         }
-        int tableTop=localFurnace?win.furnaceLayout.tableTop():recovery?74:45;
-        int footer=localFurnace?(fabrication?win.furnaceLayout.divider():win.furnaceLayout.intakeTop()):recovery?h-5:h-29;
-        industryTable(tableTop,footer,fabrication?"fabrication_no_jobs":localFurnace?null:furnace?"furnace_no_jobs":"no_jobs",
-                furnace?List.of("resource","enabled","priority","progress","production_rate",fabrication?"ingredients":"input","output","batch","status","remove_job"):
+        int tableTop=integratedInventory?win.furnaceLayout.tableTop():recovery?74:45;
+        int footer=integratedInventory?(recovery?win.furnaceLayout.intakeTop():win.furnaceLayout.divider()):recovery?h-5:h-29;
+        industryTable(tableTop,footer,fabrication?"fabrication_no_jobs":recovery && integratedInventory?null:furnace?"furnace_no_jobs":"no_jobs",
+                inline?List.of("resource","enabled","priority","progress","production_rate",fabrication?"ingredients":"input","output","batch","status","remove_job"):
                         List.of("resource","enabled","priority","progress","output","batch","status"),
-                furnace?List.of(102,23,60,39,44,fabrication?64:32,33,70,84,21):
-                        List.of(95,25,43,34,34,45,88),rows,localFurnace?win.furnaceLayout.rowHeight():22);
-        if(furnace)buildJobControls(win,machine);
+                inline?List.of(102,23,60,39,44,fabrication?64:32,33,70,84,21):
+                        List.of(95,25,43,34,34,45,88),rows,integratedInventory?win.furnaceLayout.rowHeight():22);
+        if(inline)buildJobControls(win,machine);
     }
 
     private static final int JOB_ACTION_SIZE=16;
@@ -2626,7 +2753,7 @@ abstract class StationScreenBase extends Screen {
         recipeListSort=win.tableSort;recipeListDescending=win.tableDescending;
     }
     private void selectMachine(UUID next){
-        productionMachine=next;recipePicker=false;showMachineSettings=false;recipeJob="";inlineBatchJob="";selectedFace="FRONT";
+        productionMachine=next;recipePicker=false;showMachineSettings=false;inlineBatchJob="";selectedFace="FRONT";
         productionDrafts.remove("cpu");productionDrafts.remove("machine_name");productionDrafts.remove("batch");
         waitForSnapshot(App.MANUFACTURING);
         production("machines","select","","",next,0);productionPage();
@@ -2675,7 +2802,7 @@ abstract class StationScreenBase extends Screen {
     }
     private void machineSettings(ProductionView.MachineDetail detail){
         var machine=detail.machine();boolean furnace=physicalProduction(machine);
-        productionHeader(machine.name()+" · "+tr("settings"),furnace?tr("back"):prod("recipes"),()->{
+        productionHeader(machine.name()+" · "+tr("settings"),furnace || synthesiserWindow()?tr("back"):prod("recipes"),()->{
             showMachineSettings=false;
             if(furnace)closeRecipeInspector();else productionPage();
         });
@@ -2737,50 +2864,20 @@ abstract class StationScreenBase extends Screen {
         }
         endBody(y,h-9);
     }
-    private void synthesisJobInspector(ProductionView.MachineDetail detail,ProductionView.Job j){
-        var machine=detail.machine();
-        String name=j.item().isEmpty()?j.id():materialName(j.item());
-        productionHeader(name,tr("back"),this::closeRecipeInspector);
-        int y=beginBody(43);
-
-        y=workProgress(y,jobProgressKey(machine,j.id()),j.progress(),j.goal(),ProductionText.state(j.status()));
-        y=paragraph(y,prod("buffered",number(j.outputCount()),name));
-        check(9,y,w-30,prod("enabled"),j.enabled(),()->machineEdit(machine,"enabled",j.id(),String.valueOf(!j.enabled())));y+=20;
-        productionPriority(y,93,w-22,j.priority(),n->machineEdit(machine,"priority",j.id(),n.toString()));y+=20;
-        propertyLabel(9,y+4,prod("batch"));
-        dropdown(93,y,w-116,"production.batch_mode",List.of(false,true),j.batch()>0,"",
-                fixed->prod(fixed?"fixed_batch":"unlimited"),fixed->{
-                    if(fixed!=(j.batch()>0))machineEdit(machine,"batch_mode",j.id(),fixed?"fixed":"unlimited");
-                });
-        y+=20;
-        if(j.batch()>0){
-            numberSetting(y,"batch",prod("quantity"),j.batch(),1,Long.MAX_VALUE,n->machineEdit(machine,"batch",j.id(),String.valueOf(n)));
-            y+=20;
-            y=paragraph(y,prod("batch_status",number(j.completed()),number(j.batch())));
-            if(j.completed()>0){
-                button(9,y,Math.max(90,font.width(prod("restart"))+14),prod("restart"),
-                        ()->machineEdit(machine,"reset",j.id(),""));
-                y+=20;
-            }
-        }
-        boolean buffered=j.inputCount()>0 || j.outputCount()>0;
-        if(buffered)y=paragraph(y,prod("remove_buffered"));
-        endBody(y,h-27);
-        rightAction(ActionTone.REMOVE,h-23,tr("remove"),()->confirm(ActionTone.REMOVE,"remove",prod("remove_recipe"),name,()->{
-            closeRecipeInspector();machineEdit(machine,"remove",j.id(),"");
-        })).active=!buffered;
-    }
     private void closeRecipeInspector(){
-        recipeJob="";
         var win=windows.get(App.MANUFACTURING);
         win.offset=recipeListOffset;win.tablePan=recipeListPan;
         win.tableSort=recipeListSort;win.tableDescending=recipeListDescending;
         openDropdown=null;
         rebuildWidgets();
     }
-    private record InventorySlot(Bounds bounds,String job,int index,net.minecraft.world.item.ItemStack stack,String tip,String ghost,int colour) {
+    private record InventorySlot(Bounds bounds,String job,int index,net.minecraft.world.item.ItemStack stack,String tip,String ghost,int colour,
+                                 boolean signature,long count) {
+        InventorySlot(Bounds bounds,String job,int index,net.minecraft.world.item.ItemStack stack,String tip,String ghost,int colour){
+            this(bounds,job,index,stack,tip,ghost,colour,false,0);
+        }
         InventorySlot(Bounds bounds,String job,int index,net.minecraft.world.item.ItemStack stack,String tip){
-            this(bounds,job,index,stack,tip,"",0);
+            this(bounds,job,index,stack,tip,"",0,false,0);
         }
     }
     private List<InventorySlot> visibleInventorySlots(Window win){
@@ -2817,7 +2914,19 @@ abstract class StationScreenBase extends Screen {
                                 stack,tip,ingredient==null?"":ingredient.item(),net.sprocketgames.mainframe.hardware.ManufacturingSlotColors.INPUT));
                     }
                 }
-                for(var column:List.of("input","output")){
+                boolean synthesiser=detail.machine().type().equals("material_synthesiser");
+                if(synthesiser){
+                    int center=table.columnCenter("input");
+                    int x=center-win.tablePan-9;
+                    if(center>=0 && x>=0 && x+18<=table.width){
+                        long count=job.signaturesAvailable();
+                        String name=materialName(job.item());
+                        String tip=prod("signature_count_exact",name,number(count));
+                        slots.add(new InventorySlot(new Bounds(win.x+win.tableX+x,top,18,18),job.id(),-1,
+                                net.minecraft.world.item.ItemStack.EMPTY,tip,job.item(),0xff397caf,true,count));
+                    }
+                }
+                for(var column:synthesiser?List.of("output"):List.of("input","output")){
                     int center=table.columnCenter(column);
                     if(center<0)continue;
                     int x=center-win.tablePan-9;
@@ -2826,7 +2935,7 @@ abstract class StationScreenBase extends Screen {
                     var buffer=buffers==null?null:input?buffers.input():buffers.output();
                     slots.add(new InventorySlot(new Bounds(win.x+win.tableX+x,top,18,18),job.id(),buffer==null?-1:buffer.slot(),
                             buffer==null?net.minecraft.world.item.ItemStack.EMPTY:buffer.stack(),
-                            prod(localMachine()?(input?"input_slot":"output_slot"):"inventory_read_only"),"",input?net.sprocketgames.mainframe.hardware.ManufacturingSlotColors.INPUT:net.sprocketgames.mainframe.hardware.ManufacturingSlotColors.OUTPUT));
+                            prod(localMachine()?(input?"input_slot":"output_slot"):"inventory_read_only"),"",input?net.sprocketgames.mainframe.hardware.ManufacturingSlotColors.INPUT:net.sprocketgames.mainframe.hardware.ManufacturingSlotColors.OUTPUT,false,0));
                 }
             }
         }
@@ -2901,10 +3010,24 @@ abstract class StationScreenBase extends Screen {
         var theme=positions.chrome;
         int x=win.x,y=win.y;
         boolean active=app==focused && confirmation==null && dropdownMenu==null && !launcher;
-        if(!fabricationMachine())paintRecoveryIntake(p,win,mx,my,active);
-        int lineY=0;
-
+        if(!fabricationMachine() && !synthesiserWindow())paintRecoveryIntake(p,win,mx,my,active);
         p.rect(x+8,y+layout.divider(),win.width-16,1,0xff43595b);
+        if(!synthesiserWindow()){
+            paintManufacturingGuidance(p,win,layout);
+        }
+        String inventory=prod("inventory");
+        p.text(inventory,x+(win.width-font.width(inventory))/2,y+layout.inventoryY()-11,theme.accent);
+        var carried=minecraft.player.getInventory();
+        for(int i=0;i<36;i++){
+            var b=layout.slot(i);
+            var bounds=new Bounds(x+b.x,y+b.y,b.w,b.h);
+            paintSlot(p,bounds,carried.getItem(i),active && (bounds.contains(mx,my) ||
+                    furnaceGesture!=null && furnaceGesture.gesture.contains(i+1)));
+        }
+    }
+    private void paintManufacturingGuidance(Paint p,Window win,FurnaceLayout layout){
+        int x=win.x,y=win.y;
+        var theme=positions.chrome;
         int guideWidth=layout.guidanceWidth();
         int guideY=y+layout.inventoryY()-11;
         float scale=FurnaceLayout.guidanceScale(win.width);
@@ -2912,7 +3035,7 @@ abstract class StationScreenBase extends Screen {
         p.clip(x+9,guideY,guideWidth,Math.max(0,y+layout.height()-7-guideY));
         var reagent=machineBuffers.get(net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT);
         p.canvas(x+9,guideY,scale);
-        lineY=0;
+        int lineY=0;
         for(var line:font.split(Component.literal(prod("upgrade_production")),textWidth)){
             p.nodeText(line,0,lineY,theme.accent);lineY+=font.lineHeight+2;
         }
@@ -2940,21 +3063,12 @@ abstract class StationScreenBase extends Screen {
                 }
             }
         }
-        String inventory=prod("inventory");
-        p.text(inventory,x+(win.width-font.width(inventory))/2,y+layout.inventoryY()-11,theme.accent);
-        var carried=minecraft.player.getInventory();
-        for(int i=0;i<36;i++){
-            var b=layout.slot(i);
-            var bounds=new Bounds(x+b.x,y+b.y,b.w,b.h);
-            paintSlot(p,bounds,carried.getItem(i),active && (bounds.contains(mx,my) ||
-                    furnaceGesture!=null && furnaceGesture.gesture.contains(i+1)));
-        }
     }
     private boolean furnaceInventoryDown(Window win,double x,double y,int button,boolean shift){
         if(win.furnaceLayout==null)return false;
         var reagent=net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT;
         if(machineBuffers.containsKey(reagent) && reagentSlot(win).contains(x-win.x,y-win.y))return true;
-        int target=!fabricationMachine() && furnaceIntake(win).contains(x-win.x,y-win.y)?0:win.furnaceLayout.target(x-win.x,y-win.y);
+        int target=!fabricationMachine() && !synthesiserWindow() && furnaceIntake(win).contains(x-win.x,y-win.y)?0:win.furnaceLayout.target(x-win.x,y-win.y);
         if(target<0)return false;
         if(button<=1 && machineSlots!=null)
             startFurnaceGesture(StationPacket.FURNACE_INTAKE,0,target,button,shift && target!=0);
@@ -3020,7 +3134,14 @@ abstract class StationScreenBase extends Screen {
         for(var slot:visibleInventorySlots(win)){
             paintSlot(p,slot.bounds,slot.stack,flyover==null && app==focused && confirmation==null &&
                     openDropdown==null && slot.bounds.contains(chartMouseX,chartMouseY),slot.colour);
-            if(slot.stack.isEmpty() && !slot.ghost.isEmpty()){
+            if(slot.signature){
+                var resource=DesktopResource.lookup("item",slot.ghost);
+                if(resource!=null)p.signature(resource,slot.bounds.x+1,slot.bounds.y+1);
+                p.layer();
+                String count=slot.count>999?"999+":number(slot.count);
+                p.text(count,slot.bounds.x+slot.bounds.w-2-font.width(count),slot.bounds.y+slot.bounds.h-9,0xffffffff);
+            }
+            if(!slot.signature && slot.stack.isEmpty() && !slot.ghost.isEmpty()){
                 var preview=DesktopResource.lookup("item",slot.ghost);
                 if(preview!=null){
                     int x=slot.bounds.x+1,y=slot.bounds.y+1;
@@ -3255,7 +3376,7 @@ abstract class StationScreenBase extends Screen {
     }
     private int minWidth(App item){
         return switch(item){
-            case MINING->270;case MANUFACTURING->localFurnace()?(fabricationMachine()?580:550):localMachine()?270:380;case EDIT->310; case ANALYTICS->318;case PROGRAMS,DEVICES,PORT->270; case HELP,MONITOR,DISPLAYS->230; case HARDWARE,SETTINGS,PROCESSES->210;
+            case MINING->270;case MANUFACTURING->localMachine()?(synthesiserWindow()?280:localFurnace()?(fabricationMachine()?580:550):270):380;case EDIT->310; case ANALYTICS->318;case PROGRAMS,DEVICES,PORT->270; case HELP,MONITOR,DISPLAYS->230; case HARDWARE,SETTINGS,PROCESSES->210;
         };
     }
     private int minHeight(App item){
@@ -3409,7 +3530,7 @@ abstract class StationScreenBase extends Screen {
             String name=key.equals("remove_job")?"":key.equals("ingredients")?prod("ingredients"):tr("library."+key);
             if(app==App.MANUFACTURING && key.equals("progress"))name=prod("work_heading");
             if(key.equals(win.tableSort))name+=win.tableDescending?" ↓":" ↑";
-            columns.add(new DesktopTable.Column(key,name,widths.get(i),false));
+            columns.add(new DesktopTable.Column(key,name,widths.get(i),key.equals("available_signatures") || app==App.MINING && targetPicker && !key.equals("signature")));
         }
         int tableWidth=w-16;
         boolean furnace=win.furnaceLayout!=null;
@@ -3435,9 +3556,14 @@ abstract class StationScreenBase extends Screen {
         var column=table.header(x-win.tableX,y-win.tableY,win.tablePan);
         if(column!=null){
             if(column.equals("remove_job"))return true;
-            if(app==App.MANUFACTURING && recipePicker || app==App.MINING && targetPicker)return false;
+            if(app==App.MANUFACTURING && recipePicker)return false;
+            if(app==App.MINING && targetPicker){
+                win.tableDescending=column.equals(win.tableSort) && !win.tableDescending; win.tableSort=column;win.offset=0;
+                production("targets","search",(win.tableDescending?"-":"")+column,targetSearch,null,0);productionPage();return true;
+            }
             win.tableDescending=column.equals(win.tableSort) && !win.tableDescending;
             win.tableSort=column;win.offset=0;
+            if(app==App.DEVICES)requestDirectory(0);
             if(app==App.MINING)production("mining","page",column,win.tableDescending?"desc":"",null,0);
             rebuildWidgets();return true;
         }
@@ -3446,6 +3572,14 @@ abstract class StationScreenBase extends Screen {
         if(row.target() instanceof Runnable action)action.run();
         else if(row.target() instanceof StationView.Entry entry)openAutomation(entry.id(),"");
         else if(row.target() instanceof StationView.Device d){
+            if(!d.group() && (d.role().equals("resource_interface") || d.role().equals("sensor") || d.role().equals("actuator"))){
+                configurationDevice=d;
+                device=d.id();deviceRole=d.role();
+                if(!d.role().equals("resource_interface"))inspectDevice();
+                if(d.connected())send(Action.CONFIGURE_DEVICE,d.id(),d.role().equals("resource_interface")?2:d.role().equals("sensor")?0:1,"",new byte[0]);
+                rebuildWidgets();
+                return true;
+            }
             device=d.id();deviceRole=d.role();deviceDetail=true;detailTab="details";resetScroll();
             previewInput=d.inputs().isEmpty()?null:d.inputs().getFirst();
             previewResource="";refreshWindow(App.DEVICES);rebuildWidgets();
@@ -5114,7 +5248,12 @@ abstract class StationScreenBase extends Screen {
     }
     private void queueDirectory(){directoryPending=true;queryAt=age+3;}
     private String directoryQuery(){return (equipmentQuery+" "+roleFilter+" "+statusFilter).strip();}
-    private void requestDirectory(int page){directoryRequested=true;directoryPending=false;send(Action.DIRECTORY,null,page,directoryQuery(),match.encode());}
+    private void requestDirectory(int offset){
+        directoryRequested=true;directoryPending=false;lastDirectoryRequest=age;
+        var window=windows.get(App.DEVICES);
+        String sort=window==null?"":(window.tableDescending?"-":"")+window.tableSort;
+        send(Action.DIRECTORY,null,offset,sort+"\n"+directoryQuery(),match.encode());
+    }
     private void inspectDevice(){
         directoryRequested=true;
         if(device!=null)send(Action.INSPECT,device,deviceRole.equals("bridge")?-2:deviceRole.equals("sensor")?(detailTab.equals("readings") && previewInput!=null?previewInput.ordinal():StarterRule.Input.values().length):-1,previewResource,new byte[0]);
@@ -5136,13 +5275,52 @@ abstract class StationScreenBase extends Screen {
         return List.copyOf(result);
     }
     private void devices(){
+        if(interfaceView!=null){
+            button(8,23,50,guide("back"),this::backFromInterface);
+            var selected=configurationDevice;
+            if(selected!=null){
+                boolean child=parentDeviceView!=null;
+                var target=child?selected.targetPort():selected.id();
+                int locateWidth=font.width(tr("locate"))+16;
+                if(target!=null)locateButton(w-8-locateWidth,23,locateWidth,interfaceView.pos(),()->{
+                    locatingDeviceName=interfaceView.name();
+                    send(Action.LOCATE,target,interfaceView.resourceInterface()?2:interfaceView.sensor()?0:1,"",new byte[0]);
+                }).active=minecraft.level!=null && selected.dimension().equals(StationPlatform.clientDimension(minecraft.level));
+                var inspection=view.inspection();
+                if(!interfaceView.resourceInterface() && inspection!=null && inspection.id().equals(selected.id())){
+                    int available=w-74-locateWidth;
+                    String bindings=inspection.bindings().isEmpty()?guide("no_bindings"):guide("bindings",String.join(", ",inspection.bindings()));
+                    windows.get(app).labels.add(new Label(64,27,fit(bindings,Math.max(0,available)),DesktopPalette.MUTED,bindings));
+                }
+            }
+            var bounds=new Bounds(left,top+14,w,h-14);
+            if(!bounds.equals(interfaceBounds)){
+                interfaceBounds=bounds;
+                interfaceControls.clear();
+                var buttons=new java.util.ArrayList<Button>();
+                interfacePanel=new net.sprocketgames.mainframe.client.PeripheralPanel(font,bounds.x,bounds.y,bounds.w,bounds.h,
+                        interfaceView,buttons::add,interfaceControls::add,StationPlatform::sendInterface,
+                        ()->{},()->{},StationPlatform::interfaceChemicalName);
+                interfaceControls.addAll(buttons.subList(2,buttons.size()));
+            }
+            building.addAll(interfaceControls);
+            return;
+        }
+        if(configurationDevice!=null){
+            button(8,23,50,guide("back"),this::backFromInterface);
+            var selected=configurationDevice;
+            int y=deviceLocation(selected,heading(46,deviceTitle(selected)));
+            paragraph(y,!selected.connected()?guide("lost_link",deviceTitle(selected)):
+                    view.notice().equals("device_inaccessible")?tr("device_inaccessible"):tr("devices_searching"));
+            return;
+        }
         var rows=view.directoryOpen()?view.directory():deviceChoices.values().stream().filter(d->!d.role().equals("system")).toList();
-        if(roleFilter.isEmpty() || roleFilter.equals("group"))rows=uniqueHubRows(rows);
+        if(!view.directoryOpen() && (roleFilter.isEmpty() || roleFilter.equals("group")))rows=uniqueHubRows(rows);
         if(deviceDetail && deviceRole.equals("bridge")){
             var bridge=view.bridge();
             int y=23;
             if(!view.localBridge()){
-                button(8,y,50,guide("back"),()->{deviceDetail=false;resetScroll();requestDirectory(view.directoryPage());rebuildWidgets();});
+                button(8,y,50,guide("back"),()->{deviceDetail=false;resetScroll();requestDirectory(view.directoryStart());rebuildWidgets();});
                 y+=21;
             }
             y=beginBody(y);
@@ -5152,7 +5330,7 @@ abstract class StationScreenBase extends Screen {
         }
         if(deviceDetail){
             var current=selectedDevice();
-            if(view.localSensor()==null)button(8,23,50,guide("back"),()->{deviceDetail=false;resetScroll();requestDirectory(view.directoryPage());rebuildWidgets();});
+            if(view.localSensor()==null)button(8,23,50,guide("back"),()->{deviceDetail=false;resetScroll();requestDirectory(view.directoryStart());rebuildWidgets();});
             if(view.localSensor()==null){
                 var tabs=current!=null && current.role().equals("actuator")?List.of("details","settings"):List.of("details","readings","settings");
                 int x=64;
@@ -5172,13 +5350,13 @@ abstract class StationScreenBase extends Screen {
             else y=current.connected()?deviceDetails(current,y):paragraph(y,guide("lost_link",name(current)));
             endBody(y,h-10);return;
         }
-        int roleWidth=font.width(guide("group"))+22;
+        int roleWidth=Math.max(font.width(guide("group")),font.width(tr("resource_interface")))+22;
         int statusWidth=Math.max(font.width(guide("offline")),font.width(guide("online")))+22;
         int searchWidth=w-roleWidth-statusWidth-30;
         boolean inline=searchWidth>=90;
         int filtersY=inline?23:43,roleX=inline?12+searchWidth:8;
         searchField(23,inline?searchWidth:w-16,"search_devices",equipmentQuery,text->{equipmentQuery=text;queueDirectory();});
-        dropdown(roleX,filtersY,roleWidth,"role_filter",List.of("","sensor","actuator","group","bridge"),roleFilter,"",
+        dropdown(roleX,filtersY,roleWidth,"role_filter",List.of("","sensor","actuator","resource_interface","group","bridge"),roleFilter,"",
                 value->value.isEmpty()?guide("filter_role"):value.equals("group")?guide("group"):tr(value),
                 value->{roleFilter=value;queueDirectory();resetScroll();});
         dropdown(roleX+roleWidth+4,filtersY,statusWidth,"status_filter",List.of("","connected","unavailable"),statusFilter,"",
@@ -5202,21 +5380,21 @@ abstract class StationScreenBase extends Screen {
             default->java.util.Comparator.comparing(this::deviceTitle,String.CASE_INSENSITIVE_ORDER);
         };
         var lines=new ArrayList<DesktopTable.Row<StationView.Device>>();
-        for(var d:sortedRows(rows,win,sort.thenComparing(this::deviceTitle))){
-            String status=guide(d.connected()?"online":"offline");
-            var icon=equipment(d);
-            String tip=deviceTitle(d)+" · "+deviceType(d)+" · "+status+(icon==null?"":" · "+icon.id());
+        for(var d:view.directoryOpen()?rows:sortedRows(rows,win,sort.thenComparing(this::deviceTitle))){
+            String status=d.role().equals("resource_interface")?tr("interface_reachable"):guide(d.connected()?"online":"offline");
+            var icon=!d.group() && (d.role().equals("sensor") || d.role().equals("actuator"))
+                    ?DesktopResource.lookup("block","mainframe:"+d.role()):equipment(d);
+            String tip=deviceTitle(d)+" · "+deviceType(d)+" · "+status;
             lines.add(new DesktopTable.Row<>(d,List.of(deviceTitle(d),deviceType(d),status),icon==null?0:12,"",
                     d.connected()?DesktopPalette.MUTED:AMBER,tip,icon));
         }
-        int footer=h-23;
-        int roleColumn=Math.max(77,font.width(guide("group"))+10);
+        int footer=h-8;
+        int roleColumn=Math.max(77,Math.max(font.width(guide("group")),font.width(tr("resource_interface")))+12);
         int statusColumn=Math.max(62,font.width(guide("offline"))+10);
-        buildDirectoryTable(y,footer,List.of("device","role","status"),List.of(85,roleColumn,statusColumn),lines);
+        buildDirectoryTable(y,footer,List.of("device","role","status"),List.of(85,roleColumn,statusColumn),lines,"device",
+                view.directoryOpen()?view.directoryStart():0,view.directoryOpen()?view.directoryTotal():lines.size(),48);
         if(rows.isEmpty())paragraph(y+23,view.notice().equals("network_rechecking")?tr("network_rechecking"):!view.powered()?tr("offline"):
                 view.directoryPending()?tr("devices_searching"):guide(matching && directoryQuery().isBlank()?(match.input()!=null?"no_measurement":"no_action"):"no_devices"));
-        int page=view.directoryPage(),pages=Math.max(1,view.directoryPages());
-        pageControls(footer,page,pages,guide("page_hint",page+1,pages),this::requestDirectory);
     }
     private int bridgeSettings(net.sprocketgames.mainframe.runtime.WirelessBridges.View bridge,int y){
         if(!bridge.id().equals(bridgeDraftId)){
@@ -5273,7 +5451,7 @@ abstract class StationScreenBase extends Screen {
         propertyLabel(8,y+4,fit(dimensionName(d.dimension()),x-13));
         var locate=locateButton(x,y,width,new net.minecraft.core.BlockPos(d.x(),d.y(),d.z()),()->{
             locatingDeviceName=d.name().isBlank() && !d.blockName().isBlank()?Component.translatable(d.blockName()).getString():name(d);
-            send(Action.LOCATE,d.id(),d.role().equals("sensor")?0:1,"",new byte[0]);
+            send(Action.LOCATE,d.id(),d.role().equals("resource_interface")?2:d.role().equals("sensor")?0:1,"",new byte[0]);
         });
         locate.active=minecraft.level!=null && d.dimension().equals(StationPlatform.clientDimension(minecraft.level));
         return y+20;
@@ -5299,21 +5477,9 @@ abstract class StationScreenBase extends Screen {
                 win.renameDraft=null;
             });
             y+=21;
-            if(d.targetPort()!=null){
-                if(!d.targetPort().equals(win.namedPort)){win.namedPort=d.targetPort();win.portNameDraft=null;}
-                propertyLabel(8,y,tr("connected_interface_name"));y+=11;
-                var portName=field(8,y,nameWidth,tr("connected_interface_name"),win.portNameDraft==null?d.targetName():win.portNameDraft);
-                numberBoxes.put(new NumberKey(d.targetPort(),0,"port_name",false),portName);
-                portName.setResponder(text->win.portNameDraft=text.equals(d.targetName())?null:text);
-                button(12+nameWidth,y,renameWidth,tr("rename"),()->{
-                    send(Action.PORT_RENAME,d.targetPort(),0,portName.getValue(),new byte[0]);
-                    win.portNameDraft=null;
-                });
-                y+=21;
-            }
             if(d.role().equals("sensor")){
                 if(inspection!=null && inspection.detectionRange()>0
-                        && inspection.input()!=net.sprocketgames.mainframe.core.StarterRule.Input.REDSTONE_INPUT){
+                        && inspection.input()==net.sprocketgames.mainframe.core.StarterRule.Input.PLAYER_NEARBY){
                     var rangeLabel=Component.translatable(net.sprocketgames.mainframe.runtime.PeripheralSettings.RANGE_LABEL).getString();
                     propertyLabel(8,y,rangeLabel);y+=11;
                     var range=dropdown(8,y,Math.min(130,width),"detection_range",
@@ -5334,14 +5500,12 @@ abstract class StationScreenBase extends Screen {
                     if(view.effectivePoll()>0 && view.effectivePoll()!=d.pollTicks())
                         y=paragraph(y,tr("logging_poll",duration(d.pollTicks()),duration(view.effectivePoll())));
                 }
-            }else if(d.connected()){
-                if(d.hasPort()){button(8,y,font.width(tr("port"))+16,tr("port"),()->{portDevice=device;portFamily=0;portRateDraft=portBatchDraft=null;send(Action.PORT_SELECT,portDevice,0,"",new byte[0]);tab(App.PORT);});y+=20;}
             }
             return y;
         }
         if(detailTab.equals("details")){
             if(!d.blockName().isEmpty()){
-                y=resourceInfo(y,DesktopResource.lookup("block",d.block()));
+                y=paragraph(y,Component.translatable(d.blockName()).getString());
                 if(!d.face().isEmpty())y=paragraph(y,guide("face",d.face()));
             }
             if(!d.inputs().isEmpty())y=paragraph(y,guide("measurements",String.join(", ",d.inputs().stream().map(DesktopReference::measurement).toList())));
@@ -5370,7 +5534,10 @@ abstract class StationScreenBase extends Screen {
                 if(inspection.gate()!=null){
                     y=paragraph(y,guide("gate_state",guide(inspection.gate()?"open":"closed")));
                     y=paragraph(y,guide("profile",guide(inspection.mode().equals("ANY")?"any_item":inspection.mode().toLowerCase(java.util.Locale.ROOT))));
-                    for(String id:inspection.items())y=resourceInfo(y,DesktopResource.lookup("item",id));
+                    for(String id:inspection.items()){
+                        var item=DesktopResource.lookup("item",id);
+                        if(item!=null)y=paragraph(y,item.name());
+                    }
                 }
             }
             y=paragraph(y,tr("source."+(d.authority().isEmpty()?"idle":d.authority())));
@@ -6138,14 +6305,16 @@ abstract class StationScreenBase extends Screen {
                 p.transform(rect.x-Math.round(left*sx),rect.y-Math.round(top*sy),sx,sy);
             }
             p.clip(left,top,w,win.height);
-            surface(p,"frame",left,top,w,win.height,DesktopPalette.PANEL);
-            p.rect(left+2,top+2,w-4,16,item==focused?theme.title:0xff37464a);
-            p.rect(left+2,top+18,w-4,1,item==focused?theme.accent:0xff566365);
+            DesktopChrome.window(p,left,top,w,win.height,DesktopPalette.PANEL,
+                    item==focused?theme.title:0xff37464a,item==focused?theme.accent:0xff566365);
             p.icon(item,left+4,top+5,10);
             int titleWidth=w-(win.helpControl==null?76:93);
             var production=item==App.MANUFACTURING?productionData():null;
             var machine=production==null || production.detail()==null?null:production.detail().machine();
-            p.text(fit(machine==null?label(item):machine.name(),titleWidth),left+20,top+5,0xffe8efde);
+            boolean embeddedInterface=item==App.DEVICES && interfacePanel!=null;
+            String title=embeddedInterface?tr(interfaceView.resourceInterface()?"resource_interface":interfaceView.sensor()?"sensor":"actuator")
+                    :machine==null?label(item):machine.name();
+            p.text(fit(title,titleWidth),left+20,top+5,0xffe8efde);
             paintContents(p);
             if(hasDivider()){
                 int y=top+dividerY()+DIVIDER_HEIGHT/2;
@@ -6155,7 +6324,10 @@ abstract class StationScreenBase extends Screen {
                 p.rect(left+(w-24)/2,y-1,24,3,highlighted?theme.accent:DesktopPalette.MUTED);
             }
             for(var widget:windows.get(item).widgets)
-                control(p,widget,colourPicker==null && confirmation==null && item==focused && !launcher && (openDropdown==null || widget==searchBox),mouseX,mouseY);
+                if(!embeddedInterface || !interfaceControls.contains(widget))
+                    control(p,widget,colourPicker==null && confirmation==null && item==focused && !launcher && (openDropdown==null || widget==searchBox),mouseX,mouseY);
+            if(embeddedInterface && !(movingWindow && item==focused))
+                paintResourceInterface(p,mouseX,mouseY,item==focused && !launcher && confirmation==null && openDropdown==null);
             int lineY=top+win.height-5-win.footerLines.size()*(font.lineHeight+2);
             for(var line:win.footerLines){
                 p.nodeText(line,left+7,lineY,AMBER);
@@ -6230,11 +6402,29 @@ abstract class StationScreenBase extends Screen {
         }
     }
     private static void surface(Paint p,String type,int x,int y,int w,int h,int fill){
-        p.rect(x,y,w,h,fill);p.sprite(type,x,y,w,h);
+        DesktopChrome.surface(p,type,x,y,w,h,fill);
     }
     private String fit(String value,int max){
         if(font.width(value)<=max)return value;
         return font.plainSubstrByWidth(value,Math.max(0,max-font.width("…")))+"…";
+    }
+    private void paintResourceInterface(Paint p,int mx,int my,boolean interactive){
+        p.clip(left+2,top+21,w-4,h-23);
+        interfacePanel.paint(new net.sprocketgames.mainframe.client.BasicConsole.ChromeSurface(){
+            public void rect(int x,int y,int w,int h,int color){p.rect(x,y,w,h,color);}
+            public void sprite(String id,int x,int y,int w,int h){p.sprite(id,x,y,w,h);}
+            public void text(net.minecraft.util.FormattedCharSequence line,int x,int y,int color){p.nodeText(line,x,y,color);}
+            public void smallText(net.minecraft.util.FormattedCharSequence line,int x,int y,int color){text(line,x,y,color);}
+            public void clip(int x,int y,int w,int h){p.clip(x,y,w,h);}
+            public void unclip(){p.unclip();}
+            public void item(String id,int x,int y){var entry=DesktopResource.lookup("block",id);if(entry!=null)p.resource(entry,x,y);}
+            public void resource(DesktopResource entry,int x,int y){p.resource(entry,x,y);}
+            public void field(EditBox box){p.widget(box,interactive);}
+            public void tooltip(Component message,int x,int y){
+                StationScreenBase.tooltip(p,font,message.getString(),x,y,width,height);
+            }
+        },interactive?mx:-1,interactive?my:-1,interactive && pressed,false);
+        p.unclip();
     }
     private void paintTooltip(Paint p,int mx,int my){
         var widgets=my>=height-BAR || launcher || focused==null?desktop:windows.get(focused).widgets;
@@ -6265,11 +6455,12 @@ abstract class StationScreenBase extends Screen {
                 tooltip(p,font,tr("select_widget_hint"),mx,my,width,height);return;
             }
             var listWindow=windows.get(focused);
-            if(focused==App.HARDWARE){
+            if(focused==App.HARDWARE || focused==App.DEVICES && interfacePanel!=null){
                 int x=mx-listWindow.x,y=my-listWindow.y;
                 for(var label:listWindow.labels){
                     if(label.tip()!=null && y>=label.y() && y<label.y()+font.lineHeight
-                            && x>=label.x() && x<label.x()+font.width(label.text())){
+                            && x>=(label.alignRight()?label.right()-font.width(label.text()):label.x())
+                            && x<(label.alignRight()?label.right():label.x()+font.width(label.text()))){
                         tooltip(p,font,label.tip(),mx,my,width,height);return;
                     }
                 }
@@ -6288,7 +6479,7 @@ abstract class StationScreenBase extends Screen {
                     return;
                 }
                 var layout=listWindow.furnaceLayout;
-                if(!fabricationMachine() && (furnaceIntake(listWindow).contains(x,y) || y>=layout.intakeTop() && y<layout.divider())){
+                if(!fabricationMachine() && !synthesiserWindow() && (furnaceIntake(listWindow).contains(x,y) || y>=layout.intakeTop() && y<layout.divider())){
                     var preview=acceptedInputPreview();
                     tooltip(p,font,preview==null?physicalIntakeHint():prod("accepted_inputs",preview.name()),mx,my,width,height);return;
                 }
@@ -6324,8 +6515,12 @@ abstract class StationScreenBase extends Screen {
                     if(tip!=null){tooltip(p,font,tip,mx,my,width,height);return;}
                 }
                 if(listWindow.directoryTable.header(x,y,listWindow.tablePan)!=null){
-                    if(focused==App.MANUFACTURING && recipePicker || focused==App.MINING && targetPicker)return;
-                    tooltip(p,font,tr((focused==App.DEVICES?view.directoryPages():view.programPages())>1?"sort_page":"sort_column"),mx,my,width,height);
+                    if(focused==App.MINING && targetPicker){
+                        String key=listWindow.directoryTable.header(x,y,listWindow.tablePan);
+                        if(!key.equals("signature")){tooltip(p,font,prod("selector_"+key+"_hint"),mx,my,width,height);return;}
+                    }
+                    if(focused==App.MANUFACTURING && recipePicker)return;
+                    tooltip(p,font,tr(focused!=App.DEVICES && view.programPages()>1?"sort_page":"sort_column"),mx,my,width,height);
                     return;
                 }
                 var entry=listWindow.directoryTable.row(x,y,listWindow.offset);
@@ -6453,18 +6648,16 @@ abstract class StationScreenBase extends Screen {
         String icon=buttonIcons.get(b);
         if(title.equals("×"))icon="close";
         if(title.equals("?"))icon="help_button";
+        if(title.equals("−"))icon="minimise";
+        if(title.equals("□"))icon="maximise";
+        if(title.equals("❐"))icon="restore";
         if(icon!=null){
-            int size=12;
-            p.sprite(icon,x+(ww-size)/2,y+(hh-size)/2,size,size);
+            DesktopChrome.icon(p,icon,x,y,ww,hh);
             return;
         }
         if(title.equals("‹") || title.equals("›")){
             int centre=x+ww/2,mid=y+hh/2,dir=title.equals("›")?1:-1;
             for(int i=-2;i<=2;i++)p.rect(centre+dir*(1-Math.abs(i)),mid+i,1,1,b.active?DesktopPalette.TEXT:DesktopPalette.MUTED);
-            return;
-        }
-        if(title.equals("−")){
-            p.sprite("minimise",x+(ww-7)/2,y+(hh-7)/2,7,7);
             return;
         }
         boolean selector=app!=null && windows.get(app)!=null && windows.get(app).selectors.contains(b);
@@ -6523,7 +6716,7 @@ abstract class StationScreenBase extends Screen {
                 var hovered=contents.directoryTable.row(chartMouseX-left-contents.tableX,chartMouseY-top-contents.tableY,contents.offset);
                 if(hovered!=null)selected=hovered.target();
             }
-            contents.directoryTable.paint(p,left+contents.tableX,top+contents.tableY,contents.offset,contents.tablePan,positions.chrome.accent,selected,app==App.MINING && app!=platterOrigin?7:2);
+            contents.directoryTable.paint(p,left+contents.tableX,top+contents.tableY,contents.offset,contents.tablePan,positions.chrome.accent,selected,app==App.MINING && targetPicker?1:app==App.MINING && app!=platterOrigin?7:2);
         }
         if(app==App.SETTINGS && backupPage || app==App.MANUFACTURING && !contents.machineRows.isEmpty())paintInventorySlots(p,contents);
         for(int line:contents.dividers)p.rect(left+8,top+line,w-24,1,0xff43595b);
@@ -6573,7 +6766,7 @@ abstract class StationScreenBase extends Screen {
             else p.resource(icon.resource(),left+icon.x(),top+icon.y());
         }
         for(var label:windows.get(app).labels)
-            p.text(label.text(),left+label.x(),top+label.y(),label.color());
+            p.text(label.text(),left+(label.alignRight()?label.right()-font.width(label.text()):label.x()),top+label.y(),label.color());
         for(var badge:windows.get(app).badges){
             p.sprite(badge.icon,left+badge.x,top+badge.y,10,10);
             p.text(fit(badge.text,w-badge.x-28),left+badge.x+15,top+badge.y+1,badge.color);
@@ -6946,6 +7139,7 @@ abstract class StationScreenBase extends Screen {
         for(var item:order.reversed())if(visible(item) && windows.get(item).contains(x,y)){target=item;break;}
         if(target==null)return true;
         if(target!=focused)tab(target);
+        if(target==App.DEVICES && interfacePanel!=null && button==0 && interfacePanel.click(x,y))return true;
         if(button==0 && !view.guideOnly() && !windows.get(target).maximized && x>=left+w-11 && y>=top+windows.get(target).height-11){
             resizing=true;resizeX=w;resizeY=windows.get(target).height;return true;
         }
@@ -7133,7 +7327,10 @@ abstract class StationScreenBase extends Screen {
         if(dropdownMenu!=null && dropdownMenu.endDrag())return true;
         boolean used=movingWindow || panning || draggedNode>=0 || resizing || dragTrack!=null;
         if(used)changedLayout();
-        resizing=false;dragTrack=null;movingWindow=false; panning=false; draggedNode=-1; return used;
+        boolean movedInterface=movingWindow && focused==App.DEVICES && interfacePanel!=null;
+        resizing=false;dragTrack=null;movingWindow=false; panning=false; draggedNode=-1;
+        if(movedInterface)rebuildWidgets();
+        return used;
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {
         if(flyover!=null || confirmation!=null || colourPicker!=null)return true;
@@ -7154,6 +7351,7 @@ abstract class StationScreenBase extends Screen {
         App target=null;
         for(var item:order.reversed())if(visible(item) && windows.get(item).contains(x,y)){target=item;break;}
         if(target==null)return true;
+        if(target==focused && target==App.DEVICES && interfacePanel!=null && interfacePanel.scroll(vertical))return true;
         if(target==focused && target==App.MONITOR){
             context(target);
             if(displayedBoard()!=null && onCanvas(x,y)){
@@ -7182,7 +7380,7 @@ abstract class StationScreenBase extends Screen {
             if(y<listWindow.y+listWindow.listTop || y>=listWindow.y+listWindow.listTop+listWindow.scrollHeight)return true;
         }
         if(listWindow.furnaceLayout!=null && (y<listWindow.y+listWindow.furnaceLayout.tableTop()+DesktopTable.HEADER
-                || y>=listWindow.y+(fabricationMachine()?listWindow.furnaceLayout.divider():listWindow.furnaceLayout.intakeTop())))return true;
+                || y>=listWindow.y+(fabricationMachine() || synthesiserWindow()?listWindow.furnaceLayout.divider():listWindow.furnaceLayout.intakeTop())))return true;
         if(listWindow.directoryTable!=null && horizontal!=0){
             listWindow.tablePan=Math.clamp(listWindow.tablePan-(int)Math.signum(horizontal)*24,0,listWindow.directoryTable.horizontalMax());
             if(listWindow.inlineJobs)rebuildWidgets();

@@ -86,7 +86,7 @@ public final class RecoveryCheck {
         try(var files=Files.list(path)){
             for(var file:files.sorted().toList()){
                 var row=gson.fromJson(Files.readString(file),RecoveryRecipes.Extraction.class);
-                check(ids.add(row.input()) && row.input().endsWith("_ore"),"distinct original ore only");
+                check(ids.add(row.input()),"distinct extraction input");
                 check(!row.output().endsWith("_ore") && row.reagent().equals("mainframe:cinder_salts"),"finished output and salts");
                 check(row.select("unavailable")==null,"suspend if attachment state is unavailable");
                 var base=row.select("standard");
@@ -94,21 +94,38 @@ public final class RecoveryCheck {
                 var assisted=row.select("assisted");
                 String ore=row.input().split(":",2)[1].replace("deepslate_","");
                 var expected=switch(ore){
-                    case "coal_ore","diamond_ore","emerald_ore","nether_quartz_ore","amethyst_ore" ->
+                    case "coal_ore","diamond_ore","emerald_ore","nether_quartz_ore","amethyst_ore","cinderglass_deposit","silverspar_deposit" ->
                         java.util.List.of(new RecoveryRecipes.Batch(2,3,0,400),
                                 new RecoveryRecipes.Batch(4,9,0,1600),new RecoveryRecipes.Batch(2,6,1,1600));
+                    case "palestone","cinderstone" -> java.util.List.of(new RecoveryRecipes.Batch(1,2,0,200),
+                            new RecoveryRecipes.Batch(1,3,0,400));
                     case "redstone_ore" -> java.util.List.of(new RecoveryRecipes.Batch(1,4,0,200),
                             new RecoveryRecipes.Batch(1,6,0,400),new RecoveryRecipes.Batch(1,8,1,800));
                     case "lapis_ore" -> java.util.List.of(new RecoveryRecipes.Batch(1,10,0,200),
                             new RecoveryRecipes.Batch(1,15,0,400),new RecoveryRecipes.Batch(1,20,1,800));
                     default -> throw new AssertionError("Unexpected extractor ore: "+ore);
                 };
-                check(expected.equals(java.util.List.of(base,precision,assisted)),"exact stage counts and costs for "+row.input());
+                check(expected.equals(assisted==null?java.util.List.of(base,precision):java.util.List.of(base,precision,assisted)),"exact stage counts and costs for "+row.input());
+                var viewer=new java.util.LinkedHashSet<ProductionCatalogue.Row>();
+                ProductionCatalogue.add(viewer,"mineral_extractor","standard",row.input(),row.output(),"",base,"1");
+                ProductionCatalogue.add(viewer,"mineral_extractor","precision",row.input(),row.output(),"",precision,"1.5");
+                ProductionCatalogue.add(viewer,"mineral_extractor","assisted",row.input(),row.output(),row.reagent(),assisted,"2");
+                check(viewer.size()==expected.size(),"JEI receives exactly the supported stages");
+                for(var recipe:viewer){
+                    if(recipe.stage().equals("standard"))check(recipe.attachments().isEmpty() && recipe.reagents()==0,"standard without reagent or attachments");
+                    if(recipe.stage().equals("precision"))check(recipe.attachments().equals(java.util.List.of("mainframe:resonance_controller")) && recipe.reagents()==0,"precision attachment and no reagent");
+                    if(recipe.stage().equals("assisted"))check(recipe.attachments().equals(java.util.List.of("mainframe:resonance_controller","mainframe:reagent_injector","mainframe:attachment_connector")) && recipe.reagents()==1 && recipe.reagent().equals("mainframe:cinder_salts"),"enhanced attachments and reagent");
+                }
                 for(var batch:expected){
                     check(waiting(batch.inputs(),batch.outputs(),batch.reagent(),batch.inputs()-1,1,batch.outputs())
                             .equals("Missing input"),"partial batch must wait");
                     check(waiting(batch.inputs(),batch.outputs(),batch.reagent(),batch.inputs(),batch.reagent(),batch.outputs())==null,
                             "complete batch can run");
+                }
+                if(assisted==null){
+                    check(ore.equals("palestone") || ore.equals("cinderstone"),"only reagent rocks omit enhanced processing");
+                    check(row.select("assisted")==null,"enhanced mode cannot fall back to a lower recipe");
+                    continue;
                 }
                 int n=assisted.inputs(), out=assisted.outputs();
                 check(waiting(n,out,1,n,1,out)==null,"complete batch");
@@ -121,7 +138,7 @@ public final class RecoveryCheck {
         var values=com.google.gson.JsonParser.parseString(Files.readString(tag)).getAsJsonObject().getAsJsonArray("values");
         var tagged=new java.util.HashSet<String>();
         values.forEach(value->tagged.add(value.getAsString()));
-        check(ids.size()==12 && ids.equals(tagged),"all 12 catalogue inputs are tagged");
+        check(ids.size()==16 && ids.equals(tagged),"all 16 catalogue inputs are tagged");
         check(!tagged.contains("minecraft:diamond") && !tagged.contains("minecraft:emerald"),"finished gems rejected");
         System.out.println("Extractor catalogue, batch costs and completion checks passed");
     }
@@ -193,11 +210,23 @@ public final class RecoveryCheck {
                 total+=size;
             }else{
                 newOre++;
-                check(target.mineable() && item.endsWith("_ore"),"new targets mine ore");
+                check(target.mineable() && (item.endsWith("_ore") || java.util.Set.of("mainframe:palestone","mainframe:cinderstone","mainframe:silverspar_deposit","mainframe:cinderglass_deposit").contains(item)),"new target mines a resource block");
+                check(net.sprocketgames.mainframe.hardware.MiningCatalogue.matches(target,item),"target is searchable by ID");
                 check(size<=disk.free(),"ore signature fits on one platter");
             }
         }
-        check(legacy==10 && newOre==10,"ten distinct ore outputs and ten legacy definitions");
+        check(legacy==10 && newOre==14,"fourteen resource blocks and ten legacy definitions");
+        var catalogue=new java.util.HashMap<String,com.google.gson.JsonObject>();
+        rows.forEach(e->catalogue.put(e.getAsJsonObject().get("item").getAsString(),e.getAsJsonObject()));
+        for(var pair:java.util.Map.of("mainframe:cinderglass_deposit","minecraft:diamond_ore", "mainframe:silverspar_deposit","minecraft:diamond_ore", "mainframe:palestone","minecraft:iron_ore", "mainframe:cinderstone","minecraft:nether_quartz_ore").entrySet()){
+            var target=catalogue.get(pair.getKey()); var ref=catalogue.get(pair.getValue());
+            for(String key:java.util.List.of("mining_difficulty","vram_mb","signature_size_mb","synthesis_difficulty"))
+                check(target.get(key).equals(ref.get(key)),"reference balance for "+pair.getKey());
+            var fresh=new net.sprocketgames.mainframe.core.SignaturePlatter();
+            check(fresh.add(pair.getKey(),target.get("signature_size_mb").getAsInt()),"new signature stored");
+            var saved=net.sprocketgames.mainframe.core.SignaturePlatter.read(fresh.bytes());
+            check(saved.count(pair.getKey())==1 && saved.take(pair.getKey()),"new signature persists and is consumed by its resource ID");
+        }
         var restored=net.sprocketgames.mainframe.core.SignaturePlatter.read(disk.bytes());
         check(restored.used()==total && restored.count("minecraft:raw_iron")==1,"legacy disk reload");
         check(!restored.take("minecraft:iron_ore"),"legacy iron cannot pay for ore");

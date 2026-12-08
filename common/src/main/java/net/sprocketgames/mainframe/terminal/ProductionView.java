@@ -27,8 +27,11 @@ public record ProductionView(Mining mining, PlatterPage platters, MachineDirecto
     public record Mining(List<Target> jobs, int start, int total, int cards, int rated, int available, int allocated, int paid, int reserved, int vram,
                          int used, int capacity, long requiredVramMb, long additionalVramMb, int unplacedTargets, MiningStorage storage) {}
     public record Ingredient(String item,int count,int missing) {}
-    public record Choice(String id,String item,String input,int count,int work,List<Ingredient> ingredients) {
-        public Choice(String id,String item,String input){this(id,item,input,0,0,List.of());}
+    public record Choice(String id,String item,String input,int count,int work,List<Ingredient> ingredients,int vram,int difficulty,int size,int availableVram,long availableSignatures) {
+        public Choice(String id,String item,String input,int count,int work,List<Ingredient> ingredients,int vram,int difficulty,int size,int availableVram){this(id,item,input,count,work,ingredients,vram,difficulty,size,availableVram,-1);}
+
+        public Choice(String id,String item,String input,int count,int work,List<Ingredient> ingredients){this(id,item,input,count,work,ingredients,0,0,0,0);}
+        public Choice(String id,String item,String input){this(id,item,input,0,0,List.of(),0,0,0,0);}
     }
     public record Choices(String query,int start,int total,List<Choice> rows){
         public static final int LIMIT=64;
@@ -47,7 +50,8 @@ public record ProductionView(Mining mining, PlatterPage platters, MachineDirecto
     }
     public record Job(String id, String item, String input, boolean enabled, int priority, long progress, long goal,
                       int inputCount, int outputCount, long batch, long completed, String status,
-                      int batchInput, int batchOutput, String reagent, int reagentCount, double rate,List<Ingredient> ingredients) {}
+                      int batchInput, int batchOutput, String reagent, int reagentCount, double rate,List<Ingredient> ingredients,
+                      long signaturesAvailable) {}
     public record Face(String name, String mode, boolean accessChanged, List<String> filters) {
         public static final int MAX_FILTER_ITEMS=9;
         public boolean configured(){return accessChanged || !filters.isEmpty();}

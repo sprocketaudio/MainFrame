@@ -147,6 +147,13 @@ public final class MiningService {
     public static int count(CpuEntity cpu,UUID actor,String item){
         return allowed(cpu,actor)?count(cpu.mounts.mounted(actor),item):0;
     }
+    public static java.util.function.ToLongFunction<String> availableSignatures(CpuEntity cpu,UUID actor,UUID owner){
+        if(!allowed(cpu,actor) || !allowed(cpu,owner))return item->-1;
+        if(cpu.formation().platters().isEmpty())return item->0;
+        var mounted=cpu.mounts.mounted(owner);
+        if(mounted.isEmpty() || cpu.mounts.mounted(actor).isEmpty())return item->-1;
+        return item->count(mounted,item);
+    }
     private static int count(List<DriveEntity> mounted,String id){
         int n=0;
         for(var disk:mounted)if(disk.mining())n+=disk.signatures().count(id);
@@ -164,6 +171,18 @@ public final class MiningService {
         cpu.mounts.signatureChanged(disk,item);
         return true;
     }
+    public static int largestCardVram(CpuEntity cpu,UUID actor){
+        if(!allowed(cpu,actor))return 0;
+        var world=(ServerLevel)cpu.getLevel();
+        int largest=0;
+        for(var pos:cpu.formation().graphicsControllers().keySet()){
+            var node=GraphicsNode.at(world,pos);
+            if(node!=null && node.shape()!=null && node.shape().valid() && node.shape().rated()>0 && node.permitted(actor))
+                largest=Math.max(largest,node.shape().vram());
+        }
+        return largest;
+    }
+
     public static ProductionView.Mining view(CpuEntity cpu,UUID actor,int offset){
         return view(cpu,actor,offset,"",false,"");
     }

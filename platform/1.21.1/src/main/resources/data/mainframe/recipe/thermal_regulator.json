@@ -2,22 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
+    "IPI",
     "WXW",
-    "ICI"
+    "IPI"
   ],
   "key": {
     "I": {
       "item": "minecraft:iron_ingot"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
     },
     "W": {
       "item": "mainframe:silicon_wafer"
     },
     "X": {
       "item": "minecraft:blast_furnace"
+    },
+    "P": {
+      "item": "mainframe:conductive_plate"
     }
   },
   "result": {

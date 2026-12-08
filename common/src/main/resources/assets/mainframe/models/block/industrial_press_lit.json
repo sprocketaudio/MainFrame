@@ -9,7 +9,8 @@
     "dark": "mainframe:block/chassis_dark",
     "indicator": "mainframe:block/fabrication_indicator_lit",
     "network": "mainframe:block/switch_jack",
-    "bed": "mainframe:block/fabrication_bed_lit"
+    "bed": "mainframe:block/fabrication_bed_lit",
+    "detail": "mainframe:block/industrial_press_detail"
   },
   "elements": [
     {
@@ -98,7 +99,13 @@
           "texture": "#frame"
         },
         "south": {
-          "texture": "#frame"
+          "texture": "#detail",
+          "uv": [
+            8.0,
+            0.5,
+            14.0,
+            6.0
+          ]
         },
         "west": {
           "texture": "#frame"
@@ -124,10 +131,22 @@
           "texture": "#rail"
         },
         "up": {
-          "texture": "#rail"
+          "texture": "#detail",
+          "uv": [
+            0.5,
+            0.5,
+            5.5,
+            7.0
+          ]
         },
         "north": {
-          "texture": "#rail"
+          "texture": "#detail",
+          "uv": [
+            0.5,
+            8.5,
+            5.5,
+            9.5
+          ]
         },
         "south": {
           "texture": "#rail"
@@ -137,70 +156,6 @@
         },
         "east": {
           "texture": "#rail"
-        }
-      }
-    },
-    {
-      "from": [
-        6,
-        9,
-        5
-      ],
-      "to": [
-        10,
-        14,
-        9
-      ],
-      "faces": {
-        "down": {
-          "texture": "#steel"
-        },
-        "up": {
-          "texture": "#steel"
-        },
-        "north": {
-          "texture": "#steel"
-        },
-        "south": {
-          "texture": "#steel"
-        },
-        "west": {
-          "texture": "#steel"
-        },
-        "east": {
-          "texture": "#steel"
-        }
-      }
-    },
-    {
-      "from": [
-        5,
-        8,
-        4
-      ],
-      "to": [
-        11,
-        9,
-        10
-      ],
-      "faces": {
-        "down": {
-          "texture": "#steel"
-        },
-        "up": {
-          "texture": "#steel"
-        },
-        "north": {
-          "texture": "#steel"
-        },
-        "south": {
-          "texture": "#steel"
-        },
-        "west": {
-          "texture": "#steel"
-        },
-        "east": {
-          "texture": "#steel"
         }
       }
     },
@@ -287,7 +242,13 @@
           "texture": "#indicator"
         },
         "north": {
-          "texture": "#indicator"
+          "texture": "#indicator",
+          "uv": [
+            2.5,
+            7,
+            5,
+            8
+          ]
         },
         "south": {
           "texture": "#indicator"
@@ -302,12 +263,12 @@
     },
     {
       "from": [
-        2.25,
+        6.75,
         11.25,
         16.015
       ],
       "to": [
-        4.75,
+        9.25,
         13.75,
         16.015
       ],

@@ -34,11 +34,13 @@ public final class BasicConsole {
         void clip(int x,int y,int w,int h);
         void unclip();
         void item(String id,int x,int y);
+        default void resource(net.sprocketgames.mainframe.terminal.DesktopResource resource,int x,int y){item(resource.id(),x,y);}
         void field(EditBox field);
         void smallText(FormattedCharSequence value,int x,int y,int colour);
         default void overlay(Runnable paint){paint.run();}
         void tooltip(Component message,int x,int y);
     }
+    public interface ChromeSurface extends Surface, net.sprocketgames.mainframe.terminal.DesktopChrome.Surface {}
     private record Line(FormattedCharSequence value,int x,int y,int colour) {}
     private record Icon(String item,int y) {}
     private record CellHint(Component label,int x,int y,int width) {}
@@ -72,7 +74,7 @@ public final class BasicConsole {
     private final List<CellHint> cellHints=new ArrayList<>();
     private final List<Bar> bars=new ArrayList<>();
     private final PortPanel port;
-    private final Button connecting,firstRule,portNavigation;
+    private final Button connecting,firstRule,portNavigation,closeButton;
     private final EditBox threshold,margin,strength;
     private final Consumer<NumberEdit> numbers;
     private final IntConsumer action;
@@ -95,10 +97,14 @@ public final class BasicConsole {
         this.action=action;this.numbers=numbers;this.selection=selection;
         contentX=left+94;contentWidth=width-104;
         for(Page choice:Page.values()){
-            int y=choice==Page.HELP?top+height-23:top+32+22*choice.ordinal();
+            int y=top+32+22*choice.ordinal();
+            if(choice==Page.HELP){
+                navigation.put(choice, titleButton(register,35,label(choice),()->select(choice)));
+                continue;
+            }
             navigation.put(choice,button(register,left+8,y,72,label(choice),()->select(choice)));
         }
-        button(register,left+width-55,top+3,49,ui("close"),close);
+        closeButton=titleButton(register,18,ui("close"),close);
         editorLayout=EditorLayout.fit(height);
         labelWidth=Math.min((contentWidth-7)*3/5,Math.max(67,List.of(ui("margin"),ui("threshold"),ui("condition"),
                 key("actuator"),ui("action"),ui("signal_strength"),ui("false_condition")).stream()
@@ -149,6 +155,10 @@ public final class BasicConsole {
     }
     static boolean showEditor(boolean configured,boolean requested){return configured || requested;}
     static boolean canConfigure(int sensors,int outputs){return sensors>0 && outputs>0;}
+    private Button titleButton(Consumer<Button> register,int offset,Component label,Runnable click){
+        var button=Button.builder(label,b->click.run()).bounds(left+width-offset,top+4,14,12).build();
+        buttons.add(button);register.accept(button);return button;
+    }
     private Button button(Consumer<Button> register,int x,int y,int width,Component label,Runnable click){
         var b=Button.builder(label,ignored->click.run()).bounds(x,y,width,16).build();
         register.accept(b);buttons.add(b);return b;
@@ -603,15 +613,13 @@ public final class BasicConsole {
         surface.rect(x,start,4,height,ScreenFrame.FIELD);
         surface.rect(x,start+(height-thumb)*offset/maxScroll,4,thumb,ScreenFrame.ACCENT);
     }
-    public void render(Surface surface,Component title,State state,BasicComputerSync.Snapshot snapshot,
+    public void render(ChromeSurface surface,Component title,State state,BasicComputerSync.Snapshot snapshot,
                        boolean hasFloppy,boolean writableFloppy,int mouseX,int mouseY){
         this.state=state;this.snapshot=snapshot;
         update(state,hasFloppy,writableFloppy);
-        surface.rect(left,top,width,height,ScreenFrame.LINE);
-        surface.rect(left+1,top+1,width-2,height-2,ScreenFrame.PANEL);
-        surface.rect(left+1,top+1,width-2,20,ScreenFrame.TITLE);
-        surface.rect(left+1,top+21,width-2,1,ScreenFrame.ACCENT);
-        text(surface,title,left+8,top+7,width-70,ScreenFrame.TEXT);
+        net.sprocketgames.mainframe.terminal.DesktopChrome.window(surface,left,top,width,height,ScreenFrame.PANEL,ScreenFrame.TITLE,ScreenFrame.ACCENT);
+        surface.item("mainframe:basic_computer",left+5,top+2);
+        text(surface,title,left+24,top+6,width-63,ScreenFrame.TEXT);
         surface.rect(left+86,top+28,1,height-36,ScreenFrame.LINE);
         if(port.open() || !editor && page!=Page.STATUS && page!=Page.DEVICES)
             text(surface,port.open()?ui("resource_interface"):label(page),contentX,top+30,
@@ -648,10 +656,21 @@ public final class BasicConsole {
                 }
             paintScrollbar(surface,start,height,offset);
         }
-        int footer=top+height-58;
+        int footer=top+height-31;
         text(surface,ui(state.charge>0?"powered":"no_power"),left+8,footer,72,state.charge>0?ScreenFrame.ACCENT:0xffefbc73);
         text(surface,ui("charge_percent",state.charge*100/StarterPower.CAPACITY),left+8,footer+15,72,ScreenFrame.MUTED);
         for(var b:buttons)if(b.visible){
+            boolean hovered=b.isMouseOver(mouseX,mouseY);
+            boolean pressed=hovered && net.minecraft.client.Minecraft.getInstance().mouseHandler.isLeftPressed();
+            if(b==closeButton || b==navigation.get(Page.HELP)){
+                net.sprocketgames.mainframe.terminal.DesktopChrome.iconButton(surface,b==closeButton?"close":"help_button",b.getX(),b.getY(),b.getWidth(),b.getHeight(),hovered||b.isFocused(),pressed,0xff34474a,ScreenFrame.TITLE);
+                continue;
+            }
+            if(navigation.containsValue(b)){
+                net.sprocketgames.mainframe.terminal.DesktopChrome.surface(surface,pressed || b==navigation.get(page)?"inset":"raised",b.getX(),b.getY(),b.getWidth(),b.getHeight(),hovered?ScreenFrame.TITLE:0xff34474a);
+                text(surface,b.getMessage(),b.getX()+(b.getWidth()-font.width(b.getMessage()))/2,b.getY()+4,b.getWidth(),ScreenFrame.TEXT);
+                continue;
+            }
             boolean select=b==rule[0] || b==rule[1] || b==rule[2] || b==rule[3] || b==rule[ACTION] || b==rule[FALSE_MODE];
             ScreenFrame.button(surface,font,b,mouseX,mouseY,null,b==navigation.get(page),select,0,select?11:0);
             if(select)surface.text("▼",b.getX()+b.getWidth()-12,b.getY()+4,b.active?ScreenFrame.TEXT:ScreenFrame.MUTED);

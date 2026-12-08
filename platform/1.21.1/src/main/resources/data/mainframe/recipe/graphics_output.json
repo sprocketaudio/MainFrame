@@ -2,14 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IGI",
+    "ILI",
     "QCQ",
     "IRI"
   ],
   "key": {
-    "I": {"item":"minecraft:iron_ingot"},
-    "G": {
-      "item": "minecraft:amethyst_shard"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "Q": {
       "item": "minecraft:quartz"
@@ -19,6 +18,9 @@
     },
     "C": {
       "item": "minecraft:copper_ingot"
+    },
+    "L": {
+      "item": "mainframe:optical_lens"
     }
   },
   "result": {

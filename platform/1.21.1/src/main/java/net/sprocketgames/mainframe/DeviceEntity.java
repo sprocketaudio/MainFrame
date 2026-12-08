@@ -285,8 +285,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (!rule.enabled) { NetworkRuntime.unwatch(this); closeLast(); return; }
         long tick=level.getGameTime();
         if(power.availableWork(tick)==0){nextRun=tick+1;return;}
-        if (!spendStarter(net.sprocketgames.mainframe.core.StarterPower.EVALUATION_COST)) { rule.fault(6); NetworkRuntime.unwatch(this); closeLast(); return; }
-        power.worked(tick,1,true);
+        if (spendStarterWork(1,true)==0) { rule.fault(6); NetworkRuntime.unwatch(this); closeLast(); return; }
         if (!refresh()) { rule.fault(network!=null && network.status()==WiredNetwork.Status.BRANCHED?7:4); closeLast(); return; }
         var sensor = network.endpoint(rule.sensor,true,owner);
         var actuator = network.endpoint(rule.actuator,false,owner);
@@ -503,6 +502,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         }
         if (role() != DeviceBlock.Role.COMPUTER) return;
         n.putInt("mainframe_starter_fe",power.stored());
+        n.putInt(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY,power.workCredit());
         n.putByteArray("addresses", addresses.encode().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         n.putBoolean("Enabled", rule.enabled);
         if (rule.sensor != null) n.putUUID("Sensor", rule.sensor);
@@ -531,7 +531,8 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         }
         if (role() != DeviceBlock.Role.COMPUTER) return;
         writeMigratedCharge=!n.contains("mainframe_starter_fe") && n.getInt("Format")==1 && n.hasUUID("Device");
-        power.restore(writeMigratedCharge ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : n.getInt("mainframe_starter_fe"));
+        power.restore(writeMigratedCharge ? net.sprocketgames.mainframe.core.StarterPower.CAPACITY : n.getInt("mainframe_starter_fe"),
+                n.getInt(net.sprocketgames.mainframe.core.StarterPower.WORK_CREDIT_KEY));
         addresses.restore(n.contains("addresses",net.minecraft.nbt.Tag.TAG_BYTE_ARRAY)
                 ? new String(n.getByteArray("addresses"),java.nio.charset.StandardCharsets.UTF_8) : n.getString("addresses"));
         rule.sensor = n.hasUUID("Sensor") ? n.getUUID("Sensor") : null;

@@ -2,6 +2,7 @@
   "parent": "mainframe:block/backup_battery_formed",
   "textures": {
     "accent": "mainframe:block/supply_oxide",
+    "contact": "mainframe:block/tier2_gold_contact",
     "indicator": "mainframe:block/supply_red"
   }
 }

@@ -3,7 +3,6 @@ package net.sprocketgames.mainframe.core;
 /** A sealed computer's rechargeable internal buffer accepts FE and powers its program. */
 public final class StarterPower {
     public static final int CAPACITY=64000;
-    public static final int EVALUATION_COST=32;
     public static final int MANUFACTURING_MIPS=4;
     private static final int SAMPLE_TICKS=20;
     public record Usage(int received,int consumed,int smelting,int automation,boolean powered){
@@ -13,6 +12,8 @@ public final class StarterPower {
     private final int[] received=new int[SAMPLE_TICKS],consumed=new int[SAMPLE_TICKS],
             smelting=new int[SAMPLE_TICKS],automation=new int[SAMPLE_TICKS];
     private int stored=CAPACITY;
+    private final WorkEnergy workEnergy=new WorkEnergy();
+    public static final String WORK_CREDIT_KEY="mainframe_starter_work_credit";
 
     private int sample(long tick){
         int i=Math.floorMod(tick,SAMPLE_TICKS);
@@ -40,8 +41,13 @@ public final class StarterPower {
         return new Usage(in,draw,smelt,rules,stored>0);
     }
     public int stored(){return stored;}
+    public int workCredit(){return workEnergy.credit();}
+    public int affordableWork(){return workEnergy.affordable(stored,WorkEnergy.STARTER_COST);}
+    public int spendWork(int requested){
+        return workEnergy.pay(Math.min(requested,affordableWork()),WorkEnergy.STARTER_COST,fe->spend(fe)?fe:0);
+    }
     public int accept(int offered,boolean simulate){
-        int accepted=Math.clamp(offered,0,CAPACITY-stored);
+        int accepted=Math.clamp(offered,0,CAPACITY-stored-(workEnergy.credit()>0?1:0));
         if(!simulate)stored+=accepted;
         return accepted;
     }
@@ -50,5 +56,9 @@ public final class StarterPower {
         stored-=cost;
         return true;
     }
-    public void restore(int value){stored=Math.clamp(value,0,CAPACITY);}
+    public void restore(int value){restore(value,0);}
+    public void restore(int value,int credit){
+        stored=Math.clamp(value,0,CAPACITY);
+        workEnergy.restore(stored==CAPACITY?0:Math.clamp(credit,0,2));
+    }
 }

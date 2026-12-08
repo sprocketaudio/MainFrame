@@ -50,7 +50,8 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     }
 
     @Override public void extractContents(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float tick){
-        var surface=new BasicConsole.Surface(){
+        var surface=new BasicConsole.ChromeSurface(){
+            public void sprite(String id,int x,int y,int w,int h){graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+id),x,y,w,h);}
             public void overlay(Runnable paint){
                 graphics.nextStratum();
                 paint.run();

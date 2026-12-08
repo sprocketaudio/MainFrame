@@ -14,9 +14,11 @@ public final class PeripheralConfigScreen extends Screen {
     private final IntFunction<String> chemicalName;
     private PeripheralPanel panel;
     private int ticks;
+    private Screen parent;
+    public void parent(Screen parent){this.parent=parent;}
 
     public PeripheralConfigScreen(PeripheralConfig.View initial,IntFunction<String> chemicalName){
-        super(Component.translatable(initial.sensor()?"block.mainframe.sensor":"block.mainframe.actuator"));
+        super(Component.translatable(initial.resourceInterface()?"block.mainframe.resource_interface":initial.sensor()?"block.mainframe.sensor":"block.mainframe.actuator"));
         this.view=initial;this.chemicalName=chemicalName;
     }
     public void receive(PeripheralConfig.View update){
@@ -27,19 +29,19 @@ public final class PeripheralConfigScreen extends Screen {
     }
     @Override protected void init(){
         panel=new PeripheralPanel(font,width,height,view,this::addWidget,this::addWidget,
-                net.neoforged.neoforge.client.network.ClientPacketDistributor::sendToServer,this::onClose,chemicalName);
+                net.neoforged.neoforge.client.network.ClientPacketDistributor::sendToServer,this::onClose,()->net.sprocketgames.mainframe.terminal.StationClient.openContextHelp(this,"app.devices"),chemicalName);
     }
     @Override public boolean isPauseScreen(){return false;}
     @Override public void tick(){
-        if(minecraft.level==null || minecraft.player==null || !minecraft.level.hasChunkAt(view.pos()) ||
-                minecraft.player.distanceToSqr(view.pos().getCenter())>Math.pow(minecraft.player.blockInteractionRange()+1,2)){
+        if(minecraft.level==null || minecraft.player==null || !view.remote() && (!minecraft.level.hasChunkAt(view.pos()) ||
+                minecraft.player.distanceToSqr(view.pos().getCenter())>Math.pow(minecraft.player.blockInteractionRange()+1,2))){
             onClose();return;
         }
         if(++ticks%10==0)panel.request(Operation.REFRESH,0,"");
     }
     @Override public void onClose(){
         if(panel!=null && minecraft.getConnection()!=null)panel.request(Operation.CLOSE,0,"");
-        super.onClose();
+        if(parent==null)super.onClose();else minecraft.setScreen(parent);
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
         return event.button()==0 && panel.click(event.x(),event.y()) || super.mouseClicked(event,twice);
@@ -51,7 +53,8 @@ public final class PeripheralConfigScreen extends Screen {
         return panel.scroll(dy) || super.mouseScrolled(x,y,dx,dy);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float tick){
-        panel.paint(new BasicConsole.Surface(){
+        panel.paint(new BasicConsole.ChromeSurface(){
+            public void sprite(String id,int x,int y,int w,int h){g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+id),x,y,w,h);}
             public void rect(int x,int y,int w,int h,int colour){g.fill(x,y,x+w,y+h,colour);}
             public void text(FormattedCharSequence value,int x,int y,int colour){g.text(font,value,x,y,colour,false);}
             public void smallText(FormattedCharSequence value,int x,int y,int colour){
@@ -60,12 +63,13 @@ public final class PeripheralConfigScreen extends Screen {
             }
             public void clip(int x,int y,int w,int h){g.enableScissor(x,y,x+w,y+h);}
             public void unclip(){g.disableScissor();}
+            public void resource(net.sprocketgames.mainframe.terminal.DesktopResource entry,int x,int y){net.sprocketgames.mainframe.terminal.NativeResources.draw(g,entry,x,y);}
             public void item(String id,int x,int y){
                 var resource=net.sprocketgames.mainframe.terminal.DesktopResource.lookup("item",id);
                 if(resource!=null && !resource.stack().isEmpty())g.item(resource.stack(),x,y);
             }
             public void field(EditBox box){box.extractRenderState(g,mx,my,tick);}
             public void tooltip(Component message,int x,int y){g.setTooltipForNextFrame(font,message,x,y);}
-        },mx,my);
+        },mx,my,net.minecraft.client.Minecraft.getInstance().mouseHandler.isLeftPressed());
     }
 }

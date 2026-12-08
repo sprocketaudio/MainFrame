@@ -110,8 +110,13 @@ public final class MachineInventory extends FlyoverMenu {
     }
 
     public void interactIntake(InventoryAction action,int button,List<Integer> targets){
-        if(!stillValid(player) || !machine.supportsBasicComputer() || button<0 || button>1 || targets.isEmpty())return;
+        if(!stillValid(player) || button<0 || button>1 || targets.isEmpty())return;
         machineSlot=-1;
+        if(machine.kind==MachineKind.SYNTHESISER){
+            if(!targets.contains(0))gesture(action,button,targets);
+            return;
+        }
+        if(!machine.supportsBasicComputer())return;
         int first=targets.getFirst();
         if(action==InventoryAction.PICKUP && targets.size()==1 && first==0){
             var carried=getCarried();

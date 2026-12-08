@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "mainframe:silverspar_deposit",
     "mainframe:cinderglass_deposit",
     "mainframe:deepslate_amethyst_ore"
   ]

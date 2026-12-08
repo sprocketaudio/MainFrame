@@ -2,12 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "BB",
-    "BB"
+    " B ",
+    "BAB",
+    " B "
   ],
   "key": {
     "B": {
       "item": "mainframe:backup_battery"
+    },
+    "A": {
+      "item": "mainframe:advanced_integrated_circuit"
     }
   },
   "result": {

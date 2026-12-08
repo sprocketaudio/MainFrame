@@ -4,8 +4,8 @@ import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.Row;
 
 /** Geometry shared by the two JEI render adapters. Slot positions are icon coordinates. */
 record ProductionRecipeLayout(int inputs,int attachments) {
-    static final int WIDTH=188, HEIGHT=63, SLOT_Y=25, ATTACHMENT_Y=1, OUTPUT_X=150, WORK_Y=45;
-    static final int INPUT=ManufacturingSlotColors.INPUT, CONSUMABLE=ManufacturingSlotColors.REAGENT, ATTACHMENT=0xff8d72a0, OUTPUT=ManufacturingSlotColors.OUTPUT;
+    static final int WIDTH=188, HEIGHT=72, SLOT_Y=25, ATTACHMENT_Y=1, OUTPUT_X=150, WORK_Y=45, MIN_MIPS_X=2, MIN_MIPS_Y=62;
+    static final int INPUT=ManufacturingSlotColors.INPUT, CONSUMABLE=ManufacturingSlotColors.REAGENT, ATTACHMENT=0xff8d72a0, OUTPUT=ManufacturingSlotColors.OUTPUT, SIGNATURE=0xff397caf;
     private static final int FIRST_INPUT_X=2, INPUT_SPACING=20, RESERVED_INPUTS=3;
     static ProductionRecipeLayout of(Row row){
         return new ProductionRecipeLayout((row.ingredients().isEmpty()?1:row.ingredients().size())

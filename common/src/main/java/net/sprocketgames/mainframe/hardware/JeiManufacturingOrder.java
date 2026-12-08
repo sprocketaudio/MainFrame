@@ -13,7 +13,8 @@ final class JeiManufacturingOrder {
     private static final String BLOCK_TAGS=PREFIX+"minecraft:tag_recipes/block";
     private static final List<String> MANUFACTURING=List.of(
             PREFIX+"mainframe:induction_processing",PREFIX+"mainframe:mineral_extraction",
-            PREFIX+"mainframe:industrial_pressing",PREFIX+"mainframe:laser_fabrication");
+            PREFIX+"mainframe:industrial_pressing",PREFIX+"mainframe:laser_fabrication",
+            PREFIX+"mainframe:material_synthesis");
 
     static List<String> prioritise(List<String> source){
         int start=source.indexOf("[visible]"),tags=source.indexOf(BLOCK_TAGS);

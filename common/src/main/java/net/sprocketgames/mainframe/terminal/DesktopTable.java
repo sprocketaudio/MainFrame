@@ -6,7 +6,7 @@ import net.minecraft.client.gui.Font;
 
 /** Fixed header, scrollable rows and a single geometry for painting and pointer input. */
 public final class DesktopTable<T> {
-    public interface Surface {
+    public interface Surface extends DesktopChrome.Surface {
         void rect(int x,int y,int w,int h,int color);
         void text(String value,int x,int y,int color);
         void sprite(String id,int x,int y,int width,int height);

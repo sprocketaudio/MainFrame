@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "mainframe:optical_lens"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "mainframe:laser_fabricator",
+      "mainframe:fibre_cable",
+      "mainframe:display_panel",
+      "mainframe:graphics_output",
+      "mainframe:graphics_controller",
+      "mainframe:advanced_display_bus"
+    ]
+  }
+}
