@@ -2280,18 +2280,19 @@ abstract class StationScreenBase extends Screen {
             String title=materialName(choice.item());
             String tip=choice.id();
             if(choice.count()>0){
-                title=prod("fabrication_result",number(choice.count()),title);
-                tip+="\n"+fabricationRequirements(choice.ingredients())+"\n"+prod("fabrication_work",number(choice.work()));
+                title=number(choice.count())+" × "+title;
+                tip+="\n"+fabricationRequirements(choice.ingredients());
             }
-            var values=synthesiserWindow()?List.of(title,choice.availableSignatures()<0?tr("unavailable"):number(choice.availableSignatures())):List.of(title);
+            var values=synthesiserWindow()?List.of(title,choice.availableSignatures()<0?tr("unavailable"):number(choice.availableSignatures())):
+                    recipePicker?List.of(title,number(choice.work())):List.of(title);
             rows.add(productionRow(choice.item(),tip,values,()->{
                 if(choice.count()>0)selectedFabricationRecipe=choice.id();
                 recipePicker=false;
                 production("jobs","add",choice.id(),"",machine.id(),0);productionPage();
             },false,null));
         }
-        buildDirectoryTable(65,h-8,synthesiserWindow()?List.of("output","available_signatures"):List.of("output"),
-                synthesiserWindow()?List.of(96,115):List.of(96),rows,"",choices.start(),choices.total(),ProductionView.Choices.LIMIT);
+        buildDirectoryTable(65,h-8,synthesiserWindow()?List.of("output","available_signatures"):List.of("output","work"),
+                synthesiserWindow()?List.of(96,115):List.of(96,72),rows,"output",choices.start(),choices.total(),ProductionView.Choices.LIMIT);
     }
     private void miningApp(){
         var data=productionData();
@@ -3528,9 +3529,9 @@ abstract class StationScreenBase extends Screen {
         for(int i=0;i<keys.size();i++){
             var key=keys.get(i);
             String name=key.equals("remove_job")?"":key.equals("ingredients")?prod("ingredients"):tr("library."+key);
-            if(app==App.MANUFACTURING && key.equals("progress"))name=prod("work_heading");
+            if(app==App.MANUFACTURING && (key.equals("progress") || recipePicker && key.equals("work")))name=prod("work_heading");
             if(key.equals(win.tableSort))name+=win.tableDescending?" ↓":" ↑";
-            columns.add(new DesktopTable.Column(key,name,widths.get(i),key.equals("available_signatures") || app==App.MINING && targetPicker && !key.equals("signature")));
+            columns.add(new DesktopTable.Column(key,name,widths.get(i),key.equals("available_signatures") || app==App.MINING && targetPicker && !key.equals("signature") || app==App.MANUFACTURING && recipePicker && key.equals("work")));
         }
         int tableWidth=w-16;
         boolean furnace=win.furnaceLayout!=null;

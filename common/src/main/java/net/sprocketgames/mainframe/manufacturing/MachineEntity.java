@@ -543,8 +543,18 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                 if(recipe==null || j.progress<recipe.work() || !allowed(ownerId()))continue;
                 String waiting=fabricationWaiting(j,recipe);
                 if(waiting!=null){j.status=waiting;continue;}
+                ItemStack sourcePickaxe=ItemStack.EMPTY;
+                if(recipe.output().equals("mainframe:precision_pickaxe"))
+                    for(int i=0;i<recipe.ingredients().size();i++)
+                        if(recipe.ingredients().get(i).items().contains("minecraft:diamond_pickaxe")){sourcePickaxe=j.ingredient(i).copy();break;}
                 for(int i=0;i<recipe.ingredients().size();i++)j.ingredient(i).shrink(recipe.ingredients().get(i).count());
                 output=recipe.result();
+                if(!sourcePickaxe.isEmpty()){
+                    output.setDamageValue(sourcePickaxe.getDamageValue());
+                    output.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
+                            net.sprocketgames.mainframe.hardware.PrecisionPickaxe.withSilkTouch(sourcePickaxe,
+                                    w.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)));
+                }
             }
             if(furnace){
                 // Nothing is reserved. Revalidate at completion because other lanes may share the injector.
