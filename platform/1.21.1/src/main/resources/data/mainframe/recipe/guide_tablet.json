@@ -1,19 +1,14 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "pattern": [
-    "PPP",
-    "PBP",
-    "PPP"
-  ],
-  "key": {
-    "P": {
-      "item": "mainframe:patch_lead"
-    },
-    "B": {
+  "ingredients": [
+    {
       "item": "minecraft:book"
+    },
+    {
+      "item": "mainframe:patch_lead"
     }
-  },
+  ],
   "result": {
     "id": "mainframe:guide_tablet",
     "count": 1
