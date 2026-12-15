@@ -10,7 +10,7 @@
     "I": "minecraft:iron_ingot",
     "R": "minecraft:redstone",
     "P": "minecraft:piston",
-    "C": "minecraft:copper_ingot"
+    "C": "mainframe:circuit_board"
   },
   "result": {
     "id": "mainframe:actuator",

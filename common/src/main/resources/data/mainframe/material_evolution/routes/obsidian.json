@@ -1,0 +1,18 @@
+{
+  "output": "minecraft:obsidian",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 520,
+  "simulation": {
+    "family": "mainframe:family/substrata",
+    "family_signatures": 3,
+    "attachments": [
+      "compression_unit",
+      "field_modulator"
+    ],
+    "calibration": "none",
+    "cpu_work": 300,
+    "gpu_work": 5200,
+    "yield": 5
+  }
+}

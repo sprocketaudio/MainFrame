@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:material_synthesiser"
+    },
+    "title": {
+      "translate": "mainframe.advancement.matter_of_fact"
+    },
+    "description": {
+      "translate": "mainframe.advancement.matter_of_fact.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:number_cruncher",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

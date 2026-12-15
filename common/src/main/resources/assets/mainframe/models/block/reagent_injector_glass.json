@@ -1,0 +1,107 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "cartridge": "mainframe:block/attachment_cartridge",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        4.53125,
+        6.625,
+        4.625
+      ],
+      "to": [
+        4.53125,
+        12.5,
+        10.375
+      ],
+      "shade": false,
+      "faces": {
+        "west": {
+          "texture": "#cartridge",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11.46875,
+        6.625,
+        4.625
+      ],
+      "to": [
+        11.46875,
+        12.5,
+        10.375
+      ],
+      "shade": false,
+      "faces": {
+        "east": {
+          "texture": "#cartridge",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.125,
+        6.625,
+        4.03125
+      ],
+      "to": [
+        10.875,
+        12.5,
+        4.03125
+      ],
+      "shade": false,
+      "faces": {
+        "north": {
+          "texture": "#cartridge",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.125,
+        6.625,
+        10.96875
+      ],
+      "to": [
+        10.875,
+        12.5,
+        10.96875
+      ],
+      "shade": false,
+      "faces": {
+        "south": {
+          "texture": "#cartridge",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

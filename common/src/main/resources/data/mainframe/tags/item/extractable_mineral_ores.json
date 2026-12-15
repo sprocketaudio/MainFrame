@@ -15,6 +15,10 @@
     "mainframe:cinderglass_deposit",
     "mainframe:silverspar_deposit",
     "mainframe:palestone",
-    "mainframe:cinderstone"
+    "mainframe:cinderstone",
+    "mainframe:prismarine_ore",
+    "mainframe:prismarine_crystal_ore",
+    "mainframe:glowstone_ore",
+    "mainframe:null_quartz_ore"
   ]
 }

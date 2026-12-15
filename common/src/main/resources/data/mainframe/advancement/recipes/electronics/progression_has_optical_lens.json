@@ -15,6 +15,7 @@
   "rewards": {
     "recipes": [
       "mainframe:laser_fabricator",
+      "mainframe:field_modulator",
       "mainframe:fibre_cable",
       "mainframe:display_panel",
       "mainframe:graphics_output",

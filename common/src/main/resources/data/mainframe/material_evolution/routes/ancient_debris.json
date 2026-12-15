@@ -1,0 +1,26 @@
+{
+  "output": "minecraft:ancient_debris",
+  "unlock": {"type":"known"},
+  "signature_mb": 8,
+  "synthesis_work": 2800,
+  "simulation": {
+    "family": "mainframe:family/metallic",
+    "family_signatures": 5,
+    "attachments": [
+      "compression_unit",
+      "field_modulator",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 420,
+    "gpu_work": 13200,
+    "yield": 2
+  },
+  "recovery": {
+    "machine": "induction_furnace",
+    "output": "minecraft:netherite_scrap",
+    "modes": [
+      "standard"
+    ]
+  }
+}

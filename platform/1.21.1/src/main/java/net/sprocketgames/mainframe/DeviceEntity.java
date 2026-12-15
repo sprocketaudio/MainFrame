@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe;
 
+import net.sprocketgames.mainframe.hardware.InstrumentTargets;
 import java.util.*;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
@@ -63,6 +64,15 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     DeviceEntity(BlockPos pos, BlockState state) { super(Mainframe.DEVICE.get(), pos, state); }
 
+    private StarterRule.Input monitored;
+    @Override public StarterRule.Input monitoredInput(){return monitored;}
+    @Override public void monitoredInput(StarterRule.Input input){
+        if(monitored!=input){monitored=input;setChanged();}
+    }
+    private void restoreMonitoring(String saved){
+        monitored=null;
+        if(!saved.isEmpty())try{monitored=StarterRule.Input.valueOf(saved);}catch(IllegalArgumentException ignored){}
+    }
     private final net.sprocketgames.mainframe.runtime.DeviceName peripheralName=new net.sprocketgames.mainframe.runtime.DeviceName();
 
     @Override public net.sprocketgames.mainframe.runtime.DeviceName peripheralName(){
@@ -77,7 +87,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     @Override public UUID deviceId() { return id; }
     @Override public UUID ownerId() { return owner; }
     private boolean permits(UUID actor) {
-        return level instanceof ServerLevel server && !isRemoved() && AccessPolicy.teammate(owner,actor)
+        return level instanceof ServerLevel server && !isRemoved() && AccessPolicy.canUse(owner,actor)
                 && AccessPolicy.allowed(server,worldPosition,actor) && AccessPolicy.allowed(server,target(),actor)
                 && MachineMeasurements.canAccessMachine(server,target(),actor);
     }
@@ -88,20 +98,16 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     static java.util.Set<StarterRule.Input> inspectFace(ServerLevel world,BlockPos target,net.minecraft.core.Direction face,UUID actor) {
         if(!AccessPolicy.allowed(world,target,actor) || world.isEmptyBlock(target) || !MachineMeasurements.canAccessMachine(world,target,actor))return java.util.Set.of();
         if(world.getBlockEntity(target) instanceof net.sprocketgames.mainframe.runtime.WiredDevice owned &&
-                !AccessPolicy.teammate(owned.ownerId(),actor))return java.util.Set.of();
+                !AccessPolicy.canUse(owned.ownerId(),actor))return java.util.Set.of();
+        var state=world.getBlockState(target);
+        if(InstrumentTargets.managed(state))return java.util.Set.of();
+        if(state.is(Mainframe.INTERFACE.get()))return PortProbe.measurements(world,target,actor);
         var inputs = EnumSet.of(StarterRule.Input.PLAYER_NEARBY,StarterRule.Input.REDSTONE_INPUT);
-        if (world.getBlockEntity(target) instanceof net.sprocketgames.mainframe.hardware.power.PowerNode power && power.reportsStorage(actor))
-            inputs.addAll(java.util.EnumSet.of(StarterRule.Input.STORED_FE,StarterRule.Input.FE_CAPACITY,StarterRule.Input.FE_PERCENT));
-        net.sprocketgames.mainframe.hardware.CpuMeasurements.discover(world,target,actor,inputs);
-        boolean machine=!world.getBlockState(target).is(Mainframe.INTERFACE.get());
-        if (machine && world.getCapability(Capabilities.ItemHandler.BLOCK,target,face)!=null) inputs.add(StarterRule.Input.ITEM_COUNT);
-        if(machine && world.getCapability(Capabilities.EnergyStorage.BLOCK,target,face)!=null) inputs.addAll(java.util.EnumSet.of(StarterRule.Input.STORED_FE,StarterRule.Input.FE_CAPACITY,StarterRule.Input.FE_PERCENT));
-        if(machine && world.getCapability(Capabilities.FluidHandler.BLOCK,target,face)!=null) inputs.addAll(java.util.EnumSet.of(StarterRule.Input.STORED_FLUID,StarterRule.Input.FLUID_CAPACITY,StarterRule.Input.FLUID_PERCENT));
-        var probe=PortProbe.at(world,target,actor);
-        if (probe!=null) {
-            inputs.addAll(PortProbe.INPUTS);
-            if (probe.supportsChemicals()) inputs.add(StarterRule.Input.MEKANISM_CHEMICAL_FLOW);
-        }
+        net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.discover(world,target,actor,inputs);
+        net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.discover(world,target,actor,inputs);
+        if (world.getCapability(Capabilities.ItemHandler.BLOCK,target,face)!=null) inputs.add(StarterRule.Input.ITEM_COUNT);
+        if(world.getCapability(Capabilities.EnergyStorage.BLOCK,target,face)!=null) inputs.addAll(java.util.EnumSet.of(StarterRule.Input.STORED_FE,StarterRule.Input.FE_CAPACITY,StarterRule.Input.FE_PERCENT));
+        if(world.getCapability(Capabilities.FluidHandler.BLOCK,target,face)!=null) inputs.addAll(java.util.EnumSet.of(StarterRule.Input.STORED_FLUID,StarterRule.Input.FLUID_CAPACITY,StarterRule.Input.FLUID_PERCENT));
         if (AeStock.supports(world,target,face,actor)) inputs.add(StarterRule.Input.AE2_MONITOR_ITEMS);
         MachineMeasurements.discover(world,target,face,actor,inputs);
         return inputs;
@@ -114,7 +120,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         var pos=worldPosition.relative(state.getValue(prop).getOpposite());
         return world.hasChunkAt(pos) && AccessPolicy.allowed(world,pos,actor) && MachineMeasurements.canAccessMachine(world,pos,actor) &&
                 (!(world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.runtime.WiredDevice target) ||
-                        AccessPolicy.teammate(target.ownerId(),actor));
+                        AccessPolicy.canUse(target.ownerId(),actor));
     }
     private int signalStrength;
     @Override public int inspectionSignal(){return output()?signalStrength:0;}
@@ -130,7 +136,9 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (!getBlockState().is(Mainframe.ACTUATOR.get()) || !permits(actor) || !(level instanceof ServerLevel world)) return false;
         var target=target();
         return world.hasChunkAt(target) && AccessPolicy.allowed(world,target,actor) && !world.isEmptyBlock(target)
-                && (!(world.getBlockEntity(target) instanceof DeviceEntity other) || AccessPolicy.teammate(other.ownerId(),actor))
+                && !InstrumentTargets.managed(world.getBlockState(target))
+                && net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.controlTarget(world,target,actor)!=null
+                && (!(world.getBlockEntity(target) instanceof DeviceEntity other) || AccessPolicy.canUse(other.ownerId(),actor))
                 && (!world.getBlockState(target).is(Mainframe.INTERFACE.get()) || net.sprocketgames.mainframe.runtime.PortProbe.at(world,target,actor)!=null);
     }
     @Override public int profileSupport(UUID actor) {
@@ -156,12 +164,12 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     }
     private boolean applyOutput(UUID actor,UUID computer,int strength,net.sprocketgames.mainframe.core.TransferProfile profile,boolean manual){
         boolean active=strength>0;
-        if (role() != DeviceBlock.Role.ACTUATOR || !permits(actor) || level.getBlockState(target()).isAir()) {
+        if (!canAct(actor)) {
             releaseOutput(computer); return false;
         }
         DeviceEntity gate=null;
         if (level.getBlockEntity(target()) instanceof DeviceEntity targetDevice) {
-            if (!AccessPolicy.teammate(targetDevice.owner,actor)) { releaseOutput(computer); return false; }
+            if (!AccessPolicy.canUse(targetDevice.owner,actor)) { releaseOutput(computer); return false; }
             if (targetDevice.isResourcePort()) {
                 if (!targetDevice.permits(actor)) { releaseOutput(computer); return false; }
                 gate=targetDevice;
@@ -176,7 +184,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         attachedGate=gate;
         if (gate!=null) {
             if (!gate.command(computer,profile==null ? active : profile.open())) { releaseOutput(computer); return false; }
-            gate.commandActor=actor;
+            gate.commandActor=manual?owner:actor;
             gate.commandActuator=worldPosition;
             gate.limits.command(profile);
         }
@@ -224,15 +232,21 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     boolean canUse(ServerPlayer player) {
         return !isRemoved() && level == player.level() && role() == DeviceBlock.Role.COMPUTER
                 && player.distanceToSqr(getBlockPos().getCenter()) <= 64
-                && AccessPolicy.teammate(owner, player.getUUID())
+                && AccessPolicy.canUse(owner, player.getUUID())
                 && AccessPolicy.allowed((ServerLevel)level, worldPosition, player.getUUID());
     }
 
+    private void trackActuator(boolean attached){
+        if(level instanceof ServerLevel world && role()==DeviceBlock.Role.ACTUATOR)
+            net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.actuator(world,worldPosition,
+                    target(),attached);
+    }
     @Override public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel server) {
             if (isResourcePort()) portName.ensureNumber(server, this::setChanged);
             numberPeripheral(server);
+            trackActuator(true);
             if (writeMigratedCharge) { setChanged(); writeMigratedCharge=false; }
             if (role() == DeviceBlock.Role.COMPUTER) { NetworkRuntime.add(this); AdvancedNetwork.watchStarter(this); }
             if (role() == DeviceBlock.Role.ACTUATOR) server.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
@@ -241,6 +255,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         }
     }
     @Override public void setRemoved() {
+        trackActuator(false);
         if (level instanceof ServerLevel && role() == DeviceBlock.Role.COMPUTER) {
             closeLast();
             NetworkRuntime.remove(this);
@@ -249,6 +264,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         super.setRemoved();
     }
     @Override public void onChunkUnloaded() {
+        trackActuator(false);
         if (level instanceof ServerLevel && role() == DeviceBlock.Role.COMPUTER) {
             closeLast();
             NetworkRuntime.remove(this);
@@ -277,7 +293,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         return candidate!=null?candidate:network.endpoint(key,false,owner);
     }
     static boolean mayUseEndpoint(ServerLevel level,ControlEndpoint endpoint,UUID actor) {
-        return endpoint instanceof BlockEntity block && !block.isRemoved() && AccessPolicy.teammate(endpoint.ownerId(),actor)
+        return endpoint instanceof BlockEntity block && !block.isRemoved() && AccessPolicy.canUse(endpoint.ownerId(),actor)
                 && block.getLevel() instanceof ServerLevel actual && AccessPolicy.allowed(actual,block.getBlockPos(),actor)
                 && (!(endpoint instanceof DeviceEntity device) || device.permits(actor));
     }
@@ -300,9 +316,10 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (result == StarterRule.Result.UNAVAILABLE) { closeLast(); return; }
         boolean linked=network.linked();
         if(lastRouted!=linked)closeLast();
-        int strength=rule.signal(result);
+        int strength=rule.signal(result,actuator);
         boolean accepted=linked?AdvancedNetwork.starterCommand(this,rule.actuator,owner,strength,rule.keepState && result==StarterRule.Result.OFF):actuator.controlSignal(owner,id,strength);
         if (!accepted) { rule.fault(5); closeLast(); return; }
+        if(!linked)net.sprocketgames.mainframe.hardware.MainframeMilestones.award(server,owner,net.sprocketgames.mainframe.hardware.MainframeMilestones.LOOK_NO_HANDS);
         rule.delivered(strength);
         lastRouted=linked;
         lastOutput = actuator;
@@ -346,25 +363,16 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         return edited;
     }
 
-    boolean inventoryAvailable(UUID actor) {
-        var server = (ServerLevel)level;
-        var target = target();
-        return AccessPolicy.allowed(server, target, actor)
-                && server.getCapability(Capabilities.ItemHandler.BLOCK, target, facing()) != null;
-    }
-
     StarterRule.Reading sample(UUID actor, StarterRule.Input input,String resource) {
         var server = (ServerLevel)level;
         var target = target();
         if (!AccessPolicy.allowed(server, target, actor) || server.getBlockState(target).isAir()
                 || !MachineMeasurements.canAccessMachine(server,target,actor)) return StarterRule.Reading.missing();
         long now = server.getGameTime();
-        if(server.getBlockState(target).is(Mainframe.INTERFACE.get()) && (input==StarterRule.Input.ITEM_COUNT
-                || input==StarterRule.Input.STORED_FE || input==StarterRule.Input.FE_CAPACITY || input==StarterRule.Input.FE_PERCENT || input.fluid() || input.chemical()))return StarterRule.Reading.missing();
+        if(InstrumentTargets.managed(server.getBlockState(target)))return StarterRule.Reading.missing();
+        if(server.getBlockState(target).is(Mainframe.INTERFACE.get()))return PortProbe.read(server,target,actor,input);
         return switch (input) {
             case STORED_FE, FE_CAPACITY, FE_PERCENT -> {
-                if (server.getBlockEntity(target) instanceof net.sprocketgames.mainframe.hardware.power.PowerNode power && power.reportsStorage(actor))
-                    yield power.readStorage(actor,input,now);
                 var cell=server.getCapability(Capabilities.EnergyStorage.BLOCK,target,facing());
                 yield cell==null?StarterRule.Reading.missing():StarterRule.Reading.storage(input,cell.getEnergyStored(),cell.getMaxEnergyStored(),now);
             }
@@ -391,12 +399,19 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
                 }
                 yield StarterRule.Reading.storage(input,total,capacity,now);
             }
-            case COOLANT_VOLUME, COOLANT_CAPACITY, COOLANT_FILL, COOLANT_TEMPERATURE, COOLANT_CIRCULATION, COOLANT_HEAT ->
+            case PORT_TEMPERATURE, PORT_CIRCULATION, COOLANT_VOLUME, COOLANT_CAPACITY, COOLANT_FILL, COOLANT_TEMPERATURE, COOLANT_CIRCULATION, COOLANT_HEAT, COOLANT_STEAM,
+                    STEAM_PROGRESS, CONDENSATION_PROGRESS, PHASE_TRANSITION ->
                     net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.read(server,target,actor,input);
-            case CPU_TEMPERATURE, CPU_WORK, CPU_FREE_RULES, CPU_SUPPLY, CPU_BACKUP_DRAW, CPU_FREE_STORAGE, CPU_FREE_ADDRESSES ->
-                    net.sprocketgames.mainframe.hardware.CpuMeasurements.read(server,target,actor,input);
+            case CELL_GENERATION, CELL_HOT, CELL_COLD, CELL_DELTA, CELL_EFFICIENCY, CELL_EXTRACTED, CELL_REJECTED,
+                    THERMAL_GENERATION, COMBUSTION_HEAT,
+                    CHAMBER_TEMPERATURE, CHAMBER_INLET, CHAMBER_OUTLET, COMBUSTION_FIRED, FUEL_AVAILABLE, FUEL_REMAINING,
+                    THERMAL_ENABLED,
+                    FEED_WATER, FEED_ROOM, STEAM_PRODUCTION, FEED_ACTIVE,
+                    THERMAL_HOT, THERMAL_COLD, THERMAL_DELTA, THERMAL_EFFICIENCY, THERMAL_EXTRACTED, THERMAL_REJECTED,
+                    THERMAL_DELIVERY, ACTIVE_CELLS, ARRAY_STORAGE,
+                    BANK_TEMPERATURE, BANK_RECEIVED, BANK_RETURNED, BANK_REJECTION ->
+                    net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.read(server,target,actor,input);
             case CREATE_RPM, MEKANISM_CHEMICAL, MEKANISM_JOULES, CHEMICAL_CAPACITY, CHEMICAL_PERCENT -> MachineMeasurements.read(server,target,facing(),actor,input,resource);
-            case ITEM_FLOW, FLUID_FLOW, ENERGY_FLOW, MEKANISM_CHEMICAL_FLOW -> PortProbe.read(server,target,actor,input);
             default -> StarterRule.Reading.missing();
             case AE2_MONITOR_ITEMS -> AeStock.read(server, target, facing(), actor, now);
             case PLAYER_NEARBY -> net.sprocketgames.mainframe.runtime.PeripheralSettings.samplePlayers(server,worldPosition,detection.blocks(),now);
@@ -475,10 +490,14 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         }
     }
     boolean accepts() {
-        return !controlled || output() && permits(commandActor) && level instanceof ServerLevel world
-                && commandActuator!=null && AccessPolicy.allowed(world,commandActuator,commandActor)
-                && world.getBlockEntity(commandActuator) instanceof DeviceEntity actuator
-                && actuator.attachedGate==this && AccessPolicy.teammate(actuator.owner,commandActor);
+        if(!controlled)return true;
+        if(!output())return false;
+        try(var access=AccessPolicy.automation()){
+            return permits(commandActor) && level instanceof ServerLevel world
+                    && commandActuator!=null && AccessPolicy.allowed(world,commandActuator,commandActor)
+                    && world.getBlockEntity(commandActuator) instanceof DeviceEntity actuator
+                    && actuator.attachedGate==this && AccessPolicy.teammate(actuator.owner,commandActor);
+        }
     }
     long lastCommittedTransfer(net.sprocketgames.mainframe.core.PortLimits.Family family) {
         return lastCommittedTransfers[family.ordinal()];
@@ -491,6 +510,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     @Override protected void saveAdditional(CompoundTag n, HolderLookup.Provider registries) {
         super.saveAdditional(n, registries);
+        if(monitored!=null)n.putString("monitoredInput",monitored.name());
         if(supportsPlayerDetection())n.putInt(net.sprocketgames.mainframe.core.PlayerDetectionRange.SAVE_KEY,detection.blocks());
         if(peripheralName()!=null){
             n.putInt("PeripheralNumber",peripheralName.number());
@@ -521,6 +541,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     @Override protected void loadAdditional(CompoundTag n, HolderLookup.Provider registries) {
         super.loadAdditional(n, registries);
+        restoreMonitoring(n.getString("monitoredInput"));
         detection.restore(n.getInt(net.sprocketgames.mainframe.core.PlayerDetectionRange.SAVE_KEY));
         if(peripheralName()!=null)peripheralName.restore(n.getInt("PeripheralNumber"),
                 n.getString("PeripheralName"),n.getBoolean("PeripheralNamed"));

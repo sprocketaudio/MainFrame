@@ -81,10 +81,14 @@ public final class BasicComputerSync {
                     if(menu.containerId==p.menu && menu instanceof Menu m)m.receive(p);
                 }).playToServer(Numbers.TYPE,Numbers.CODEC,(p,ctx)->{
                     if(ctx.player() instanceof ServerPlayer player && player.containerMenu.containerId==p.menu
-                            && player.containerMenu instanceof Menu m)m.numbers(player,p);
+                            && player.containerMenu instanceof Menu m){
+                        try(var access=AccessPolicy.interaction(player)){m.numbers(player,p);}
+                    }
                 }).playToServer(Selection.TYPE,Selection.CODEC,(p,ctx)->{
                     if(ctx.player() instanceof ServerPlayer player && player.containerMenu.containerId==p.menu
-                            && player.containerMenu instanceof Menu m)m.select(player,p);
+                            && player.containerMenu instanceof Menu m){
+                        try(var access=AccessPolicy.interaction(player)){m.select(player,p);}
+                    }
                 }));
     }
 
@@ -113,7 +117,8 @@ public final class BasicComputerSync {
             for(boolean sensor: new boolean[]{true,false}){
                 for(var id:(sensor?inputs:outputs).keySet()){
                     var end=network.endpoint(id,sensor,actor);
-                    if(!(end instanceof BlockEntity block) || !end.inspectionVisible(actor))continue;
+                    if(!(end instanceof BlockEntity block) || !end.inspectionVisible(actor)
+                            || end instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity)continue;
                     var target=block.getBlockState().getOptionalValue(BlockStateProperties.FACING)
                             .map(face->block.getBlockPos().relative(face.getOpposite())).orElse(null);
                     String attachment="";
@@ -144,7 +149,11 @@ public final class BasicComputerSync {
         }
         if(network!=null)for(var machine:network.manufacturingMachines(actor)){
             int active=powered?machine.activeProductionJobs():0;
-            devices.add(row(machine,machine.deviceId(),machine.configuredName(),"",-1,active,usable && powered,false,false));
+            boolean source=usable && selectable(machine,actor,true);
+            if(source && machine.deviceId().equals(rule.sensor))readingsForRule=machine.measurements(actor).stream()
+                    .filter(input->!input.percentage()).map(Enum::ordinal).sorted().toList();
+            devices.add(row(machine,machine.deviceId(),machine.displayName(null),"",-1,active,usable && powered,
+                    source,usable && selectable(machine,actor,false)));
             furnaces++;jobs+=active;
         }
         var output=rule.enabled && reason==0 && rule.status<=2 && network!=null

@@ -49,6 +49,9 @@ public class GraphicsNode extends BlockEntity {
     private static GraphicsNode[] snowCards;
     private boolean tripped,dirtyHeat,previousTrip,previousThermalLimit;
     private int used,reserved,dispatchCapacity,previousWork,previousCapacity,previousReserved;
+    private int ordinaryUsed,matrixUsed,miningUsed,miningReserved,gpuFe;
+    private boolean powerLimited,previousPowerLimited;
+    private int previousMining,previousMiningReserved,previousGpuFe;
     private long budgetTick=Long.MIN_VALUE;
     GraphicsNode(BlockPos p,BlockState state){super(DisplayRegistration.CARDS.get(),p,state);}
     private static BlockPos block(Pos p){return new BlockPos(p.x(),p.y(),p.z());}
@@ -68,11 +71,12 @@ public class GraphicsNode extends BlockEntity {
     }
     private void invalidate(){
         if(thermal!=null && level instanceof ServerLevel world)ReservoirNetwork.graphicsChanged(world);
-        if(thermal!=null && used>0){thermal.tick(0,used);used=0;dirtyHeat=true;}
+        if(thermal!=null && used>0){thermal.tickGraphics(ordinaryUsed,matrixUsed);used=0;dirtyHeat=true;}
         saveHeat();if (thermalCards.remove(this)) snowCards = null;panels.clear();card=null;thermal=null;
         used=reserved=dispatchCapacity=previousWork=previousCapacity=previousReserved=0;
+        ordinaryUsed=matrixUsed=miningUsed=miningReserved=gpuFe=previousMining=previousMiningReserved=previousGpuFe=0;
         budgetTick=Long.MIN_VALUE;
-        previousTrip=previousThermalLimit=false;
+        previousTrip=previousThermalLimit=powerLimited=previousPowerLimited=false;
     }
     void saveHeat(){
         if(thermal==null || !dirtyHeat)return;
@@ -107,46 +111,65 @@ public class GraphicsNode extends BlockEntity {
         if(budgetTick==tick)return;
         previousWork=used;
         previousReserved=reserved;
+        previousMining=miningUsed;
+        previousMiningReserved=miningReserved;
+        previousGpuFe=gpuFe;
+        previousPowerLimited=powerLimited;
+        powerLimited=false;
         previousCapacity=used>0?dispatchCapacity:effective();
         previousTrip=tripped;
         previousThermalLimit=tripped || thermal.hottest()>PowerSystem.THROTTLE_START && previousCapacity<card.rated();
-        thermal.tick(0,used);
+        thermal.tickGraphics(ordinaryUsed,matrixUsed);
         double heat=thermal.hottest();
         tripped=tripped?heat>PowerSystem.RESTART_TEMPERATURE:heat>=PowerSystem.CRITICAL_TEMPERATURE;
         if(used>0 || heat!=NetworkConfig.thermals().ambient() || dirtyHeat){
             dirtyHeat=true;setChanged();
         }
-        budgetTick=tick;used=reserved=0;
+        budgetTick=tick;used=reserved=ordinaryUsed=matrixUsed=miningUsed=miningReserved=gpuFe=0;
     }
     public boolean permitted(UUID actor){
         if(!(level instanceof ServerLevel world) || !AccessPolicy.allowed(world,worldPosition,actor))return false;
         for(var p:chunks.values())if(!AccessPolicy.allowed(world,p,actor))return false;
         return true;
     }
-    public int effective(){
+    public int effective(){return effectiveOrdinary()+effectiveMatrix();}
+    public int effectiveOrdinary(){return clock(card==null?0:card.ratedOrdinary());}
+    public int effectiveMatrix(){return clock(card==null?0:card.ratedMatrix());}
+    private int clock(int rated){
         if(thermal==null || tripped)return 0;
         double available=(PowerSystem.CRITICAL_TEMPERATURE-thermal.hottest())/(PowerSystem.CRITICAL_TEMPERATURE-PowerSystem.THROTTLE_START);
-        return (int)(card.rated()*Math.clamp(available,0,1));
+        return (int)(rated*Math.clamp(available,0,1));
     }
-    public int dispatch(long tick,int demand,int vram,PowerSystem.GpuSupply supply){
-        if(thermal==null || demand<=0 || vram<0)return 0;
+    public GpuScheduler.Work dispatch(long tick,GpuScheduler.Kind kind,GpuScheduler.Work grant,PowerSystem.GpuSupply supply){
+        if(thermal==null || grant.units()<=0)return GpuScheduler.Work.ZERO;
         step(tick);
-        if(vram>card.vram()-reserved)return 0;
-        int capacity=effective();
-        int wanted=Math.min(demand,capacity-used);
-        if(wanted<=0)return 0;
-        int paid=supply.draw(wanted);
-        if(paid>0){dispatchCapacity=capacity;used+=paid;reserved+=vram;dirtyHeat=true;setChanged();}
+        int wantedMatrix=Math.clamp(grant.matrix(),0,Math.max(0,effectiveMatrix()-matrixUsed));
+        int wantedOrdinary=Math.clamp(grant.ordinary(),0,Math.max(0,effectiveOrdinary()-ordinaryUsed));
+        var matrix=supply.draw(wantedMatrix,GraphicsCard.Processor.MATRIX.energyQuarters());
+        var ordinary=supply.draw(wantedOrdinary,GraphicsCard.Processor.STANDARD.energyQuarters());
+        var paid=new GpuScheduler.Work(ordinary.units(),matrix.units());
+        // Only unpaid work after thermal and scheduler admission is a power limit.
+        powerLimited|=paid.units()<wantedMatrix+wantedOrdinary;
+        gpuFe+=ordinary.fe()+matrix.fe();
+        if(paid.units()>0){
+            dispatchCapacity=effective();used+=paid.units();ordinaryUsed+=paid.ordinary();matrixUsed+=paid.matrix();
+            if(kind==GpuScheduler.Kind.MINING)miningUsed+=paid.units();
+            dirtyHeat=true;setChanged();
+        }
         return paid;
     }
-    /** Records admitted mining contexts even on ticks without a whole step of GPU work. */
     public void reserveMiningMemory(long tick,int amount){
+        if(thermal==null)return;
         step(tick);
-        reserved+=amount;
+        int admitted=Math.clamp(amount,0,card.vram()-reserved);
+        reserved+=admitted;
+        miningReserved+=admitted;
     }
     public record Reading(String name,int x,int y,int z,int width,int height,int depth,int processors,int memory,int rated,int vram,
                           int effective,int used,int reservedMb,boolean online,boolean trip,double average,double hottest,double passive,
-                          int circuits,int flow,double active,double generated,double inlet,double outlet,boolean thermalLimited) {
+                          int circuits,int flow,double active,double generated,double inlet,double outlet,boolean thermalLimited,
+                          int matrixProcessors,int miningWork,int miningVram,int powerFe,boolean powerLimited) {
+        public boolean hasCompute(){return processors+matrixProcessors>0;}
         public long throttling() {
             return !thermalLimited || rated<=0 ? 0 : Math.round(100d*(rated-effective)/rated);
         }
@@ -162,27 +185,32 @@ public class GraphicsNode extends BlockEntity {
                 heat==null?0:heat.average(),heat==null?0:heat.hottest(),
                 heat==null?0:heat.passiveHeat(),loop==null?0:loop.circuits(),loop==null?0:loop.flow(),loop==null?0:loop.transferred(),
                 heat==null?0:heat.generatedHeat(),loop==null || loop.flow()==0?0:loop.inlet(),loop==null || loop.flow()==0?0:loop.outlet(),
-                online && previousThermalLimit);
+                online && previousThermalLimit,card.matrixProcessors(),online?previousMining:0,
+                online?previousMiningReserved:0,online?previousGpuFe:0,online && previousPowerLimited);
+    }
+    public boolean canInspect(UUID actor){
+        return permitted(actor) && CpuLifecycle.mayInspectModule((ServerLevel)level,root(),Category.GRAPHICS,actor);
     }
     public int[] inspect(UUID actor){
-        if(card==null || !permitted(actor))return new int[0];
+        if(card==null || !canInspect(actor))return new int[0];
         if(!card.valid()){var f=card.fault();return new int[]{f.reason().ordinal(),f.position().x(),f.position().y(),f.position().z()};}
         var r=reading(CpuLifecycle.graphicsHost((ServerLevel)level,root(),actor));
         return new int[]{r.width,r.height,r.depth,r.processors,r.memory,r.rated,r.vram,r.online?1:0,r.effective,r.used,
                 (int)Math.round(r.hottest*10),r.trip?1:0,r.flow,(int)Math.round(r.passive*10),(int)Math.round(r.active*10),
-                card.displayOutputs().size(),card.displaySlots(),r.reservedMb};
+                card.displayOutputs().size(),card.displaySlots(),r.reservedMb,r.matrixProcessors,r.powerFe};
     }
     public static void describe(int[] values,java.util.function.Consumer<Component> line){
         if(values.length==4){
             if(values[0]>=0 && values[0]<Status.values().length)line.accept(HardwareReadout.status("mainframe.hardware."+
                     Status.values()[values[0]].name().toLowerCase(Locale.ROOT),ChatFormatting.RED,values[1],values[2],values[3]));
-        }else if(values.length==18){
+        }else if(values.length==20){
             line.accept(HardwareReadout.detail("mainframe.gpu.shape",values[0],values[1],values[2],values[3],values[4]));
+            if(values[18]>0)line.accept(HardwareReadout.detail("mainframe.gpu.matrix",values[18]));
             line.accept(HardwareReadout.detail("mainframe.gpu.rated",gpu(values[5]),memory(values[6])));
             line.accept(HardwareReadout.detail("mainframe.gpu.outputs",values[15],values[16]));
-            if(values[3]>0){
+            if(values[3]+values[18]>0){
                 if(values[7]!=0) {
-                    line.accept(HardwareReadout.detail("mainframe.gpu.work",gpu(values[9]),gpu(values[8]),values[9]));
+                    line.accept(HardwareReadout.detail("mainframe.gpu.work",gpu(values[9]),gpu(values[8]),values[19]));
                     line.accept(HardwareReadout.detail("mainframe.diagnostics.gpu_vram",memory(values[17]),memory(values[6])));
                 }
                 if(values[7]!=0 || values[11]!=0){

@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:cpu_control"
+    },
+    "title": {
+      "translate": "mainframe.advancement.its_alive"
+    },
+    "description": {
+      "translate": "mainframe.advancement.its_alive.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:hello_world",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

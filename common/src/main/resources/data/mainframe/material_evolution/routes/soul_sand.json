@@ -1,0 +1,19 @@
+{
+  "output": "minecraft:soul_sand",
+  "unlock": {"type":"known"},
+  "signature_mb": 8,
+  "synthesis_work": 610,
+  "simulation": {
+    "family": "mainframe:family/exotic",
+    "family_signatures": 3,
+    "attachments": [
+      "compression_unit",
+      "field_modulator",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 420,
+    "gpu_work": 8400,
+    "yield": 5
+  }
+}

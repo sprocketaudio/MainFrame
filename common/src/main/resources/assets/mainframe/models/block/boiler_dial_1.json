@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "boiler_dial_1": "mainframe:block/boiler_dial_1",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        9.4,
+        0.3
+      ],
+      "to": [
+        10,
+        12.6,
+        0.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#boiler_dial_1",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

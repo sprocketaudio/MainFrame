@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:coolant_port"
+    },
+    "title": {
+      "translate": "mainframe.advancement.keeping_your_cool"
+    },
+    "description": {
+      "translate": "mainframe.advancement.keeping_your_cool.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:its_alive",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

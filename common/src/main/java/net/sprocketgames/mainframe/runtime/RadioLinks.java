@@ -29,7 +29,7 @@ public final class RadioLinks {
 
     public static Located partner(ServerLevel level,BlockPos pos,WiredDevice device,DeviceLinks.Peer peer,UUID actor) {
         if(peer.kind()!=DeviceLinks.Kind.BRIDGE || !(device instanceof CpuEntity bridge)
-                || !AccessPolicy.allowed(level,pos,actor) || !AccessPolicy.teammate(device.ownerId(),actor))return null;
+                || !AccessPolicy.allowed(level,pos,actor) || !AccessPolicy.canUse(device.ownerId(),actor))return null;
         var far=WirelessBridges.peer(bridge,actor);
         return far!=null && far.deviceId().equals(peer.device()) && far.getBlockPos().asLong()==peer.pos()
                 ?new Located(level,far.getBlockPos(),far):null;

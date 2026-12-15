@@ -18,6 +18,7 @@ public abstract class DriveEntity extends BlockEntity {
     private byte[] encoded=new byte[0];
     private long encodedRevision;
     private SignaturePlatter signatures;
+    private UUID legacyResearchOwner;
     private boolean signatureDirty;
     public boolean mining(){return signatures!=null;}
     public net.sprocketgames.mainframe.core.StorageUsage.Assignment assignment() {
@@ -27,12 +28,25 @@ public abstract class DriveEntity extends BlockEntity {
     public int usedMb(){return mining()?signatures.used():data.count();}
     SignaturePlatter signatures(){return signatures;}
     void signaturesChanged(){signatureDirty=true;setChanged();}
+    @Override public void onLoad(){
+        super.onLoad();
+        if(getLevel() instanceof net.minecraft.server.level.ServerLevel && signatures!=null)
+            MiningCatalogue.upgradeWhenReady(this);
+    }
+    void upgradeSignatures(){
+        if(!(getLevel() instanceof net.minecraft.server.level.ServerLevel world) || signatures==null
+                || !SignaturePlatter.legacyEncoding(encoded))return;
+        var ids=signatures.items();
+        MiningCatalogue.retainLegacyStock(world,ids);
+        MaterialWorldState.at(world).credit(legacyResearchOwner,ids);
+        signaturesChanged();
+    }
     @Override public void setRemoved() {
         super.setRemoved();
         DriveMounts.changed(this);
     }
     boolean partition(boolean mining,boolean clear){
-        if(!readable || ejected || !clear && usedMb()!=0)return false;
+        if(!readable || ejected || mining() && signatures.reserved() || !clear && usedMb()!=0)return false;
         signatures=mining?new SignaturePlatter():null;
         data=new HistoryLog();data.onChanged(this::setChanged);
         encoded=new byte[0];encodedRevision=data.revision();
@@ -50,8 +64,9 @@ public abstract class DriveEntity extends BlockEntity {
     UUID imported(){return imported;}
     boolean initialized(){return initialized;}
     boolean ejected(){return ejected;}
-    public boolean allows(UUID actor){return !isRemoved() && readable && !ejected && AccessPolicy.teammate(owner,actor);}
+    public boolean allows(UUID actor){return !isRemoved() && readable && !ejected && AccessPolicy.canUse(owner,actor);}
     boolean blank(){return readable && !mining() && data.empty() && imported==null;}
+    boolean unownedMaterial(){return !isRemoved() && !ejected && readable && owner==null && mining();}
     HistoryLog history(){return data;}
     void place(UUID actor,Archive archive) {
         var inherited=collectComponents();
@@ -69,9 +84,14 @@ public abstract class DriveEntity extends BlockEntity {
             }
         }
         restore(archive==null?new Archive(UUID.randomUUID(),actor,null,new byte[0]):archive,true,false);
+        if(signatures!=null)MiningCatalogue.upgradeWhenReady(this);
         setChanged();
     }
-    void adopt(UUID cpuOwner) {if(!initialized && blank() && cpuOwner!=null){owner=cpuOwner;initialized=true;setChanged();}}
+    void adopt(UUID cpuOwner) {
+        if(cpuOwner!=null && (!initialized && blank() || unownedMaterial())){
+            owner=cpuOwner;initialized=true;setChanged();
+        }
+    }
     Archive snapshot() {
         if(readable && mining() && signatureDirty){encoded=signatures.bytes();signatureDirty=false;}
         if(readable && !mining() && encodedRevision!=data.revision()){encoded=data.bytes();encodedRevision=data.revision();}
@@ -84,7 +104,7 @@ public abstract class DriveEntity extends BlockEntity {
     void restore(Archive archive,boolean placed,boolean removed){
         drive=archive.drive==null?UUID.randomUUID():archive.drive; owner=archive.owner;imported=archive.imported;
         initialized=placed; ejected=removed; encoded=archive.contents;
-        signatures=null;signatureDirty=false;DriveMounts.changed(this);
+        signatures=null;signatureDirty=false;legacyResearchOwner=owner;DriveMounts.changed(this);
         try {
             if(SignaturePlatter.encoded(encoded)){signatures=SignaturePlatter.read(encoded);data=new HistoryLog();}
             else data=HistoryLog.decode(encoded);

@@ -21,14 +21,6 @@ public final class PortGeometry {
             DIMENSIONS=new Gson().fromJson(new InputStreamReader(in,StandardCharsets.UTF_8),new TypeToken<Map<String,int[]>>(){}.getType());
         }catch(java.io.IOException e){throw new ExceptionInInitializerError(e);}
     }
-    private static final Map<String,net.minecraft.world.phys.shapes.VoxelShape[]> PLATES = new java.util.HashMap<>();
-    static {
-        DIMENSIONS.forEach((id, dimensions) -> {
-            var faces=new net.minecraft.world.phys.shapes.VoxelShape[Direction.values().length];
-            for(var face:Direction.values())faces[face.ordinal()]=plate(dimensions,face);
-            PLATES.put(id,faces);
-        });
-    }
     private PortGeometry(){}
     static int anchor(BlockState state,Direction face) {
         var socket=LegacySockets.housingSocket(state,face);
@@ -74,8 +66,9 @@ public final class PortGeometry {
     static int anchor(BlockState state,WireMap.Port port){
         if(port.power())return PowerSockets.anchor(state,port);
         if(net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)){
-            return port.physical() && port.face()==CableRoutes.back(state)
-                    ? faceAnchor(CableGeometry.fabricationNetworkSocket(port.face())) : -1;
+            if(!port.physical() || port.face()!=CableRoutes.back(state))return -1;
+            var center=CableGeometry.attachmentSocket(state,port.face(),false);
+            return faceAnchor(center);
         }
         if(port.jack())return state.getBlock() instanceof JackFixtureBlock fixture && fixture.hasJack(state,port.jackIndex())
                 ?fixture.anchor(state,port.jackIndex()):-1;
@@ -89,7 +82,10 @@ public final class PortGeometry {
         if(net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)
                 && port.physical() && port.face()==CableRoutes.back(state)){
             var previous=CableGeometry.machineSocket(port.face(),false);
-            return saved==faceAnchor(previous) || saved==pack(previous,port.face());
+            return saved==faceAnchor(previous) || saved==pack(previous,port.face())
+                    || saved==faceAnchor(CableGeometry.fabricationNetworkSocket(port.face()))
+                    || net.sprocketgames.mainframe.manufacturing.MachineAttachment.hadOffsetNetworkSocket(state)
+                    && saved==faceAnchor(CableGeometry.previousAttachmentNetworkSocket(state,port.face()));
         }
         if(state.getBlock() instanceof net.sprocketgames.mainframe.manufacturing.MachineBlock)
             return port.physical() && port.face()==CableRoutes.back(state)
@@ -133,31 +129,6 @@ public final class PortGeometry {
                 :new Vec3((anchor&63)/32d,(anchor>>>6&63)/32d,(anchor>>>12&63)/32d);
         return Vec3.atLowerCornerOf(port.pos()).add(local).add(normal(face(port,anchor)).scale(.003));
     }
-    public static net.minecraft.world.phys.shapes.VoxelShape plate(BlockState state){
-        String id=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
-        return PLATES.get(id)[state.getValue(BlockStateProperties.FACING).ordinal()];
-    }
-    private static net.minecraft.world.phys.shapes.VoxelShape plate(int[] dims,Direction f){
-        int span=16-2*dims[1];
-        return plate(dims[0],span,span,f);
-    }
-    static net.minecraft.world.phys.shapes.VoxelShape plate(int depth,int width,int height,Direction f){
-        var low=new double[3];var high=new double[3];
-        var vertical=f.getAxis()==Direction.Axis.Y?Direction.Axis.Z:Direction.Axis.Y;
-        for(var axis:Direction.Axis.values()){
-            int i=axis.ordinal();
-            if(axis==f.getAxis()){
-                boolean positive=f.getAxisDirection()==Direction.AxisDirection.POSITIVE;
-                low[i]=positive?0:16-depth;
-                high[i]=positive?depth:16;
-            }else{
-                double halfSpan=(axis==vertical?height:width)/2d;
-                low[i]=8-halfSpan;
-                high[i]=8+halfSpan;
-            }
-        }
-        return net.minecraft.world.phys.shapes.Shapes.box(low[0]/16,low[1]/16,low[2]/16,high[0]/16,high[1]/16,high[2]/16);
-    }
     public static BlockState defaults(BlockState state){
         for(var property:PipeBlock.PROPERTY_BY_DIRECTION.values())state=state.setValue(property,false);
         return state;
@@ -173,6 +144,7 @@ public final class PortGeometry {
         return allows(state,face) && LegacySockets.allows(state,face,domain);
     }
     public static BlockState arm(BlockState state,Direction face,BlockState next) {
+        if(state.getBlock() instanceof CableFittings.Clip)return state;
         if(state.getBlock() instanceof JackFixtureBlock fixture){
             if(fixture.freestanding() && !allows(state,face))return state;
             if(fixture.domain==CableRoutes.Domain.NETWORK){

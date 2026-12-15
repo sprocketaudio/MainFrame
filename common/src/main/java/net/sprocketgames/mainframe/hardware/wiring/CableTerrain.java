@@ -13,6 +13,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.sprocketgames.mainframe.hardware.power.ThermalStationBlock;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
 
@@ -113,8 +117,28 @@ final class CableTerrain {
         return player!=null && AccessPolicy.mayBuild(player,server,pos) && CableRoutes.permitted(server,pos,actor);
     }
 
+    // The output jack sits one pixel inside the full block collision box.
+    private static final Map<Direction,VoxelShape> OUTPUT_SHAPES=new java.util.concurrent.ConcurrentHashMap<>();
+    static VoxelShape outputShape(Direction side){
+        return OUTPUT_SHAPES.computeIfAbsent(side,face->{
+            var centre=PowerSockets.outputSocket(face).add(PortGeometry.normal(face).scale(.5/16));
+            double x=face.getStepX()==0?1.25/16:.5/16;
+            double y=face.getStepY()==0?1.25/16:.5/16;
+            double z=face.getStepZ()==0?1.25/16:.5/16;
+            var recess=Shapes.box(centre.x-x,centre.y-y,centre.z-z,centre.x+x,centre.y+y,centre.z+z);
+            return Shapes.join(Shapes.block(),recess,BooleanOp.ONLY_FIRST);
+        });
+    }
+
+    private static VoxelShape liveShape(Level level,BlockPos pos){
+        var state=level.getBlockState(pos);
+        if(state.getBlock() instanceof ThermalStationBlock && PowerSockets.output(state))
+            return outputShape(state.getValue(BlockStateProperties.FACING).getOpposite());
+        return state.getCollisionShape(level,pos);
+    }
+
     private VoxelShape read(Level level,BlockPos pos) {
-        var live=level.getBlockState(pos).getCollisionShape(level,pos);
+        var live=liveShape(level,pos);
         long key=pos.asLong();
         // Live collision wins if the terrain changes while still loaded.
         if(shapes.containsKey(key))shapes.put(key,live);
@@ -124,6 +148,6 @@ final class CableTerrain {
 
     static VoxelShape shape(Level level,BlockPos pos,CableTerrain survey) {
         if(!loaded(level,pos))return survey==null?null:survey.shapes.get(pos.asLong());
-        return survey==null?level.getBlockState(pos).getCollisionShape(level,pos):survey.read(level,pos);
+        return survey==null?liveShape(level,pos):survey.read(level,pos);
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.shapes.*;
+import net.sprocketgames.mainframe.runtime.LoadedWorld;
 
 final class CpuParts {
     private CpuParts() {}
@@ -22,7 +23,7 @@ final class CpuParts {
         Port(Properties props) { super(props); registerDefaultState(defaultBlockState().setValue(BlockStateProperties.FACING,Direction.NORTH)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) { b.add(BlockStateProperties.FACING); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-            var face=FloorPlacement.facePlayer(ctx,0,ctx.getClickedFace());
+            var face=FloorPlacement.facing(ctx);
             return defaultBlockState().setValue(BlockStateProperties.FACING,face);
         }
     }
@@ -31,6 +32,9 @@ final class CpuParts {
         static final BooleanProperty ALONG_X = BooleanProperty.create("along_x");
         static final BooleanProperty START = BooleanProperty.create("start");
         static final BooleanProperty END = BooleanProperty.create("end");
+        @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return ModelShapes.of(state);
+        }
         Ram(Properties props) {
             super(props);
             registerDefaultState(defaultBlockState().setValue(ALONG_X,false).setValue(START,true).setValue(END,true));
@@ -104,13 +108,15 @@ final class CpuParts {
         }
     }
 
-    static final class Pipe extends ConnectedPart {
-        // Modes 0-2 retain the original saved physical side values. In mode 3 each
+    abstract static class Pipe extends ConnectedPart {
+        // Modes 0-2 retain the original saved physical side values. In modes 3 and 5 each
         // side records hydraulic direction: 0 idle, 1 into the hub, 2 out of it.
-        static final int DIRECTIONAL=3;
-        static final IntegerProperty WATER=IntegerProperty.create("water",0,DIRECTIONAL);
+        static final int DIRECTIONAL=3,STEAM_FLOW=5;
+        // Reserved in every display mode so fluid updates never erase the saved joint.
+        static final int CLOSED=3;
+        static final IntegerProperty WATER=IntegerProperty.create("water",0,STEAM_FLOW);
         static final IntegerProperty[] SIDES=java.util.Arrays.stream(Direction.values())
-                .map(d->IntegerProperty.create(d.getSerializedName(),0,2)).toArray(IntegerProperty[]::new);
+                .map(d->IntegerProperty.create(d.getSerializedName(),0,CLOSED)).toArray(IntegerProperty[]::new);
         Pipe(Properties props) {
             super(props.dynamicShape());
             var state=defaultBlockState().setValue(WATER,0);
@@ -119,57 +125,54 @@ final class CpuParts {
         }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) { b.add(SIDES).add(WATER); }
         @Override protected BlockState connect(BlockState state, Direction face, BlockState neighbor, BlockGetter level, BlockPos adjacent) {
-            if (state.getValue(WATER)==DIRECTIONAL) return state;
+            if (directional(state)){
+                if(!neighbor.is(this) && HardwareBlocks.pipeClosed(state,face))
+                    return state.setValue(SIDES[face.ordinal()],0);
+                return state;
+            }
             return physicalSide(state,face,neighbor,level,adjacent);
         }
         private BlockState physicalSide(BlockState state, Direction face, BlockState neighbor, BlockGetter level, BlockPos adjacent) {
-            boolean connected=neighbor.is(this) || net.sprocketgames.mainframe.hardware.power.ReservoirBlock.circulationFace(neighbor,face.getOpposite()) || neighbor.getBlock() instanceof Port &&
+            if(neighbor.is(this) && (HardwareBlocks.pipeClosed(state,face) || HardwareBlocks.pipeClosed(neighbor,face.getOpposite())))
+                return state.setValue(SIDES[face.ordinal()],CLOSED);
+            boolean connected=neighbor.is(this) || net.sprocketgames.mainframe.hardware.power.ReservoirBlock.circulationFace(neighbor,face.getOpposite())
+                    || net.sprocketgames.mainframe.hardware.power.ThermalStationBlock.fluidFace(neighbor,face.getOpposite())
+                    || net.sprocketgames.mainframe.hardware.power.ThermalStationBlock.fluidFace(neighbor,face) || neighbor.getBlock() instanceof Port &&
                     neighbor.getValue(BlockStateProperties.FACING).getAxis()==face.getAxis();
             int mode=connected?1:neighbor.isFaceSturdy(level,adjacent,face.getOpposite())?2:0;
             return state.setValue(SIDES[face.ordinal()],mode);
         }
         static boolean directional(BlockState state) {
-            return state.getBlock() instanceof Pipe && state.getValue(WATER)==DIRECTIONAL;
+            return state.getBlock() instanceof Pipe && (state.getValue(WATER)==DIRECTIONAL || state.getValue(WATER)==STEAM_FLOW);
         }
         static BlockState housing(BlockGetter world,BlockPos pos,BlockState state) {
             var pipe=(Pipe)state.getBlock();
             var shape=state.setValue(WATER,0);
             for(var face:FACES){
                 var adjacent=pos.relative(face);
-                if(world instanceof net.minecraft.server.level.ServerLevel server && !server.hasChunkAt(adjacent))
-                    shape=shape.setValue(SIDES[face.ordinal()],0);
-                else shape=pipe.physicalSide(shape,face,world.getBlockState(adjacent),world,adjacent);
+                if(HardwareBlocks.pipeClosed(state,face))continue;
+                // Never request a chunk from a shape query, including while the server drains lighting tasks.
+                BlockGetter source=world instanceof net.minecraft.server.level.ServerLevel server
+                        ? LoadedWorld.chunk(server,adjacent) : world;
+                if(source==null)shape=shape.setValue(SIDES[face.ordinal()],0);
+                else shape=pipe.physicalSide(shape,face,source.getBlockState(adjacent),world,adjacent);
             }
             return shape;
         }
         static BlockState water(BlockGetter world,BlockPos pos,BlockState state,int mode,int inward,int outward) {
-            if(mode!=DIRECTIONAL)return (directional(state)?housing(world,pos,state):state).setValue(WATER,mode);
+            if(mode!=DIRECTIONAL && mode!=STEAM_FLOW)return (directional(state)?housing(world,pos,state):state).setValue(WATER,mode);
             var next=state.setValue(WATER,mode);
             for(var face:FACES){
                 int bit=1<<face.ordinal();
+                if(HardwareBlocks.pipeClosed(state,face))continue;
                 next=next.setValue(SIDES[face.ordinal()],(outward&bit)!=0?2:(inward&bit)!=0?1:0);
             }
             return next;
         }
         private static final Direction[] FACES = Direction.values();
-        private static final VoxelShape[] SHAPES = new VoxelShape[64];
-        static {
-            SHAPES[0] = box(5,5,5,11,11,11);
-            for (int mask=1; mask<SHAPES.length; mask++) {
-                int face = Integer.numberOfTrailingZeros(mask);
-                Direction d = FACES[face];
-                int x=d.getStepX(), y=d.getStepY(), z=d.getStepZ();
-                VoxelShape arm = box(5+Math.min(0,5*x),5+Math.min(0,5*y),5+Math.min(0,5*z),
-                        11+Math.max(0,5*x),11+Math.max(0,5*y),11+Math.max(0,5*z));
-                SHAPES[mask] = Shapes.or(SHAPES[mask & (mask-1)],arm);
-            }
-        }
         @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
             if(directional(state))state=housing(level,pos,state);
-            int mask = 0;
-            for (int face=0; face<SIDES.length; face++)
-                if (state.getValue(SIDES[face])!=0) mask |= 1 << face;
-            return SHAPES[mask];
+            return ModelShapes.of(state);
         }
     }
 }

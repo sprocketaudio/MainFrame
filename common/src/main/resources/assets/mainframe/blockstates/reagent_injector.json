@@ -1,27 +1,178 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "mainframe:block/reagent_injector"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector"
+      }
     },
-    "facing=east": {
-      "model": "mainframe:block/reagent_injector",
-      "y": 90
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass"
+      }
     },
-    "facing=south": {
-      "model": "mainframe:block/reagent_injector",
-      "y": 180
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "y": 90
+      }
     },
-    "facing=west": {
-      "model": "mainframe:block/reagent_injector",
-      "y": 270
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "y": 90
+      }
     },
-    "facing=up": {
-      "model": "mainframe:block/reagent_injector",
-      "x": 270
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "y": 180
+      }
     },
-    "facing=down": {
-      "model": "mainframe:block/reagent_injector",
-      "x": 90
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "0"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "0"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top_rotation": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/reagent_injector_glass",
+        "x": 90,
+        "y": 270
+      }
     }
-  }
+  ]
 }

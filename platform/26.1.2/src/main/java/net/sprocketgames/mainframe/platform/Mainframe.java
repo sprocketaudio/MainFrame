@@ -45,6 +45,10 @@ public final class Mainframe {
     static final DeferredBlock<MachineBlock> FURNACE = block("induction_furnace", p -> new MachineBlock(p,true));
     private static final DeferredBlock<Block> INJECTOR = block("reagent_injector",
             net.sprocketgames.mainframe.manufacturing.NativeInjector.Housing::new);
+    private static final DeferredBlock<Block> FIELD = block("field_modulator",
+            net.sprocketgames.mainframe.manufacturing.FieldModulatorBlock::new);
+    private static final DeferredBlock<Block> TRANSPOSER = block("dimensional_transposer",
+            p->new net.sprocketgames.mainframe.manufacturing.NativeInjector.Housing(p,net.sprocketgames.mainframe.core.AttachmentTopology.Kind.DIMENSIONAL));
     private static final DeferredBlock<Block> EXTRACTOR = block("mineral_extractor",
             properties -> new MachineBlock(properties,false,true));
     private static final DeferredBlock<Block> PRESS = block("industrial_press",
@@ -52,11 +56,12 @@ public final class Mainframe {
     private static final DeferredBlock<Block> LASER = block("laser_fabricator",
             properties -> new MachineBlock(properties,net.sprocketgames.mainframe.manufacturing.MachineKind.LASER));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<net.sprocketgames.mainframe.manufacturing.NativeInjector>> INJECTOR_ENTITY =
-            ENTITIES.register("reagent_injector", () -> new BlockEntityType<>(net.sprocketgames.mainframe.manufacturing.NativeInjector::new,true,INJECTOR.get()));
+            ENTITIES.register("reagent_injector", () -> new BlockEntityType<>(net.sprocketgames.mainframe.manufacturing.NativeInjector::new,true,INJECTOR.get(),FIELD.get(),TRANSPOSER.get()));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeMachine>> MACHINES = ENTITIES.register(
             "manufacturing", () -> new BlockEntityType<>(NativeMachine::new,true,SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get(),PRESS.get(),LASER.get()));
     public Mainframe(IEventBus bus, ModContainer container) {
         net.sprocketgames.mainframe.runtime.NetworkConfig.register(container);
+        net.sprocketgames.mainframe.audio.MachineSounds.install(bus,container);
         net.sprocketgames.mainframe.hardware.power.PowerRegistration.install(bus);
         net.sprocketgames.mainframe.hardware.display.DisplayRegistration.install(bus);
         net.sprocketgames.mainframe.hardware.wiring.WireRegistration.install(bus);
@@ -66,7 +71,8 @@ public final class Mainframe {
         NativeMachine.install(bus);
         bus.addListener(net.sprocketgames.mainframe.manufacturing.NativeInjector::capabilities);
         BLOCKS.register(bus);
-        net.sprocketgames.mainframe.Geology.register(bus, (id, factory) -> block(id, factory), ITEMS);
+        net.sprocketgames.mainframe.Geology.register(bus, (id, factory) -> block(id, factory), ITEMS,
+                net.minecraft.world.level.block.AmethystClusterBlock::new);
         net.sprocketgames.mainframe.ElectronicsComponents.register(ITEMS);
         ITEMS.registerItem("precision_pickaxe", properties -> new net.minecraft.world.item.Item(properties
                 .pickaxe(net.minecraft.world.item.ToolMaterial.DIAMOND, 1.0F, -2.8F)

@@ -33,21 +33,78 @@ public enum BoardLayout {
             "#########",
             "#########")),
     COMPACT(9,8,"compact",List.of()),
-    EXPANDED(11,10,"expanded",List.of()),
-    HIGH_PERFORMANCE(17,15,"high_performance",List.of()),
+    EXPANDED(13,11,"expanded",List.of()),
+    HIGH_PERFORMANCE(13,11,"high_performance",List.of()),
     POWER_BASIC("power",1,4), POWER_BACKUP("power",1,3),
     POWER_ADVANCED("advanced_power",1,4), POWER_ADVANCED_BACKUP("advanced_power",1,3),
     GRAPHICS_DESKTOP("graphics",4,1), GRAPHICS_MINING("graphics",3,2),
     BANK_SINGLE("memory",2,1), BANK_SHARED("memory",3,3),
     DRIVE_SMALL("storage",3,1), DRIVE_LARGE("storage",3,2),
     NETWORK_SOCKET("network",2,1),
-    ARRAY_LOCAL("communications",2,1), ARRAY_DIMENSIONAL("communications",2,3),
-    TANK_SMALL("reservoir",1,1), TANK_CIRCULATION("reservoir",3,2),
+    ARRAY_LOCAL("communications",2,1), ARRAY_DIMENSIONAL("communications",2,1),
+    TANK_CIRCULATION("reservoir",3,2),
     GENERATOR_BASIC("thermoelectric_generator",1,1),
     GENERATOR_IMPROVED("thermoelectric_generator",3,1),
-    GENERATOR_EXTENDED("thermoelectric_generator",5,2);
+    GENERATOR_EXTENDED("thermoelectric_generator",5,2),
+    GRAPHICS_SIMULATION("graphics",3,6), COMBUSTION_CHAMBER("combustion_chamber",3,3), THERMAL_ARRAY("thermal_array",4,5),
+    THERMAL_STATION("thermal_station",13,17), COOLING_LOOP("cooling_loop",13,14), STEAM_POWER("steam_power",13,17),
+    CPU_STARTER("cpu",2,2), CPU_PARALLEL("cpu",3,3);
 
-    public enum Stage { FOUNDATION, CPU, POWER, MEMORY, NETWORK, GRAPHICS, COOLING, STORAGE, COMMUNICATIONS }
+    public enum Stage { FOUNDATION, CPU, POWER, MEMORY, NETWORK, GRAPHICS, COOLING, STORAGE, COMMUNICATIONS,
+        VESSELS, FITTINGS, CHANNELS, PACKAGES, MANIFOLDS, CHAMBER_BASE, CHAMBER_CORE, CHAMBER_SHELL,
+        CONVERSION, CONTACTS, HOT_RUN, COLD_RUN, RADIATOR }
+
+    static final List<BoardLayout> THERMAL = List.of(GENERATOR_BASIC, TANK_CIRCULATION, COOLING_LOOP,
+            COMBUSTION_CHAMBER, THERMAL_ARRAY, THERMAL_STATION, STEAM_POWER);
+    static final List<BoardLayout> COMPUTER = List.of(CPU_STARTER, BANK_SINGLE, GRAPHICS_DESKTOP, POWER_BASIC, DRIVE_SMALL, NETWORK_SOCKET, COMPACT);
+
+    BoardLayout section(){
+        return switch(this){
+            case CPU_STARTER, CPU_PARALLEL -> CPU_STARTER;
+            case BANK_SINGLE, BANK_SHARED -> BANK_SINGLE;
+            case GRAPHICS_DESKTOP, GRAPHICS_MINING, GRAPHICS_SIMULATION -> GRAPHICS_DESKTOP;
+            case POWER_BASIC, POWER_BACKUP, POWER_ADVANCED, POWER_ADVANCED_BACKUP -> POWER_BASIC;
+            case GENERATOR_BASIC, GENERATOR_IMPROVED, GENERATOR_EXTENDED -> GENERATOR_BASIC;
+            case DRIVE_SMALL, DRIVE_LARGE -> DRIVE_SMALL;
+            case NETWORK_SOCKET, ARRAY_LOCAL, ARRAY_DIMENSIONAL -> NETWORK_SOCKET;
+            case CUSTOM, COMPACT, EXPANDED, HIGH_PERFORMANCE -> COMPACT;
+            default -> this;
+        };
+    }
+
+    boolean thermal(){return THERMAL.contains(section());}
+    List<BoardLayout> sections(){return thermal()?THERMAL:COMPUTER;}
+
+    List<BoardLayout> variants(){
+        return switch(section()){
+            case CPU_STARTER -> List.of(CPU_STARTER, CPU_PARALLEL);
+            case BANK_SINGLE -> List.of(BANK_SINGLE, BANK_SHARED);
+            case GRAPHICS_DESKTOP -> List.of(GRAPHICS_DESKTOP, GRAPHICS_MINING, GRAPHICS_SIMULATION);
+            case POWER_BASIC -> List.of(POWER_BASIC, POWER_BACKUP, POWER_ADVANCED, POWER_ADVANCED_BACKUP);
+            case GENERATOR_BASIC -> List.of(GENERATOR_BASIC, GENERATOR_IMPROVED, GENERATOR_EXTENDED);
+            case DRIVE_SMALL -> List.of(DRIVE_SMALL, DRIVE_LARGE);
+            case NETWORK_SOCKET -> List.of(NETWORK_SOCKET, ARRAY_LOCAL, ARRAY_DIMENSIONAL);
+            case COMPACT -> List.of(COMPACT, EXPANDED, HIGH_PERFORMANCE, CUSTOM);
+            default -> List.of();
+        };
+    }
+
+    String selectorKey(BoardLayout value,boolean primary){
+        if(primary)return thermal() && value!=GENERATOR_BASIC?value.key():"section_"+value.key();
+        return "tab_"+value.key();
+    }
+
+    boolean liquidCooled(){
+        return !thermal() && materials.containsKey("coolant_port");
+    }
+
+    // Only the closed-shell close-up illustrates the retrofit. The base plan stays buildable without it.
+    public BlockPos feedPreview(int stage){
+        if((this!=COMBUSTION_CHAMBER && this!=STEAM_POWER) || stage!=Stage.CHAMBER_SHELL.ordinal()+1)return null;
+        for(var cell:cells)if(cell.id().equals("coolant_pipe") && cell.stages().contains(Stage.CHAMBER_CORE))
+            return cell.pos().above();
+        return null;
+    }
     public record Cell(BlockPos pos, String id, Set<Stage> stages, Map<String,String> properties) {
         boolean fluidSource(){return id.equals("minecraft:water") || id.equals("minecraft:lava");}
         String materialId(){return fluidSource()?id+"_bucket":id;}
@@ -136,28 +193,41 @@ public enum BoardLayout {
                 .findFirst().orElse(Direction.SOUTH);
         // These layouts run north-south, so the east face shows the full assembly.
         return switch(this){
-            case POWER_BASIC, POWER_BACKUP, POWER_ADVANCED, POWER_ADVANCED_BACKUP, ARRAY_DIMENSIONAL -> Direction.EAST;
+            case POWER_BASIC, POWER_BACKUP, POWER_ADVANCED, POWER_ADVANCED_BACKUP -> Direction.EAST;
             default -> Direction.SOUTH;
         };
     }
 
     public static BoardLayout forController(String id){
         return switch(id){
-            case "cpu_control", "motherboard_tile" -> COMPACT;
-            case "power_controller" -> POWER_BASIC;
-            case "advanced_power_controller" -> POWER_ADVANCED;
-            case "network_controller" -> NETWORK_SOCKET;
-            case "graphics_controller" -> GRAPHICS_DESKTOP;
-            case "drive_controller" -> DRIVE_SMALL;
-            case "communications_array" -> ARRAY_LOCAL;
+            case "cpu_control", "processor" -> CPU_STARTER;
+            case "parallel_unit" -> CPU_PARALLEL;
             case "ram" -> BANK_SINGLE;
             case "dense_ram" -> BANK_SHARED;
-            case "coolant_reservoir" -> TANK_SMALL;
+            case "graphics_controller", "graphics_output", "graphics_capacity" -> GRAPHICS_DESKTOP;
+            case "graphics_processor" -> GRAPHICS_MINING;
+            case "matrix_processor" -> GRAPHICS_SIMULATION;
+            case "power_controller", "power_input", "power_cable", "power_distributor" -> POWER_BASIC;
+            case "advanced_power_controller", "advanced_power_input" -> POWER_ADVANCED;
+            case "backup_battery" -> POWER_BACKUP;
+            case "advanced_backup_battery" -> POWER_ADVANCED_BACKUP;
+            case "motherboard_tile", "hardware_connector", "hardware_casing", "hardware_inspection_casing",
+                    "circuit_trace", "contact_bridge", "wiring_tool", "terminal", "display_panel", "display_patch_lead",
+                    "display_cable", "concealed_display_cable" -> COMPACT;
+            case "network_controller", "network_cable", "patch_lead", "concealed_network_cable" -> NETWORK_SOCKET;
+            case "drive_controller", "drive_platter" -> DRIVE_SMALL;
+            case "communications_array", "antenna_element", "tablet" -> ARRAY_LOCAL;
+            case "quantum_antenna" -> ARRAY_DIMENSIONAL;
+            case "coolant_reservoir", "reservoir_glass", "reservoir_input",
+                    "reservoir_supply", "reservoir_return" -> TANK_CIRCULATION;
+            case "coolant_pipe", "coolant_port", "thermal_conductor", "cooling_fin" -> COOLING_LOOP;
             case "thermoelectric_generator" -> GENERATOR_BASIC;
+            case "combustion_controller", "combustion_casing", "combustion_fuel_input",
+                    "combustion_water_feed","combustion_fluid_input", "combustion_fluid_output" -> COMBUSTION_CHAMBER;
+            case "thermoelectric_controller", "thermoelectric_cell", "thermoelectric_output" -> THERMAL_ARRAY;
             default -> null;
         };
     }
-    List<BoardLayout> examples(){return java.util.Arrays.stream(values()).filter(v->v.topic.equals(topic)).toList();}
 
     private static void loadExample(String name,List<Cell> parts){
         String path="/assets/mainframe/board_layouts/"+name+".txt";

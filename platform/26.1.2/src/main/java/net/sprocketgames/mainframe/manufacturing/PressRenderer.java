@@ -33,8 +33,8 @@ public final class PressRenderer implements BlockEntityRenderer<NativeMachine,Pr
     private static final Identifier HEAD_ID = model("head"), SHAFT_ID = model("shaft");
     private static final StandaloneModelKey<BlockStateModelPart> HEAD = new StandaloneModelKey<>(HEAD_ID::toString);
     private static final StandaloneModelKey<BlockStateModelPart> SHAFT = new StandaloneModelKey<>(SHAFT_ID::toString);
+    private static final Identifier EMITTER = Identifier.fromNamespaceAndPath("mainframe","block/synthesis_on");
     private static final Identifier LASER_INDICATOR = Identifier.fromNamespaceAndPath("mainframe","block/fabrication_indicator_lit");
-    private final java.util.Map<NativeMachine,PressMotion> motions = new java.util.WeakHashMap<>();
 
     private static Identifier model(String part) {
         return Identifier.fromNamespaceAndPath("mainframe","block/industrial_press_"+part);
@@ -54,6 +54,8 @@ public final class PressRenderer implements BlockEntityRenderer<NativeMachine,Pr
         float depth;
         TextureAtlasSprite indicator;
         float scanZ;
+        TextureAtlasSprite emitter;
+        float phase, fill, opacity;
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -62,6 +64,18 @@ public final class PressRenderer implements BlockEntityRenderer<NativeMachine,Pr
         BlockEntityRenderer.super.extractRenderState(machine,state,partial,camera,overlay);
         state.facing = null;
         state.indicator = null;
+        state.emitter = null;
+        if (machine.kind == MachineKind.SYNTHESISER) {
+            var motion = SynthesisField.sample(machine,partial);
+            if (motion == null) return;
+            var atlas = (TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
+            state.facing = machine.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
+            state.emitter = atlas.getSprite(EMITTER);
+            state.phase = SynthesisField.phase(atlas,partial);
+            state.fill = motion.fill();
+            state.opacity = motion.opacity();
+            return;
+        }
         if (machine.kind == MachineKind.LASER && machine.getBlockState().getValue(BlockStateProperties.LIT)) {
             var atlas = (TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
             state.facing = machine.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
@@ -71,13 +85,21 @@ public final class PressRenderer implements BlockEntityRenderer<NativeMachine,Pr
         }
         if (machine.kind != MachineKind.PRESS) return;
         state.facing = machine.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
-        state.depth = motions.computeIfAbsent(machine, ignored->new PressMotion()).displacement(machine,partial);
+        state.depth = PressMotion.of(machine).displacement(machine,partial);
     }
 
     @Override public void submit(State state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera) {
         if (state.facing == null) return;
         pose.pushPose();
         PressMotion.orient(pose,state.facing);
+        if (state.emitter != null) {
+            var emitter = state.emitter;
+            float phase = state.phase, fill = state.fill, opacity = state.opacity;
+            collector.submitCustomGeometry(pose,RenderTypes.entityTranslucentEmissive(TextureAtlas.LOCATION_BLOCKS,false),
+                    (matrix, buffer) -> SynthesisField.draw(matrix,buffer,emitter,phase,fill,opacity));
+            pose.popPose();
+            return;
+        }
         if (state.indicator != null) {
             var indicator = state.indicator;
             float scanZ = state.scanZ;

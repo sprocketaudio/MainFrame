@@ -34,9 +34,12 @@ public final class NativeMachine extends MachineEntity {
     static net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<ProductionCatalogue.Page> productionCatalogueType(){
         return new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mainframe","production_catalogue"));
     }
+    static net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<MaterialRouteSync.Page> materialRouteType(){
+        return new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("mainframe","material_routes"));
+    }
     @Override public void onLoad(){
         super.onLoad();
-        if(level instanceof ServerLevel w && getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT))
+        if(level instanceof ServerLevel w && (getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)))
             w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
     }
     static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> fabricationTag(String id){
@@ -115,7 +118,7 @@ public final class NativeMachine extends MachineEntity {
         public long getAmountAsLong(int i){return visible(side,i).getCount();}
         public long getCapacityAsLong(int i,ItemResource r){
             if(i==NativeMachine.this.size() && hasIntake(face(side)))return r.isEmpty()?64:r.toStack().getMaxStackSize();
-            return !openFace(face(side)) || at(i)==null?0:r.isEmpty()?64:r.toStack().getMaxStackSize();
+            return !openFace(face(side)) || !hasSlot(i)?0:r.isEmpty()?64:r.toStack().getMaxStackSize();
         }
         public boolean isValid(int i,ItemResource r){
             if(r.isEmpty())return false;
@@ -152,10 +155,13 @@ public final class NativeMachine extends MachineEntity {
         try(var tx=Transaction.openRoot()){
             for(int i=0;i<Math.min(8,size);i++){
                 int at=(int)(((long)start+i)%size);
-                m.scanned(key,at,size);
                 int n=to.insert(at,item,limit,tx);
-                if(n<0 || n>limit)return 0;
-                if(n==0)continue;
+                // Keep filling the last accepting slot across small batches. Advance only on refusal.
+                if(n<=0 || n>limit){
+                    m.scanned(key,at,size);
+                    if(n!=0)return 0;
+                    continue;
+                }
                 m.journals.computeIfAbsent(slot,m::journal).record(tx);
                 m.set(slot,src.copyWithCount(src.getCount()-n));tx.commit();return n;
             }

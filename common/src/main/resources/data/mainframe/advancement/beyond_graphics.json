@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:matrix_processor"
+    },
+    "title": {
+      "translate": "mainframe.advancement.beyond_graphics"
+    },
+    "description": {
+      "translate": "mainframe.advancement.beyond_graphics.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:number_cruncher",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

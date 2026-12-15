@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.hardware.power;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -25,6 +26,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
 import net.sprocketgames.mainframe.hardware.HardwareBlocks;
+import net.sprocketgames.mainframe.hardware.ConnectedPart;
 import net.sprocketgames.mainframe.hardware.MachineMenu;
 
 public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
@@ -86,7 +88,7 @@ public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
         }
 
         @Override protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-            return Block.box(1,1,1,15,15,15);
+            return ModelShapes.of(state);
         }
     }
 
@@ -123,23 +125,48 @@ public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
             node.place(placer instanceof ServerPlayer player ? player.getUUID() : null);
     }
 
-    static final class CoolingFin extends Block {
-        private static final VoxelShape[] SHAPES = {box(0, 10, 0, 16, 16, 16), box(0, 0, 0, 16, 6, 16),
-                box(0, 0, 10, 16, 16, 16), box(0, 0, 0, 16, 16, 6), box(10, 0, 0, 16, 16, 16), box(0, 0, 0, 6, 16, 16)};
+    // Local axes of the north-facing model after its blockstate rotation.
+    enum FinEdge {
+        LEFT("left"), RIGHT("right"), BOTTOM("bottom"), TOP("top");
+
+        final BooleanProperty joined;
+        FinEdge(String name){joined=BooleanProperty.create(name);}
+
+        static FinEdge at(Direction facing,Direction side){
+            if(facing.getAxis()==side.getAxis())return null;
+            boolean vertical=facing.getAxis().isVertical();
+            var right=vertical?Direction.EAST:facing.getClockWise();
+            if(side==right)return RIGHT;
+            if(side==right.getOpposite())return LEFT;
+            var top=vertical?(facing==Direction.UP?Direction.SOUTH:Direction.NORTH):Direction.UP;
+            return side==top?TOP:BOTTOM;
+        }
+    }
+
+    static final class CoolingFin extends ConnectedPart {
         CoolingFin(Properties properties) {
-            super(properties.noOcclusion());
-            registerDefaultState(defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+            super(properties);
+            var state=defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP);
+            for(var edge:FinEdge.values())state=state.setValue(edge.joined,false);
+            registerDefaultState(state);
             HardwareBlocks.identify(this, Part.COOLING_FIN);
         }
-        static VoxelShape shape(BlockState state) { return SHAPES[state.getValue(BlockStateProperties.FACING).ordinal()]; }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {
             builder.add(BlockStateProperties.FACING);
+            for(var edge:FinEdge.values())builder.add(edge.joined);
         }
-        @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
+        @Override protected BlockState initial(BlockPlaceContext context) {
             return defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace());
         }
+        @Override protected BlockState connect(BlockState state,Direction side,BlockState neighbour,
+                                               BlockGetter level,BlockPos adjacent){
+            var facing=state.getValue(BlockStateProperties.FACING);
+            var edge=FinEdge.at(facing,side);
+            if(edge==null)return state;
+            return state.setValue(edge.joined,neighbour.is(this) && neighbour.getValue(BlockStateProperties.FACING)==facing);
+        }
         @Override protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-            return shape(state);
+            return ModelShapes.of(state);
         }
     }
 }

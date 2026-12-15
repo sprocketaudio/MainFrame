@@ -16,7 +16,6 @@
     "recipes": [
       "mainframe:reservoir_glass",
       "mainframe:reservoir_input",
-      "mainframe:reservoir_output",
       "mainframe:reservoir_supply",
       "mainframe:reservoir_return"
     ]

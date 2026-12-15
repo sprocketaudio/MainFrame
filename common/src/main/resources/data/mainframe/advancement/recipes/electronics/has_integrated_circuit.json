@@ -18,6 +18,7 @@
       "mainframe:graphics_controller",
       "mainframe:drive_controller",
       "mainframe:network_controller",
+      "mainframe:compression_unit",
       "mainframe:advanced_backup_battery"
     ]
   }

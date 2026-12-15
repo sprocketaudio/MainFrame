@@ -1,0 +1,7 @@
+{
+  "name": "Metallic",
+  "icon": "minecraft:iron_ingot",
+  "mining_work": 340,
+  "vram_mb": 256,
+  "signature_mb": 2
+}

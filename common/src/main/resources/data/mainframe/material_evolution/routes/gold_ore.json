@@ -1,0 +1,34 @@
+{
+  "output": "minecraft:gold_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 840,
+  "simulation": {
+    "family": "mainframe:family/metallic",
+    "family_signatures": 3,
+    "attachments": [
+      "compression_unit",
+      "field_modulator"
+    ],
+    "calibration": "none",
+    "cpu_work": 300,
+    "gpu_work": 6000,
+    "yield": 4
+  },
+  "old_targets": [
+    "minecraft:gold_ore"
+  ],
+  "old_stock": [
+    "minecraft:gold_ore",
+    "minecraft:raw_gold"
+  ],
+  "recovery": {
+    "machine": "induction_furnace",
+    "output": "minecraft:gold_ingot",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

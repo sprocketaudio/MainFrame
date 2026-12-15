@@ -23,12 +23,12 @@ import net.sprocketgames.mainframe.runtime.ControlRoomLimits;
 public final class ComputerConfiguration {
     public static final int MAX_BYTES=24*1024*1024;
     private static final int MAGIC=0x4d464346;
-    private static final int VERSION=1;
+    private static final int VERSION=4;
     private static final int MAX_BINDINGS=65_536;
 
     private ComputerConfiguration(){}
 
-    static UUID bindingId(UUID cpu,String path){
+    public static UUID bindingId(UUID cpu,String path){
         return UUID.nameUUIDFromBytes((cpu+"/"+path).getBytes(StandardCharsets.UTF_8));
     }
 
@@ -58,10 +58,8 @@ public final class ComputerConfiguration {
             write(out,cpu.loggingSettings().settingsCopy(UnaryOperator.identity(),0).bytes(),2*1024*1024);
             var jobs=cpu.mining.settings();
             out.writeInt(jobs.size());
-            for(var job:jobs){
-                out.writeUTF(job.item());out.writeBoolean(job.enabled());out.writeByte(job.priority());
-                out.writeUTF(job.card());out.writeByte(job.cap());
-            }
+            for(var job:jobs){MiningUpgrade.writeSetting(out,job);out.writeInt(job.stockLimit());}
+            MiningUpgrade.writeNotes(out,cpu.mining.upgradeNotes(),true);
         }catch(IOException ex){throw new IllegalArgumentException("Could not encode configuration",ex);}
         if(bytes.size()>MAX_BYTES)throw new IllegalArgumentException("Configuration too large");
         return bytes.toByteArray();
@@ -75,12 +73,14 @@ public final class ComputerConfiguration {
         restore(cpu,bytes,cpu.ownerId());
     }
     public static void restore(CpuEntity cpu,byte[] bytes,UUID actor){
-        if(!AccessPolicy.teammate(cpu.ownerId(),actor) || !CpuLifecycle.structureAllowed(cpu,actor))
+        if(!AccessPolicy.canUse(cpu.ownerId(),actor) || !CpuLifecycle.structureAllowed(cpu,actor))
             throw new IllegalArgumentException("Computer is unavailable");
         if(bytes==null || bytes.length>MAX_BYTES)throw new IllegalArgumentException("Invalid configuration size");
         Prepared config;
         try(var in=new DataInputStream(new ByteArrayInputStream(bytes))){
-            if(in.readInt()!=MAGIC || in.readInt()!=VERSION)throw new IOException("Unknown configuration format");
+            if(in.readInt()!=MAGIC)throw new IOException("Unknown configuration format");
+            int version=in.readInt();
+            if(version<1 || version>VERSION)throw new IOException("Unknown configuration version");
             var source=new UUID(in.readLong(),in.readLong());
             long originalPosition=in.readLong();
             int layout=in.readInt(),orientation=in.readInt();
@@ -110,10 +110,14 @@ public final class ComputerConfiguration {
             log=log.settingsCopy(remap,cpu.scheduleVersion()+1);
             int targets=count(in,MiningService.MAX_TARGETS);
             var jobs=new ArrayList<MiningService.Setting>(targets);
-            for(int i=0;i<targets;i++)jobs.add(new MiningService.Setting(
-                    in.readUTF(),in.readBoolean(),in.readUnsignedByte(),in.readUTF(),in.readUnsignedByte()));
+            for(int i=0;i<targets;i++){
+                var setting=MiningUpgrade.readSetting(in,version>=2,version<4);
+                int limit=version>=3?in.readInt():0;
+                jobs.add(new MiningService.Setting(setting.item(),setting.enabled(),setting.priority(),setting.card(),setting.cap(),setting.conflict(),limit));
+            }
+            var notes=version>=2?MiningUpgrade.readNotes(in,true,version<4):java.util.List.<MiningUpgrade.Note>of();
             if(in.read()!=-1)throw new IOException("Unexpected trailing configuration");
-            config=new Prepared(book,library,log,MiningService.configured(jobs),layout,orientation,paths);
+            config=new Prepared(book,library,log,MiningService.configured(jobs,notes,version==1),layout,orientation,paths);
         }catch(IOException | RuntimeException invalid){throw new IllegalArgumentException("Invalid computer configuration",invalid);}
 
         var network=AdvancedNetwork.forCpu(cpu);
@@ -129,7 +133,7 @@ public final class ComputerConfiguration {
             for(var node:program.nodes()){
                 if(node.kind()==LogicProgram.Kind.ACTION){
                     var control=network.endpoint(node.device(),false,actor);
-                    if(control==null || !control.canAct(actor))throw new IllegalArgumentException("Control is unavailable");
+                    if(control==null || !control.canAct(actor) || !node.resource().isEmpty() && !(control instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity))throw new IllegalArgumentException("Control is unavailable");
                     if(node.profiles())for(var profile:java.util.List.of(node.onProfile(),node.offProfile())){
                         int required=profile.mode()==net.sprocketgames.mainframe.core.TransferProfile.Mode.ANY?1:2;
                         if(control.profileSupport(actor)<required)throw new IllegalArgumentException("Control profile is unavailable");

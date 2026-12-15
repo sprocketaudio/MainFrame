@@ -122,8 +122,9 @@ public abstract class PowerNode extends BlockEntity {
                 !AccessPolicy.allowed(world,InspectionLocation.block(member),actor))) return new int[0];
         var core = assembly.controller;
         if (core != null && !core.permits(actor)) return new int[0];
-        int stored = core == null ? 0 : core.stored();
-        int capacity = core == null ? 0 : core.capacity();
+        // An invalid, oversized group may exceed the FE API range during inspection.
+        long stored = core == null ? 0 : core.stored();
+        long capacity = core == null ? 0 : core.capacity();
         for (var bank : assembly.batteries) {
             if (!bank.permits(actor)) return new int[0];
             stored += bank.stored();
@@ -134,7 +135,8 @@ public abstract class PowerNode extends BlockEntity {
         var max = assembly.shape.maximum();
         var problem = assembly.shape.problem();
         return new int[]{assembly.shape.fault().ordinal(), assembly.shape.poles(), assembly.batteries.size(),
-                core == null ? 0 : core.rate(), stored, capacity, max.x()-min.x()+1, max.y()-min.y()+1, max.z()-min.z()+1, problem.x(), problem.y(), problem.z(), assembly.inputs.size(),
+                core == null ? 0 : core.rate(), (int)Math.min(stored,Integer.MAX_VALUE), (int)Math.min(capacity,Integer.MAX_VALUE),
+                max.x()-min.x()+1, max.y()-min.y()+1, max.z()-min.z()+1, problem.x(), problem.y(), problem.z(), assembly.inputs.size(),
                 core!=null && world.getGameTime()-core.inputTick<=1 && core.inputTick!=Long.MIN_VALUE?core.received:0,
                 core!=null && world.getGameTime()-core.deliveryTick<=1 && core.deliveryTick!=Long.MIN_VALUE?core.delivered:0};
     }
@@ -187,6 +189,7 @@ public abstract class PowerNode extends BlockEntity {
         if(fault!=PowerAssembly.Fault.NONE)return;
         line.accept(Component.translatable("mainframe.diagnostics.power_input",data[13]));
         line.accept(Component.translatable("mainframe.diagnostics.power_supplied",data[14]));
+        line.accept(Component.translatable("mainframe.jade.power_capacity",data[3]));
         if(data[5]>0)line.accept(Component.translatable("mainframe.jade.power_reserve",Math.round(100d*data[4]/data[5])));
     }
 
@@ -213,9 +216,6 @@ public abstract class PowerNode extends BlockEntity {
         };
     }
 
-    public boolean reportsStorage(UUID actor) {
-        return !role().powerInput() && permits(actor);
-    }
     public StarterRule.Reading readStorage(UUID actor,
             StarterRule.Input input, long tick) {
         var assembly = SupplyNetwork.group(this);
@@ -239,12 +239,12 @@ public abstract class PowerNode extends BlockEntity {
         return PowerAssembly.exteriorFaces(pos, group.shape.minimum(), group.shape.maximum());
     }
     boolean allowsInput(Direction side) {
-        if (!role().powerInput() || !live() || !AccessPolicy.allowed((ServerLevel)level, worldPosition, owner)) return false;
+        if (!role().powerInput() || !live() || !AccessPolicy.automationAllowed((ServerLevel)level, worldPosition, owner)) return false;
         int exposed = exposedFaces(SupplyNetwork.group(this));
         return side == null ? exposed != 0 : (exposed & 1 << side.ordinal()) != 0;
     }
     boolean permits(UUID actor) {
-        return live() && AccessPolicy.teammate(owner, actor)
+        return live() && AccessPolicy.canUse(owner, actor)
                 && AccessPolicy.allowed((ServerLevel)level, worldPosition, actor);
     }
     private void refreshIndicator() {

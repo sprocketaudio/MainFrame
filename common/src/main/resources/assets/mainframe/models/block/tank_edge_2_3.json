@@ -1,50 +1,60 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "rail": "mainframe:block/chassis_rail",
+    "shadow": "mainframe:block/chassis_dark",
     "steel": "mainframe:block/chassis_steel",
-    "plate": "mainframe:block/chassis_plate",
-    "dark": "mainframe:block/chassis_dark",
-    "contact": "mainframe:block/chassis_contact",
-    "pcb": "mainframe:block/chassis_pcb",
-    "chip": "mainframe:block/chassis_chip",
-    "light": "mainframe:block/chassis_light",
-    "tube": "mainframe:block/chassis_tube",
-    "particle": "mainframe:block/chassis_rail",
-    "glass": "mainframe:block/chassis_glass",
-    "water_still": "minecraft:block/water_still",
-    "water_moving": "minecraft:block/water_flow"
+    "particle": "mainframe:block/chassis_rail"
   },
   "elements": [
     {
       "from": [
-        14,
-        14,
-        0
+        2.0625,
+        14.4,
+        0.08
       ],
       "to": [
-        16,
-        16,
-        16
+        13.9375,
+        15.92,
+        1.6
       ],
       "faces": {
         "down": {
-          "texture": "#rail"
+          "texture": "#steel"
         },
         "up": {
-          "texture": "#rail"
+          "texture": "#steel"
         },
         "north": {
-          "texture": "#rail"
+          "texture": "#steel"
         },
         "south": {
-          "texture": "#rail"
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "from": [
+        2.0625,
+        13.98,
+        0.51
+      ],
+      "to": [
+        13.9375,
+        15.49,
+        2.02
+      ],
+      "faces": {
+        "down": {
+          "texture": "#shadow"
         },
-        "west": {
-          "texture": "#rail"
+        "up": {
+          "texture": "#shadow"
         },
-        "east": {
-          "texture": "#rail"
+        "north": {
+          "texture": "#shadow"
+        },
+        "south": {
+          "texture": "#shadow"
         }
       }
     }

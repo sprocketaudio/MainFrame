@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:mineral_extractor"
+    },
+    "title": {
+      "translate": "mainframe.advancement.industrial_revolution"
+    },
+    "description": {
+      "translate": "mainframe.advancement.industrial_revolution.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

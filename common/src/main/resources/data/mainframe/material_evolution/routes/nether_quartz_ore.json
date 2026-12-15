@@ -1,0 +1,35 @@
+{
+  "output": "minecraft:nether_quartz_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 810,
+  "simulation": {
+    "family": "mainframe:family/crystalline",
+    "family_signatures": 4,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 360,
+    "gpu_work": 7200,
+    "yield": 4
+  },
+  "old_targets": [
+    "minecraft:nether_quartz_ore"
+  ],
+  "old_stock": [
+    "minecraft:nether_quartz_ore",
+    "minecraft:quartz"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:quartz",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

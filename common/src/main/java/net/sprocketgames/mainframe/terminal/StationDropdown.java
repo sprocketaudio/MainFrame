@@ -23,12 +23,15 @@ final class StationDropdown<T> {
         }
     }
     Function<T,StatusLabel> statusLabel;
+    boolean showFullOption;
     java.util.function.Predicate<T> checked;
     private final int rowHeight;
     private final Function<T,DesktopResource> resource;
     private final List<DesktopResource> visibleResources=new ArrayList<>();
     private int desktopWidth,desktopHeight;
     private static final int INSET = 3;
+    private static final int LABEL_PADDING = 7 + 5;
+    private static final int RESOURCE_PADDING = 25 + 4;
     private final List<T> options;
     private final Function<T, String> label;
     private final List<Button> rows = new ArrayList<>();
@@ -61,14 +64,17 @@ final class StationDropdown<T> {
         // Large catalogues already scroll. Measure the visible labels when painting each row.
         int textWidth = searchable || options.size()>128 ? Math.min(226,desktopWidth-20)
                 : options.stream().mapToInt(option -> font.width(label.apply(option))).max().orElse(0);
-        width = Math.min(desktopWidth - 4, Math.max(anchor.getWidth(), textWidth + (checked==null?16:24)));
-        x = Math.clamp(anchor.getX(), 2, desktopWidth - width - 2);
         int below = anchor.getY() + anchor.getHeight() + 2;
         int spaceBelow = desktopHeight - below;
         int spaceAbove = above - 2;
         boolean down = spaceBelow >= options.size() * rowHeight + 2 * INSET || spaceBelow > spaceAbove;
         int available = down ? spaceBelow : spaceAbove;
         visibleRows = Math.min(options.size(), Math.max(1, (available - 2 * INSET) / rowHeight));
+        int scrollbar = visibleRows < options.size() ? 7 : 0;
+        int padding = checked != null ? 18 : resource != null ? RESOURCE_PADDING : LABEL_PADDING;
+        int margins = 2 * INSET + scrollbar;
+        width = Math.min(desktopWidth - 4, Math.max(anchor.getWidth(), textWidth + padding + margins));
+        x = Math.clamp(anchor.getX(), 2, desktopWidth - width - 2);
         first = Math.clamp(first, 0, options.size() - visibleRows);
         height = visibleRows * rowHeight + 2 * INSET;
         y = down ? below : Math.max(0, spaceAbove - height);
@@ -78,7 +84,7 @@ final class StationDropdown<T> {
             T option=options.get(first+i);
             var text = Component.literal(label.apply(option));
             rows.add(Button.builder(text, button -> select.accept(options.get(first+index)))
-                    .bounds(x + INSET, y + INSET + rows.size() * rowHeight, width - 2 * INSET - (visibleRows<options.size()?7:0), rowHeight)
+                    .bounds(x + INSET, y + INSET + rows.size() * rowHeight, width - margins, rowHeight)
                     .build());
         }
         updateResources();
@@ -144,16 +150,16 @@ final class StationDropdown<T> {
             else if(statusLabel!=null){
                 var label=statusLabel.apply(options.get(first+i));
                 int iconSpace=label.severity()==Severity.NORMAL?0:DiagnosticIcon.WIDTH+3;
-                String prefix=label.prefix(font,row.getWidth()-12-iconSpace);
+                String prefix=label.prefix(font,row.getWidth()-LABEL_PADDING-iconSpace);
                 paint.text(prefix,row.getX()+7,row.getY()+4,DesktopPalette.TEXT);
                 paint.text(label.suffix(),row.getX()+7+font.width(prefix),row.getY()+4,label.color());
                 DiagnosticIcon.paint(paint,row.getX()+row.getWidth()-5-DiagnosticIcon.WIDTH,
                         row.getY()+(rowHeight-DiagnosticIcon.HEIGHT)/2,label.severity());
             }
-            else if(r==null)paint.text(font.plainSubstrByWidth(row.getMessage().getString(),row.getWidth()-12),row.getX()+7,row.getY()+4,0xffe8efde);
+            else if(r==null)paint.text(font.plainSubstrByWidth(row.getMessage().getString(),row.getWidth()-LABEL_PADDING),row.getX()+7,row.getY()+4,0xffe8efde);
             else{
                 paint.resource(r,row.getX()+5,row.getY()+4);
-                int available=row.getWidth()-29;
+                int available=row.getWidth()-RESOURCE_PADDING;
                 paint.text(font.plainSubstrByWidth(label.apply(options.get(first+i)).equals(r.id())?r.name():label.apply(options.get(first+i)),available),row.getX()+25,row.getY()+2,DesktopPalette.TEXT);
                 paint.text(font.plainSubstrByWidth(r.caption(),available),row.getX()+25,row.getY()+13,DesktopPalette.MUTED);
             }
@@ -170,10 +176,14 @@ final class StationDropdown<T> {
             if(!(keyboardChoice?cursor==first+i:row.isMouseOver(mouseX,mouseY)))continue;
             var r=resource==null?null:visibleResources.get(i);
             String label=row.getMessage().getString();
-            boolean clipped=r==null?font.width(label)>row.getWidth()-12:
-                    Math.max(font.width(label.equals(r.id())?r.name():label),font.width(r.caption()))>row.getWidth()-29;
-            if(clipped)StationScreenBase.tooltip(paint,font,r==null?label:r.label(),keyboardChoice?row.getX():mouseX,
-                    keyboardChoice?row.getY():mouseY,desktopWidth,desktopHeight);
+            boolean clipped=r==null?font.width(label)>row.getWidth()-LABEL_PADDING:
+                    Math.max(font.width(label.equals(r.id())?r.name():label),font.width(r.caption()))>row.getWidth()-RESOURCE_PADDING;
+            if(clipped){
+                String tip=r==null?label:r.label();
+                if(showFullOption && r!=null)tip=(label.equals(r.id())?r.name():label)+"\n"+r.caption();
+                StationScreenBase.tooltip(paint,font,tip,keyboardChoice?row.getX():mouseX,
+                        keyboardChoice?row.getY():mouseY,desktopWidth,desktopHeight);
+            }
             break;
         }
     }

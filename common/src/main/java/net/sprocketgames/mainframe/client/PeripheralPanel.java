@@ -20,11 +20,14 @@ import net.sprocketgames.mainframe.runtime.PortMenuData;
 public final class PeripheralPanel {
     private final Font font;
     private final int left,top,width,height;
+    private final int transferTop,controlX;
+    private final boolean standalone;
     private final Consumer<PeripheralConfig.Request> send;
-    private final Button close,rename,reading,poll,range,portButton,help,readingResource,clearReadingResource;
+    private final Button close,rename,reading,monitor,poll,range,portButton,help,readingResource,clearReadingResource;
     private final EditBox name;
     private final PortMenuData portData=new PortMenuData();
     private final PortPanel port;
+    private static final int WARNING=0xffffc774;
 
 
     private String pendingName,notice="";
@@ -34,34 +37,48 @@ public final class PeripheralPanel {
     public PeripheralPanel(Font font,int screenWidth,int screenHeight,PeripheralConfig.View initial,
                            Consumer<Button> buttons,Consumer<EditBox> fields,Consumer<PeripheralConfig.Request> send,
                            Runnable closeAction,Runnable helpAction,IntFunction<String> chemicalName){
-        this(font,(screenWidth-Math.min(334,screenWidth-12))/2,(screenHeight-Math.min(255,screenHeight-12))/2,
-                Math.min(334,screenWidth-12),Math.min(255,screenHeight-12),initial,buttons,fields,send,closeAction,helpAction,chemicalName);
+        this(font,(screenWidth-Math.min(280,screenWidth-8))/2,(screenHeight-windowHeight(screenHeight,initial))/2,
+                Math.min(280,screenWidth-8),windowHeight(screenHeight,initial),initial,buttons,fields,send,closeAction,helpAction,chemicalName,true);
+    }
+    private static int windowHeight(int screenHeight,PeripheralConfig.View view){
+        return Math.min(screenHeight-8,view.resourceInterface()?234:view.sensor() && hasMonitor(view)?193:view.sensor()?174:139);
     }
     public PeripheralPanel(Font font,int x,int y,int panelWidth,int panelHeight,PeripheralConfig.View initial,
                            Consumer<Button> buttons,Consumer<EditBox> fields,Consumer<PeripheralConfig.Request> send,
                            Runnable closeAction,Runnable helpAction,IntFunction<String> chemicalName){
+        this(font,x,y,panelWidth,panelHeight,initial,buttons,fields,send,closeAction,helpAction,chemicalName,false);
+    }
+    private PeripheralPanel(Font font,int x,int y,int panelWidth,int panelHeight,PeripheralConfig.View initial,
+                            Consumer<Button> buttons,Consumer<EditBox> fields,Consumer<PeripheralConfig.Request> send,
+                            Runnable closeAction,Runnable helpAction,IntFunction<String> chemicalName,boolean standalone){
         this.font=font;this.send=send;
+        this.standalone=standalone;
         width=panelWidth;height=panelHeight;
         left=x;top=y;
+        transferTop=standalone?93:92;
+        controlX=standalone?Math.min(113,width/2):113;
         close=titleButton(buttons,DesktopChrome.CLOSE_FROM_RIGHT,Component.translatable("gui.mainframe.peripheral.close"),closeAction);
         help=titleButton(buttons,DesktopChrome.HELP_FROM_RIGHT,Component.translatable("mainframe.station.help"),helpAction);
         int renameWidth=font.width(tr("rename"))+15;
-        name=new EditBox(font,left+12,top+47,width-30-renameWidth,10,tr("name"));
+        int nameY=standalone?(initial.resourceInterface()?39:47):42;
+        name=new EditBox(font,left+12,top+nameY+5,width-30-renameWidth,10,tr("name"));
         name.setBordered(false);name.setMaxLength(48);
         fields.accept(name);
-        rename=button(buttons,width-8-renameWidth,42,renameWidth,tr("rename"),this::rename);
-        reading=button(buttons,113,103,width-121,Component.empty(),()->openSelection(false));
-        poll=button(buttons,113,139,width-121,Component.empty(),()->openSelection(true));
-        range=button(buttons,113,157,width-121,Component.empty(),()->dropdown=new ConsoleDropdown<>(
+        rename=button(buttons,width-8-renameWidth,nameY,renameWidth,tr("rename"),this::rename);
+        reading=button(buttons,controlX,103,width-controlX-8,Component.empty(),()->openSelection(false));
+        monitor=button(buttons,controlX,158,width-controlX-8,Component.empty(),this::openMonitor);
+        poll=button(buttons,controlX,139,width-controlX-8,Component.empty(),()->openSelection(true));
+        range=button(buttons,controlX,157,width-controlX-8,Component.empty(),()->dropdown=new ConsoleDropdown<>(
                 rangeButton(),top+22,top+height-4,PlayerDetectionRange.OPTIONS,view.range(),
                 PeripheralSettings::rangeText,value->null,value->{dropdown=null;request(Operation.RANGE,value,"");}));
         int portWidth=Math.min(width/2,font.width(ui("resource_interface"))+14);
         portButton=button(buttons,width-8-portWidth,88,portWidth,ui("resource_interface"),
                 ()->request(Operation.OPEN_PORT,0,""));
-        port=new PortPanel(portData,left+8,top+92,width-16,buttons,id->request(Operation.PORT,id,""),chemicalName);
+        port=new PortPanel(portData,left+8,top+transferTop,width-16,buttons,id->request(Operation.PORT,id,""),chemicalName);
+        if(standalone)port.useWindowStyle(top+38);
         port.enableNumericLimits(font,fields,(id,value)->request(Operation.PORT,id,value));
         port.enableResourceSelection(font,fields,(id,value)->request(Operation.PORT,id,value));
-        readingResource=button(buttons,113,177,width-178,Component.translatable("gui.mainframe.port.choose"),()->{
+        readingResource=button(buttons,controlX,177,width-controlX-65,Component.translatable("gui.mainframe.port.choose"),()->{
             if(view.input()>=0)port.chooseReading(Input.values()[view.input()],id->request(Operation.READING_RESOURCE,0,id));
         });
         clearReadingResource=button(buttons,width-61,177,53,Component.translatable("gui.mainframe.port.clear"),
@@ -69,11 +86,20 @@ public final class PeripheralPanel {
         receive(initial);
     }
 
+    // A live sample must not call EditBox.setValue and move the caret. Only
+    // replace an untouched name or a submitted draft when its server name changes.
+    static boolean refreshName(String previous,String incoming,String draft,String submitted){
+        return !incoming.equals(previous) && !incoming.equals(draft)
+                && (previous==null || draft.equals(previous) || draft.equals(submitted));
+    }
+
     public void receive(PeripheralConfig.View data){
         if(data.notice().equals("device_inaccessible") && data.name().isEmpty())return;
-        if(view==null || name.getValue().equals(view.name()) || name.getValue().equals(pendingName))name.setValue(data.name());
+        String previous=view==null?null:view.name();
+        if(refreshName(previous,data.name(),name.getValue(),pendingName))name.setValue(data.name());
         view=data;
-        if(pendingName!=null)pendingName=null;
+        if(view.nativeTarget()){dropdown=null;port.closePicker();}
+        if(!data.name().equals(previous) || !data.notice().isEmpty())pendingName=null;
         if(!data.notice().isEmpty())notice=data.notice();
         portData.set(0,0);
         if(data.port().size()==portData.getCount())
@@ -110,6 +136,17 @@ public final class PeripheralPanel {
     private static Component input(int input){return Component.translatable("gui.mainframe.input."+input);}
     private static Component interval(int ticks){return ui("interval",net.sprocketgames.mainframe.core.NumberText.compact(java.math.BigDecimal.valueOf(ticks*5L,2)));}
 
+    private static boolean hasMonitor(PeripheralConfig.View view){
+        return view.monitor()>=0 || view.inputs().stream().anyMatch(i->Input.values()[i].automaticFault()!=null);
+    }
+    private static Component monitorLabel(int option){return option<0?ui("monitor_off"):input(option);}
+    private void openMonitor(){
+        var choices=new java.util.ArrayList<Integer>();
+        choices.add(-1);
+        for(int i:view.inputs())if(Input.values()[i].automaticFault()!=null)choices.add(i);
+        dropdown=new ConsoleDropdown<>(monitor,top+22,top+height-4,choices,view.monitor(),PeripheralPanel::monitorLabel,
+                option->null,value->{dropdown=null;request(Operation.MONITOR,value,"");});
+    }
     private void openSelection(boolean polling){
         var choices=polling?ProgramBook.POLL_INTERVALS:view.inputs();
         if(choices.isEmpty())return;
@@ -144,51 +181,74 @@ public final class PeripheralPanel {
     }
     public void paint(BasicConsole.ChromeSurface surface,int mx,int my,boolean pressed,boolean chrome){
         if(chrome){
-        surface.rect(left,top,width,height,ScreenFrame.LINE);
-        surface.rect(left+1,top+1,width-2,height-2,ScreenFrame.PANEL);
-        surface.rect(left+1,top+1,width-2,20,ScreenFrame.TITLE);
-        surface.rect(left+1,top+21,width-2,1,ScreenFrame.ACCENT);
-        String block=view.resourceInterface()?"resource_interface":view.sensor()?"sensor":"actuator";
-        surface.item("mainframe:"+block,left+5,top+3);
-        text(surface,Component.translatable("block.mainframe."+block),25,7,width-69,ScreenFrame.TEXT,mx,my);
+            DesktopChrome.window(surface,left,top,width,height,ScreenFrame.PANEL,ScreenFrame.TITLE,ScreenFrame.ACCENT);
+            String block=view.resourceInterface()?"resource_interface":view.sensor()?"sensor":"actuator";
+            surface.item("mainframe:"+block,left+4,top+3);
+            text(surface,Component.translatable("block.mainframe."+block),24,7,width-70,ScreenFrame.TEXT,mx,my);
         }
         name.setVisible(true);
         rename.visible=true;
         rename.active=!name.getValue().equals(view.name()) && ProgramBook.validDeviceName(name.getValue());
         reading.visible=view.sensor() && view.input()>=0;
-        poll.visible=view.sensor() && view.poll()>0;
+        monitor.visible=!view.nativeTarget() && view.sensor() && hasMonitor(view);
+        poll.visible=!view.nativeTarget() && view.sensor() && view.poll()>0;
         range.visible=view.sensor() && view.range()>0 && view.input()==Input.PLAYER_NEARBY.ordinal();
         readingResource.visible=reading.visible && Input.values()[view.input()].selectable();
         clearReadingResource.visible=readingResource.visible;
         clearReadingResource.active=!view.readingResource().isEmpty();
         portButton.visible=!view.resourceInterface() && !view.portName().isEmpty();
         int sensorGap=portButton.visible && view.sensor()?4:0;
-        reading.setY(top+103+sensorGap);
-        poll.setY(top+139+sensorGap);
-        range.setY(top+157+sensorGap);
-        readingResource.setY(top+177+sensorGap);
+        reading.setY(top+(standalone?97:103+sensorGap));
+        poll.setY(top+(standalone?128:139+sensorGap));
+        range.setY(top+(standalone?(poll.visible?146:128):157+sensorGap));
+        monitor.setY(top+(standalone?165:177+sensorGap));
+        readingResource.setY(top+(standalone?(poll.visible?146:128):(monitor.visible?157:177)+sensorGap));
         clearReadingResource.setY(readingResource.getY());
+        if(standalone)portButton.setY(top+(view.sensor()?64:114));
         port.update(view.resourceInterface());
         {
-            text(surface,tr("name"),8,31,width-16,ScreenFrame.ACCENT,mx,my);
-            surface.rect(left+8,top+42,name.getWidth()+8,16,name.isFocused()?ScreenFrame.ACCENT:ScreenFrame.LINE);
-            surface.rect(left+9,top+43,name.getWidth()+6,14,ScreenFrame.FIELD);
-            surface.field(name);
+            int nameY=rename.getY()-top;
+            text(surface,tr("name"),8,nameY-11,width-16,ScreenFrame.ACCENT,mx,my);
+            if(view.sensor() || view.resourceInterface()){
+                Component warning=view.sensor() && !view.linked()?ui("unlinked"):null;
+                if(!notice.isEmpty())warning=warning==null?tr(notice):warning.copy().append(" · ").append(tr(notice));
+                if(warning!=null)rightText(surface,warning,nameY-11,width-24-font.width(tr("name")),mx,my);
+            }
+            if(standalone)ScreenFrame.windowField(surface,name,left+8,top+nameY,name.getWidth()+8,16);
+            else{
+                surface.rect(left+8,top+nameY,name.getWidth()+8,16,name.isFocused()?ScreenFrame.ACCENT:ScreenFrame.LINE);
+                surface.rect(left+9,top+nameY+1,name.getWidth()+6,14,ScreenFrame.FIELD);
+                surface.field(name);
+            }
             var unavailable=Component.translatable("gui.mainframe.unavailable");
             var attached=view.attached().isEmpty()?unavailable:Component.translatable(view.attached());
-            text(surface,ui("attached",attached),8,68,width-16,ScreenFrame.TEXT,mx,my);
-            if(!view.resourceInterface())text(surface,ui("connection",ui(view.linked()?"linked":"unlinked")),8,82,width-16,
-                    view.linked()?ScreenFrame.ACCENT:ScreenFrame.MUTED,mx,my);
-            if(portButton.visible)text(surface,Component.literal(view.portName()),8,92,portButton.getX()-left-12,ScreenFrame.MUTED,mx,my);
-            if(view.resourceInterface()){
-                text(surface,Component.translatable("gui.mainframe.port."+(view.linked()?(view.signal()>0?"status_open":"status_waiting"):"status_disconnected")),
-                        8,82,width-16,ScreenFrame.ACCENT,mx,my);
-                port.labels((label,x,y)->text(surface,label,x+8,y+92,width-16-x,ScreenFrame.TEXT,mx,my));
-                port.paint(surface,font,mx,my);
+            int attachedRoom=standalone && view.sensor() && portButton.visible?portButton.getX()-left-12:width-16;
+            text(surface,ui("attached",attached),8,nameY+23+(standalone?0:3),attachedRoom,ScreenFrame.TEXT,mx,my);
+            if(!view.sensor() && !view.resourceInterface()){
+                var status=ui("connection",ui(view.linked()?"linked":"unlinked"));
+                boolean warning=standalone && (!view.linked() || !notice.isEmpty());
+                text(surface,standalone && !notice.isEmpty()?tr(notice):status,8,standalone?26:82,width-16,
+                        warning?WARNING:view.linked()?ScreenFrame.ACCENT:ScreenFrame.MUTED,mx,my);
             }
-            if(view.sensor()){
+            if(portButton.visible && (!standalone || !view.sensor()))
+                text(surface,Component.literal(view.portName()),8,standalone?118:92,portButton.getX()-left-12,ScreenFrame.MUTED,mx,my);
+            if(portButton.visible && standalone && view.sensor() && portButton.isMouseOver(mx,my))
+                surface.tooltip(Component.literal(view.portName()),mx,my);
+            if(view.resourceInterface()){
+                if(standalone)section(surface,ui("transfer_limits"),81,mx,my);
+                if(port.open())port.labels((label,x,y)->text(surface,label,x+8,y+transferTop,width-16-x,ScreenFrame.TEXT,mx,my),
+                        (rate,x,y)->transferActivity(surface,rate,y+transferTop,mx,my));
+                port.paint(surface,font,mx,my,pressed);
+            }
+            if(view.nativeTarget()){
+                int y=standalone?92:108;
+                text(surface,ui("native"),8,y,width-16,ScreenFrame.ACCENT,mx,my);
+                text(surface,ui("native_source"),8,y+16,width-16,ScreenFrame.TEXT,mx,my);
+                text(surface,ui("native_router"),8,y+29,width-16,ScreenFrame.MUTED,mx,my);
+            }else if(view.sensor()){
+                if(standalone)section(surface,tr("table.readings"),83,mx,my);
                 if(reading.visible){
-                    text(surface,ui("reading"),8,107+sensorGap,101,ScreenFrame.MUTED,mx,my);
+                    text(surface,ui("reading"),8,reading.getY()-top+4,controlX-12,ScreenFrame.MUTED,mx,my);
                     reading.setMessage(input(view.input()));
                     if (dropdown == null && reading.isMouseOver(mx, my)) {
                         surface.tooltip(ui("reading_tip"), mx, my);
@@ -196,18 +256,23 @@ public final class PeripheralPanel {
                 }
                 var value=unavailable;
                 if(view.available() && view.input()>=0){
-                    String units=BasicConsole.unit(view.input());
+                    String units=net.sprocketgames.mainframe.core.NumberText.unit(BasicConsole.unit(view.input()),view.reading());
                     value=Component.literal(Input.values()[view.input()].format(view.reading())+(units.isEmpty()?"":" "+units));
                 }
-                text(surface,ui("current_reading",value),8,124+sensorGap,width-16,ScreenFrame.ACCENT,mx,my);
+                text(surface,ui("current_reading",value),8,standalone?116:124+sensorGap,width-16,ScreenFrame.ACCENT,mx,my);
+                if(monitor.visible){
+                    text(surface,ui("monitor"),8,monitor.getY()-top+4,controlX-12,ScreenFrame.MUTED,mx,my);
+                    monitor.setMessage(monitorLabel(view.monitor()));
+                    if(dropdown==null && monitor.isMouseOver(mx,my))surface.tooltip(ui("monitor_tip"),mx,my);
+                }
                 if(poll.visible){
-                    text(surface,tr("poll_interval_label"),8,143+sensorGap,101,ScreenFrame.MUTED,mx,my);
+                    text(surface,tr("poll_interval_label"),8,poll.getY()-top+4,controlX-12,ScreenFrame.MUTED,mx,my);
                     poll.setMessage(interval(view.poll()));
                     if(dropdown==null && poll.isMouseOver(mx,my))
                         surface.tooltip(ui("poll_tip"),mx,my);
                 }
                 if(range.visible){
-                    text(surface,Component.translatable(PeripheralSettings.RANGE_LABEL),8,161+sensorGap,101,ScreenFrame.MUTED,mx,my);
+                    text(surface,Component.translatable(PeripheralSettings.RANGE_LABEL),8,range.getY()-top+4,controlX-12,ScreenFrame.MUTED,mx,my);
                     range.setMessage(PeripheralSettings.rangeText(view.range()));
                     if(dropdown==null && mx>=left+8 && mx<left+width-8 && my>=range.getY() && my<range.getY()+16)
                         surface.tooltip(Component.translatable(PeripheralSettings.RANGE_TOOLTIP),mx,my);
@@ -218,13 +283,18 @@ public final class PeripheralPanel {
                             input.chemical()?"chemical":input.fluid()?"fluid":"item",view.readingResource());
                     if(resource!=null)surface.resource(resource,left+8,readingResource.getY());
                     text(surface,resource==null?Component.translatable("gui.mainframe.port.all"):Component.literal(resource.name()),
-                            resource==null?8:28,181+sensorGap,resource==null?101:81,ScreenFrame.MUTED,mx,my);
+                            resource==null?8:28,readingResource.getY()-top+4,controlX-(resource==null?12:32),ScreenFrame.MUTED,mx,my);
                 }
             }else if(!view.resourceInterface()){
                 var output=view.signal()<0?unavailable:view.portName().isEmpty()?ui("signal_strength",view.signal())
                         :ui(view.signal()>0?"transfer_open":"transfer_closed");
-                text(surface,ui("control",ui(view.portName().isEmpty()?"redstone_control":"transfer_control")),8,110,width-16,ScreenFrame.ACCENT,mx,my);
-                text(surface,ui("current_control",output),8,128,width-16,ScreenFrame.TEXT,mx,my);
+                boolean thermal=view.attached().equals("block.mainframe.combustion_controller")
+                        || view.attached().equals("block.mainframe.thermoelectric_controller");
+                var control=ui("control",ui(thermal?"thermal_control":view.portName().isEmpty()?"redstone_control":"transfer_control"));
+                if(thermal && view.signal()>=0)output=ui(view.signal()>0?"pause_asserted":"pause_released");
+                if(standalone)section(surface,control,85,mx,my);
+                else text(surface,control,8,110,width-16,ScreenFrame.ACCENT,mx,my);
+                text(surface,ui("current_control",output),8,standalone?101:128,width-16,ScreenFrame.TEXT,mx,my);
             }
         }
         if(chrome)for(var button:List.of(close,help)){
@@ -232,14 +302,39 @@ public final class PeripheralPanel {
                     button.getX(),button.getY(),button.getWidth(),button.getHeight(),
                     button.isMouseOver(mx,my)||button.isFocused(),pressed && button.isMouseOver(mx,my),0xff34474a,ScreenFrame.TITLE);
         }
-        for(var button:List.of(rename,reading,poll,range,portButton,readingResource,clearReadingResource))if(button.visible){
-            boolean select=button==reading || button==poll || button==range;
-            ScreenFrame.button(surface,font,button,mx,my,null,false,select,0,select?11:0);
+        for(var button:List.of(rename,reading,monitor,poll,range,portButton,readingResource,clearReadingResource))if(button.visible){
+            boolean select=button==monitor || button==reading || button==poll || button==range;
+            if(standalone)ScreenFrame.windowButton(surface,font,button,mx,my,null,false,select,pressed);
+            else ScreenFrame.button(surface,font,button,mx,my,null,false,select,0,select?11:0);
             if(select)surface.text("▼",button.getX()+button.getWidth()-12,button.getY()+4,ScreenFrame.TEXT);
         }
-        if(!notice.isEmpty())text(surface,tr(notice),8,height-13,width-16,0xffefbc73,mx,my);
+        if(!standalone && !view.sensor() && !view.resourceInterface() && !notice.isEmpty())
+            text(surface,tr(notice),8,height-13,width-16,0xffefbc73,mx,my);
         port.paintPicker(surface,font,mx,my);
         if(dropdown!=null)dropdown.paint(surface,font,mx,my);
+    }
+
+    private void section(BasicConsole.ChromeSurface surface,Component title,int y,int mx,int my){
+        text(surface,title,8,y,width-16,ScreenFrame.ACCENT,mx,my);
+        surface.rect(left+8,top+y+10,width-16,1,ScreenFrame.LINE);
+    }
+
+    private void transferActivity(BasicConsole.Surface surface,Component rate,int y,int mx,int my){
+        int available=width-16;
+        String warningKey=!view.linked()?"status_disconnected":view.signal()==0?"status_blocked":"";
+        if(!warningKey.isEmpty()){
+            var warning=Component.translatable("gui.mainframe.port."+warningKey);
+            int warningWidth=Math.min(font.width(warning),available/2);
+            rightText(surface,warning,y,warningWidth,mx,my);
+            available-=warningWidth+8;
+        }
+        text(surface,rate,8,y,available,ScreenFrame.TEXT,mx,my);
+    }
+
+    private void rightText(BasicConsole.Surface surface,Component label,int y,int available,int mx,int my){
+        if(available<=0)return;
+        int textWidth=font.width(BasicConsole.fit(font,label.getString(),available));
+        text(surface,label,width-8-textWidth,y,available,WARNING,mx,my);
     }
 
     private void text(BasicConsole.Surface surface,Component text,int x,int y,int available,int colour,int mx,int my){

@@ -14,12 +14,14 @@ import net.sprocketgames.mainframe.core.AttachmentTopology.Kind;
 
 /** Shapes baked from the same cuboids as the six-facing attachment models. */
 public final class AttachmentShapes {
+    private static final Direction[] DIRECTIONS=Direction.values();
     private static final Map<Kind,VoxelShape[]> SHAPES=load();
 
     private AttachmentShapes(){}
 
-    public static VoxelShape shape(Kind kind,Direction front){
-        return SHAPES.get(kind)[front.ordinal()];
+    public static VoxelShape shape(Kind kind,Direction front,int topRotation){
+        int index=front==Direction.DOWN && topRotation!=0?DIRECTIONS.length+topRotation-1:front.ordinal();
+        return SHAPES.get(kind)[index];
     }
 
     private static Map<Kind,VoxelShape[]> load(){
@@ -28,10 +30,14 @@ public final class AttachmentShapes {
             var reader=new InputStreamReader(stream,StandardCharsets.UTF_8);
             Map<String,double[][]> boxes=new Gson().fromJson(reader,new TypeToken<Map<String,double[][]>>(){}.getType());
             var shapes=new EnumMap<Kind,VoxelShape[]>(Kind.class);
-            shapes.put(Kind.CONNECTOR,rotate(boxes.get("attachment_connector")));
-            shapes.put(Kind.THERMAL,rotate(boxes.get("thermal_regulator")));
-            shapes.put(Kind.RESONANCE,rotate(boxes.get("resonance_controller")));
-            shapes.put(Kind.REAGENT,rotate(boxes.get("reagent_injector")));
+            for(var kind:Kind.values()){
+                if(kind==Kind.HOST)continue;
+                var cuboids=boxes.get(kind.id);
+                var facings=java.util.Arrays.copyOf(rotate(cuboids),DIRECTIONS.length+3);
+                for(int turn=1;turn<=3;turn++)
+                    facings[DIRECTIONS.length+turn-1]=shape(cuboids,Direction.DOWN,turn);
+                shapes.put(kind,facings);
+            }
             return shapes;
         }catch(IOException error){
             throw new ExceptionInInitializerError(error);
@@ -39,19 +45,25 @@ public final class AttachmentShapes {
     }
 
     static VoxelShape[] rotate(double[][] boxes){
-        var directions=Direction.values();
-        var result=new VoxelShape[directions.length];
-        for(var front:directions){
-            VoxelShape shape=Shapes.empty();
-            for(var bounds:boxes){
-                var a=point(front,bounds[0],bounds[1],bounds[2]);
-                var b=point(front,bounds[3],bounds[4],bounds[5]);
-                shape=Shapes.or(shape,Shapes.box(Math.min(a[0],b[0])/16,Math.min(a[1],b[1])/16,Math.min(a[2],b[2])/16,
-                        Math.max(a[0],b[0])/16,Math.max(a[1],b[1])/16,Math.max(a[2],b[2])/16));
-            }
-            result[front.ordinal()]=shape.optimize();
-        }
+        var result=new VoxelShape[DIRECTIONS.length];
+        for(var front:DIRECTIONS)result[front.ordinal()]=shape(boxes,front,0);
         return result;
+    }
+
+    private static VoxelShape shape(double[][] boxes,Direction front,int turn){
+        VoxelShape shape=Shapes.empty();
+        for(var bounds:boxes){
+            var a=point(front,bounds[0],bounds[1],bounds[2]);
+            var b=point(front,bounds[3],bounds[4],bounds[5]);
+            if(turn!=0){
+                var yaw=Direction.from2DDataValue(turn).getOpposite();
+                a=point(yaw,a[0],a[1],a[2]);
+                b=point(yaw,b[0],b[1],b[2]);
+            }
+            shape=Shapes.or(shape,Shapes.box(Math.min(a[0],b[0])/16,Math.min(a[1],b[1])/16,Math.min(a[2],b[2])/16,
+                    Math.max(a[0],b[0])/16,Math.max(a[1],b[1])/16,Math.max(a[2],b[2])/16));
+        }
+        return shape.optimize();
     }
 
     private static double[] point(Direction front,double x,double y,double z){

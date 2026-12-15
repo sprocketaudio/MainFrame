@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "mainframe:block/null_quartz_cluster"
+    },
+    "facing=down": {
+      "model": "mainframe:block/null_quartz_cluster",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "mainframe:block/null_quartz_cluster",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "mainframe:block/null_quartz_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/null_quartz_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/null_quartz_cluster",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

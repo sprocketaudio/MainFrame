@@ -1,0 +1,19 @@
+{
+  "output": "minecraft:magma_block",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 490,
+  "simulation": {
+    "family": "mainframe:family/energetic",
+    "family_signatures": 3,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 360,
+    "gpu_work": 6200,
+    "yield": 5
+  }
+}

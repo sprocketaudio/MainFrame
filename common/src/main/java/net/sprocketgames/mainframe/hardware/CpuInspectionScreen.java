@@ -54,13 +54,17 @@ abstract class CpuInspectionScreen extends Screen {
         var level=Minecraft.getInstance().level;
         return level==null?net.minecraft.world.level.block.Blocks.AIR:level.getBlockState(pos).getBlock();
     }
+    private record FuelIcon(int y,ItemStack stack){}
+    private final List<FuelIcon> fuels=new ArrayList<>();
     private List<Row> rows;
     private final List<Line> lines = new ArrayList<>();
     private final List<Button> buttons = new ArrayList<>();
     private int left,top,w,h,scroll,maxScroll;
+    private int availableStart,availableEnd;
     private Button helpButton, guideButton;
     CpuInspectionScreen(CpuInspectionPacket packet) {
-        super(block(packet.control()).getName());
+        super(block(packet.control()) instanceof net.sprocketgames.mainframe.hardware.power.ReservoirBlock
+                ?Component.translatable("mainframe.thermal.reservoir"):block(packet.control()).getName());
         control=packet.control();
         rows=packet.rows();
         article=packet.article();
@@ -146,8 +150,41 @@ abstract class CpuInspectionScreen extends Screen {
         if (dy==0 || maxScroll==0) return false;
         move(dy>0 ? -25 : 25); return true;
     }
+    private int pair(Row row,int x,int y,int width){
+        boolean fuel=row.tone()==Tone.FUEL;
+        if(fuel){
+            var icon=net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.stack(row.label(),1);
+            if(!icon.isEmpty())fuels.add(new FuelIcon(y,icon));
+            x+=21;
+            width-=21;
+            y+=4;
+        }
+        boolean flow=row.tone()==Tone.FLOW;
+        int column=width;
+        if(flow){
+            var arrow=Component.literal("→").getVisualOrderText();
+            int offset=(width-font.width(arrow))/2;
+            lines.add(new Line(x+offset,y,arrow,ScreenFrame.MUTED,0));
+            column=Math.max(1,offset-4);
+        }
+        var first=font.split(row.value(),column);
+        var second=font.split(row.right(),column);
+        int end=y;
+        for(var line:first){
+            lines.add(new Line(x,end,line,ScreenFrame.TEXT,0));
+            end+=11;
+        }
+        // Keep each measurement together on a separate line when the pair cannot fit.
+        if(!flow && font.width(row.value())+8+font.width(row.right())>width)y=end;
+        for(var line:second){
+            lines.add(new Line(x+width-font.width(line),y,line,ScreenFrame.TEXT,0));
+            y+=11;
+        }
+        return Math.max(end,y)+(fuel?4:2);
+    }
     private void layout() {
-        lines.clear(); meters.clear(); detailTargets.clear();
+        lines.clear(); meters.clear(); fuels.clear(); detailTargets.clear();
+        availableStart=availableEnd=0;
         int content=w-22;
         int x=9,y=0;
         var display=new ArrayList<Row>();
@@ -158,9 +195,12 @@ abstract class CpuInspectionScreen extends Screen {
         }else display.addAll(rows);
         int column=content;
         for (Row row : display) {
+            int rowStart=y;
             var label=row.label().isEmpty()?Component.empty():row.label().startsWith("mainframe.")
                     ?Component.translatable(row.label()):tr(row.label());
-            if(row.tone()==Tone.METER){
+            if(row.tone().paired()){
+                y=pair(row,x,y,column);
+            }else if(row.tone()==Tone.METER){
                 double fraction=Double.parseDouble(row.value().getString());
                 if(row.label().isEmpty()){
                     meters.add(new Meter(y,fraction));
@@ -212,6 +252,10 @@ abstract class CpuInspectionScreen extends Screen {
                     lines.add(new Line(x+column-valueWidth,y,row.value().getVisualOrderText(),color,0)); y+=13;
                 }
             }
+            if(row.label().equals("mainframe.thermal.available")){
+                availableStart=rowStart;
+                availableEnd=y;
+            }
         }
         fitHeight(y);
         maxScroll=Math.max(0,y-visibleHeight());
@@ -243,6 +287,10 @@ abstract class CpuInspectionScreen extends Screen {
             s.text(line.text,px,py,line.color);
             if(line.divider>0) s.rect(px,py+10,line.divider,1,ScreenFrame.LINE);
         }
+        for(var fuel:fuels){
+            int y=fuel.y-scroll;
+            if(y>=0 && y+16<=visibleHeight())s.item(fuel.stack,left+9,top+27+y);
+        }
         for(var meter:meters){
             int y=meter.y-scroll;
             if(y>=0 && y+5<=visibleHeight())
@@ -261,12 +309,20 @@ abstract class CpuInspectionScreen extends Screen {
         }
         BlockPos hovered=null;
         for(var entry:shown.entrySet())if(entry.getKey().isMouseOver(mx,my))hovered=entry.getValue();
-        if(hovered!=null){
-            String tip=LocateControl.coordinates(hovered);
-            int tw=font.width(tip)+8,th=font.lineHeight+6;
+        int contentY=my-top-27;
+        boolean available=mx>=left+9 && mx<left+w-13 && contentY>=0 && contentY<visibleHeight()
+                && contentY+scroll>=availableStart && contentY+scroll<availableEnd;
+        if(hovered!=null || available){
+            var tip=hovered!=null?Component.literal(LocateControl.coordinates(hovered))
+                    :Component.translatable("mainframe.thermal.available_hint");
+            var wrapped=font.split(tip,Math.min(width-8,hovered!=null?width:220));
+            int tw=wrapped.stream().mapToInt(font::width).max().orElse(0)+8,th=font.lineHeight*wrapped.size()+6;
             int tx=Math.max(0,Math.min(width-tw,mx+8)),ty=my+th+10<=height?my+10:Math.max(0,my-th-2);
             s.rect(tx,ty,tw,th,ScreenFrame.LINE);s.rect(tx+1,ty+1,tw-2,th-2,ScreenFrame.FIELD);
-            s.text(tip,tx+4,ty+3,ScreenFrame.TEXT);
+            for(var line:wrapped){
+                s.text(line,tx+4,ty+3,ScreenFrame.TEXT);
+                ty+=font.lineHeight;
+            }
         }
     }
 }

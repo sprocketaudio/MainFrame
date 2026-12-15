@@ -1,0 +1,18 @@
+{
+  "machine": "industrial_press",
+  "work": 640,
+  "ingredients": [
+    {
+      "item": "mainframe:combustion_casing",
+      "count": 1
+    },
+    {
+      "item": "mainframe:coolant_pipe",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:combustion_fluid_input",
+    "count": 1
+  }
+}

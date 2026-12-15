@@ -3,12 +3,12 @@
   "category": "redstone",
   "pattern": [
     "IAI",
-    "GPG",
-    "IRI"
+    "RPR",
+    "IGI"
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "G": "minecraft:gold_ingot",
+    "G": "mainframe:advanced_power_regulator",
     "P": "mainframe:power_input",
     "A": "mainframe:advanced_integrated_circuit",
     "R": "minecraft:redstone"

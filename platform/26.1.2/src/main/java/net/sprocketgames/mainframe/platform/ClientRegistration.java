@@ -10,6 +10,9 @@ import net.sprocketgames.mainframe.hardware.GuideAccess;
 @EventBusSubscriber(modid="mainframe", value=Dist.CLIENT)
 public final class ClientRegistration {
     private ClientRegistration() {}
+    @SubscribeEvent static void audio(net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent event) {
+        net.sprocketgames.mainframe.audio.MachineryClient.soundEngineLoaded();
+    }
     @SubscribeEvent static void reload(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) {
         event.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","help_cache"),
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager ->
@@ -19,6 +22,8 @@ public final class ClientRegistration {
         GuideAccess.register(event);
     }
     @SubscribeEvent static void screens(RegisterMenuScreensEvent event) {
+        event.register(net.sprocketgames.mainframe.hardware.power.PowerRegistration.FUEL_MENU.get(),
+                net.sprocketgames.mainframe.hardware.power.BoilerScreen::new);
         event.register(Mainframe.MENU.get(),ComputerScreen::new);
     }
 }

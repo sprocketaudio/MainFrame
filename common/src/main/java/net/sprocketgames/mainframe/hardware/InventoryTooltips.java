@@ -19,8 +19,14 @@ import net.sprocketgames.mainframe.client.ControlText;
 import net.sprocketgames.mainframe.core.BridgeTopology;
 import net.sprocketgames.mainframe.core.ComputingResources;
 import net.sprocketgames.mainframe.core.GraphicsCard;
+import net.sprocketgames.mainframe.core.CpuThermals;
+import net.sprocketgames.mainframe.core.CoolantReservoir;
+import net.sprocketgames.mainframe.runtime.NetworkConfig;
 import net.sprocketgames.mainframe.core.HardwareSurvey;
 import net.sprocketgames.mainframe.core.PowerAssembly;
+import net.sprocketgames.mainframe.core.ThermalPlant;
+import net.sprocketgames.mainframe.core.Thermoelectric;
+import net.sprocketgames.mainframe.core.WorkEnergy;
 import net.sprocketgames.mainframe.core.RecordingPool;
 import net.sprocketgames.mainframe.hardware.wiring.CableKind;
 import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
@@ -59,7 +65,11 @@ final class InventoryTooltips {
         var number = NumberFormat.getIntegerInstance(Locale.UK);
         Object value = cable == null ? switch (id) {
             case "graphics_capacity" -> ComputingResources.memory(GraphicsCard.MEMORY_CAPACITY);
-            case "graphics_processor" -> ComputingResources.gpu(GraphicsCard.PROCESSOR_CAPACITY);
+            case "graphics_processor" -> ComputingResources.gpu(GraphicsCard.Processor.STANDARD.capacity());
+            case "matrix_processor" -> ComputingResources.gpu(GraphicsCard.Processor.MATRIX.capacity());
+            case "thermoelectric_generator" -> number.format(Thermoelectric.MAX_OUTPUT);
+            case "thermoelectric_output" -> number.format(ThermalPlant.OUTPUT_RATE);
+            case "processor" -> CpuThermals.baseCapacity(1);
             case "power_controller" -> number.format(PowerAssembly.STANDARD_RATE);
             case "advanced_power_controller" -> number.format(PowerAssembly.ADVANCED_RATE);
             case "backup_battery" -> number.format(PowerAssembly.BATTERY_CAPACITY);
@@ -70,8 +80,14 @@ final class InventoryTooltips {
             case "drive_platter" -> ComputingResources.memory((long) RecordingPool.PER_PLATTER * ComputingResources.RECORD_MB);
             default -> "";
         } : number.format(cable.reach());
-        add(client, lines, Component.translatable(description, value, GraphicsCard.DISPLAY_SLOTS_PER_MEMORY)
-                .withStyle(ChatFormatting.GRAY));
+        Object detail = switch (id) {
+            case "processor" -> number.format(WorkEnergy.ratedCpu(CpuThermals.baseCapacity(1),0)
+                    -WorkEnergy.idleDemand(CpuThermals.baseCapacity(1),0));
+            case "graphics_processor" -> number.format(GraphicsCard.Processor.STANDARD.fullLoad());
+            case "matrix_processor" -> number.format(GraphicsCard.Processor.MATRIX.fullLoad());
+            default -> GraphicsCard.DISPLAY_SLOTS_PER_MEMORY;
+        };
+        add(client, lines, Component.translatable(description, value, detail).withStyle(ChatFormatting.GRAY));
         if (GuideAccess.forItem(stack) != null) add(client, lines, GuideAccess.shortcutHint(ACCENT));
         if (ConfigurationFloppy.isFloppy(stack)) {
             add(client, lines, ConfigurationFloppy.description(stack).copy().withStyle(ChatFormatting.GRAY));
@@ -93,7 +109,7 @@ final class InventoryTooltips {
         switch (id) {
             case "power_controller", "advanced_power_controller",
                     "drive_controller", "network_controller", "graphics_controller", "communications_array" -> controls.add("inspect");
-            case "coolant_reservoir" -> controls.add("reservoir");
+            case "reservoir_supply", "reservoir_return" -> controls.add("reservoir");
             case "compact_network_switch", "network_switch", "advanced_network_switch", "compact_display_bus",
                     "standard_display_bus", "advanced_display_bus" -> controls.add("reverse");
             case "material_synthesiser", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator" -> controls.add("machine");
@@ -108,11 +124,37 @@ final class InventoryTooltips {
                     "material_synthesiser", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator", "thermal_regulator",
                     "resonance_controller", "reagent_injector", "attachment_connector" -> controls.add("unplug");
         }
-        if (!hasUsage && distributor == null && controls.isEmpty()) return;
+        var processor=switch(id){
+            case "matrix_processor" -> GraphicsCard.Processor.MATRIX;
+            case "graphics_processor" -> GraphicsCard.Processor.STANDARD;
+            default -> null;
+        };
+        if (!hasUsage && distributor == null && controls.isEmpty() && processor==null && !id.equals("processor")
+                && !id.equals("thermoelectric_cell")) return;
         // JEI may index stacks on a worker thread, where polling the window and baking font glyphs are unsafe.
         if (!client.isSameThread() || !TooltipKeys.shiftDown()) {
             add(client, lines, Component.translatable(TIP + "expand").withColor(ACCENT));
             return;
+        }
+        if(processor!=null)add(client,lines,Component.translatable(TIP+"gpu_cost",
+                NumberFormat.getNumberInstance().format(processor.fePerWork())).withStyle(ChatFormatting.GRAY));
+        if(id.equals("processor"))add(client,lines,Component.translatable(TIP+"cpu_cost",
+                NumberFormat.getNumberInstance().format(WorkEnergy.MODULAR_COST/(double)WorkEnergy.QUARTERS_PER_FE)).withStyle(ChatFormatting.GRAY));
+        if(id.equals("thermoelectric_cell") && client.level!=null){
+            int flow=NetworkConfig.circulationRate();
+            if(flow>0){
+                var water=NetworkConfig.coolant();
+                double contact=Math.min(ThermalPlant.CELL_CONTACT,ThermalPlant.bankFilm(NetworkConfig.thermals()));
+                int cold=30;
+                add(client,lines,Component.translatable(TIP+"cell_conditions",flow,cold).withStyle(ChatFormatting.GRAY));
+                for(boolean steam:new boolean[]{false,true}){
+                    int hot=steam?160:80;
+                    var medium=steam?CoolantReservoir.steamFor(water):water;
+                    int output=ThermalPlant.referenceOutput(medium,water,flow,contact,hot,cold);
+                    add(client,lines,Component.translatable(TIP+"cell_example",Component.translatable(
+                            steam?"fluid.mainframe.steam":"block.minecraft.water"),hot,number.format(output)).withColor(ACCENT));
+                }
+            }
         }
         var use = ControlText.action(client.options.keyUse, true).withColor(ACCENT);
         var sneak = ControlText.sneak(client.options.keyShift, true).withColor(ACCENT);

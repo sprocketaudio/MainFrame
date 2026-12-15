@@ -1,5 +1,8 @@
 package net.sprocketgames.mainframe.platform;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
+import net.sprocketgames.mainframe.hardware.InstrumentTargets;
+import net.sprocketgames.mainframe.hardware.FloorPlacement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -27,14 +30,15 @@ public final class PeripheralBlock extends DeviceBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) { builder.add(FACING,BlockStateProperties.LIT);
             net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(p->builder.add(p)); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        var support=ctx.getClickedPos().relative(ctx.getClickedFace().getOpposite());
+        var face=this!=Mainframe.INTERFACE.get()?FloorPlacement.mounted(ctx):FloorPlacement.facing(ctx);
+        var support=ctx.getClickedPos().relative(face.getOpposite());
+        if(this!=Mainframe.INTERFACE.get() && !InstrumentTargets.allowMount(ctx,support))return null;
         if(this!=Mainframe.INTERFACE.get() && !net.sprocketgames.mainframe.hardware.wiring.LegacySockets.mountable(
-                ctx.getLevel().getBlockState(support),ctx.getClickedFace()))return null;
-        return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(FACING, ctx.getClickedFace()),ctx);
+                ctx.getLevel().getBlockState(support),face))return null;
+        return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(FACING, face),ctx);
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (state.is(Mainframe.INTERFACE.get())) return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.transferShape(state);
-        return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.plate(state);
+        return ModelShapes.of(state);
     }
     @Override protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         return state.is(Mainframe.INTERFACE.get()) || !level.isEmptyBlock(pos.relative(state.getValue(FACING).getOpposite()));

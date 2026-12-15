@@ -10,21 +10,21 @@ import net.sprocketgames.mainframe.hardware.display.GraphicsNode;
 import net.sprocketgames.mainframe.hardware.power.PowerSystem;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
-import net.sprocketgames.mainframe.runtime.LoadedWorld;
+import net.sprocketgames.mainframe.runtime.GpuWork;
 import net.sprocketgames.mainframe.terminal.ProductionView;
 
-/** Server-owned checkpoints and stable per-card VRAM reservations for active targets. */
+/** Server-owned mining checkpoints and requests for the shared GPU scheduler. */
 public final class MiningService {
-    private static final int PAGE=8;
     static final int MAX_TARGETS=256;
     private static final Job COORDINATOR=new Job(Service.MINING,"Mining");
+    static final int COORDINATOR_RAM_MB=4;
     private static final class Target {
         final String id;
         String card="",state="Waiting for GPU";
-        boolean enabled=true;
+        boolean enabled=true,conflict;
         Pos assigned;
         long reservation;
-        int priority=1,cap=100,progress,windowWork,lastWindowWork;
+        int priority=5,cap=100,stockLimit,progress,windowWork,lastWindowWork;
         long window=-1;
         Target(String id){this.id=id;}
         void pause(){
@@ -37,36 +37,34 @@ public final class MiningService {
             pause();
         }
     }
-    private record Context(Target target,MiningCatalogue.Resource resource){
-        int weight(){return 1<<target.priority;}
-        boolean accepts(Card card){return target.card.isEmpty() || target.card.equals(card.id);}
-    }
-    private static final class Card {
-        final Pos pos;
-        final String id;
-        final GraphicsNode node;
-        final int capacity;
-        final List<Context> contexts=new ArrayList<>();
-        int free;
-        Card(Pos pos,GraphicsNode node){
-            this.pos=pos;this.node=node;id=key(pos);capacity=node.effective();free=node.shape().vram();
-        }
-        boolean fits(Context context){return free>=context.resource().vramMb();}
-        void bind(Context context){
-            free-=context.resource().vramMb();
-            contexts.add(context);
-        }
-    }
+    private record Context(Target target,MiningCatalogue.Resource resource){}
     private final LinkedHashMap<String,Target> jobs=new LinkedHashMap<>();
-    private int cursor,paid,reserved,allocated,sampledCapacity;
+    private int cursor,paid,reserved,allocated;
     private long sampled=-1,coordinateUntil=Long.MIN_VALUE;
-    private long reservationSequence;
     private byte[] unreadable;
+    private byte[] oldCheckpoint;
+    private List<MiningUpgrade.Note> upgradeNotes=List.of();
+    private boolean upgraded;
     public static boolean allowed(CpuEntity cpu,UUID actor){
-        return actor!=null && cpu!=null && !cpu.isRemoved() && cpu.formation()!=null && AccessPolicy.teammate(cpu.ownerId(),actor)
-                && CpuLifecycle.structureAllowed(cpu,actor) && CpuLifecycle.structureAllowed(cpu,cpu.ownerId());
+        if(actor==null || cpu==null || cpu.isRemoved() || cpu.formation()==null || !AccessPolicy.canUse(cpu.ownerId(),actor)
+                || !CpuLifecycle.structureAllowed(cpu,actor))return false;
+        try (var automated=AccessPolicy.automation()) {
+            return CpuLifecycle.structureAllowed(cpu,cpu.ownerId());
+        }
     }
     public static MiningCatalogue.Resource resource(String id){return MiningCatalogue.resources().get(id);}
+    public static MiningCatalogue.Resource synthesis(String id){return MiningCatalogue.synthesis().get(id);}
+    public record UpgradeEntry(String family,String oldTarget,boolean enabled,int priority,String gpu,int cap,int paidWork,boolean conflict){}
+    public record UpgradeReport(boolean familyMining,List<UpgradeEntry> entries){}
+    public static UpgradeReport upgradeReport(CpuEntity cpu,UUID actor){
+        if(!allowed(cpu,actor))return new UpgradeReport(false,List.of());
+        return new UpgradeReport(cpu.mining.upgraded,cpu.mining.upgradeNotes.stream().map(note->new UpgradeEntry(
+                note.family(),note.old().item(),note.old().enabled(),note.old().priority(),note.old().card(),note.old().cap(),
+                note.work(),note.conflict())).toList());
+    }
+    private static MaterialDataStorage.Signature family(String id){
+        return new MaterialDataStorage.Signature(MaterialDataStorage.Kind.FAMILY,id);
+    }
     public static boolean targetConfigured(CpuEntity cpu,String id){return cpu.mining.jobs.containsKey(id);}
     private static String key(Pos p){return p.x()+","+p.y()+","+p.z();}
     private static String assignedCardName(CpuEntity cpu,String key){
@@ -82,6 +80,8 @@ public final class MiningService {
         if(!allowed(cpu,actor) || cpu.mining.unreadable!=null || id==null || id.length()>256)return false;
         var jobs=cpu.mining.jobs;
         var job=jobs.get(id);
+        boolean fresh=job==null && resource(id)!=null && jobs.size()<MAX_TARGETS;
+        if(fresh && !action.equals("add")){job=new Target(id);job.enabled=false;}
         if(action.equals("add")){
             if(job!=null || jobs.size()>=MAX_TARGETS || resource(id)==null || !resource(id).mineable())return false;
             jobs.put(id,new Target(id));
@@ -91,26 +91,30 @@ public final class MiningService {
                 switch(action){
                     case "enabled" -> {
                         if(!value.equals("true") && !value.equals("false"))return false;
+                        if(value.equals("true") && job.conflict)return false;
                         job.enabled=Boolean.parseBoolean(value);
                         if(!job.enabled)job.release(cpu,true);
                     }
-                    case "priority" -> {int n=Integer.parseInt(value);if(n<0 || n>2)return false;job.priority=n;}
+                    case "priority" -> {int n=Integer.parseInt(value);if(n<1 || n>9)return false;job.priority=n;}
+                    case "stock" -> {int n=Integer.parseInt(value);if(n<0 || n>1_000_000)return false;job.stockLimit=n;}
                     case "cap" -> {int n=Integer.parseInt(value);if(n<1 || n>100)return false;job.cap=n;}
                     case "card" -> {
                         if(!value.isEmpty() && cpu.formation().graphicsControllers().keySet().stream().noneMatch(p->key(p).equals(value)))return false;
                         if(!job.card.equals(value))job.release(cpu,true);
                         job.card=value;
+                        job.conflict=false;
                     }
                     case "remove" -> jobs.remove(id);
                     default -> {return false;}
                 }
             }catch(NumberFormatException invalid){return false;}
         }
+        if(fresh && !action.equals("add") && !action.equals("remove"))jobs.put(id,job);
         cpu.setChanged();return true;
     }
     public static ProductionView.PlatterPage platters(CpuEntity cpu,UUID actor,int offset,UUID selection){
         if(!allowed(cpu,actor))return new ProductionView.PlatterPage(List.of(),0,0,null,null);
-        var disks=cpu.mounts.mounted(actor);
+        var disks=orderedPlatters(cpu,cpu.mounts.mounted(actor));
         int start=Math.clamp(offset,0,Math.max(0,disks.size()-ProductionView.Choices.LIMIT));
         var rows=disks.subList(start,Math.min(start+ProductionView.Choices.LIMIT,disks.size())).stream()
                 .map(disk->platter(cpu,disk)).toList();
@@ -118,6 +122,12 @@ public final class MiningService {
                 .map(disk->platter(cpu,disk)).orElse(null);
         return new ProductionView.PlatterPage(rows,start,disks.size(),selected,StorageSnapshot.read(cpu,actor,false).total());
     }
+    static List<DriveEntity> orderedPlatters(CpuEntity cpu,List<DriveEntity> disks){
+        var numbers=new HashMap<UUID,Integer>();
+        for(var disk:disks)numbers.put(disk.identity(),AssemblyIdentity.number(cpu,"platter",disk.identity()));
+        return disks.stream().sorted(Comparator.comparingInt(disk->numbers.get(disk.identity()))).toList();
+    }
+
     private static ProductionView.Platter platter(CpuEntity cpu,DriveEntity disk){
         return new ProductionView.Platter(disk.identity(),disk.displayName(cpu),disk.getBlockPos().asLong(),
                 disk.assignment(),disk.usedMb(),SignaturePlatter.CAPACITY);
@@ -163,7 +173,7 @@ public final class MiningService {
         return cpu!=null && cpu.mounts.online(actor) && cpu.mounts.source(actor,item)!=null;
     }
     public static boolean consume(CpuEntity cpu,UUID actor,String item){
-        var r=resource(item);
+        var r=synthesis(item);
         if (cpu==null || r==null || !r.available() || !cpu.mounts.online(actor)) return false;
         var disk=cpu.mounts.source(actor,item);
         if (disk==null || !disk.signatures().take(item)) return false;
@@ -198,39 +208,51 @@ public final class MiningService {
         for(var p:cpu.formation().graphicsControllers().keySet()){
             var n=GraphicsNode.at(world,p);
             if(n!=null && n.shape()!=null && n.shape().valid() && n.permitted(actor)){
-                rated+=n.shape().rated();vram+=n.shape().vram();if(online && n.effective()>0){cards++;available+=n.effective();}
-                if(n.shape().rated()>0)pools.put(p,n.shape().vram());
+                if(n.shape().rated()==0 || n.shape().vram()==0)continue;
+                rated+=n.shape().rated();vram+=n.shape().vram();
+                if(online && n.effective()>0){cards++;available+=n.effective();}
+                pools.put(p,n.shape().vram());
             }
         }
         var m=cpu.mining;
         var plan=m.planVram(pools);
         boolean recent=online && m.sampled>=0 && world.getGameTime()-m.sampled<=1;
-        int start=Math.clamp(offset,0,Math.max(0,m.jobs.size()-ProductionView.Choices.LIMIT));
+        var listed=new LinkedHashMap<>(m.jobs);
+        for(String id:MiningCatalogue.resources().keySet())if(!listed.containsKey(id)){
+            var row=new Target(id);row.enabled=false;listed.put(id,row);
+        }
+        var familiesFirst=Comparator.comparing(ProductionView.Target::id,MaterialCatalogue::compareFamilies);
+        int start=Math.clamp(offset,0,Math.max(0,listed.size()-ProductionView.Choices.LIMIT));
         Comparator<ProductionView.Target> order=switch(sort){
-            case "signature" -> Comparator.comparing(j->MiningCatalogue.displayName(j.id()));
+            case "signature" -> familiesFirst;
             case "enabled" -> Comparator.comparing(ProductionView.Target::enabled);
             case "priority" -> Comparator.comparingInt(ProductionView.Target::priority);
+            case "card" -> Comparator.comparing(ProductionView.Target::cardName);
+            case "gpu_cap" -> Comparator.comparingInt(ProductionView.Target::cap);
+            case "stock_limit" -> Comparator.comparingInt(ProductionView.Target::stockLimit);
             case "progress" -> Comparator.comparingDouble(j->j.goal()>0?(double)j.progress()/j.goal():0);
             case "stored" -> Comparator.comparingLong(ProductionView.Target::stored);
             case "vram" -> Comparator.comparingInt(ProductionView.Target::vramMb);
             case "rate" -> Comparator.comparingDouble(ProductionView.Target::rate);
             case "status" -> Comparator.comparing(ProductionView.Target::status);
-            default -> null;
+            default -> familiesFirst;
         };
-        int skip=order==null?start:0;
-        boolean inspect=m.jobs.containsKey(inspected);
-        for(var job:m.jobs.values()){
+        boolean inspect=listed.containsKey(inspected);
+        for(var job:listed.values()){
             if(inspect){if(!job.id.equals(inspected))continue;}
-            else if(skip-->0)continue;
-            if(order==null && rows.size()==ProductionView.Choices.LIMIT)break;
             var r=resource(job.id);int goal=r==null?0:r.miningSteps();
-            String state=!job.enabled || r!=null && r.legacy()?"Paused":r==null || !r.available()?"Resource unavailable":!online?"Offline":job.state;
+            var definition=MaterialCatalogue.families().get(job.id);
+            var signature=family(job.id);
+            String state=job.conflict?"Conflicting 0.2 mining settings"
+                    :r==null || !r.available()?"Resource unavailable":!job.enabled?"Paused":!online?"Offline":job.state;
             rows.add(new ProductionView.Target(job.id,job.enabled,job.priority,job.progress,goal,r==null?0:r.vramMb(),r==null?0:r.signatureSizeMb(),
-                    count(disks,job.id),recent && job.reservation>0 && goal>0?60.0*job.lastWindowWork/goal:0,state,
-                    job.card,assignedCardName(cpu,job.card),job.cap,plan.shortfall().getOrDefault(job,0)));
+                    disks.stream().filter(DriveEntity::mining).mapToInt(disk->disk.signatures().count(signature)).sum(),
+                    recent && job.reservation>0 && goal>0?60.0*job.lastWindowWork/goal:0,state,
+                    job.card,assignedCardName(cpu,job.card),job.cap,plan.shortfall().getOrDefault(job,0),
+                    definition==null?job.id:definition.name(),definition==null?"":definition.icon(),job.stockLimit));
         }
-        if(!inspect && order!=null){
-            rows.sort(descending?order.reversed():order);
+        if(!inspect){
+            rows.sort((descending?order.reversed():order).thenComparing(familiesFirst));
             rows=new ArrayList<>(rows.subList(start,Math.min(start+ProductionView.Choices.LIMIT,rows.size())));
         }
         boolean mounted=cpu.storageAccessible(actor);
@@ -241,8 +263,7 @@ public final class MiningService {
                     && cpu.mounts.destination(actor,resource.signatureSizeMb())==null;
         });
         var storage=ProductionView.MiningStorage.state(!cpu.formation().drives().isEmpty(),mounted,used,capacity,targetCannotFit);
-        int workCapacity=recent && m.paid>0?m.sampledCapacity:available;
-        return new ProductionView.Mining(rows,start,m.jobs.size(),cards,rated,workCapacity,recent?m.allocated:0,recent?m.paid:0,recent?m.reserved:0,
+        return new ProductionView.Mining(rows,start,listed.size(),cards,rated,available,recent?m.allocated:0,recent?m.paid:0,recent?m.reserved:0,
                 vram,used,capacity,plan.required(),plan.additional(),plan.unplaced(),storage);
     }
 
@@ -291,6 +312,11 @@ public final class MiningService {
         var mining=cpu.mining;
         return mining.sampled>=0 && now>=mining.sampled && now-mining.sampled<=1?mining.paid:0;
     }
+    public static boolean missingProcessor(CpuEntity cpu){
+        for(var job:cpu.mining.jobs.values())if(job.enabled && (job.state.equals("Waiting for assigned card")
+                || job.state.equals("Needs a Graphics Processor or a Matrix Processor")))return true;
+        return false;
+    }
     public record ResourceWait(boolean vram,boolean storage){}
     public static ResourceWait resourceWait(CpuEntity cpu,long now){
         var mining=cpu.mining;
@@ -303,17 +329,18 @@ public final class MiningService {
         }
         return new ResourceWait(vram,storage);
     }
-    public static void tick(AdvancedNetwork network,long now){
-        var cpu=network.cpu();var m=cpu.mining;
-        if(m.jobs.isEmpty()){
-            if(m.sampled>=0){network.workloads().forget(COORDINATOR);m.sampled=-1;}
+    public static void collect(AdvancedNetwork network,long now){
+        var cpu=network.cpu();
+        var mining=cpu.mining;
+        if(mining.jobs.isEmpty()){
+            if(mining.sampled>=0){network.workloads().forget(COORDINATOR);mining.sampled=-1;}
             return;
         }
-        m.paid=0;m.reserved=0;m.allocated=0;m.sampledCapacity=0;m.sampled=now;
+        mining.paid=0;mining.reserved=0;mining.allocated=0;mining.sampled=now;
         var world=(ServerLevel)cpu.getLevel();
         if(!PowerSystem.canRun(world,cpu.getBlockPos())){
-            m.jobs.values().forEach(Target::pause);
-            m.coordinateUntil=Long.MIN_VALUE;
+            for(var job:mining.jobs.values())job.release(cpu,false);
+            mining.coordinateUntil=Long.MIN_VALUE;
             network.workloads().reserve(COORDINATOR,0,Wait.POWER);
             return;
         }
@@ -321,7 +348,7 @@ public final class MiningService {
         boolean partition=cpu.mounts.online(actor) && cpu.mounts.miningPartition();
         var ready=new ArrayList<Context>();
         boolean enabled=false,configured=false;
-        for(var job:m.jobs.values()){
+        for(var job:mining.jobs.values()){
             long window=now/20;
             if(job.window!=window){
                 job.lastWindowWork=job.window==window-1?job.windowWork:0;
@@ -329,13 +356,14 @@ public final class MiningService {
                 job.window=window;
             }
             var resource=resource(job.id);
-            enabled|=job.enabled && (resource==null || !resource.legacy());
+            enabled|=job.enabled;
             configured|=job.enabled && resource!=null && resource.mineable();
             if(!job.enabled)job.state="Paused";
             else if(resource==null || !resource.mineable())job.state="Resource unavailable";
             else if(resource.signatureSizeMb()>SignaturePlatter.CAPACITY)job.state="Signature exceeds platter capacity";
             else if(!partition)job.state="Needs a Mining platter";
-            else if(cpu.mounts.destination(actor,resource.signatureSizeMb())==null)job.state="Mining storage full";
+            else if(atStockLimit(cpu,actor,job))job.state="Stock limit reached";
+            else if(MaterialData.miningDestination(cpu,actor,resource.signatureSizeMb())==null)job.state="Mining storage full";
             else{
                 ready.add(new Context(job,resource));
                 continue;
@@ -347,220 +375,242 @@ public final class MiningService {
             return;
         }
 
-        var cards=new LinkedHashMap<Pos,Card>();
-        var positions=cpu.formation().graphicsControllers().keySet().stream()
-                .sorted(Comparator.comparingInt(Pos::x).thenComparingInt(Pos::y).thenComparingInt(Pos::z)).toList();
-        for(var pos:positions){
-            var node=GraphicsNode.at(world,pos);
-            if(node==null || node.shape()==null || !node.shape().valid() || !node.permitted(actor))continue;
-            var card=new Card(pos,node);
-            cards.put(pos,card);
-            m.sampledCapacity+=card.capacity;
+        // The collector submits only jobs that can coordinate work and access an output platter.
+        var miningCards=new ArrayList<GraphicsNode>();
+        for(var position:cpu.formation().graphicsControllers().keySet()){
+            var card=GraphicsNode.at(world,position);
+            if(card!=null && card.shape()!=null && card.shape().valid() && card.permitted(actor)
+                    && card.effective()>0 && card.shape().vram()>0)miningCards.add(card);
         }
-        // Renew oldest reservations first so shrinking a card only displaces targets that no longer fit.
-        var incumbent=ready.stream().filter(context->context.target().reservation>0)
-                .sorted(Comparator.comparingLong(context->context.target().reservation)).toList();
-        for(var context:incumbent){
-            var job=context.target();
-            var card=cards.get(job.assigned);
-            if(card!=null && context.accepts(card) && card.fits(context)){
-                card.bind(context);
-                if(card.capacity==0){
-                    job.state="Waiting for assigned card";
-                    job.pause();
-                }
-            }else if(card==null && rebuildingCard(world,job.assigned,actor)){
-                job.state="Waiting for assigned card";
-                job.pause();
-            }else job.release(cpu,true);
-        }
-        // Fixed card choices have no alternative pool. Preserve incumbents in either mode.
-        for(var context:ready)if(!context.target().card.isEmpty())m.admit(cpu,context,cards);
-        for(var context:ready)if(context.target().card.isEmpty())m.admit(cpu,context,cards);
-
-        if(cards.values().stream().noneMatch(card->card.capacity>0 && !card.contexts.isEmpty())){
-            network.workloads().reserve(COORDINATOR,0,Wait.TURN);
-            return;
-        }
-        boolean memory=network.reserveProduction(COORDINATOR,4);
-        if(!memory || now>=m.coordinateUntil && network.productionWork(COORDINATOR,1)==0){
+        boolean runnable=ready.stream().anyMatch(context->context.target().progress>=context.resource().miningSteps()
+                || miningCards.stream().anyMatch(card->context.resource().vramMb()<=card.shape().vram()
+                    && (context.target().card.isEmpty() || context.target().card.equals(key(card.shape().controller())))));
+        boolean memory=!runnable || network.reserveProduction(COORDINATOR,COORDINATOR_RAM_MB);
+        if(!runnable)network.workloads().reserve(COORDINATOR,0,Wait.TURN);
+        if(!memory || runnable && now>=mining.coordinateUntil && network.productionWork(COORDINATOR,1)==0){
             for(var context:ready){
-                var job=context.target();
-                var card=cards.get(job.assigned);
-                if(job.reservation==0 || card==null || card.capacity==0)continue;
-                job.state=memory?"Waiting for CPU":"Waiting for RAM";
-                job.pause();
+                context.target().state=memory?"Waiting for CPU":"Waiting for RAM";
+                context.target().release(cpu,false);
             }
-            m.coordinateUntil=Long.MIN_VALUE;
+            mining.coordinateUntil=Long.MIN_VALUE;
             return;
         }
-        if(now>=m.coordinateUntil)m.coordinateUntil=now+20;
-        for(var card:cards.values())if(card.capacity>0 && !card.contexts.isEmpty())m.dispatch(network,card,now,world.getServer().getTickCount());
-        if(m.paid>0)network.workloads().gpuWork(COORDINATOR,m.paid,now);
-        m.cursor++;
-    }
-
-    private static boolean rebuildingCard(ServerLevel world,Pos pos,UUID actor){
-        var block=new net.minecraft.core.BlockPos(pos.x(),pos.y(),pos.z());
-        if(!LoadedWorld.loaded(world,block))return true;
-        var node=GraphicsNode.at(world,pos);
-        return node!=null && node.permitted(actor) && (node.shape()==null || !node.shape().valid());
-    }
-
-    private void admit(CpuEntity cpu,Context context,Map<Pos,Card> cards){
-        var job=context.target();
-        if(job.reservation>0)return;
-        var preferred=cards.get(job.assigned);
-        Card choice=null;
-        boolean foundCard=false,hasCapacity=false,hasOnlineCapacity=false;
-        int required=context.resource().vramMb();
-        for(var card:cards.values()){
-            if(!context.accepts(card))continue;
-            foundCard=true;
-            if(required>card.node.shape().vram())continue;
-            hasCapacity=true;
-            if(card.capacity<=0)continue;
-            hasOnlineCapacity=true;
-            if(card.fits(context)){
-                if(card==preferred){choice=card;break;}
-                if(choice==null || betterCard(card,choice))choice=card;
-            }
-        }
-        if(choice!=null){
-            job.assigned=choice.pos;
-            job.reservation=++reservationSequence;
-            choice.bind(context);
-            cpu.setChanged();
-        }
-        else if(hasOnlineCapacity)job.state="Waiting for "+ComputingResources.memory(required)+" of free VRAM on one card";
-        else if(foundCard && !hasCapacity)job.state="Needs "+ComputingResources.memory(required)+" VRAM on one card";
-        else job.state=job.card.isEmpty()?"Waiting for GPU":"Waiting for assigned card";
-    }
-
-    private static boolean betterCard(Card card,Card other){
-        int throughput=card.capacity*(other.contexts.size()+1);
-        int otherThroughput=other.capacity*(card.contexts.size()+1);
-        return throughput>otherThroughput || throughput==otherThroughput && card.free>other.free;
-    }
-
-    private void dispatch(AdvancedNetwork network,Card card,long now,long tick){
-        var cpu=network.cpu();
-        var contexts=card.contexts;
-        int totalWeight=contexts.stream().mapToInt(Context::weight).sum();
-        int offset=Math.floorMod(cursor,totalWeight),slot=offset,first=0;
-        while(slot>=contexts.get(first).weight())slot-=contexts.get(first++).weight();
-        int budget=card.capacity,unallocated=budget,weights=totalWeight,cardReserved=0;
-        boolean scarce=budget<contexts.size();
-        for(int i=0;i<contexts.size();i++){
-            var context=contexts.get(scarce?i:(first+i)%contexts.size());
+        if(runnable && now>=mining.coordinateUntil)mining.coordinateUntil=now+20;
+        for(var context:ready){
             var job=context.target();
             var resource=context.resource();
-            int weight=context.weight();
-            // At very low clocks, rotate integer rounding without rotating the VRAM reservations.
-            int share=scarce?((totalWeight-weights+weight)*card.capacity+offset)/totalWeight
-                    -((totalWeight-weights)*card.capacity+offset)/totalWeight
-                    :Math.clamp(budget*weight/weights,1,budget-(contexts.size()-i-1));
-            weights-=weight;
-            var disk=cpu.mounts.destination(cpu.ownerId(),resource.signatureSizeMb());
-            if(disk==null){
-                job.state="Mining storage full";
+            if(job.progress>=resource.miningSteps()){
+                mining.finish(network,context);
                 job.release(cpu,false);
                 continue;
             }
-            int perHundred=card.node.shape().rated()*job.cap;
-            int phase=(int)(now%100);
-            int cap=((phase+1)*perHundred)/100-(phase*perHundred)/100;
-            int wanted=Math.min(Math.min(cap,share),Math.max(0,resource.miningSteps()-job.progress));
-            int assigned=Math.min(unallocated,wanted);
-            allocated+=assigned;
-            unallocated-=assigned;
-            int work=wanted==0?0:PowerSystem.requestGpuWork(cpu,card.pos,wanted,0);
-            budget-=work;
-            job.progress+=work;job.windowWork+=work;paid+=work;
-            if(work>0)cpu.setChanged();
-            if(job.progress>=resource.miningSteps()){
-                if(network.productionWork(COORDINATOR,1)==0){
-                    job.state="Waiting for disk write";
-                    job.pause();
-                    continue;
-                }
-                if(disk.signatures().add(job.id,resource.signatureSizeMb())){
-                    disk.signaturesChanged();
-                    cpu.mounts.signatureChanged(disk,job.id);
-                    job.progress=0;
-                    cpu.setChanged();
-                }
-            }
-            if(wanted>0 && work==0){
-                job.state="Waiting for power";
-                job.pause();
-                continue;
-            }
-            cardReserved+=resource.vramMb();
-            job.state=work>0?"Working":share==0?"Waiting for GPU processing capacity":"GPU usage limit";
+            var request=new GpuScheduler.Request(new GpuScheduler.Key(GpuScheduler.Kind.MINING,job.id),position(job.card),
+                    job.assigned,job.priority-1,job.cap,resource.vramMb(),resource.miningSteps()-job.progress);
+            network.gpu().mining(network,request,()->job.enabled && cpu.mounts.online(actor)
+                    && !atStockLimit(cpu,actor,job) && MaterialData.miningDestination(cpu,actor,resource.signatureSizeMb())!=null,
+                    result->mining.applyDispatch(network,context,result,now));
         }
-        if(cardReserved>0)card.node.reserveMiningMemory(tick,cardReserved);
-        reserved+=cardReserved;
     }
 
-    record Setting(String item,boolean enabled,int priority,String card,int cap){}
+    private static Pos position(String card){
+        if(card.isEmpty())return null;
+        String[] xyz=card.split(",");
+        return new Pos(Integer.parseInt(xyz[0]),Integer.parseInt(xyz[1]),Integer.parseInt(xyz[2]));
+    }
+
+    private void applyDispatch(AdvancedNetwork network,Context context,GpuWork.Result result,long now){
+        var cpu=network.cpu();
+        var job=context.target();
+        var resource=context.resource();
+        allocated+=result.granted().units();
+        int work=result.paid().units();
+        if(result.state()!=GpuWork.State.GRANTED){
+            job.state=switch(result.state()){
+                case PROCESSOR -> "Needs a Graphics Processor or a Matrix Processor";
+                case CAPACITY -> "Needs "+ComputingResources.memory(resource.vramMb())+" VRAM on one card";
+                case MEMORY -> "Waiting for "+ComputingResources.memory(resource.vramMb())+" of free VRAM on one card";
+                case THERMAL -> "Waiting for GPU cooling";
+                case POWER -> "Waiting for power";
+                case BLOCKED -> atStockLimit(cpu,cpu.ownerId(),job)?"Stock limit reached":
+                        MaterialData.miningDestination(cpu,cpu.ownerId(),resource.signatureSizeMb())==null
+                                ?"Mining storage full":"Waiting for GPU";
+                default -> job.card.isEmpty()?"Waiting for GPU":"Waiting for assigned card";
+            };
+            job.release(cpu,false);
+            return;
+        }
+        job.assigned=result.card().pos();
+        job.reservation=1;
+        reserved+=resource.vramMb();
+        if(work>0){
+            paid+=work;job.progress+=work;job.windowWork+=work;
+            network.workloads().gpuWork(COORDINATOR,result.paid().energyQuarters(),now);
+            cpu.setChanged();
+        }
+        if(job.progress>=resource.miningSteps()){finish(network,context);return;}
+        job.state=work>0?"Working":"Waiting for GPU processing capacity";
+    }
+
+    private void finish(AdvancedNetwork network,Context context){
+        var cpu=network.cpu();
+        var job=context.target();
+        var resource=context.resource();
+        if(atStockLimit(cpu,cpu.ownerId(),job)){job.state="Stock limit reached";return;}
+        var disk=MaterialData.miningDestination(cpu,cpu.ownerId(),resource.signatureSizeMb());
+        if(disk==null){job.state="Mining storage full";return;}
+        if(network.productionWork(COORDINATOR,1)==0){job.state="Waiting for disk write";return;}
+        if(disk.signatures().add(family(job.id),resource.signatureSizeMb())){
+            disk.signaturesChanged();
+            net.sprocketgames.mainframe.hardware.MainframeMilestones.award((ServerLevel)cpu.getLevel(),cpu.ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.NUMBER_CRUNCHER);
+            cpu.mounts.signatureChanged(disk,null);
+            job.progress=0;job.state="Working";
+            cpu.setChanged();
+        }
+    }
+
+    private static boolean atStockLimit(CpuEntity cpu,UUID actor,Target job){
+        return job.stockLimit>0 && MaterialData.count(cpu,actor,family(job.id))>=job.stockLimit;
+    }
+
+
+    record Setting(String item,boolean enabled,int priority,String card,int cap,boolean conflict,int stockLimit){
+        Setting(String item,boolean enabled,int priority,String card,int cap,boolean conflict){
+            this(item,enabled,priority,card,cap,conflict,0);
+        }
+    }
+
     List<Setting> settings(){
         if(unreadable!=null)throw new IllegalArgumentException("Unreadable mining settings");
-        return jobs.values().stream().map(j->new Setting(j.id,j.enabled,j.priority,j.card,j.cap)).toList();
+        return jobs.values().stream().map(MiningService::setting).toList();
     }
-    static MiningService configured(List<Setting> settings){
+
+    private static Setting setting(Target job){
+        return new Setting(job.id,job.enabled,job.priority,job.card,job.cap,job.conflict,job.stockLimit);
+    }
+
+    List<MiningUpgrade.Note> upgradeNotes(){return upgradeNotes;}
+    boolean upgraded(){return upgraded;}
+
+    static MiningService configured(List<Setting> settings,List<MiningUpgrade.Note> notes,boolean legacy){
         if(settings.size()>MAX_TARGETS)throw new IllegalArgumentException("Too many mining targets");
         var mining=new MiningService();
-        for(var setting:settings){
-            if(setting.item()==null || setting.item().length()>256 || !MiningPlatform.id(setting.item()).toString().equals(setting.item()) || setting.card()==null || setting.priority()<0 || setting.priority()>2
-                    || setting.cap()<1 || setting.cap()>100)throw new IllegalArgumentException("Invalid mining target");
-            if(!setting.card().isEmpty()){
-                String[] xyz=setting.card().split(",",-1);
-                if(xyz.length!=3 || setting.card().length()>64)throw new IllegalArgumentException("Invalid card binding");
-                for(String coordinate:xyz)Integer.parseInt(coordinate);
-            }
-            var job=new Target(setting.item());
-            job.enabled=setting.enabled();job.priority=setting.priority();job.card=setting.card();job.cap=setting.cap();
-            if(mining.jobs.putIfAbsent(job.id,job)!=null)throw new IllegalArgumentException("Repeated mining target");
-        }
+        settings.forEach(mining::add);
+        if(legacy)mining.applyUpgrade();
+        else mining.upgradeNotes=notes;
         return mining;
     }
+
+    static void validate(Setting setting){
+        if(setting.item().length()>256 || !MiningPlatform.id(setting.item()).toString().equals(setting.item())
+                || setting.priority()<1 || setting.priority()>9 || setting.cap()<1 || setting.cap()>100
+                || setting.enabled() && setting.conflict() || setting.stockLimit()<0 || setting.stockLimit()>1_000_000)
+            throw new IllegalArgumentException("Invalid mining target");
+        if(!setting.card().isEmpty()){
+            String[] xyz=setting.card().split(",",-1);
+            if(xyz.length!=3 || setting.card().length()>64)throw new IllegalArgumentException("Invalid card binding");
+            for(String coordinate:xyz)Integer.parseInt(coordinate);
+        }
+    }
+
+    private Target add(Setting setting){
+        validate(setting);
+        var job=new Target(setting.item());
+        job.enabled=setting.enabled();job.priority=setting.priority();job.card=setting.card();
+        job.cap=setting.cap();job.conflict=setting.conflict();job.stockLimit=setting.stockLimit();
+        if(jobs.putIfAbsent(job.id,job)!=null)throw new IllegalArgumentException("Repeated mining target");
+        return job;
+    }
+
+    private void applyUpgrade(){
+        var migration=MiningUpgrade.migrate(jobs.values().stream()
+                .map(job->new MiningUpgrade.Note("",setting(job),job.progress,false)).toList());
+        jobs.clear();
+        migration.settings().forEach(this::add);
+        upgradeNotes=migration.notes();
+        upgraded=true;
+    }
+
+    void upgrade(CpuEntity cpu){
+        if(oldCheckpoint==null)return;
+        applyUpgrade();
+        oldCheckpoint=null;
+        cpu.setChanged();
+    }
+
+    void retainWorldState(MiningService previous){
+        upgraded|=previous.upgraded;
+        var notes=new LinkedHashSet<>(previous.upgradeNotes);
+        for(var note:upgradeNotes){
+            if(notes.size()>=MiningUpgrade.MAX_NOTES)break;
+            if(note.work()==0 && notes.stream().anyMatch(old->old.family().equals(note.family())
+                    && old.old().equals(note.old()) && old.conflict()==note.conflict()))continue;
+            notes.add(note);
+        }
+        upgradeNotes=List.copyOf(notes);
+        for(var target:jobs.values()){
+            var old=previous.jobs.get(target.id);
+            if(old!=null)target.progress=old.progress;
+        }
+    }
+
     byte[] save(){
         if(unreadable!=null)return unreadable;
+        if(oldCheckpoint!=null)return oldCheckpoint;
         try{
             var bytes=new ByteArrayOutputStream();
             try(var out=new DataOutputStream(bytes)){
-                out.writeInt(2);out.writeInt(cursor);out.writeInt(jobs.size());
+                out.writeInt(5);out.writeInt(cursor);out.writeInt(jobs.size());
                 for(var j:jobs.values()){
-                    out.writeUTF(j.id);out.writeBoolean(j.enabled);out.writeByte(j.priority);out.writeInt(j.progress);out.writeUTF(j.card);out.writeByte(j.cap);
-                    out.writeBoolean(j.assigned!=null);
+                    out.writeUTF(j.id);out.writeBoolean(j.enabled);out.writeByte(j.priority);out.writeInt(j.progress);
+                    out.writeUTF(j.card);out.writeByte(j.cap);out.writeBoolean(j.assigned!=null);
                     if(j.assigned!=null){
                         out.writeInt(j.assigned.x());out.writeInt(j.assigned.y());out.writeInt(j.assigned.z());out.writeLong(j.reservation);
                     }
+                    out.writeBoolean(j.conflict);out.writeInt(j.stockLimit);
                 }
+                out.writeBoolean(upgraded);
+                MiningUpgrade.writeNotes(out,upgradeNotes,false);
             }
             return bytes.toByteArray();
         }catch(IOException e){throw new IllegalStateException(e);}
     }
+
     void load(byte[] bytes){
-        jobs.clear();unreadable=null;reservationSequence=0;
+        jobs.clear();unreadable=null;oldCheckpoint=null;upgraded=false;upgradeNotes=List.of();
         if(bytes.length==0)return;
         try(var in=new DataInputStream(new ByteArrayInputStream(bytes))){
             int version=in.readInt();
-            if(version!=1 && version!=2)throw new IOException();
+            if(version<1 || version>5)throw new IOException("Unknown mining checkpoint version");
             cursor=in.readInt();int n=in.readInt();
-            if(n<0 || n>MAX_TARGETS)throw new IOException();
+            if(n<0 || n>MAX_TARGETS)throw new IOException("Invalid mining job count");
             for(int i=0;i<n;i++){
-                var j=new Target(in.readUTF());j.enabled=in.readBoolean();j.priority=in.readByte();j.progress=in.readInt();j.card=in.readUTF();j.cap=in.readByte();
-                if(version==2 && in.readBoolean()){
-                    j.assigned=new Pos(in.readInt(),in.readInt(),in.readInt());
-                    j.reservation=in.readLong();
-                    if(j.reservation<0 || j.reservation==Long.MAX_VALUE)throw new IOException();
-                    reservationSequence=Math.max(reservationSequence,j.reservation);
+                String id=in.readUTF();
+                boolean enabled=in.readBoolean();
+                int priority=MiningUpgrade.readPriority(in,version<5),progress=in.readInt();
+                String card=in.readUTF();
+                int cap=in.readUnsignedByte();
+                Pos assigned=null;
+                long reservation=0;
+                if(version>=2 && in.readBoolean()){
+                    assigned=new Pos(in.readInt(),in.readInt(),in.readInt());
+                    reservation=in.readLong();
                 }
-                if(j.id.length()>256 || j.card.length()>64 || j.priority<0 || j.priority>2 || j.progress<0 || j.cap<1 || j.cap>100 || jobs.put(j.id,j)!=null)throw new IOException();
+                var job=add(new Setting(id,enabled,priority,card,cap,version>=3 && in.readBoolean(),version>=4?in.readInt():0));
+                if(progress<0 || reservation<0 || reservation==Long.MAX_VALUE)throw new IOException("Invalid mining progress");
+                job.progress=progress;
+                if(version>=3){
+                    job.assigned=assigned;
+                }
             }
-            if(in.available()!=0)throw new IOException();
-        }catch(IOException e){jobs.clear();unreadable=bytes;com.mojang.logging.LogUtils.getLogger().error("Unreadable mining checkpoints",e);}
+            if(version>=3){
+                upgraded=in.readBoolean();
+                upgradeNotes=MiningUpgrade.readNotes(in,false,version<5);
+            }
+            if(in.available()!=0)throw new IOException("Unexpected trailing mining checkpoint");
+            if(version<3)oldCheckpoint=bytes;
+        }catch(IOException | RuntimeException e){
+            jobs.clear();unreadable=bytes;
+            com.mojang.logging.LogUtils.getLogger().error("Unreadable mining checkpoints",e);
+        }
     }
 }

@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.sprocketgames.mainframe.hardware.MachineMenu;
+import net.sprocketgames.mainframe.runtime.AccessPolicy;
 
 public class DeviceBlock extends Block implements EntityBlock,MachineMenu {
     public DeviceBlock(Properties properties) { super(properties); }
@@ -36,12 +37,12 @@ public class DeviceBlock extends Block implements EntityBlock,MachineMenu {
 
     @Override public boolean hasMachineMenu(BlockState state){return state.is(Mainframe.COMPUTER.get()) || state.is(Mainframe.INTERFACE.get());}
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer server) {
-        if(state.is(Mainframe.INTERFACE.get())){
-            net.sprocketgames.mainframe.runtime.PeripheralConfig.openInterface(server,level,pos,null);
-            return;
-        }
-        if (level.getBlockEntity(pos) instanceof DeviceEntity device
-                && device.permits(server.getUUID())){
+        try(var access=AccessPolicy.interaction(server)){
+            if(state.is(Mainframe.INTERFACE.get())){
+                net.sprocketgames.mainframe.runtime.PeripheralConfig.openInterface(server,level,pos,null);
+                return;
+            }
+            if (!(level.getBlockEntity(pos) instanceof DeviceEntity device) || !device.permits(server.getUUID()))return;
             var route=ComputerService.route(device);
             int initialReading=ComputerMenu.initialReading(device,server,route);
             var initialStatus=ComputerMenu.initialSnapshot(device,server,route);

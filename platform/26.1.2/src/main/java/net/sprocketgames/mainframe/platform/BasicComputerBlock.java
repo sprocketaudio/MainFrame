@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.platform;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
@@ -30,6 +31,6 @@ final class BasicComputerBlock extends DeviceBlock {
     }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,net.minecraft.world.level.BlockGetter level,
             net.minecraft.core.BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context) {
-        return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.COMPUTER;
+        return ModelShapes.of(state);
     }
 }

@@ -2,12 +2,25 @@ package net.sprocketgames.mainframe.core;
 
 import java.util.function.Function;
 import java.util.function.BiPredicate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /** Bounded topology reconstructed from block identities and saved facing states. */
 public final class AttachmentTopology {
-    public enum Kind { HOST, CONNECTOR, THERMAL, RESONANCE, REAGENT }
+    public static final int MAX_CONNECTORS=16;
+    public enum Kind {
+        HOST(""), CONNECTOR("attachment_connector"), THERMAL("thermal_regulator"), RESONANCE("resonance_controller"),
+        REAGENT("reagent_injector"), COMPRESSION("compression_unit"), FIELD("field_modulator"),
+        DIMENSIONAL("dimensional_transposer");
+        public final String id;
+        Kind(String id){this.id=id;}
+    }
     public record Part(Kind kind, int front) {}
-    public record Connection<P>(P host, P connector) {}
+    public record Connection<P>(P host,List<P> connectors) {
+        public P connector(){return connectors.isEmpty()?null:connectors.getFirst();}
+    }
     @FunctionalInterface public interface Step<P> { P apply(P pos, int face); }
 
     private AttachmentTopology() {}
@@ -16,20 +29,28 @@ public final class AttachmentTopology {
                                             BiPredicate<P,Kind> supports) {
         Part source = read.apply(pos);
         if (source == null) return null;
-        if (source.kind == Kind.HOST) return new Connection<>(pos, null);
-        P next = step.apply(pos, source.front);
-        Part peer = read.apply(next);
-        if (peer == null) return null;
-        if (peer.kind == Kind.HOST && source.front == peer.front
-                && (source.kind == Kind.CONNECTOR || supports.test(next, source.kind))) {
-            return new Connection<>(next, source.kind == Kind.CONNECTOR ? pos : null);
+        if (source.kind == Kind.HOST) return new Connection<>(pos,List.of());
+        List<P> path=new ArrayList<>();
+        Set<P> seen=new HashSet<>();
+        seen.add(pos);
+        P current=pos;
+        Part part=source;
+        while(true){
+            if(part.kind==Kind.CONNECTOR){
+                if(path.size()==MAX_CONNECTORS)return null;
+                path.add(current);
+            }
+            P next=step.apply(current,part.front);
+            if(!seen.add(next))return null;
+            Part peer=read.apply(next);
+            if(peer==null)return null;
+            if(peer.kind==Kind.HOST)return part.front==peer.front
+                    && (source.kind==Kind.CONNECTOR || supports.test(next,source.kind))
+                    ?new Connection<>(next,List.copyOf(path)):null;
+            if(peer.kind!=Kind.CONNECTOR || (part.front^1)==peer.front)return null;
+            current=next;
+            part=peer;
         }
-        if (source.kind == Kind.CONNECTOR || peer.kind != Kind.CONNECTOR
-                || (source.front ^ 1) == peer.front) return null;
-        P root = step.apply(next, peer.front);
-        Part host = read.apply(root);
-        return host != null && host.kind == Kind.HOST && host.front == peer.front && supports.test(root, source.kind)
-                ? new Connection<>(root, next) : null;
     }
 
     public static <P> boolean exposed(P pos, int face, Function<P,Part> read, Step<P> step) {

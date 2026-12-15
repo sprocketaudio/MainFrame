@@ -25,6 +25,8 @@ final class CableRemotePreview {
         static Target of(WireMap.Port socket,CableGeometry.Pin pin,CableKind kind) {
             if(socket!=null)return new Target(socket.pos(),socket.index(),null,null);
             if(pin==null)return null;
+            if(GuidedRoute.placing(pin))return new Target(BlockPos.containing(pin.position()).relative(pin.face().getOpposite()),-1,pin.face(),pin.position());
+            if(GuidedRoute.guided(pin))return new Target(BlockPos.containing(pin.position()),-1,pin.face(),pin.position());
             var inside=pin.position().subtract(PortGeometry.normal(pin.face()).scale(kind.radius+.014));
             return new Target(BlockPos.containing(inside),-1,pin.face(),pin.position());
         }
@@ -53,13 +55,33 @@ final class CableRemotePreview {
             b.writeUtf(plan.error(),24);b.writeDouble(plan.length());
             b.writeBoolean(plan.blocked()!=null);
             if(plan.blocked()!=null){b.writeBlockPos(plan.blocked());b.writeVarInt(plan.blockedSegment());}
-            b.writeVarInt(plan.points().size());for(var p:plan.points())WireView.Span.put(b,p);
+            b.writeVarInt(plan.visible().size());
+            for(var run:plan.visible().isEmpty()?List.of(plan.points()):plan.visible()){
+                b.writeVarInt(run.size());
+                for(var p:run)WireView.Span.put(b,p);
+            }
         },b->{
             var token=b.readUUID();int serial=b.readInt();var error=b.readUtf(24);double length=b.readDouble();
             BlockPos blocked=b.readBoolean()?b.readBlockPos():null;int segment=blocked==null?-1:b.readVarInt();
-            int count=b.readVarInt();if(count<0 || count>CableGeometry.MAX_POINTS)throw new IllegalArgumentException("Invalid route");
-            var points=new ArrayList<Vec3>(count);for(int i=0;i<count;i++)points.add(WireView.Span.take(b));
-            return new Reply(token,serial,new CableGeometry.Plan(List.copyOf(points),length,blocked,segment,error,List.of()));
+            int pieces=b.readVarInt();
+            if(pieces<0 || pieces>CableDraft.MAX_PINS+1)throw new IllegalArgumentException("Invalid tray run count");
+            var visible=new ArrayList<List<Vec3>>(pieces);
+            var points=new ArrayList<Vec3>();
+            int limit=CableGeometry.MAX_POINTS+10*pieces;
+            for(int part=0;part<Math.max(1,pieces);part++){
+                int count=b.readVarInt();
+                if(count<0 || count>limit)throw new IllegalArgumentException("Invalid route");
+                limit-=count;
+                var run=new ArrayList<Vec3>(count);
+                for(int i=0;i<count;i++)run.add(WireView.Span.take(b));
+                if(pieces==0)points=run;
+                else if(!run.isEmpty()){
+                    visible.add(List.copyOf(run));
+                    if(points.isEmpty())points.add(run.getFirst());
+                    if(part==pieces-1)points.add(run.getLast());
+                }
+            }
+            return new Reply(token,serial,new CableGeometry.Plan(List.copyOf(points),length,blocked,segment,error,List.of(),List.copyOf(visible)));
         });
         public Type<Reply> type(){return TYPE;}
     }
@@ -70,6 +92,11 @@ final class CableRemotePreview {
     }
     static void logout(UUID actor){lastRequest.remove(actor);}
     private static void request(ServerPlayer actor,Ask ask) {
+        try(var access=AccessPolicy.interaction(actor)){
+            preview(actor,ask);
+        }
+    }
+    private static void preview(ServerPlayer actor,Ask ask) {
         var hand=CableDraft.hand(actor);
         if(hand==null || actor.isSpectator())return;
         var draft=CableDraft.active(actor,actor.getItemInHand(hand));
@@ -85,11 +112,12 @@ final class CableRemotePreview {
         CableGeometry.Pin pin=null;
         if(dest!=null){if(dest.index()!=t.port)return;}
         else {
-            if(t.port!=-1 || t.face!=hit.getDirection() || CableRoutes.endpoint(state,CableRoutes.Domain.NETWORK)
+            if(t.port!=-1 || CableRoutes.endpoint(state,CableRoutes.Domain.NETWORK)
                     || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY) || PowerSockets.endpoint(state) || kind.patch())return;
-            var actual=CableGeometry.pin(hit,kind);
+            var actual=GuidedRoute.target(world,hit,draft,kind,actor.getOffhandItem());
+            if(t.face!=actual.face())return;
             if(!(actual.position().distanceToSqr(t.point)<=.04))return;
-            pin=new CableGeometry.Pin(t.point,t.face);
+            pin=GuidedRoute.guided(actual)?actual:new CableGeometry.Pin(t.point,t.face);
         }
         if(!allowed(actor,world,draft,t.block) || !allowed(actor,world,draft,draft.start().pos()))return;
         var plan=CableGeometry.plan(world,draft,dest,pin);

@@ -36,14 +36,14 @@ public final class PortEditor {
         if(network.linked())return network.linkedPort(binding,actor);
         var position = network.actuators().get(binding);
         if (position == null || !(level.getBlockEntity(position) instanceof WiredDevice peripheral)
-                || !binding.equals(peripheral.deviceId()) || !AccessPolicy.teammate(peripheral.ownerId(),actor)) return null;
+                || !binding.equals(peripheral.deviceId()) || !AccessPolicy.canUse(peripheral.ownerId(),actor)) return null;
         for (var pos : network.positions()) if (!AccessPolicy.allowed(level,pos,actor)) return null;
         var attachment=level.getBlockState(position);
         if (!attachment.hasProperty(BlockStateProperties.FACING)) return null;
         Direction face = attachment.getValue(BlockStateProperties.FACING);
         var target = position.relative(face.getOpposite());
         if (!AccessPolicy.allowed(level,target,actor) || !level.getBlockState(target).is(interfaceBlock)
-                || !(level.getBlockEntity(target) instanceof ConfiguredPort port) || !AccessPolicy.teammate(port.ownerId(),actor)) return null;
+                || !(level.getBlockEntity(target) instanceof ConfiguredPort port) || !AccessPolicy.canUse(port.ownerId(),actor)) return null;
         var destination = target.relative(level.getBlockState(target).getValue(BlockStateProperties.FACING).getOpposite());
         return AccessPolicy.allowed(level,destination,actor) && port.permitsDestination(actor) ? port : null;
     }

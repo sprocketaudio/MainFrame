@@ -22,6 +22,13 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
                        int arrays,int range,boolean quantum,int fins,int coolantPorts,int waterUsed,int platterCount,
                        int usedMemoryMb,int availableMemoryMb,int ramPaused, Map<Service,Integer> memoryReservations,StorageUsage storage,java.util.List<net.sprocketgames.mainframe.hardware.display.GraphicsNode.Reading> cards,
                        HardwareAssemblies.Page assemblies,HardwareAlerts alerts,PowerSystem.Meter powerMeter){
+    double ratedDemand(){
+        if(cards.size()!=gpus)return Double.NaN;
+        double total=net.sprocketgames.mainframe.core.WorkEnergy.ratedCpu(normalBudget,banks);
+        for(var card:cards)total+=net.sprocketgames.mainframe.core.GraphicsCard.Processor.STANDARD.fullLoad()*card.processors()
+                +net.sprocketgames.mainframe.core.GraphicsCard.Processor.MATRIX.fullLoad()*card.matrixProcessors();
+        return total;
+    }
     int gpuWork(){return cards.stream().mapToInt(card->card.used()).sum();}
     int gpuCapacity(){return cards.stream().mapToInt(card->card.effective()).sum();}
     int thermallyLostGpuCapacity(){return cards.stream().filter(c->c.thermalLimited()).mapToInt(c->Math.max(0,c.rated()-c.effective())).sum();}

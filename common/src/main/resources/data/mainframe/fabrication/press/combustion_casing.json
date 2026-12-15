@@ -1,0 +1,22 @@
+{
+  "machine": "industrial_press",
+  "work": 960,
+  "ingredients": [
+    {
+      "item": "mainframe:cinderglass",
+      "count": 1
+    },
+    {
+      "item": "mainframe:conductive_plate",
+      "count": 2
+    },
+    {
+      "item": "mainframe:hardware_casing",
+      "count": 4
+    }
+  ],
+  "result": {
+    "item": "mainframe:combustion_casing",
+    "count": 4
+  }
+}

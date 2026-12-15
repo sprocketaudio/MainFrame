@@ -25,7 +25,7 @@ record HardwareAlerts(Map<Category,Severity> faults, Map<Reading,Severity> readi
         STORAGE_READINGS(Category.STORAGE), MINING_STORAGE(Category.STORAGE),
         GPU_TEMPERATURE(Category.GRAPHICS), GPU_MEMORY(Category.GRAPHICS), GPU_DISPLAYS(Category.GRAPHICS),
         NETWORK_ADDRESSES(Category.NETWORKING), NETWORK_ROUTE(Category.NETWORKING),
-        COOLANT_FLOW(Category.COOLING);
+        COOLANT_FLOW(Category.COOLING), GPU_POWER(Category.GRAPHICS);
         final Category category;
         Reading(Category category){this.category=category;}
     }
@@ -40,6 +40,11 @@ record HardwareAlerts(Map<Category,Severity> faults, Map<Reading,Severity> readi
 
     static Severity graphicsThermal(GraphicsNode.Reading card){
         return HardwareDiagnosis.thermal(card.trip(),card.thermalLimited());
+    }
+    static void graphicsLimits(List<GraphicsNode.Reading> cards,Map<Reading,Severity> readings){
+        if(cards.stream().anyMatch(GraphicsNode.Reading::powerLimited))readings.put(Reading.GPU_POWER,Severity.WARNING);
+        var gpuHeat=cards.stream().map(HardwareAlerts::graphicsThermal).reduce(Severity.NORMAL,Severity::highest);
+        if(gpuHeat!=Severity.NORMAL)readings.put(Reading.GPU_TEMPERATURE,gpuHeat);
     }
     static HardwareAlerts read(CpuEntity cpu,UUID actor,AdvancedNetwork network,PowerSystem.Status power,
                                PowerSystem.Meter powerMeter,List<GraphicsNode.Reading> cards,DisplaySystem.Usage displays,
@@ -64,12 +69,11 @@ record HardwareAlerts(Map<Category,Severity> faults, Map<Reading,Severity> readi
         }
         if(cpuWaiting>0)readings.put(Reading.CPU_QUEUE,Severity.WARNING);
         if(ramPaused>0)readings.put(Reading.RAM_QUEUE,Severity.WARNING);
-        if(powerMeter.deficit())readings.put(Reading.POWER_SUPPLY,Severity.WARNING);
+        if(powerMeter.deficit() || powerMeter.batteryAssist())readings.put(Reading.POWER_SUPPLY,Severity.WARNING);
         var mining=MiningService.resourceWait(cpu,cpu.getLevel().getGameTime());
         if(mining.storage())readings.put(Reading.MINING_STORAGE,Severity.WARNING);
         if(mining.vram())readings.put(Reading.GPU_MEMORY,Severity.WARNING);
-        var gpuHeat=cards.stream().map(HardwareAlerts::graphicsThermal).reduce(Severity.NORMAL,Severity::highest);
-        if(gpuHeat!=Severity.NORMAL)readings.put(Reading.GPU_TEMPERATURE,gpuHeat);
+        graphicsLimits(cards,readings);
         String displayFault=DisplaySystem.connectionFault(cpu,actor);
         if(displayFault!=null || displays.waiting()>0)readings.put(Reading.GPU_DISPLAYS,Severity.WARNING);
 

@@ -11,7 +11,7 @@
       "item": "minecraft:copper_block"
     },
     "G": {
-      "item": "minecraft:gold_ingot"
+      "item": "mainframe:power_regulator"
     },
     "P": {
       "item": "mainframe:conductive_plate"

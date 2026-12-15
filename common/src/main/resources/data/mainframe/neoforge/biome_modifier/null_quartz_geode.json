@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_end",
+  "features": "mainframe:null_quartz_geode",
+  "step": "underground_ores"
+}

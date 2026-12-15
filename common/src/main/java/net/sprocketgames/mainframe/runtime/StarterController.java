@@ -18,6 +18,10 @@ public final class StarterController {
     public boolean keepState;
     private int lastSignal;
 
+    public int signal(StarterRule.Result result,ControlEndpoint target){
+        if(result==StarterRule.Result.ON && target instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity)return 15;
+        return signal(result);
+    }
     public int signal(StarterRule.Result result){
         return switch(result){
             case ON -> signalStrength;

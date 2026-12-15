@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.sprocketgames.mainframe.core.PowerFanout;
+import java.util.function.ToIntBiFunction;
 
 record NativeDistributor(ServerLevel world, BlockPos pos, Direction input) implements IEnergyStorage {
     static void capabilities(RegisterCapabilitiesEvent event) {
@@ -16,10 +18,11 @@ record NativeDistributor(ServerLevel world, BlockPos pos, Direction input) imple
 
     @Override
     public int receiveEnergy(int amount, boolean simulate) {
-        return PowerSockets.distribute(world, pos, input, amount, (end, remaining) -> {
+        ToIntBiFunction<PowerSockets.Recipient,Integer> sink = (end, remaining) -> {
             var target = world.getCapability(Capabilities.EnergyStorage.BLOCK, end.pos(), end.side());
             return target == null || !target.canReceive() ? 0 : target.receiveEnergy(remaining, simulate);
-        });
+        };
+        return PowerSockets.distribute(world, pos, input, amount, simulate ? PowerFanout.simulated(sink) : sink);
     }
 
     @Override public int extractEnergy(int amount, boolean simulate) { return 0; }

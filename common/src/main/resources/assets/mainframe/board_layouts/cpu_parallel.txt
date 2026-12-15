@@ -1,0 +1,28 @@
+# x y z  stage  block  [block properties]
+0 0 0 CPU hardware_connector
+0 0 1 CPU hardware_casing
+0 0 2 CPU hardware_connector
+0 1 0 CPU hardware_casing
+0 1 1 CPU processor
+0 1 2 CPU hardware_casing
+0 2 0 CPU hardware_casing
+0 2 1 CPU parallel_unit
+0 2 2 CPU hardware_casing
+1 0 0 CPU hardware_casing
+1 0 1 CPU processor
+1 0 2 CPU hardware_casing
+1 1 0 CPU+COOLING coolant_port facing=north
+1 1 1 CPU+COOLING coolant_pipe
+1 1 2 CPU+COOLING coolant_port facing=south
+1 2 0 CPU hardware_casing
+1 2 1 CPU processor
+1 2 2 CPU cpu_control
+2 0 0 CPU hardware_connector
+2 0 1 CPU hardware_connector
+2 0 2 CPU hardware_connector
+2 1 0 CPU hardware_casing
+2 1 1 CPU processor
+2 1 2 CPU hardware_casing
+2 2 0 CPU hardware_casing
+2 2 1 CPU parallel_unit
+2 2 2 CPU hardware_casing

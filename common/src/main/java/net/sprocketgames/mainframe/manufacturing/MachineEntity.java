@@ -23,7 +23,7 @@ import net.sprocketgames.mainframe.hardware.*;
 import net.sprocketgames.mainframe.runtime.*;
 import net.sprocketgames.mainframe.terminal.ProductionView;
 
-public abstract class MachineEntity extends BlockEntity implements WiredDevice {
+public abstract class MachineEntity extends BlockEntity implements WiredDevice,ControlEndpoint {
     public enum Face { FRONT, LEFT, RIGHT, TOP, BOTTOM }
     public enum Mode { INPUT, OUTPUT, BOTH, DISABLED }
     static final class Job {
@@ -48,6 +48,11 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             }
         }
         transient String status="Waiting for CPU";
+        transient ItemStack blockedResult;
+        void waiting(String reason,ItemStack expected){
+            status=reason;
+            if("Output full".equals(reason))blockedResult=expected;
+        }
         transient ItemStack input=ItemStack.EMPTY,output=ItemStack.EMPTY;
         transient ItemStack second=ItemStack.EMPTY,third=ItemStack.EMPTY;
         ItemStack ingredient(int index){return switch(index){case 0 -> input;case 1 -> second;case 2 -> third;default -> ItemStack.EMPTY;};}
@@ -79,6 +84,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         boolean cpuLimited;
         int cpuPercent=100;
         int turn,phase,exportCursor;
+        MaterialSynthesis.Saved synthesis;
     }
     public record Snapshot(String config,List<ItemStack> stacks){
         static final Codec<Snapshot> CODEC=RecordCodecBuilder.create(i->i.group(
@@ -91,16 +97,22 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     final boolean furnace;
     final boolean extractor;
     final MachineKind kind;
+    final MaterialSynthesis synthesiser;
     CompoundTag unreadable;
     private final AddressBook book=new AddressBook();
     private final DeviceLinks links=new DeviceLinks();
-    private long lastVisit=Long.MIN_VALUE;
+    final ProductionMonitor monitor=new ProductionMonitor();
+    private long lastVisit=Long.MIN_VALUE, lastService=Long.MIN_VALUE;
     private long lastProductive=Long.MIN_VALUE;
+    private BlockPos activeResonator;
+    private long lastResonance;
     String host="";
     protected MachineEntity(BlockEntityType<?> type,BlockPos pos,BlockState state){
         super(type,pos,state);
         var block=(MachineBlock)state.getBlock();
         kind=block.kind;furnace=kind.recovery();extractor=kind==MachineKind.EXTRACTOR;
+        synthesiser=kind==MachineKind.SYNTHESISER?new MaterialSynthesis(this):null;
+        if(synthesiser!=null)settings.synthesis=new MaterialSynthesis.Saved();
     }
     public UUID deviceId(){return settings.id;}
     public UUID ownerId(){return settings.owner;}
@@ -110,10 +122,46 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     public String type(){return kind.id;}
     public boolean supportsBasicComputer(){return kind.basic();}
     public String configuredName(){return settings.customName==null?"":settings.customName;}
+    @Override public boolean inspectionVisible(UUID actor){return allowed(actor);}
+    @Override public boolean canAct(UUID actor){return allowed(actor) && AdvancedNetwork.operating(this);}
+    @Override public Set<StarterRule.Input> measurements(UUID actor){
+        return allowed(actor)?ProductionMonitor.inputs(synthesiser!=null):Set.of();
+    }
+    @Override public StarterRule.Reading readMeasurement(UUID actor,StarterRule.Input input){
+        return readMeasurement(actor,input,"");
+    }
+    @Override public StarterRule.Reading readMeasurement(UUID actor,StarterRule.Input input,String resource){
+        if(!measurements(actor).contains(input) || !resource.isEmpty() && !input.selectable() ||
+                !AdvancedNetwork.operating(this))return StarterRule.Reading.missing();
+        long count=productionReading(input,resource,actor);
+        return count<0?StarterRule.Reading.missing():StarterRule.Reading.of(count,level.getGameTime());
+    }
+    @Override public boolean controlOutput(UUID actor,UUID host,boolean enabled){
+        return command(actor,host,enabled,false);
+    }
+    @Override public boolean manualOutput(UUID actor,UUID host,boolean enabled){
+        return command(actor,host,enabled,true);
+    }
+    private boolean command(UUID actor,UUID id,boolean enabled,boolean manual){
+        var host=AdvancedNetwork.manufacturingHost(this,actor);
+        if(host==null || !host.supervises(this,id))return false;
+        monitor.command(id,enabled,manual);
+        return true;
+    }
+    public boolean controlRecipe(UUID actor,UUID id,String key,boolean permit){
+        var host=AdvancedNetwork.manufacturingHost(this,actor);
+        if(host==null || !host.supervises(this,id))return false;
+        monitor.commandRecipe(id,key,permit);
+        return true;
+    }
+    public void releaseRecipe(UUID host,String key){monitor.releaseRecipe(host,key);}
+    @Override public int inspectionSignal(){return monitor.paused()?0:15;}
+    @Override public void releaseOutput(UUID host){monitor.release(host);}
+    public boolean productionPaused(){return monitor.paused();}
+    String pauseState(){return monitor.manualPause()?"Manual hold":"Automation paused";}
+
     public int activeProductionJobs(){
-        int count=0;
-        for(var job:settings.jobs)if(job!=null && state(job).equals("Working"))count++;
-        return count;
+        return level==null?0:(int)monitor.work(level.getGameTime(),StarterRule.Input.MANUFACTURING_WORKING);
     }
     public String displayName(CpuEntity cpu){
         if(settings.customName!=null)return settings.customName;
@@ -135,7 +183,8 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     }
     public boolean allowed(UUID actor){
         return unreadable==null && level instanceof ServerLevel w && !isRemoved() && LoadedWorld.blockEntity(w,worldPosition)==this
-                && AccessPolicy.teammate(ownerId(),actor) && AccessPolicy.allowed(w,worldPosition,actor) && AccessPolicy.allowed(w,worldPosition,ownerId());
+                && AccessPolicy.canUse(ownerId(),actor) && AccessPolicy.allowed(w,worldPosition,actor)
+                && AccessPolicy.automationAllowed(w,worldPosition,ownerId());
     }
     @Override public void onLoad(){
         super.onLoad();
@@ -145,6 +194,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         }
     }
     @Override public void setRemoved() {
+        monitor.reset();
         if (level instanceof ServerLevel) net.sprocketgames.mainframe.hardware.SnowMelt.forget(this);
         super.setRemoved();
     }
@@ -197,8 +247,13 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         settings.id=id;
         settings.owner=owner;
         Settings loaded=JSON.fromJson(config,Settings.class);
+        if(loaded!=null && synthesiser!=null){
+            if(loaded.synthesis==null)loaded.synthesis=new MaterialSynthesis.Saved();
+            if(!loaded.synthesis.valid())throw new IllegalArgumentException("Invalid synthesis settings");
+        }
         if(loaded==null || loaded.id==null || loaded.jobs==null || loaded.jobs.size()>256 || (loaded.cpuPercent<1 || loaded.cpuPercent>100) ||
-                loaded.modes==null || loaded.filters==null || saved.stacks.size()!=loaded.jobs.size()*slotsPerRow())throw new IllegalArgumentException("Invalid manufacturing inventory");
+                loaded.modes==null || loaded.filters==null || saved.stacks.size()!=loaded.jobs.size()*slotsPerRow())
+            throw new IllegalArgumentException("Invalid manufacturing inventory");
         loaded.filters.replaceAll((face,items)->items.size()<=ProductionView.Face.MAX_FILTER_ITEMS?items:
                 new LinkedHashSet<>(items.stream().limit(ProductionView.Face.MAX_FILTER_ITEMS).toList()));
         for(int i=0;i<loaded.jobs.size();i++){
@@ -220,10 +275,10 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             return;
         }
     }
-    public boolean connected(){return level!=null && lastVisit!=Long.MIN_VALUE && level.getGameTime()-lastVisit<=40;}
+
+    public boolean connected(){return level!=null && lastService!=Long.MIN_VALUE && level.getGameTime()-lastService<=40;}
     public void writeInspection(CompoundTag tag){
-        int jobs=0,working=0;
-        for(var j:settings.jobs)if(j!=null){jobs++;if(state(j).equals("Working"))working++;}
+        int jobs=configuredJobs(),working=activeProductionJobs();
         tag.putString("productionHost",connected()?host:"Disconnected");
         tag.putInt("productionJobs",jobs);
         tag.putInt("productionWorking",working);
@@ -233,24 +288,74 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         if(!configuration.enabled)return "Paused";
         if(configuration.batch>0 && configuration.produced>=configuration.batch)return "Batch complete";
         if(!connected())return "Disconnected";
+        if(monitor.paused())return pauseState();
+        if(monitor.recipePaused(configuration.selection()))return "Recipe paused";
+        if("Output full".equals(j.status) && j.blockedResult!=null && room(j.output,j.blockedResult)>=j.blockedResult.getCount())
+            return "Waiting for CPU";
         return j.status.equals("Working") && level.getGameTime()-j.lastWork>5?"Waiting for CPU":j.status;
     }
+    /** The same enabled, unfinished jobs used by the production monitor. */
+    public void observeFaults(net.sprocketgames.mainframe.core.FaultTracker.Frame frame){
+        if(monitor.paused())return;
+        if(synthesiser!=null){synthesiser.observeFaults(frame);return;}
+        for(var job:settings.jobs){
+            // A secondary buffer has its own output space but shares the recipe.
+            // Empty spare inputs must not raise another missing-input alert.
+            if(job==null || job.primary!=null && !"Output full".equals(job.status))continue;
+            var issue=net.sprocketgames.mainframe.core.FaultTracker.manufacturing(state(job));
+            if(issue!=null)frame.warn(issue);
+        }
+    }
     public Set<String> productionStates(){
+        if(monitor.paused())return Set.of(pauseState());
+        if(synthesiser!=null)return synthesiser.statuses();
         var states=new LinkedHashSet<String>();
         for(var job:settings.jobs)if(job!=null)states.add(state(job));
         return states;
     }
-    public long productionReading(StarterRule.Input input){
-        long value=0;
-        for(var job:settings.jobs)if(job!=null){
-            value+=switch(input){
-                case MANUFACTURING_INPUT -> job.input.getCount()+job.second.getCount()+job.third.getCount();
-                case MANUFACTURING_OUTPUT -> job.output.getCount();
-                case MANUFACTURING_WORKING -> state(job).equals("Working")?1:0;
-                default -> throw new IllegalArgumentException("Unknown manufacturing reading");
-            };
+    private int configuredJobs(){
+        if(synthesiser!=null)return synthesiser.configuredJobs();
+        int count=0;
+        for(var job:settings.jobs)if(job!=null && job.primary==null)count++;
+        return count;
+    }
+    private static int quantity(ItemStack stack,String resource){
+        return !stack.isEmpty() && (resource.isEmpty() || item(stack).equals(resource))?stack.getCount():0;
+    }
+    private long productionReading(StarterRule.Input input,String resource,UUID actor){
+        long now=level.getGameTime();
+        switch(input){
+            case MANUFACTURING_CONFIGURED: return configuredJobs();
+            case MANUFACTURING_ENABLED: return monitor.paused()?0:1;
+            case MANUFACTURING_RATE: return monitor.rate(now);
+            case MANUFACTURING_WORKING, CPU_WORK, GPU_WORK: return monitor.work(now,input);
+            case MANUFACTURING_INPUT, MANUFACTURING_OUTPUT: {
+                boolean incoming=input==StarterRule.Input.MANUFACTURING_INPUT;
+                if(incoming && synthesiser!=null){
+                    var assembly=MachineAttachment.assembly((ServerLevel)level,worldPosition,actor);
+                    if(!assembly.known())return -1;
+                    var pos=assembly.modules().get(AttachmentTopology.Kind.DIMENSIONAL);
+                    if(pos==null)return 0;
+                    if(!(LoadedWorld.blockEntity((ServerLevel)level,pos) instanceof InjectorEntity module))return -1;
+                    return quantity(module.inventory.getItem(0),resource);
+                }
+                long value=0;
+                for(var j:settings.jobs)if(j!=null)value+=incoming?
+                        quantity(j.input,resource)+quantity(j.second,resource)+quantity(j.third,resource):quantity(j.output,resource);
+                return value;
+            }
+            default: {
+                boolean paused=input==StarterRule.Input.MANUFACTURING_PAUSED;
+                if(!paused && monitor.paused())return 0;
+                if(synthesiser!=null)return synthesiser.condition(input);
+                int count=0;
+                for(var j:settings.jobs)if(j!=null){
+                    if(paused){if(j.primary==null && (!j.enabled || monitor.recipePaused(j.selection())))count++;}
+                    else if(ProductionMonitor.waiting(input,state(j)))return 1;
+                }
+                return count;
+            }
         }
-        return value;
     }
     public Direction direction(Face face){
         var front=getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
@@ -260,7 +365,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         for(var f:Face.values())if(direction(f)==side)return f;
         return null;
     }
-    Mode defaultMode(){return kind.basic()?Mode.BOTH:Mode.OUTPUT;}
+    Mode defaultMode(){return kind.hasInputs()?Mode.BOTH:Mode.OUTPUT;}
     Mode mode(Face f){return settings.modes.getOrDefault(f,defaultMode());}
     static String item(ItemStack s){return BuiltInRegistries.ITEM.getKey(s.getItem()).toString();}
     boolean openFace(Face face){
@@ -285,10 +390,15 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
     int outputSlot(int row){return row*slotsPerRow()+slotsPerRow()-1;}
     int size(){return settings.jobs.size()*slotsPerRow();}
     Job at(int slot){return slot>=0 && slot<size()?settings.jobs.get(slot/slotsPerRow()):null;}
-    ItemStack stack(int slot){Job j=at(slot);return j==null?ItemStack.EMPTY:isInput(slot)?j.ingredient(role(slot)):j.output;}
-    void set(int slot,ItemStack s){Job j=at(slot);if(j!=null){if(isInput(slot))j.ingredient(role(slot),s);else j.output=s;}}
+    ItemStack stack(int slot){
+        Job j=at(slot);return j==null?ItemStack.EMPTY:isInput(slot)?j.ingredient(role(slot)):j.output;
+    }
+    void set(int slot,ItemStack s){
+        Job j=at(slot);if(j!=null){if(isInput(slot))j.ingredient(role(slot),s);else j.output=s;}
+    }
+    boolean hasSlot(int slot){return at(slot)!=null;}
     void inputChanged(int slot,ItemStack before){
-        if(!kind.basic() || !isInput(slot) || before.isEmpty())return;
+        if(!kind.hasInputs() || !isInput(slot) || before.isEmpty())return;
         var job=at(slot);
         if(job==null)return;
         var after=stack(slot);
@@ -454,13 +564,27 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
         cpuRemainder=(int)(hundredths%100);
         return Math.min(remaining,(int)(hundredths/100));
     }
+    private void exportIfDue(ServerLevel world,long now){
+        if(settings.export && now>=nextExportTick){nextExportTick=now+4;export(world);}
+    }
+    public boolean synthesisMachine(){return synthesiser!=null;}
+    public void serviceInventory(String hostName){
+        lastService=level.getGameTime();
+        host=hostName;
+        exportIfDue((ServerLevel)level,lastService);
+    }
     public int visit(CpuEntity cpu,String hostName,IntUnaryOperator fund,int capacity,int allowance,java.util.function.BooleanSupplier admit){
         long now=level.getGameTime();if(lastVisit==now)return 0;
-        lastVisit=now;host=hostName;
+        lastVisit=lastService=now;host=hostName;
         var w=(ServerLevel)level;
+        if(monitor.paused()){
+            exportIfDue(w,now);
+            return 0;
+        }
         var recipes=furnace?prepareFurnace(w):null;
         var assembly=furnace?RecoveryRecipes.assembly(this,ownerId()):null;
-        if(settings.export && now>=nextExportTick){nextExportTick=now+4;export(w);}
+        exportIfDue(w,now);
+        if(synthesiser!=null)return synthesiser.visit(w,AdvancedNetwork.forCpu(cpu),cpuAllowance(capacity,allowance),fund,admit);
         int n=settings.jobs.size(),paid=0,lanes=0;
         int max=cpuAllowance(capacity,allowance);
         for(int checked=0;n>0 && checked<Math.min(furnace?n*4:32,lanes==0?n*4:n)
@@ -470,7 +594,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             if(j==null)continue;
             Job configuration=j.configuration();
             if(!configuration.enabled || configuration.batch>0 && configuration.produced>=configuration.batch ||
-                    settings.phase>=(1<<configuration.priority) || alreadyScheduled(configuration,lanes))continue;
+                    monitor.recipePaused(configuration.selection()) || settings.phase>=(1<<configuration.priority) || alreadyScheduled(configuration,lanes))continue;
             ItemStack output;long goal;
             if(furnace){
                 var variant=recipes.match(w,j.selection(),j.input);
@@ -478,20 +602,20 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                     j.status=recipes.outputs().containsKey(j.selection())?"Missing input":"Recipe unavailable";
                     continue;
                 }
-                var process=RecoveryRecipes.process(w,variant,j.input,assembly);
+                var process=RecoveryRecipes.process(w,variant,j.input,assembly,j);
                 if(process==null){
                     if(assembly.known())j.throughputFor(null);
                     j.status=assembly.known()?"Incompatible mode":"Waiting for attachments";
                     continue;
                 }
                 j.throughputFor(process.key());
-                if(!process.key().equals(j.activeRecipe)){
+                if(!process.matches(j.activeRecipe)){
                     j.activeRecipe=process.key();
                     j.progress=0;
                     setChanged();
                 }
                 var waiting=process.waiting(j.input,j.output);
-                if(waiting!=null){j.status=waiting;continue;}
+                if(waiting!=null){j.waiting(waiting,process.output());continue;}
                 output=process.output();goal=process.work();
             }else if(kind.fabrication()){
                 var recipe=activeFabrication(w,j);
@@ -502,18 +626,13 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                     continue;
                 }
                 var waiting=fabricationWaiting(j,recipe);
-                if(waiting!=null){j.status=waiting;continue;}
+                if(waiting!=null){j.waiting(waiting,recipe.result());continue;}
                 output=recipe.result();
                 goal=recipe.work();
-            }else{
-                var target=MiningService.resource(j.id);
-                if(target==null || !target.available()){j.status="Resource unavailable";continue;}
-                if(cpu==null || !MiningService.has(cpu,ownerId(),j.id)){j.status="Waiting for signatures";continue;}
-                output=NativeMachine.itemStack(j.id);goal=target.synthesisSteps();
-            }
+            }else continue;
             int count=output.getCount();
             if(count<1){j.status="Recipe unavailable";continue;}
-            if(room(j.output,output)<count){j.status="Output full";continue;}
+            if(room(j.output,output)<count){j.waiting("Output full",output);continue;}
             cursorAtLane[lanes]=settings.turn-1;phaseAtLane[lanes]=settings.phase;
             active[lanes]=j;results[lanes]=output;goals[lanes++]=goal;
         }
@@ -530,6 +649,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                 settings.turn=cursorAtLane[lane];settings.phase=phaseAtLane[lane];postponed=true;
             }
             if(work>0){
+                monitor.paid(now,work,0,true);
                 paid+=work;j.progress+=work;setChanged();lastProductive=now;j.lastWork=now;
                 if(j.throughput==null)j.throughput=new WorkThroughput();
                 j.throughput.record(now,work,output.getCount(),goal);
@@ -537,17 +657,15 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             if(work>0)j.status="Working";
             else if(!j.status.equals("Working") || now-j.lastWork>5)j.status="Waiting for CPU";
             if(j.progress<goal)continue;
-            if(kind==MachineKind.SYNTHESISER && !MiningService.consume(cpu,ownerId(),j.id)){j.status="Waiting for signatures";continue;}
             if(kind.fabrication()){
                 var recipe=activeFabrication(w,j);
                 if(recipe==null || j.progress<recipe.work() || !allowed(ownerId()))continue;
                 String waiting=fabricationWaiting(j,recipe);
-                if(waiting!=null){j.status=waiting;continue;}
+                if(waiting!=null){j.waiting(waiting,recipe.result());continue;}
                 ItemStack sourcePickaxe=ItemStack.EMPTY;
                 if(recipe.output().equals("mainframe:precision_pickaxe"))
                     for(int i=0;i<recipe.ingredients().size();i++)
                         if(recipe.ingredients().get(i).items().contains("minecraft:diamond_pickaxe")){sourcePickaxe=j.ingredient(i).copy();break;}
-                for(int i=0;i<recipe.ingredients().size();i++)j.ingredient(i).shrink(recipe.ingredients().get(i).count());
                 output=recipe.result();
                 if(!sourcePickaxe.isEmpty()){
                     output.setDamageValue(sourcePickaxe.getDamageValue());
@@ -555,34 +673,62 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
                             net.sprocketgames.mainframe.hardware.PrecisionPickaxe.withSilkTouch(sourcePickaxe,
                                     w.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)));
                 }
+                // Check the actual result, including any inherited tool components, before spending inputs.
+                if(room(j.output,output)<output.getCount()){j.waiting("Output full",output);continue;}
+                for(int i=0;i<recipe.ingredients().size();i++)j.ingredient(i).shrink(recipe.ingredients().get(i).count());
             }
+            String processedItem=null;
+            int processedCount=0;
+            boolean enhanced=false;
             if(furnace){
                 // Nothing is reserved. Revalidate at completion because other lanes may share the injector.
                 var variant=recipes.match(w,j.selection(),j.input);
                 if(variant==null){j.status="Missing input";continue;}
                 var current=RecoveryRecipes.assembly(this,ownerId());
-                var process=RecoveryRecipes.process(w,variant,j.input,current);
+                var process=RecoveryRecipes.process(w,variant,j.input,current,j);
                 if(process==null){j.status=current.known()?"Incompatible mode":"Waiting for attachments";continue;}
-                if(!process.key().equals(j.activeRecipe) || !allowed(ownerId())){
-                    j.activeRecipe=null;j.progress=0;j.status="Waiting for CPU";setChanged();continue;
+                if(!process.matches(j.activeRecipe) || !allowed(ownerId())){
+                    j.status="Waiting for CPU";continue;
                 }
                 var waiting=process.waiting(j.input,j.output);
-                if(waiting!=null){j.status=waiting;continue;}
-                j.input.shrink(process.inputs());
-                if(process.amount()>0)process.injector().consume(process.amount());
+                if(waiting!=null){j.waiting(waiting,process.output());continue;}
+                processedItem=item(j.input);
+                processedCount=process.inputs();
+                j.input.shrink(processedCount);
+                if(process.amount()>0){process.injector().consume(process.amount());enhanced=true;}
                 output=process.output();
             }
             int count=output.getCount();
             j.output=output.copyWithCount(j.output.getCount()+count);
             var configuration=j.configuration();
+            monitor.completed(now,count);
             configuration.produced=addCount(configuration.produced,count);
             j.progress=0;setChanged();
+            if(enhanced)net.sprocketgames.mainframe.hardware.MainframeMilestones.award(w,ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.INDUSTRIAL_REVOLUTION);
+            if(processedItem!=null)net.sprocketgames.mainframe.hardware.MaterialResearch.processed(w,ownerId(),kind.id,processedItem,processedCount);
         }
+        if(extractor && paid>0 && assembly.resonator()!=null)resonate(w,assembly.resonator());
+        light(w,paid);
+        return paid;
+    }
+
+    void resonate(ServerLevel world,BlockPos pos){
+        long now=world.getGameTime();
+        if(lastResonance==now && pos.equals(activeResonator))return;
+        activeResonator=pos;
+        lastResonance=now;
+        ResonanceControllerBlock.pulse(world,pos);
+    }
+    long ticksSinceResonance(BlockPos pos,long now){
+        return pos.equals(activeResonator)?now-lastResonance:Long.MAX_VALUE;
+    }
+
+    void markProductive(ServerLevel world){lastProductive=world.getGameTime();light(world,1);}
+    private void light(ServerLevel w,int paid){
         if(paid>0 && !getBlockState().getValue(BlockStateProperties.LIT)){
             w.setBlock(worldPosition,getBlockState().setValue(BlockStateProperties.LIT,true),2);
             w.scheduleTick(worldPosition,getBlockState().getBlock(),12);
         }
-        return paid;
     }
     private boolean alreadyScheduled(Job configuration,int lanes){
         for(int i=0;i<lanes;i++)if(active[i].configuration()==configuration)return true;
@@ -607,7 +753,9 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice {
             var target=worldPosition.relative(direction(f));if(!LoadedWorld.loaded(w,target))continue;
             if(LoadedWorld.blockEntity(w,target) instanceof WiredDevice other && !AccessPolicy.teammate(ownerId(),other.ownerId()))continue;
             // permits() checked the owner and both sides of the claim boundary above.
-            if(NativeMachine.push(this,w,target,direction(f).getOpposite(),slot,Math.min(4,source.getCount()),key)>0){setChanged();break;}
+            // Offer one legal stack. A partial insertion still ends this export pass.
+            int offer=Math.min(source.getMaxStackSize(),source.getCount());
+            if(NativeMachine.push(this,w,target,direction(f).getOpposite(),slot,offer,key)>0){setChanged();break;}
         }
     }
     int destinationStart(int key,int size){return Math.floorMod(destinationOffsets[key],size);}

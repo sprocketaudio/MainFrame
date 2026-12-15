@@ -1,21 +1,83 @@
 package net.sprocketgames.mainframe.runtime;
 
+import java.lang.ref.WeakReference;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 
 public final class AccessPolicy {
     private AccessPolicy() {}
+
+    // Only synchronous interactions by a connected player may use live claim permissions.
+    // Never infer authority for a machine from an online owner with the same UUID.
+    private static final ThreadLocal<ServerPlayer> VIEWER = new ThreadLocal<>();
+
+    public static Interaction interaction(ServerPlayer player) {
+        return new Interaction(player);
+    }
+
+    /** Revalidate a machine as its owner even when queried from a player operation. */
+    public static Interaction automation() {
+        return VIEWER.get()==null ? null : new Interaction(null);
+    }
+
+    public static final class Interaction implements AutoCloseable {
+        private final ServerPlayer previous = VIEWER.get();
+        private Interaction(ServerPlayer player) {
+            if (player != null && player.level() instanceof ServerLevel world && LoadedWorld.active(world)
+                    && world.getServer().getPlayerList().getPlayer(player.getUUID()) == player)
+                VIEWER.set(player);
+            else VIEWER.remove();
+        }
+        @Override public void close() {
+            if (previous == null) VIEWER.remove();
+            else VIEWER.set(previous);
+        }
+    }
+
+    private static boolean interacting(UUID actor) {
+        var player = VIEWER.get();
+        return player != null && player.getUUID().equals(actor);
+    }
+
+    // Capture only the initiating session. A later login with the same UUID cannot resume it.
+    record Requester(UUID actor,WeakReference<ServerPlayer> player) {
+        static Requester capture(UUID actor) {
+            var viewer=interacting(actor)?VIEWER.get():null;
+            return new Requester(actor,viewer==null?null:new WeakReference<>(viewer));
+        }
+        AccessPolicy.Interaction resume() {
+            return player==null?AccessPolicy.automation():AccessPolicy.interaction(player.get());
+        }
+        boolean active() {
+            return player==null || interacting(actor);
+        }
+    }
+
+    /** Only replaces the ownership gate. Each position still requires a claim check. */
+    public static boolean canUse(UUID owner, UUID actor) {
+        return interacting(actor) || teammate(owner, actor);
+    }
 
     public static boolean teammate(UUID owner, UUID actor) {
         return owner != null && actor != null && (owner.equals(actor)
                 || ModList.get().isLoaded("ftbteams") && Teams.same(owner, actor));
     }
 
+    public static UUID researchParty(UUID actor) {
+        return actor != null && ModList.get().isLoaded("ftbteams") ? Teams.party(actor) : null;
+    }
+
     public static boolean allowed(ServerLevel level, BlockPos pos, UUID actor) {
-        return actor != null && LoadedWorld.chunk(level,pos) != null
-                && (!ModList.get().isLoaded("ftbchunks") || Claims.allows(level, pos, actor));
+        if (!interacting(actor)) return automationAllowed(level,pos,actor);
+        return LoadedWorld.loaded(level,pos) && (!ModList.get().isLoaded("ftbchunks") || Claims.allows(level,pos,actor));
+    }
+
+    public static boolean automationAllowed(ServerLevel level, BlockPos pos, UUID owner) {
+        return owner != null && LoadedWorld.loaded(level,pos)
+                && (!ModList.get().isLoaded("ftbchunks") || Claims.coordinateAllowed(level,pos,owner));
     }
 
     public static boolean mayBuild(net.minecraft.server.level.ServerPlayer actor,ServerLevel level,BlockPos pos) {
@@ -32,10 +94,18 @@ public final class AccessPolicy {
     public static boolean passiveRouteAllowed(ServerLevel level, BlockPos pos, UUID actor) {
         if (actor == null || !LoadedWorld.active(level)) return false;
         if (LoadedWorld.chunk(level,pos) != null) return allowed(level, pos, actor);
-        return !ModList.get().isLoaded("ftbchunks") || Claims.coordinateAllowed(level,pos,actor);
+        return !ModList.get().isLoaded("ftbchunks") || Claims.passive(level,pos,actor);
     }
 
     private static final class Teams {
+        static UUID party(UUID actor) {
+            var api = dev.ftb.mods.ftbteams.api.FTBTeamsAPI.api();
+            if (!api.isManagerLoaded()) return null;
+            return api.getManager().getTeamForPlayerID(actor)
+                    .filter(team -> team.isPartyTeam() && team.getMembers().contains(actor))
+                    .map(dev.ftb.mods.ftbteams.api.Team::getTeamId).orElse(null);
+        }
+
         static boolean same(UUID owner, UUID actor) {
             var api = dev.ftb.mods.ftbteams.api.FTBTeamsAPI.api();
             return api.isManagerLoaded() && api.getManager().arePlayersInSameTeam(owner, actor);
@@ -52,12 +122,17 @@ public final class AccessPolicy {
             var api = dev.ftb.mods.ftbchunks.api.FTBChunksAPI.api();
             if (!api.isManagerLoaded()) return false;
             var manager = api.getManager();
-            var player = level.getServer().getPlayerList().getPlayer(actor);
-            if (player != null && player.level() == level) {
+            var player = VIEWER.get();
+            if (player.level() == level) {
                 return !manager.shouldPreventInteraction(player, net.minecraft.world.InteractionHand.MAIN_HAND,
                         pos, dev.ftb.mods.ftbchunks.api.Protection.INTERACT_BLOCK, null);
             }
-            return coordinateAllowed(level,pos,actor);
+            return manager.getBypassProtection(actor) || coordinateAllowed(level,pos,actor);
+        }
+        static boolean passive(ServerLevel level,BlockPos pos,UUID actor) {
+            var api = dev.ftb.mods.ftbchunks.api.FTBChunksAPI.api();
+            return api.isManagerLoaded() && ((interacting(actor) && api.getManager().getBypassProtection(actor))
+                    || coordinateAllowed(level,pos,actor));
         }
         static boolean coordinateAllowed(ServerLevel level, BlockPos pos, UUID actor) {
             var api = dev.ftb.mods.ftbchunks.api.FTBChunksAPI.api();

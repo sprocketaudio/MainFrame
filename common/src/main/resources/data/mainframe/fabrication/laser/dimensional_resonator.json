@@ -1,0 +1,19 @@
+{
+  "machine": "laser_fabricator",
+  "work": 1600,
+  "min_mips": 40,
+  "ingredients": [
+    {
+      "item": "mainframe:null_quartz",
+      "count": 2
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:dimensional_resonator",
+    "count": 1
+  }
+}

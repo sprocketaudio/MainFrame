@@ -73,21 +73,28 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         return reading.available()?Math.clamp(reading.value(),0,Integer.MAX_VALUE):-1;
     }
     @Override public boolean stillValid(Player player) {
-        return computer == null || (player instanceof ServerPlayer server && computer.canUse(server));
+        if(computer==null)return true;
+        if(!(player instanceof ServerPlayer actor))return false;
+        try(var access=AccessPolicy.interaction(actor)){return computer.canUse(actor);}
     }
     @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
 
     @Override public boolean clickMenuButton(Player player, int button) {
-        if(button==9 && computer!=null && player instanceof net.minecraft.server.level.ServerPlayer actor && stillValid(actor)){
-            var disk=ConfigurationFloppy.held(player);
+        if(!(player instanceof ServerPlayer actor) || computer==null)return false;
+        try(var access=AccessPolicy.interaction(actor)){
+            return computer.canUse(actor) && click(actor,button);
+        }
+    }
+    private boolean click(ServerPlayer actor,int button){
+        if(button==9){
+            var disk=ConfigurationFloppy.held(actor);
             if(disk.isEmpty() || ConfigurationFloppy.occupied(disk))return false;
             ConfigurationFloppy.saveBasic(disk,computer.rule);
             actor.inventoryMenu.broadcastChanges();
             PlayerFeedback.actionBar(actor,"gui.mainframe.rule_saved");
             return true;
         }
-        if (!(player instanceof ServerPlayer actor) || computer == null || !computer.canUse(actor)
-                || actor.level().getGameTime() == lastEdit || button < 0 || button > 8 && !StarterController.outputButton(button) && !StarterController.readingButton(button) && !PortMenuData.validButton(button)) return false;
+        if (actor.level().getGameTime() == lastEdit || button < 0 || button > 8 && !StarterController.outputButton(button) && !StarterController.readingButton(button) && !PortMenuData.validButton(button)) return false;
         lastEdit = actor.level().getGameTime();
         boolean changed;
         if (PortMenuData.validButton(button)) {
@@ -100,9 +107,14 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         return changed;
     }
     @Override public void broadcastChanges() {
-        if (computer != null && computer.getLevel().getGameTime() >= nextSnapshot) {
-            nextSnapshot = computer.getLevel().getGameTime() + 8;
-            snapshot();
+        if (computer != null && viewer instanceof ServerPlayer actor) {
+            try(var access=AccessPolicy.interaction(actor)){
+                if(!computer.canUse(actor))return;
+                if(computer.getLevel().getGameTime() >= nextSnapshot){
+                    nextSnapshot = computer.getLevel().getGameTime() + 8;
+                    snapshot();
+                }
+            }
         }
         super.broadcastChanges();
     }

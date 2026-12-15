@@ -20,8 +20,16 @@ public final class LaserSheet {
         int mainframe$animationTicks();
     }
 
+    private static int frame(int ticks) {
+        return ticks / TICKS_PER_FRAME % FRAMES;
+    }
+
+    static float scanFraction(int ticks) {
+        return frame(ticks) / (float) (FRAMES - 1);
+    }
+
     static float scanZ(TextureAtlas atlas) {
-        int frame = ((AtlasClock) atlas).mainframe$animationTicks() / TICKS_PER_FRAME % FRAMES;
+        int frame = frame(((AtlasClock) atlas).mainframe$animationTicks());
         // The line occupies row 2 + frame on the 16-pixel bed texture.
         return (2f + 10f * (2.5f + frame) / 16) / 16;
     }

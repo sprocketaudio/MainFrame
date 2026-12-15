@@ -1,5 +1,8 @@
 package net.sprocketgames.mainframe.hardware;
 
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -41,10 +44,14 @@ public final class HardwarePanels {
 
     private static boolean packageFrame(Part part) {
         return part == Part.PROCESSOR || part == Part.PARALLEL_UNIT
-                || part == Part.GRAPHICS_OUTPUT || part == Part.GRAPHICS_PROCESSOR || part == Part.GRAPHICS_CONTROLLER;
+                || part == Part.GRAPHICS_OUTPUT || part == Part.GRAPHICS_PROCESSOR || part == Part.MATRIX_PROCESSOR
+                || part == Part.GRAPHICS_CONTROLLER;
     }
 
     public static final class Panel extends Block {
+        @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return HardwareBlocks.part(state) == Part.GRAPHICS_CAPACITY ? ModelShapes.of(state) : super.getShape(state, level, pos, context);
+        }
         public Panel(Properties properties) {
             super(properties);
             registerDefaultState(defaultBlockState().setValue(JOINS, 0).setValue(FAMILY,0));
@@ -84,6 +91,18 @@ public final class HardwarePanels {
             surfaces.put(site, surface);
             dirty.add(site);
         }
+    }
+
+    /** The station survey already knows which faces belong to each validated assembly. */
+    public void thermal(ServerLevel world,Map<BlockPos,Integer> masks){
+        clear();
+        masks.forEach((pos,mask)->{
+            var site=new Site(world,pos);
+            var surface=new Surface(this,Part.OTHER,mask+1,0);
+            owned.put(site,surface);
+            surfaces.put(site,surface);
+            dirty.add(site);
+        });
     }
 
     public void clear() {

@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:actuator"
+    },
+    "title": {
+      "translate": "mainframe.advancement.look_no_hands"
+    },
+    "description": {
+      "translate": "mainframe.advancement.look_no_hands.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:hello_world",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

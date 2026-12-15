@@ -1,0 +1,34 @@
+{
+  "output": "minecraft:coal_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 1,
+  "synthesis_work": 470,
+  "simulation": {
+    "family": "mainframe:family/substrata",
+    "family_signatures": 1,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 120,
+    "gpu_work": 3600,
+    "yield": 4
+  },
+  "old_targets": [
+    "minecraft:coal_ore"
+  ],
+  "old_stock": [
+    "minecraft:coal_ore",
+    "minecraft:coal"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:coal",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

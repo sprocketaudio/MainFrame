@@ -47,10 +47,10 @@ public record InspectionLocation(CpuEntity host, String kind, BlockPos anchor, B
         var part=HardwareBlocks.part(state);
         if(!HardwareReadout.supports(part))return null;
         if(node instanceof DriveEntity drive && !drive.allows(actor)
-                || node instanceof CpuEntity controller && !AccessPolicy.teammate(controller.ownerId(),actor))return null;
+                || node instanceof CpuEntity controller && !AccessPolicy.canUse(controller.ownerId(),actor))return null;
         var point=new Pos(origin.getX(),origin.getY(),origin.getZ());
         if(node instanceof GraphicsNode gpu){
-            if(!gpu.permitted(actor) || gpu.shape()==null)return null;
+            if(!gpu.canInspect(actor) || gpu.shape()==null)return null;
             var host=CpuLifecycle.graphicsInspectionHost(world,point);
             if(host!=null && CpuLifecycle.report(host,actor)==null)return null;
             var card=gpu.shape();
@@ -78,21 +78,23 @@ public record InspectionLocation(CpuEntity host, String kind, BlockPos anchor, B
     }
     private static int locate(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         var player=ctx.getSource().getPlayerOrException();
-        var world=(ServerLevel)player.level();
-        var origin=BlockPos.of(LongArgumentType.getLong(ctx,"origin"));
-        boolean nearby=StationPlatform.dimension(world).equals(StringArgumentType.getString(ctx,"dimension"))
-                && player.distanceToSqr(origin.getX()+.5,origin.getY()+.5,origin.getZ()+.5)<=64;
-        var location=nearby?resolve(world,origin,player.getUUID()):null;
-        if(location!=null && location.target.asLong()==LongArgumentType.getLong(ctx,"target")
-                && location.fault==BoolArgumentType.getBool(ctx,"fault") && location.visible(world,player.getUUID())){
-            var boxes=location.shape.get();
-            if(!boxes.isEmpty()){
-                StationRoom.sendAssemblyMarker(player,boxes);
-                return 1;
+        try(var interaction=AccessPolicy.interaction(player)){
+            var world=(ServerLevel)player.level();
+            var origin=BlockPos.of(LongArgumentType.getLong(ctx,"origin"));
+            boolean nearby=StationPlatform.dimension(world).equals(StringArgumentType.getString(ctx,"dimension"))
+                    && player.distanceToSqr(origin.getX()+.5,origin.getY()+.5,origin.getZ()+.5)<=64;
+            var location=nearby?resolve(world,origin,player.getUUID()):null;
+            if(location!=null && location.target.asLong()==LongArgumentType.getLong(ctx,"target")
+                    && location.fault==BoolArgumentType.getBool(ctx,"fault") && location.visible(world,player.getUUID())){
+                var boxes=location.shape.get();
+                if(!boxes.isEmpty()){
+                    StationRoom.sendAssemblyMarker(player,boxes);
+                    return 1;
+                }
             }
+            ctx.getSource().sendFailure(Component.translatable("mainframe.station.locate_unavailable"));
+            return 0;
         }
-        ctx.getSource().sendFailure(Component.translatable("mainframe.station.locate_unavailable"));
-        return 0;
     }
     public boolean visible(ServerLevel world,UUID actor){
         return LoadedWorld.loaded(world,target) && AccessPolicy.allowed(world,target,actor);

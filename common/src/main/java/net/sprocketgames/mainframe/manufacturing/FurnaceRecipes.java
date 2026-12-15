@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
@@ -14,7 +16,7 @@ final class FurnaceRecipes {
     record Variant(String id,String output,List<String> inputs,SmeltingRecipe recipe,RecoveryRecipes.Extraction extraction){
         Variant(String id,String output,List<String> inputs,SmeltingRecipe recipe){this(id,output,inputs,recipe,null);}
     }
-    record Index(Map<String,List<Variant>> outputs,Map<String,Variant> ids,Map<String,List<String>> previews){
+    record Index(Map<String,List<Variant>> outputs,Map<String,Variant> ids,Set<String> excludedInputs,Map<String,List<String>> previews){
         List<String> acceptedInputs(ServerLevel world,String mode){
             return previews.computeIfAbsent(mode,key->ids.values().stream()
                     .flatMap(variant->variant.inputs().stream().filter(id->{
@@ -35,9 +37,11 @@ final class FurnaceRecipes {
 
         Variant match(ServerLevel level,String output,ItemStack input){
             if(input.isEmpty())return null;
+            String id=MachineEntity.item(input);
+            if(excludedInputs.contains(id))return null;
             for(var variant:outputs.getOrDefault(output,List.of())){
                 if(variant.extraction()!=null){
-                    if(variant.inputs().contains(MachineEntity.item(input)) && NativeInjector.mineralOre(input))return variant;
+                    if(variant.inputs().contains(id) && NativeInjector.mineralOre(input))return variant;
                     continue;
                 }
                 if(NativeMachine.matches(level,variant.recipe(),input) &&
@@ -58,12 +62,20 @@ final class FurnaceRecipes {
         if(INDEX[slot]==null){
             var outputs=new TreeMap<String,List<Variant>>();
             var ids=new TreeMap<String,Variant>();
+            Set<String> excludedInputs=extraction?Set.of():at(level,true).ids().values().stream()
+                    .flatMap(variant->variant.inputs().stream()).collect(Collectors.toUnmodifiableSet());
             for(var variant:extraction?RecoveryRecipes.extractionVariants(level):NativeMachine.smeltingVariants(level)){
+                if(!extraction){
+                    var allowed=variant.inputs().stream().filter(input->!excludedInputs.contains(input)).toList();
+                    if(allowed.isEmpty())continue;
+                    if(allowed.size()!=variant.inputs().size())
+                        variant=new Variant(variant.id(),variant.output(),allowed,variant.recipe());
+                }
                 ids.put(variant.id(),variant);
                 outputs.computeIfAbsent(variant.output(),key->new ArrayList<>()).add(variant);
             }
             outputs.replaceAll((id,variants)->List.copyOf(variants));
-            INDEX[slot]=new Index(Collections.unmodifiableMap(outputs),Collections.unmodifiableMap(ids),new java.util.HashMap<>());
+            INDEX[slot]=new Index(Collections.unmodifiableMap(outputs),Collections.unmodifiableMap(ids),excludedInputs,new java.util.HashMap<>());
         }
         return INDEX[slot];
     }

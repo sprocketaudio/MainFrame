@@ -1,0 +1,13 @@
+# x y z  stage  block  [block properties]
+0 0 2 CONVERSION+CONTACTS thermoelectric_controller facing=west
+1 0 0 CONTACTS coolant_pipe
+1 0 1 CONTACTS thermal_conductor
+1 0 2 CONVERSION+CONTACTS thermoelectric_cell facing=north
+1 0 3 CONTACTS thermal_conductor
+1 0 4 CONTACTS coolant_pipe
+2 0 0 CONTACTS coolant_pipe
+2 0 1 CONTACTS thermal_conductor
+2 0 2 CONVERSION+CONTACTS thermoelectric_cell facing=north
+2 0 3 CONTACTS thermal_conductor
+2 0 4 CONTACTS coolant_pipe
+3 0 2 CONVERSION+CONTACTS thermoelectric_output facing=west

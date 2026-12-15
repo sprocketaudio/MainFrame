@@ -53,6 +53,7 @@ public final class PeripheralConfigScreen extends Screen {
         return panel.scroll(dy) || super.mouseScrolled(x,y,dx,dy);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float tick){
+        super.render(g,mx,my,tick);
         panel.paint(new BasicConsole.ChromeSurface(){
             public void sprite(String id,int x,int y,int w,int h){g.blitSprite(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+id),x,y,w,h);}
             public void rect(int x,int y,int w,int h,int colour){g.fill(x,y,x+w,y+h,colour);}

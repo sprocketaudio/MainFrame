@@ -1,0 +1,34 @@
+{
+  "output": "minecraft:copper_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 2,
+  "synthesis_work": 460,
+  "simulation": {
+    "family": "mainframe:family/metallic",
+    "family_signatures": 2,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 120,
+    "gpu_work": 3300,
+    "yield": 4
+  },
+  "old_targets": [
+    "minecraft:copper_ore"
+  ],
+  "old_stock": [
+    "minecraft:copper_ore",
+    "minecraft:raw_copper"
+  ],
+  "recovery": {
+    "machine": "induction_furnace",
+    "output": "minecraft:copper_ingot",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

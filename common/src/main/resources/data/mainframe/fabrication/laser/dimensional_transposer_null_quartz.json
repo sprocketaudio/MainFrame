@@ -1,0 +1,10 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {"item": "mainframe:dimensional_resonator", "count": 2},
+    {"item": "mainframe:advanced_integrated_circuit", "count": 2}
+  ],
+  "result": {"item": "mainframe:dimensional_transposer", "count": 1},
+  "work": 4800,
+  "min_mips": 40
+}

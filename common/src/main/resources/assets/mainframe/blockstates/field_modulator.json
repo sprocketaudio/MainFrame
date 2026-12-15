@@ -1,0 +1,80 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "mainframe:block/field_modulator"
+    },
+    "facing=north,lit=true": {
+      "model": "mainframe:block/field_modulator_lit"
+    },
+    "facing=east,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "y": 270
+    },
+    "facing=up,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "x": 270
+    },
+    "facing=up,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "x": 270
+    },
+    "facing=down,top_rotation=0,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "x": 90
+    },
+    "facing=down,top_rotation=0,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "x": 90
+    },
+    "facing=down,top_rotation=1,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,top_rotation=1,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "x": 90,
+      "y": 90
+    },
+    "facing=down,top_rotation=2,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "x": 90,
+      "y": 180
+    },
+    "facing=down,top_rotation=2,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "x": 90,
+      "y": 180
+    },
+    "facing=down,top_rotation=3,lit=false": {
+      "model": "mainframe:block/field_modulator",
+      "x": 90,
+      "y": 270
+    },
+    "facing=down,top_rotation=3,lit=true": {
+      "model": "mainframe:block/field_modulator_lit",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -31,6 +31,12 @@ final class CpuPlatform extends CpuEntity {
     static BlockEntityType<NativeDrive> driveType(){return DRIVES.get();}
     static final Supplier<BlockEntityType<QuantumAntenna.Crystal>> CRYSTALS=TYPES.register("quantum_antenna",
             () -> new BlockEntityType<>(QuantumAntenna.Crystal::new,true,HardwareBlocks.quantumAntenna));
+    static CpuParts.Pipe pipe(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return new CpuParts.Pipe(properties) {
+            // Every arm layout leaves open space. Lighting must never resolve the neighbouring pipe housing.
+            @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
+        };
+    }
     static QuantumAntenna quantumAntenna(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
         return new QuantumAntenna(properties) {
             @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
@@ -63,7 +69,7 @@ final class CpuPlatform extends CpuEntity {
     }
     @Override public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        for(var key:java.util.List.of("computer","owner","programs","links","address_data","addresses","hardware_numbers","bridge_name","bridge_frequency","bridge_number","binding_paths","mounted_drive","legacy_history","history_data"))
+        for(var key:java.util.List.of("computer","owner","programs","monitoring","links","address_data","addresses","hardware_numbers","bridge_name","bridge_frequency","bridge_number","binding_paths","mounted_drive","legacy_history","history_data"))
             tag.discard(key);
     }
     static void install(IEventBus bus) {
@@ -88,6 +94,7 @@ final class CpuPlatform extends CpuEntity {
             output.store("binding_paths",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(bindingPathsData()));
             output.putInt("guide_layout",guideLayout);
             output.putInt("guide_orientation",guideOrientation);
+            output.store("monitoring", com.mojang.serialization.Codec.BYTE_BUFFER, java.nio.ByteBuffer.wrap(faultBytes()));
             output.store("programs", com.mojang.serialization.Codec.BYTE_BUFFER, java.nio.ByteBuffer.wrap(configurationBytes()));
             output.store("control_room",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(controlRoom.encode().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             output.store("chart_library",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(controlRoom.encodeCharts().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -113,6 +120,9 @@ final class CpuPlatform extends CpuEntity {
         controlRoom.restore(input.read("control_room",com.mojang.serialization.Codec.BYTE_BUFFER).map(v->java.nio.charset.StandardCharsets.UTF_8.decode(v).toString()).orElse(""));
         controlRoom.restoreCharts(input.read("chart_library",com.mojang.serialization.Codec.BYTE_BUFFER)
                 .map(v->java.nio.charset.StandardCharsets.UTF_8.decode(v).toString()).orElseGet(()->input.getStringOr("charts","")));
+        input.read("monitoring",com.mojang.serialization.Codec.BYTE_BUFFER).ifPresent(buffer->{
+            byte[] bytes=new byte[buffer.remaining()];buffer.get(bytes);restoreFaults(bytes);
+        });
         restoreMining(input.read("mining",com.mojang.serialization.Codec.BYTE_BUFFER).map(buffer->{
             byte[] bytes=new byte[buffer.remaining()];buffer.get(bytes);return bytes;
         }).orElseGet(()->new byte[0]));

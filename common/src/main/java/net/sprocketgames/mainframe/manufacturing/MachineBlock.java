@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.manufacturing;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -31,9 +32,12 @@ public class MachineBlock extends Block implements EntityBlock {
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH)
                 .setValue(BlockStateProperties.LIT,false));
     }
-    boolean attachmentHost() { return furnace; }
+    boolean attachmentHost() { return furnace || kind==MachineKind.SYNTHESISER; }
 
     boolean supportsAttachment(net.sprocketgames.mainframe.core.AttachmentTopology.Kind kind) {
+        if(this.kind==MachineKind.SYNTHESISER)return kind!=net.sprocketgames.mainframe.core.AttachmentTopology.Kind.HOST
+                && kind!=net.sprocketgames.mainframe.core.AttachmentTopology.Kind.CONNECTOR
+                && kind!=net.sprocketgames.mainframe.core.AttachmentTopology.Kind.REAGENT;
         return furnace && (kind == (extractor?net.sprocketgames.mainframe.core.AttachmentTopology.Kind.RESONANCE
                 :net.sprocketgames.mainframe.core.AttachmentTopology.Kind.THERMAL)
                 || kind == net.sprocketgames.mainframe.core.AttachmentTopology.Kind.REAGENT);
@@ -43,13 +47,14 @@ public class MachineBlock extends Block implements EntityBlock {
     }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
             net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){
+        if(extractor)return ModelShapes.stationaryOutline(state);
         return kind.fabrication()?FabricationShapes.outline(kind,state.getValue(BlockStateProperties.HORIZONTAL_FACING)):
-                super.getShape(state,level,pos,context);
+                ModelShapes.of(state);
     }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state,
             net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){
         return kind.fabrication()?FabricationShapes.shape(kind,state.getValue(BlockStateProperties.HORIZONTAL_FACING)):
-                super.getCollisionShape(state,level,pos,context);
+                ModelShapes.of(state);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx){
         return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,ctx.getHorizontalDirection().getOpposite());

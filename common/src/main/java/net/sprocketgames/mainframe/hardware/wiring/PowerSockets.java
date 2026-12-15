@@ -20,11 +20,12 @@ public final class PowerSockets {
     private PowerSockets() {}
 
     static boolean output(BlockState state) {
-        return CableRoutes.id(state).equals("mainframe:thermoelectric_generator");
+        String id=CableRoutes.id(state);
+        return id.equals("mainframe:thermoelectric_generator") || id.equals("mainframe:thermoelectric_output");
     }
 
     static boolean endpoint(BlockState state) {
-        return output(state) || state.getBlock() instanceof PowerDistributor || MachineAttachment.part(state) || MachineAttachment.host(state)
+        return output(state) || state.getBlock() instanceof PowerDistributor || MachineAttachment.powerSocket(state)
                 || state.getBlock() instanceof SupplyBlock.Input
                 || CableRoutes.id(state).equals("mainframe:basic_computer");
     }
@@ -121,7 +122,8 @@ public final class PowerSockets {
     }
 
     static boolean previousInputAnchor(BlockState state,WireMap.Port port,int saved) {
-        return saved>=0 && state.getBlock() instanceof SupplyBlock.Input && anchor(state,port,true)==saved;
+        return saved>=0 && (state.getBlock() instanceof SupplyBlock.Input || MachineAttachment.part(state))
+                && anchor(state,port,true)==saved;
     }
 
     private static int anchor(BlockState state,WireMap.Port port,boolean previous) {
@@ -144,14 +146,26 @@ public final class PowerSockets {
             if(!previous && face.getAxis().isVertical())offset=new Vec3(-offset.z,0,offset.x);
             return PortGeometry.pack(new Vec3(.5,.5,.5).add(normal.scale(7.76/16)).add(offset),face);
         }
-        if (MachineAttachment.part(state) || MachineAttachment.host(state)) {
-            return face == MachineAttachment.rear(state) && slot == 0
-                    ? PortGeometry.pack(CableGeometry.machineSocket(face,true),face) : -1;
+        if (MachineAttachment.powerSocket(state)) {
+            if(face!=MachineAttachment.rear(state) || slot!=0)return -1;
+            var socket=!previous && MachineAttachment.part(state)?CableGeometry.attachmentSocket(state,face,true)
+                    :CableGeometry.machineSocket(face,true);
+            return PortGeometry.pack(socket,face);
         }
-        Direction rear=state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
+        Direction rear=(state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                ?state.getValue(BlockStateProperties.HORIZONTAL_FACING):state.getValue(BlockStateProperties.FACING)).getOpposite();
         if(face!=rear || slot!=0)return -1;
-        return PortGeometry.pack(new Vec3(.5,(output(state)?12.5:10.25)/16,.5)
+        if(output(state))return PortGeometry.pack(outputSocket(face),face);
+        return PortGeometry.pack(new Vec3(.5,10.25/16,.5)
                 .add(normal.scale(7/16d)).subtract(right.scale(4.5/16)),face);
+    }
+
+    static Vec3 outputSocket(Direction rear){
+        // Rotate the standard rear jack with the block model.
+        if(rear.getAxis().isVertical())
+            return new Vec3(12.5/16,rear==Direction.UP?15/16d:1/16d,rear==Direction.UP?3.5/16:12.5/16);
+        return new Vec3(.5,12.5/16,.5).add(PortGeometry.normal(rear).scale(7/16d))
+                .subtract(PortGeometry.normal(rear.getClockWise()).scale(4.5/16));
     }
 
     static WireMap.Port target(BlockState state,BlockHitResult hit) {
@@ -193,11 +207,6 @@ public final class PowerSockets {
                 || !CableSections.get(world,lead).allowed(world,lead.owner(),new java.util.HashMap<>())
                 || !PatchShape.clear(world,lead))return null;
         if (!CableRoutes.assemblySocket(world,end,lead.owner())) return null;
-        if (MachineAttachment.part(target)) {
-            var assembly=MachineAttachment.connection(world,end.pos(),lead.owner());
-            if (assembly==null) return null;
-            return new Recipient(assembly.host(),MachineAttachment.rear(world.getBlockState(assembly.host())));
-        }
         return new Recipient(end.pos(),PortGeometry.face(end,endAnchor));
     }
 

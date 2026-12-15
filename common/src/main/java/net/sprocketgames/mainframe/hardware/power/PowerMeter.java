@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware.power;
 
+import net.sprocketgames.mainframe.core.WorkEnergy;
+
 /** Rolling forty-tick FE measurements from the physical power path. */
 final class PowerMeter {
     private static final int WINDOW=40;
@@ -27,7 +29,7 @@ final class PowerMeter {
             if(age<WINDOW/2)newerNet+=tick.discharge-tick.charge;else olderNet+=tick.discharge-tick.charge;
         }
         double size=count;
-        return new PowerSystem.Meter(input/size,idle/size,cpu/size,gpu/size,demand/(size*4),
+        return new PowerSystem.Meter(input/size,idle/size,cpu/size,gpu/size,demand/(size*WorkEnergy.QUARTERS_PER_FE),
                 charge/size,discharge/size,count==WINDOW && deficits>=30,count==WINDOW && olderNet>0 && newerNet>0);
     }
 }

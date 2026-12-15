@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 2800,
+  "min_mips": 40,
+  "ingredients": [
+    {
+      "item": "mainframe:combustion_casing",
+      "count": 2
+    },
+    {
+      "item": "mainframe:integrated_circuit",
+      "count": 2
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:combustion_controller",
+    "count": 1
+  }
+}

@@ -15,11 +15,9 @@
   "rewards": {
     "recipes": [
       "mainframe:circuit_trace",
-      "mainframe:actuator",
       "mainframe:attachment_connector",
       "mainframe:concealed_display_cable",
       "mainframe:concealed_network_cable",
-      "mainframe:configuration_floppy",
       "mainframe:coolant_pipe",
       "mainframe:cooling_fin",
       "mainframe:display_cable",
@@ -31,7 +29,6 @@
       "mainframe:patch_lead",
       "mainframe:power_cable",
       "mainframe:power_distributor",
-      "mainframe:sensor",
       "mainframe:wiring_tool"
     ]
   }

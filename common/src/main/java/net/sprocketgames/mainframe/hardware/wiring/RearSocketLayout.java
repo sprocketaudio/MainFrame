@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 
-/** The Wiring Tool's concealed sockets use the same geometry for drawing and selection. */
+/** The Connection Tool's concealed sockets use the same geometry for drawing and selection. */
 final class RearSocketLayout {
     static final double HALF_WIDTH = .061;
     static final double HALF_HEIGHT = .042;

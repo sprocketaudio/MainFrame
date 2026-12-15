@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "I I",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "mainframe:cable_clip",
+    "count": 8
+  }
+}

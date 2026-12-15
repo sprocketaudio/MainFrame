@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:material_synthesiser"
+    },
+    "title": {
+      "translate": "mainframe.advancement.material_mastery"
+    },
+    "description": {
+      "translate": "mainframe.advancement.material_mastery.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,27 +1,553 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "mainframe:block/cooling_fin"
+  "multipart": [
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_base",
+        "x": 90
+      }
     },
-    "facing=east": {
-      "model": "mainframe:block/cooling_fin",
-      "y": 90
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_base",
+        "x": 270
+      }
     },
-    "facing=south": {
-      "model": "mainframe:block/cooling_fin",
-      "y": 180
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_base"
+      }
     },
-    "facing=west": {
-      "model": "mainframe:block/cooling_fin",
-      "y": 270
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_base",
+        "y": 180
+      }
     },
-    "facing=up": {
-      "model": "mainframe:block/cooling_fin",
-      "x": 270
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_base",
+        "y": 270
+      }
     },
-    "facing=down": {
-      "model": "mainframe:block/cooling_fin",
-      "x": 90
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "bottom": "false",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_00",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "bottom": "false",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_00",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bottom": "false",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_00"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bottom": "false",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_00",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bottom": "false",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_00",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bottom": "false",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_00",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "bottom": "false",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_01",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "bottom": "false",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_01",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bottom": "false",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_01"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bottom": "false",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_01",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bottom": "false",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_01",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bottom": "false",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_01",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "bottom": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_10",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "bottom": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_10",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bottom": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_10"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bottom": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bottom": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bottom": "true",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "bottom": "true",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_11",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "bottom": "true",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_11",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bottom": "true",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_11"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bottom": "true",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bottom": "true",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bottom": "true",
+        "top": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_blades_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "left": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_left",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "left": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_left",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_left"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "right": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_right",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "right": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_right",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_right"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_bottom",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_bottom",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_bottom"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_bottom",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_bottom",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "bottom": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_bottom",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_top",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_top",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_top"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "top": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/cooling_fin_top",
+        "y": 90
+      }
     }
-  }
+  ]
 }

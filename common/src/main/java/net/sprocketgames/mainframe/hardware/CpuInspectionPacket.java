@@ -10,14 +10,18 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.sprocketgames.mainframe.terminal.StationPlatform;
 
-record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows, String article) implements CustomPacketPayload {
+public record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows, String article) implements CustomPacketPayload {
     CpuInspectionPacket(BlockPos control, Action action, List<Row> rows) {
         this(control,action,rows,"");
     }
-    enum Action { OPEN, UPDATE, CLOSE }
-    enum Tone { SECTION, VALUE, READY, ABSENT, WARNING, ERROR, DETAIL, METER }
-    record Row(boolean system, Tone tone, String label, Component value, BlockPos target) {
-        Row(boolean system,Tone tone,String label,Component value){this(system,tone,label,value,null);}
+    public enum Action { OPEN, UPDATE, CLOSE }
+    public enum Tone {
+        SECTION, VALUE, READY, ABSENT, WARNING, ERROR, DETAIL, METER, FUEL, PAIR, FLOW;
+        boolean paired(){return this==PAIR || this==FLOW || this==FUEL;}
+    }
+    public record Row(boolean system, Tone tone, String label, Component value, BlockPos target, Component right) {
+        public Row(boolean system,Tone tone,String label,Component value,BlockPos target){this(system,tone,label,value,target,null);}
+        public Row(boolean system,Tone tone,String label,Component value){this(system,tone,label,value,null);}
     }
     static final Type<CpuInspectionPacket> TYPE = StationPlatform.type("cpu_inspection");
     static final StreamCodec<RegistryFriendlyByteBuf,CpuInspectionPacket> CODEC = StreamCodec.of((b,p) -> {
@@ -32,6 +36,7 @@ record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows, Stri
             ComponentSerialization.STREAM_CODEC.encode(b, row.value);
             b.writeBoolean(row.target!=null);
             if(row.target!=null)b.writeBlockPos(row.target);
+            if(row.tone.paired())ComponentSerialization.STREAM_CODEC.encode(b,row.right);
         }
     }, b -> {
         var pos = b.readBlockPos();
@@ -40,8 +45,15 @@ record CpuInspectionPacket(BlockPos control, Action action, List<Row> rows, Stri
         int count = b.readVarInt();
         if (count < 0 || count > 64) throw new IllegalArgumentException("Invalid CPU inspection row count");
         var rows = new ArrayList<Row>(count);
-        for (int i = 0; i < count; i++) rows.add(new Row(b.readBoolean(), b.readEnum(Tone.class),
-                b.readUtf(64), ComponentSerialization.STREAM_CODEC.decode(b), b.readBoolean()?b.readBlockPos():null));
+        for (int i = 0; i < count; i++) {
+            boolean system=b.readBoolean();
+            var tone=b.readEnum(Tone.class);
+            String label=b.readUtf(64);
+            var value=ComponentSerialization.STREAM_CODEC.decode(b);
+            var target=b.readBoolean()?b.readBlockPos():null;
+            var right=tone.paired()?ComponentSerialization.STREAM_CODEC.decode(b):null;
+            rows.add(new Row(system,tone,label,value,target,right));
+        }
         return new CpuInspectionPacket(pos, action, List.copyOf(rows),article);
     });
     public Type<CpuInspectionPacket> type() { return TYPE; }

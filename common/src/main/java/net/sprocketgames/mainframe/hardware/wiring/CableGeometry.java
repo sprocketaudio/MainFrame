@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.sprocketgames.mainframe.manufacturing.MachineAttachment;
 
 /** World-space centre lines shared by the placement preview, collision test and saved run. */
 final class CableGeometry {
@@ -16,11 +17,17 @@ final class CableGeometry {
     private static final double SAMPLE = .20;
     private static final double GAP = .012;
 
-    record Pin(Vec3 position, Direction face, List<Vec3> approach) {
+    record Pin(Vec3 position, Direction face, List<Vec3> approach,int guide) {
+        Pin(Vec3 position, Direction face,List<Vec3> approach){this(position,face,approach,0);}
         Pin(Vec3 position, Direction face) { this(position, face, List.of()); }
         Pin { approach = List.copyOf(approach); }
     }
-    record Plan(List<Vec3> points, double length, BlockPos blocked, int blockedSegment, String error, List<Vec3> leg) {}
+    record Plan(List<Vec3> points, double length, BlockPos blocked, int blockedSegment, String error, List<Vec3> leg,
+                List<List<Vec3>> visible) {
+        Plan(List<Vec3> points,double length,BlockPos blocked,int blockedSegment,String error,List<Vec3> leg){
+            this(points,length,blocked,blockedSegment,error,leg,List.of());
+        }
+    }
     private CableGeometry() {}
 
     static int socketAnchor(BlockState state, WireMap.Port port) {
@@ -34,6 +41,25 @@ final class CableGeometry {
         var up=rear.getAxis().isHorizontal()?Direction.UP:rear==Direction.UP?Direction.NORTH:Direction.SOUTH;
         return new Vec3(.5,.5,.5).add(PortGeometry.normal(rear).scale(.5))
                 .add(PortGeometry.normal(up).scale(4.5/16));
+    }
+    static Vec3 attachmentSocket(BlockState state,Direction rear,boolean power) {
+        return attachmentSocket(state,rear,power,MachineAttachment.powerSocket(state));
+    }
+    static Vec3 previousAttachmentNetworkSocket(BlockState state,Direction rear) {
+        return attachmentSocket(state,rear,false,true);
+    }
+    private static Vec3 attachmentSocket(BlockState state,Direction rear,boolean power,boolean offsetNetwork) {
+        return attachmentSocket(rear,rear==Direction.UP?MachineAttachment.mountedTop(state):null,power,offsetNetwork);
+    }
+    static Vec3 attachmentSocket(Direction rear,Direction top,boolean power,boolean offsetNetwork) {
+        double side=power?-4.5:offsetNetwork?4.5:0;
+        if(rear==Direction.UP){
+            return new Vec3(.5,1,.5).add(PortGeometry.normal(top).scale(4.5/16))
+                    .add(PortGeometry.normal(top.getCounterClockWise()).scale(side/16));
+        }
+        if(side==0)return fabricationNetworkSocket(rear);
+        var networkSide=rear.getAxis().isHorizontal()?JackFixtureBlock.right(rear):PortGeometry.normal(Direction.WEST);
+        return fabricationNetworkSocket(rear).add(networkSide.scale(side/16));
     }
     static Vec3 machineSocket(Direction rear, boolean power) {
         var up = rear.getAxis().isHorizontal() ? Direction.UP : rear == Direction.UP ? Direction.NORTH : Direction.SOUTH;
@@ -60,8 +86,13 @@ final class CableGeometry {
         return plan(world,draft.kind(),draft.start(),draft.pins(),destination,free,CableTerrain.get(world,draft),true);
     }
     private static Plan plan(Level world,CableKind kind,WireMap.Port start,List<Pin> pins,WireMap.Port destination,Pin free,CableTerrain terrain,boolean avoidCables) {
+        if(free!=null && !GuidedRoute.guided(free) && free.face()!=Direction.UP)return failed("floor_only");
         var controls = new ArrayList<Vec3>();
-        for (Pin pin : pins) appendLeg(controls,pin.approach);
+        Pin previous=null;
+        for(Pin pin:pins){
+            appendLeg(controls,pin.approach,previous);
+            previous=pin;
+        }
         if (destination != null && !CableTerrain.loaded(world,destination.pos())) return failed("unavailable_route");
         if (destination != null && kind == CableKind.POWER) {
             var origin = CableTerrain.loaded(world,start.pos()) ? world.getBlockState(start.pos()) : terrain==null ? null : terrain.origin();
@@ -104,50 +135,127 @@ final class CableGeometry {
         if(kind.patch()){
             var plan=patchPlan(world,kind,a,end,forward,back,terrain);
             if(!avoidCables || !plan.error().isEmpty() || !(world instanceof net.minecraft.server.level.ServerLevel server))return plan;
-            var points=avoid(server,plan.points(),kind,terrain);
+            var points=avoid(server,plan.points(),kind,pos->CableTerrain.shape(world,pos,terrain));
             if(points==null)return new Plan(plan.points(),plan.length(),null,-1,"cable_blocked",List.of());
             double distance=length(points);
             return new Plan(points,distance,null,-1,distance>kind.range?"out_of_range":"",points);
         }
         var from = routedExit(a,forward);
         var to = routedExit(end,back);
-        add(leg,a);
-        add(leg,from);
-        boolean wallStart = !pins.isEmpty() && pins.getLast().face != Direction.UP;
-        boolean wallEnd = free != null && free.face != Direction.UP && destination == null;
-        boolean surfacePins = !pins.isEmpty() && destination==null && free!=null;
-        boolean nearby = Math.hypot(to.x-from.x,to.z-from.z)<=1.6;
-        boolean sameWall = wallStart && wallEnd && pins.getLast().face==free.face
-                && Math.abs(to.subtract(from).dot(PortGeometry.normal(free.face)))<.03;
-        if (surfacePins && (sameWall || nearby && wallStart && wallEnd)) {
-            add(leg,to);
-        } else if (surfacePins && nearby && (wallStart && to.y >= from.y-.05 || wallEnd && from.y >= to.y-.05)) {
-            // Go around the outside of a ledge before crossing onto its upper surface.
-            add(leg,wallStart?new Vec3(from.x,to.y,from.z):new Vec3(to.x,from.y,to.z));
-        } else {
-            if (!floorLeg(kind,leg,from,to,pos->CableTerrain.shape(world,pos,terrain),forward.y==1,back.y==1))
-                return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
-        }
-        add(leg,to);
-        add(leg,end);
-        var routed = round(simplify(leg));
-        if (avoidCables && world instanceof net.minecraft.server.level.ServerLevel server) {
-            if (hit(world,routed,kind.radius,false,terrain)==null) {
-                var detour = avoid(server,routed,kind,terrain);
-                if (detour==null) return new Plan(routed,length(routed),null,-1,"cable_blocked",List.of());
-                routed = detour;
+        boolean guided=GuidedRoute.guided(previous) || GuidedRoute.guided(free);
+        var guides=GuidedRoute.guides(pins);
+        List<Vec3> routed;
+        if(GuidedRoute.tray(previous) && GuidedRoute.tray(free)){
+            var origin=BlockPos.containing(a);
+            var target=BlockPos.containing(end);
+            var chain=GuidedRoute.chain(world,origin,target,guides.keySet(),kind.range,true);
+            if(chain.isEmpty()){
+                return failed(GuidedRoute.chain(world,origin,target,guides.keySet(),kind.range,false).isEmpty()
+                        ?"tray_path":"tray_full");
             }
+            if(chain.size()<2)return failed("tray_path");
+            for(var pos:chain)guides.put(pos,4);
+            routed=chain.stream().map(BlockPos::getCenter).toList();
+        }else if(guided){
+            if(GuidedRoute.guided(free)){
+                var pos=BlockPos.containing(end);
+                int code=GuidedRoute.membership(free);
+                if(GuidedRoute.clip(free) && ((guides.getOrDefault(pos,0)&code&ClipGrid.MASK)!=0
+                        || !GuidedRoute.available(world,pos,code)))return failed("clip_busy");
+                if(GuidedRoute.tray(free) && guides.containsKey(pos))return failed("tray_path");
+                guides.merge(pos,code,(x,y)->x|y);
+            }
+            if(GuidedRoute.tray(previous) || GuidedRoute.tray(free)){
+                boolean entering=GuidedRoute.tray(free);
+                var centre=entering?end:a;
+                var face=entering?free.face:GuidedRoute.towards(a,to);
+                var pos=BlockPos.containing(centre);
+                if(!GuidedRoute.available(world,pos,4))return failed("tray_full");
+                if(!entering && controls.size()>1 && GuidedRoute.towards(a,controls.get(controls.size()-2))==face)
+                    return failed("tray_path");
+                var choices=TrayRouting.choices(world,centre,face,entering?from:to);
+                if(choices.isEmpty())return failed("tray_opening_full");
+                Plan firstFailure=null;
+                // Try every straight approach first. Only divert the new exposed span,
+                // never a paid lead, a pinned bend or the reserved slot inside a tray.
+                for(int pass=0;pass<(avoidCables?2:1);pass++)for(var mouth:choices){
+                    var approach=GuidedRoute.leg(world,previous,free,a,from,to,end,kind,mouth);
+                    if(pass==1){
+                        if(!(world instanceof net.minecraft.server.level.ServerLevel server))return firstFailure;
+                        var exposed=TrayRouting.approach(approach,entering);
+                        var tray=TrayRouting.of(approach,guides);
+                        var diverted=avoid(server,exposed,kind,cell->cell.equals(pos)
+                                ?tray.shell(cell,guides):GuidedRoute.shape(world,cell,guides.get(cell),terrain));
+                        if(diverted==null || diverted==exposed)continue;
+                        approach=TrayRouting.withCentre(diverted,centre,entering);
+                    }
+                    var result=finish(world,kind,new ArrayList<>(controls),previous,free,terrain,avoidCables,guides,approach);
+                    if(result.error().isEmpty())return result;
+                    if(firstFailure==null)firstFailure=result;
+                    if(!result.error().equals("cable_blocked") && !result.error().equals("hits_wall")
+                            && !result.error().equals("out_of_range"))return firstFailure;
+                }
+                return firstFailure;
+            }
+            routed=GuidedRoute.leg(world,previous,free,a,from,to,end,kind,null);
+        }else{
+            add(leg,a);
+            add(leg,from);
+            boolean wallStart = !pins.isEmpty() && pins.getLast().face != Direction.UP;
+            boolean wallEnd = free != null && free.face != Direction.UP && destination == null;
+            boolean surfacePins = !pins.isEmpty() && destination==null && free!=null;
+            boolean nearby = Math.hypot(to.x-from.x,to.z-from.z)<=1.6;
+            boolean sameWall = wallStart && wallEnd && pins.getLast().face==free.face
+                    && Math.abs(to.subtract(from).dot(PortGeometry.normal(free.face)))<.03;
+            if (surfacePins && (sameWall || nearby && wallStart && wallEnd)) {
+                add(leg,to);
+            } else if (surfacePins && nearby && (wallStart && to.y >= from.y-.05 || wallEnd && from.y >= to.y-.05)) {
+                // Go around the outside of a ledge before crossing onto its upper surface.
+                add(leg,wallStart?new Vec3(from.x,to.y,from.z):new Vec3(to.x,from.y,to.z));
+            } else {
+                if (!floorLeg(kind,leg,from,to,pos->CableTerrain.shape(world,pos,terrain),forward.y==1,back.y==1))
+                    return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
+            }
+            add(leg,to);
+            add(leg,end);
+            routed = roundFloor(leg,initial && forward.y==0,destination!=null && back.y==0);
         }
-        appendLeg(controls,routed);
+        return finish(world,kind,controls,previous,free,terrain,avoidCables,guides,routed);
+    }
+
+    private static Plan finish(Level world,CableKind kind,ArrayList<Vec3> controls,Pin previous,Pin free,
+                               CableTerrain terrain,boolean avoidCables,Map<BlockPos,Integer> guides,List<Vec3> routed){
+        String fault=GuidedRoute.fault(world,guides,free);
+        if(!fault.isEmpty())return failed(fault);
+        Function<BlockPos,VoxelShape> shapeAt=pos->GuidedRoute.shape(world,pos,guides.get(pos),terrain);
+        // Only the new span may move. Clips fix its ends, while tray openings fix the approach.
+        if(avoidCables && !GuidedRoute.tray(previous) && !GuidedRoute.tray(free)
+                && world instanceof net.minecraft.server.level.ServerLevel server
+                && hit(routed,kind.radius,false,shapeAt)==null){
+            var detour=avoid(server,routed,kind,shapeAt);
+            if(detour==null)return new Plan(routed,length(routed),null,-1,"cable_blocked",List.of());
+            routed=detour;
+        }
+        appendLeg(controls,routed,previous);
         var points = List.copyOf(controls);
         double distance = length(points);
         if (points.size()>MAX_POINTS) return failed("too_many_bends");
-        if (avoidCables && !pins.isEmpty() && world instanceof net.minecraft.server.level.ServerLevel server
-                && CableAvoidance.route(server,points,kind.radius,candidate->false,point->false,false)==null)
-            return new Plan(points,distance,null,-1,"cable_blocked",List.of());
-        var collision = hit(world,points,kind.radius,false,terrain);
+        var tray=TrayRouting.of(points,guides);
+        var issue=tray.validate(world);
+        if(!issue.isEmpty())return failed(issue);
+        if(previous!=null || GuidedRoute.guided(free)){
+            for(var exposed:tray.runs(points,false)){
+                if(tray!=TrayRouting.EMPTY && hit(exposed,kind.radius,false,pos->tray.shell(pos,guides))!=null)
+                    return failed("hits_wall");
+                if(avoidCables && world instanceof net.minecraft.server.level.ServerLevel server
+                        && CableAvoidance.route(server,exposed,kind.radius,candidate->false,point->false,false)==null)
+                    return new Plan(points,distance,null,-1,"cable_blocked",List.of(),tray.visible(points));
+            }
+        }
+        var collision = hit(points,kind.radius,false,shapeAt);
         String reason = distance>kind.range+1e-7 ? "out_of_range" : collision==null?"":collision.unloaded?"unavailable_route":"hits_wall";
-        return new Plan(points,distance,collision==null?null:collision.pos,collision==null?-1:collision.segment,reason,routed);
+        return new Plan(points,distance,collision==null?null:collision.pos,collision==null?-1:collision.segment,reason,routed,
+                tray.visible(points));
     }
 
     private static Plan patchPlan(Level world,CableKind kind,Vec3 start,Vec3 end,Vec3 forward,Vec3 back,CableTerrain terrain){
@@ -204,25 +312,62 @@ final class CableGeometry {
     }
 
     private static Plan failed(String reason) { return new Plan(List.of(),0,null,-1,reason,List.of()); }
-    private static List<Vec3> avoid(net.minecraft.server.level.ServerLevel world,List<Vec3> points,CableKind kind,CableTerrain terrain) {
+    private static List<Vec3> avoid(net.minecraft.server.level.ServerLevel world,List<Vec3> points,CableKind kind,
+                                    Function<BlockPos,VoxelShape> shapeAt) {
         return CableAvoidance.route(world,points,kind.radius,
-                candidate -> hit(world,candidate,kind.radius,false,terrain)==null,
-                point -> point.y-floor(world,point.x,point.z,point.y,point.y-kind.radius-.04,terrain)<=kind.radius+.04,true);
+                candidate -> hit(candidate,kind.radius,false,shapeAt)==null,
+                point -> point.y-floor(point.x,point.z,point.y,point.y-kind.radius-.04,shapeAt)<=kind.radius+.04,true);
     }
 
-    private static void appendLeg(List<Vec3> combined,List<Vec3> leg) {
+    static void appendLeg(List<Vec3> combined,List<Vec3> leg,Pin previous) {
+        if(GuidedRoute.tray(previous)){
+            for(var point:leg)add(combined,point);
+            return;
+        }
         int skip = 0;
         if(combined.size()>1 && leg.size()>1 && combined.getLast().distanceToSqr(leg.getFirst())<1e-12){
             var pivot=combined.removeLast();
             var before=combined.getLast();
             var after=leg.get(1);
-            for(var point:round(List.of(before,pivot,after))) add(combined,point);
-            skip=2;
+            if(GuidedRoute.clip(previous)){
+                // A clip has less clearance than an ordinary free bend. Keep the jacket
+                // inside its throat and leave enough straight run for the next clip.
+                var in=pivot.subtract(before).normalize();
+                var out=after.subtract(pivot).normalize();
+                double change=in.distanceTo(out);
+                if(change<.001)add(combined,pivot);
+                else curve(combined,before,pivot,after,ClipGrid.trim(previous.face(),in,out),.66);
+            }else for(var point:round(List.of(before,pivot,after))) add(combined,point);
+            // curve ends at the tangent point. Keep the following clip as the next pivot.
+            skip=1;
         }
         for(int i=skip;i<leg.size();i++) add(combined,leg.get(i));
     }
     static Vec3 routedExit(Vec3 tip,Vec3 outward) {
         return tip.add(outward.scale(outward.y==1?.055:.22));
+    }
+    // A short vertical segment between two fillets produces a step under low side sockets.
+    // Use the flat tread beyond the plug for a shallow descent, leaving risers and pins fixed.
+    static List<Vec3> roundFloor(List<Vec3> leg,boolean start,boolean end){
+        var line=simplify(leg);
+        if(line.size()<4 || !start && !end)return round(line);
+        var shaped=new ArrayList<>(line);
+        if(start)settle(line,shaped);
+        if(end)settle(line.reversed(),shaped.reversed());
+        return round(shaped);
+    }
+    private static void settle(List<Vec3> line,List<Vec3> shaped){
+        var exit=line.get(1);
+        var floor=line.get(2);
+        var next=line.get(3);
+        double drop=exit.y-floor.y;
+        if(drop<=0 || drop>.25 || Math.abs(next.y-floor.y)>1e-6
+                || Math.hypot(exit.x-floor.x,exit.z-floor.z)>1e-6)return;
+        double span=floor.distanceTo(next);
+        if(span<1e-6)return;
+        // Read the original span at both ends so reversing the route gives the same profile.
+        double run=Math.min(span*.4,Math.max(.32,drop*5));
+        shaped.set(2,floor.lerp(next,run/span));
     }
     static boolean floorLeg(CableKind kind,List<Vec3> leg,Vec3 from,Vec3 to,Function<BlockPos,VoxelShape> shape,
                             boolean topStart,boolean topEnd) {
@@ -252,10 +397,6 @@ final class CableGeometry {
             add(leg,new Vec3(p.x,floor+kind.radius+GAP,p.z));
         }
         return true;
-    }
-
-    private static double floor(Level world,double x,double z,double ceiling,double bottom,CableTerrain terrain){
-        return floor(x,z,ceiling,bottom,pos->CableTerrain.shape(world,pos,terrain));
     }
 
     private static double floor(double x,double z,double ceiling,double bottom,Function<BlockPos,VoxelShape> shapeAt){
@@ -290,15 +431,20 @@ final class CableGeometry {
     static List<Vec3> round(List<Vec3> input){
         if(input.size()<3)return input;
         var result=new ArrayList<Vec3>();add(result,input.getFirst());
-        for(int i=1;i<input.size()-1;i++){
-            var p=input.get(i);var before=input.get(i-1).subtract(p);var after=input.get(i+1).subtract(p);
-            double trim=Math.min(.24,Math.min(before.length(),after.length())*.42);
-            var a=p.add(before.normalize().scale(trim));var b=p.add(after.normalize().scale(trim));
-            add(result,a);
-            for(int j=1;j<=6;j++){double t=j/6d;add(result,a.lerp(p,t).lerp(p.lerp(b,t),t));}
-        }
+        for(int i=1;i<input.size()-1;i++)
+            curve(result,input.get(i-1),input.get(i),input.get(i+1),.24,.42);
         add(result,input.getLast());
         return List.copyOf(result);
+    }
+    private static void curve(List<Vec3> result,Vec3 previous,Vec3 pivot,Vec3 next,double limit,double fraction){
+        var before=previous.subtract(pivot);var after=next.subtract(pivot);
+        double trim=Math.min(limit,Math.min(before.length(),after.length())*fraction);
+        var a=pivot.add(before.normalize().scale(trim));var b=pivot.add(after.normalize().scale(trim));
+        add(result,a);
+        for(int j=1;j<=6;j++){
+            double t=j/6d;
+            add(result,a.lerp(pivot,t).lerp(pivot.lerp(b,t),t));
+        }
     }
     static double length(List<Vec3> points){
         double n=0;for(int i=1;i<points.size();i++)n+=points.get(i-1).distanceTo(points.get(i));return n;

@@ -1,0 +1,17 @@
+{
+  "output": "minecraft:pointed_dripstone",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 330,
+  "simulation": {
+    "family": "mainframe:family/geological",
+    "family_signatures": 3,
+    "attachments": [
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 240,
+    "gpu_work": 4200,
+    "yield": 6
+  }
+}

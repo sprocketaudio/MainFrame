@@ -7,6 +7,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 public final class NativeResources {
+    static boolean itemComponentsReady(){return true;}
+
     static DesktopResource resolve(String family,String id){
         var key=ResourceLocation.tryParse(id);
         if(key!=null)switch(family){

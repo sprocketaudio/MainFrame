@@ -75,7 +75,7 @@ final class HardwareAssemblies {
                     var loop=ReservoirNetwork.circulation(cpu);
                     metrics.add(m("base_capacity",base+" MIPS"));
                     metrics.add(m("parallel_bonus",(f.processing()-base)+" MIPS"));
-                    metrics.add(m("power_draw",power.supplied()+" FE/t"));
+                    metrics.add(m("cpu_draw",String.format(java.util.Locale.US,"%,.1f FE/t",PowerSystem.meter(cpu).cpu())));
                     long throttling=Math.round(100d*(f.processing()-power.workLimit())/f.processing());
                     addThermalMetrics(metrics,ThermalReadouts.assembly(temperature.average(),temperature.hottest(),throttling,
                             temperature.generatedHeat(),temperature.passiveHeat()),heat);
@@ -101,6 +101,10 @@ final class HardwareAssemblies {
                     var metrics=new ArrayList<>(List.of(
                             m("dimensions",dims(data[6],data[7],data[8])),m("inputs",data[12]),m("batteries",data[2]),
                             m("charge",data[4]+" / "+data[5]+" FE")));
+                    if(valid){
+                        metrics.add(m("received",data[13]+" FE/t"));
+                        metrics.add(m("delivered",data[14]+" FE/t"));
+                    }
                     var reserve=valid?PowerSystem.cabinetReserve(node,actor):null;
                     var severity=valid?Severity.NORMAL:Severity.ERROR;
                     if(reserve!=null && reserve.capacity()>0){
@@ -122,9 +126,9 @@ final class HardwareAssemblies {
                     var p=new Pos(c.x(),c.y(),c.z());
                     var shape=info.cards().get(p);
                     var heat=HardwareAlerts.graphicsThermal(c);
-                    boolean measured = c.processors()>0;
+                    boolean measured = c.hasCompute();
                     var metrics=new ArrayList<>(List.of(m("dimensions",dims(c.width(),c.height(),c.depth())),m("processors",c.processors()),
-                            m("vram_modules",c.memory()),m("power_draw",c.used()+" FE/t"),
+                            m("vram_modules",c.memory()),m("power_draw",c.powerFe()+" FE/t"),
                             m("rated",gpu(c.rated())),m("effective",gpu(c.effective()),heat),
                             m("work",gpu(c.used())),m("vram",memory(c.reservedMb())+" / "+memory(c.vram())),
                             m("average",measured?ThermalReadouts.temperature(c.average()):"·",heat),
@@ -135,6 +139,13 @@ final class HardwareAssemblies {
                             m("active",c.circuits()>0?ThermalReadouts.heat(c.active()):"·"),
                             m("outputs",shape==null?"·":shape.displayOutputs().size()),
                             m("display_capacity",shape==null?"·":shape.displaySlots())));
+                    if(c.powerLimited())metrics.addFirst(m("fault",net.minecraft.network.chat.Component.translatable(
+                            "mainframe.hardware.ui.gpu_power_wait").getString(),Severity.WARNING));
+                    if(c.matrixProcessors()>0)metrics.add(2,m("matrix_processors",c.matrixProcessors()));
+                    if(measured){
+                        metrics.add(m("mining_work",gpu(c.miningWork())));
+                        metrics.add(m("synthesis_work",gpu(c.used()-c.miningWork())));
+                    }
                     if(c.circuits()>0){
                         metrics.add(m("circulation",c.flow()+" mB/t"));
                         metrics.add(m("cooling_circuits",c.circuits()));
@@ -146,9 +157,9 @@ final class HardwareAssemblies {
                     if(displays.waiting()>0)metrics.add(m("waiting_displays",displays.waiting(),Severity.WARNING));
                     if(displays.fault()!=null)metrics.addFirst(m("fault",net.minecraft.network.chat.Component.translatable("mainframe.graphics."+displays.fault()).getString(),Severity.WARNING));
                     String status=c.trip()?"thermal_trip":heat==Severity.WARNING?"throttled":
-                            displayWarning?"limited":c.online()?"online":"unavailable";
+                            displayWarning || c.powerLimited()?"limited":c.online()?"online":"unavailable";
                     var section = new Section("graphics",p,gpu(c.rated())+" · "+memory(c.vram()),status,metrics)
-                            .severity(displayWarning?heat.highest(Severity.WARNING):heat);
+                            .severity(displayWarning || c.powerLimited()?heat.highest(Severity.WARNING):heat);
                     sections.add(c.thermalLimited()?section.withAdvice("graphics.card_cooling_advice"):section);
                 }
             }
@@ -169,6 +180,8 @@ final class HardwareAssemblies {
                     var metrics=new ArrayList<>(List.of(m("segments",c.segments()),m("circulation",c.flow()+" mB/t",flow)));
                     metrics.add(m("inlet",c.flow()>0?decimal(c.supply(),"°C"):"·"));
                     metrics.add(m("outlet",c.flow()>0?decimal(c.returned(),"°C"):"·"));
+                    metrics.add(m("heat_rejected",c.flow()>0?ThermalReadouts.heat(c.rejected()):"·"));
+                    if(c.flow()>0 && c.exchanged()!=0)metrics.add(m("heat_exchanged",ThermalReadouts.heat(c.exchanged())));
                     var groups=c.devices().stream()
                             .sorted(Comparator.comparing(ReservoirNetwork.DeviceCooling::card,
                                     Comparator.nullsFirst(Comparator.comparing(HardwareAssemblies::block))))

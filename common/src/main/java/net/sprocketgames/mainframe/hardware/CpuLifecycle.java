@@ -54,7 +54,7 @@ public final class CpuLifecycle {
     }
     public static HardwareSurvey.Result report(CpuEntity cpu,java.util.UUID viewer) {
         var track=TRACKED.get(cpu);
-        return track!=null && AccessPolicy.teammate(cpu.ownerId(),viewer) && structureAllowed(cpu,viewer) ? track.report : null;
+        return track!=null && AccessPolicy.canUse(cpu.ownerId(),viewer) && structureAllowed(cpu,viewer) ? track.report : null;
     }
     public static boolean structureAllowed(CpuEntity cpu,java.util.UUID actor) {
         var track=TRACKED.get(cpu);
@@ -63,19 +63,6 @@ public final class CpuLifecycle {
             if(!AccessPolicy.allowed(level,position,actor))return false;
         }
         return AccessPolicy.allowed(level,cpu.getBlockPos(),actor);
-    }
-    public static CpuEntity attachedCpu(ServerLevel level,BlockPos block,java.util.UUID actor) {
-        var candidates=BY_CHUNK.get(new Chunk(level,block));
-        if (candidates==null || !AccessPolicy.allowed(level,block,actor)) return null;
-        for(var cpu:candidates) {
-            var track=TRACKED.get(cpu);
-            if (track==null || track.minimum==null || cpu.formation()==null) continue;
-            int x=block.getX()-track.minimum.x(), y=block.getY()-track.minimum.y(), z=block.getZ()-track.minimum.z();
-            int width=cpu.formation().width();
-            if (x>=0 && x<width && y>=0 && y<width && z>=0 && z<width
-                    && AccessPolicy.teammate(cpu.ownerId(),actor) && structureAllowed(cpu,actor)) return cpu;
-        }
-        return null;
     }
     public static CpuEntity peripheralHost(ServerLevel level, HardwareSurvey.Pos point, Part part, java.util.UUID actor) {
         var candidates = BY_CHUNK.get(new Chunk(level, new BlockPos(point.x(), point.y(), point.z())));
@@ -94,6 +81,30 @@ public final class CpuLifecycle {
             match = cpu;
         }
         return match;
+    }
+
+    // Graphics and communications have no independent owner. A hidden computer must not
+    // turn its attached hardware into an apparently unconnected, public diagnostic.
+    public static boolean mayInspectModule(ServerLevel level, HardwareSurvey.Pos point,
+                                           HardwareSurvey.Category category, java.util.UUID actor) {
+        var pos = InspectionLocation.block(point);
+        var candidates = BY_CHUNK.get(new Chunk(level, pos));
+        if (candidates == null) return true;
+        var key = new HardwareSurvey.AssemblyKey(category, point);
+        for (var cpu : candidates) {
+            var track = TRACKED.get(cpu);
+            if (track == null) continue;
+            var result = track.report;
+            // Retain the previous survey's protection while the replacement is pending.
+            boolean attached = result == null ? track.cells.contains(pos)
+                    : result.inspection().assemblyFaults().containsKey(key) || switch (category) {
+                        case GRAPHICS -> result.inspection().cards().containsKey(point);
+                        case COMMUNICATIONS -> result.communications().containsKey(point);
+                        default -> false;
+                    };
+            if (attached && (!AccessPolicy.canUse(cpu.ownerId(), actor) || !structureAllowed(cpu, actor))) return false;
+        }
+        return true;
     }
 
     static HardwareSurvey.Fault peripheralFault(ServerLevel level,HardwareSurvey.Pos point,
@@ -124,7 +135,7 @@ public final class CpuLifecycle {
         var candidates=BY_CHUNK.get(new Chunk(level,pos));
         if(candidates!=null)for(var cpu:candidates){
             if(cpu.formation()!=null && cpu.formation().graphicsControllers().containsKey(point)
-                    && AccessPolicy.teammate(cpu.ownerId(),actor) && structureAllowed(cpu,actor))return cpu;
+                    && AccessPolicy.canUse(cpu.ownerId(),actor) && structureAllowed(cpu,actor))return cpu;
         }
         return null;
     }
@@ -171,7 +182,7 @@ public final class CpuLifecycle {
                 if(!level.hasChunkAt(beside))continue;
                 var mount=level.getBlockState(beside);
                 if(old.isAir()!=state.isAir() && switch(HardwareBlocks.part(mount)){
-                    case GRAPHICS_OUTPUT, GRAPHICS_PROCESSOR, GRAPHICS_CAPACITY, GRAPHICS_CONTROLLER, COOLING_FIN, CPU_CONTROL, PROCESSOR, PARALLEL_UNIT, HARDWARE_CASING, HARDWARE_INSPECTION_CASING, HARDWARE_CONNECTOR,
+                    case GRAPHICS_OUTPUT, GRAPHICS_PROCESSOR, MATRIX_PROCESSOR, GRAPHICS_CAPACITY, GRAPHICS_CONTROLLER, COOLING_FIN, CPU_CONTROL, PROCESSOR, PARALLEL_UNIT, HARDWARE_CASING, HARDWARE_INSPECTION_CASING, HARDWARE_CONNECTOR,
                             THERMAL_CONDUCTOR, COOLANT_PORT, COOLANT_PIPE -> true;
                     default -> false;
                 }){supportChanged=true;break;}
@@ -200,7 +211,9 @@ public final class CpuLifecycle {
             var t=TRACKED.get(cpu);
             if(t==null || !t.cells.contains(pos) && (t.checking==null || !t.checking.cells.contains(pos)))continue;
             if(cpu.formation()!=null && (growth || graphics && (before==Part.OTHER || after==Part.OTHER))){
-                if(graphics && (!cpu.formation().inspection().cards().isEmpty() && cpu.formation().inspection().cards().values().stream().anyMatch(card->card.processors()>0) || before==Part.GRAPHICS_PROCESSOR || after==Part.GRAPHICS_PROCESSOR)){queue(cpu);continue;}
+                if(graphics && (cpu.formation().inspection().cards().values().stream().anyMatch(card->card.rated()>0)
+                        || before==Part.GRAPHICS_PROCESSOR || after==Part.GRAPHICS_PROCESSOR
+                        || before==Part.MATRIX_PROCESSOR || after==Part.MATRIX_PROCESSOR)){queue(cpu);continue;}
                 if(graphics){t.graphicsDirty=true;DisplaySystem.remove(cpu); }
                 QUEUE.put(cpu,true);
             } else queue(cpu);
@@ -289,7 +302,7 @@ public final class CpuLifecycle {
                     var chunk = new Chunk(level, pos);
                     next.protectedCells.putIfAbsent(chunk,pos);
                     if (next.chunks.add(chunk)) BY_CHUNK.computeIfAbsent(chunk, key -> new HashSet<>()).add(cpu);
-                    return AccessPolicy.allowed(level, pos, cpu.ownerId());
+                    return AccessPolicy.automationAllowed(level, pos, cpu.ownerId());
                 });
             }
             budget -= track.scan.advance(Math.min(budget, 256));
@@ -310,10 +323,17 @@ public final class CpuLifecycle {
                         RETRY.put(cpu,event.getServer().getTickCount()+200L);
                     track.minimum=track.scan.cpuMinimum();
                     cpu.setFormation(track.report);
+                    cpu.faults.commissioned();
                     if(previous==null)READY.forEach(listener -> listener.accept(cpu));
                     else if(refreshGraphics || !previous.graphicsControllers().equals(track.report.graphicsControllers())) DisplaySystem.formed(cpu);
                 } else {
                     if(previous!=null){cpu.setFormation(null);INVALID.forEach(listener->listener.accept(cpu));}
+                    if(cpu.faults.formed() && track.scan.status()!=HardwareSurvey.Status.INACCESSIBLE
+                            && AccessPolicy.automationAllowed(level,cpu.getBlockPos(),cpu.ownerId())){
+                        var frame=cpu.faults.inspect(cpu.computerId(),"",level.getGameTime(),e->NotificationService.fault(cpu,e));
+                        // A failed survey is authoritative. Other operating readings are unavailable.
+                        frame.critical(net.sprocketgames.mainframe.core.FaultTracker.Issue.ASSEMBLY,"assembly");
+                    }
                     if(track.scan.status()==HardwareSurvey.Status.INACCESSIBLE)
                         RETRY.put(cpu,event.getServer().getTickCount()+200L);
                 }

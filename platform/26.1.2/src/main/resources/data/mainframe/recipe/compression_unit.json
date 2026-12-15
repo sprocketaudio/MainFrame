@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "IPI",
+    "CAC",
+    "IPI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "C": "minecraft:copper_ingot",
+    "A": "mainframe:integrated_circuit"
+  },
+  "result": {
+    "id": "mainframe:compression_unit",
+    "count": 1
+  }
+}

@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class StationScreen extends StationScreenBase {
     private static final net.minecraft.resources.Identifier[] ICONS=java.util.Arrays.stream(App.values())
-            .map(app->net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+app.name().toLowerCase(java.util.Locale.ROOT)))
+            .map(app->net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+appIcon(app)))
             .toArray(net.minecraft.resources.Identifier[]::new);
     private static final java.util.Map<String,net.minecraft.resources.Identifier> SPRITES=new java.util.HashMap<>();
     private static final net.minecraft.resources.Identifier WATERMARK=net.minecraft.resources.Identifier
@@ -17,7 +17,7 @@ final class StationScreen extends StationScreenBase {
         return pointerDrag(event.x(),event.y(),dx,dy) || super.mouseDragged(event,dx,dy);
     }
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-        return pointerUp() || super.mouseReleased(event);
+        return pointerUp(event.x(),event.y()) || super.mouseReleased(event);
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         return desktopKey(event.key(),(event.modifiers()&1)!=0) || super.keyPressed(event);
@@ -26,6 +26,11 @@ final class StationScreen extends StationScreenBase {
         return blocksTyping() || super.charTyped(event);
     }
     @Override long worldTime() { return minecraft.level.getOverworldClockTime(); }
+    @Override boolean physicalShiftDown() {
+        var window=minecraft.getWindow();
+        return com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT)
+                || com.mojang.blaze3d.platform.InputConstants.isKeyDown(window,org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT);
+    }
     @Override void transmit(StationPacket.Edit edit) {
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(edit);
     }

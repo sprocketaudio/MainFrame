@@ -245,7 +245,7 @@ public final class HistoryLog implements RecordingStore {
         try {
             var bytes=new ByteArrayOutputStream();
             try(var out=new DataOutputStream(bytes)) {
-                out.writeByte(5);
+                out.writeByte(6);
                 var channels=new LinkedHashSet<>(intervals.keySet());channels.addAll(series.keySet());
                 var ids=new HashMap<Channel,Integer>();out.writeInt(channels.size());
                 for(var c:channels) {
@@ -264,7 +264,7 @@ public final class HistoryLog implements RecordingStore {
         var log=new HistoryLog(); if(data.length==0)return log;
         if(data.length>8*1024*1024)throw new IllegalArgumentException("History exceeds storage limit");
         try(var in=new DataInputStream(new ByteArrayInputStream(data))) {
-            int version=in.readUnsignedByte();if(version<2 || version>5)throw new IOException("Unsupported history");
+            int version=in.readUnsignedByte();if(version<2 || version>6)throw new IOException("Unsupported history");
             int count=in.readInt(); if(count<0 || count>MAX_RECORDS+MAX_CHANNELS)throw new IOException("Invalid channel count");
             var channels=new ArrayList<Channel>();var seen=new HashSet<Channel>();
             for(int i=0;i<count;i++) {
@@ -281,7 +281,10 @@ public final class HistoryLog implements RecordingStore {
             for(int i=0;i<records;i++) {
                 int c=in.readInt();if(c<0 || c>=count)throw new IOException("Missing channel");
                 long time=in.readLong(),observed=in.readLong();
-                log.append(channels.get(c),new Point(time,in.readLong(),in.readBoolean(),observed,version>=5?in.readLong():-1,version>=5?in.readInt():0));
+                var channel=channels.get(c);
+                long value=in.readLong();
+                if(version<6)value=channel.input().sampleUnits(value);
+                log.append(channel,new Point(time,value,in.readBoolean(),observed,version>=5?in.readLong():-1,version>=5?in.readInt():0));
             }
             if(in.read()!=-1)throw new IOException("Invalid trailing history");
             log.revision=0;return log;

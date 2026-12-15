@@ -192,7 +192,7 @@ public final class BasicConsole {
     }
     private void submit(boolean enable){
         Integer t=numeric(threshold.getValue()),m=numeric(margin.getValue());
-        Integer power=strength(strength.getValue());
+        Integer power=productionTarget()?Integer.valueOf(savedStrength()):strength(strength.getValue());
         if(t==null || m==null || power==null)return;
         pendingThreshold=threshold.getValue();pendingMargin=margin.getValue();pendingStrength=strength.getValue();
         numbers.accept(new NumberEdit(t,m,power,enable));
@@ -270,7 +270,11 @@ public final class BasicConsole {
     private static Component actionLabel(StarterController.Action action){
         return ui("action."+action.name().toLowerCase(Locale.ROOT));
     }
-    private static Component falseLabel(boolean keep){return ui(keep?"keep_state":"turn_off");}
+    private boolean productionTarget(){
+        var destination=current(false);
+        return destination!=null && destination.jobs()>=0;
+    }
+    private Component falseLabel(boolean keep){return ui(keep?"keep_state":productionTarget()?"pause_production":"turn_off");}
     private void openOutput(int id){
         if(dropdownControl==id){closeDropdown();return;}
         if(snapshot==null)return;
@@ -280,7 +284,7 @@ public final class BasicConsole {
                     StarterController.Action.EMIT_REDSTONE,BasicConsole::actionLabel,choice->null,choice->closeDropdown());
         }else{
             dropdown=new ConsoleDropdown<>(rule[id],bodyTop(),bodyBottom(),List.of(false,true),snapshot.keepState(),
-                    BasicConsole::falseLabel,choice->null,keep->{
+                    this::falseLabel,choice->null,keep->{
                         if(keep!=snapshot.keepState())action.accept(keep?StarterController.KEEP_STATE_BUTTON:StarterController.TURN_OFF_BUTTON);
                         closeDropdown();
                     });
@@ -332,14 +336,15 @@ public final class BasicConsole {
         if(problem!=null)return problem;
         if(numeric(threshold.getValue())==null)return "invalid_threshold";
         if(numeric(margin.getValue())==null)return "invalid_margin";
-        if(strength(strength.getValue())==null)return "invalid_strength";
+        if(!productionTarget() && strength(strength.getValue())==null)return "invalid_strength";
         return null;
     }
     private void update(State s,boolean disk,boolean writable){
         syncFields(s);
         editor=page==Page.AUTOMATION && showEditor(snapshot!=null && snapshot.configured(),editorRequested);
         for(var control:rule)control.visible=editor;
-        rule[ACTION].setMessage(actionLabel(StarterController.Action.EMIT_REDSTONE));
+        rule[ACTION].active=!productionTarget();
+        rule[ACTION].setMessage(productionTarget()?ui("allow_production"):actionLabel(StarterController.Action.EMIT_REDSTONE));
         rule[FALSE_MODE].setMessage(falseLabel(snapshot!=null && snapshot.keepState()));
         placeEditorControls();
         if(!editor)closeDropdown();
@@ -373,6 +378,7 @@ public final class BasicConsole {
         placeField(threshold,editorLayout.threshold-offset);
         placeField(margin,editorLayout.margin-offset);
         placeField(strength,editorLayout.strength-offset);
+        if(productionTarget())strength.visible=rule[STRENGTH_DOWN].visible=rule[STRENGTH_UP].visible=false;
     }
     private boolean editorRowVisible(int y){return y>=bodyTop() && y+16<=bodyBottom();}
     private void placeField(EditBox field,int y){
@@ -520,14 +526,17 @@ public final class BasicConsole {
         add(ui("actuator_count",choices(false).size()),0,contentWidth,ScreenFrame.TEXT,0);
     }
     static String unit(int input){
+        if(Input.values()[input].production())return Input.values()[input].productionUnit();
+        var unit=Input.values()[input].thermalUnit();
+        if(unit!=null)return unit;
         return switch(Input.values()[input]){
             case STORED_FE,FE_CAPACITY,ENERGY_FLOW,CPU_BACKUP_DRAW -> "FE";
-            case STORED_FLUID,FLUID_CAPACITY,FLUID_FLOW,MEKANISM_CHEMICAL,MEKANISM_CHEMICAL_FLOW,CHEMICAL_CAPACITY,COOLANT_VOLUME -> "mB";
-            case CPU_SUPPLY -> "FE/t";
+            case STORED_FLUID,FLUID_CAPACITY,FLUID_FLOW,MEKANISM_CHEMICAL,MEKANISM_CHEMICAL_FLOW,CHEMICAL_CAPACITY,COOLANT_VOLUME,COOLANT_CAPACITY -> "mB";
+            case CPU_SUPPLY,THERMAL_GENERATION -> "FE/t";
             case COOLANT_CIRCULATION -> "mB/t";
-            case COOLANT_HEAT -> "mHU/t";
+            case COOLANT_HEAT,COMBUSTION_HEAT -> "mHU/t";
             case CREATE_RPM -> "RPM";
-            case CPU_TEMPERATURE -> "°C";
+            case CPU_TEMPERATURE,COOLANT_TEMPERATURE,GPU_TEMPERATURE -> "°C";
             case CPU_WORK -> "MIPS";
             case CPU_FREE_RULES -> "GB";
             case CPU_FREE_STORAGE -> "MB";
@@ -548,7 +557,7 @@ public final class BasicConsole {
         text(surface,ui("when"),contentX,headingY,contentWidth,ScreenFrame.ACCENT);
         for(int i=0;i<5;i++){
             var label=switch(i){
-                case 0->key("sensor");case 1->ui("table_reading");case 2->ui("condition");
+                case 0->ui("source");case 1->ui("table_reading");case 2->ui("condition");
                 case 3->ui("threshold");default->ui("margin");
             };
             int y=rule[switch(i){case 0->0;case 1->2;case 2->3;case 3->4;default->7;}].getY()+4;
@@ -557,13 +566,13 @@ public final class BasicConsole {
                 surface.tooltip(ui("tip.margin"),mx,my);
         }
         text(surface,ui("then"),contentX,yOrigin+l.then,contentWidth,ScreenFrame.ACCENT);
-        text(surface,key("actuator"),contentX,yOrigin+l.actuator+4,labelWidth-5,ScreenFrame.MUTED);
+        text(surface,ui("target"),contentX,yOrigin+l.actuator+4,labelWidth-5,ScreenFrame.MUTED);
         text(surface,ui("action"),contentX,yOrigin+l.action+4,labelWidth-5,ScreenFrame.MUTED);
-        text(surface,ui("signal_strength"),contentX,yOrigin+l.strength+4,labelWidth-5,ScreenFrame.MUTED);
+        if(!productionTarget())text(surface,ui("signal_strength"),contentX,yOrigin+l.strength+4,labelWidth-5,ScreenFrame.MUTED);
         var falseCondition=ui("false_condition");
         text(surface,falseCondition,contentX,yOrigin+l.falseMode+4,labelWidth-5,ScreenFrame.MUTED);
         surface.rect(contentX,yOrigin+l.divider,contentWidth-8,1,ScreenFrame.LINE);
-        String unit=unit(s.input);
+        String unit=net.sprocketgames.mainframe.core.NumberText.unit(unit(s.input),s.reading);
         String amount=Input.values()[s.input].format(s.reading)+(unit.isEmpty()?"":" "+unit);
         var reading=s.reading<0?key("unavailable"):Component.literal(amount);
         int readingX=rule[2].getX();

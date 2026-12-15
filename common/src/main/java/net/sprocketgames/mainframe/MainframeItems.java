@@ -19,28 +19,35 @@ public final class MainframeItems {
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     static final List<String> ORDER = List.of(
             "guide_tablet", "basic_computer", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator",
-            "material_synthesiser", "thermoelectric_generator", "thermal_regulator", "reagent_injector", "resonance_controller", "attachment_connector",
+            "material_synthesiser", "thermoelectric_generator", "combustion_controller", "combustion_casing", "combustion_fuel_input",
+            "combustion_water_feed","combustion_fluid_input", "combustion_fluid_output",
+            "thermoelectric_controller", "thermoelectric_cell", "thermoelectric_output", "thermal_regulator", "reagent_injector", "resonance_controller", "attachment_connector",
+            "compression_unit", "field_modulator", "dimensional_transposer",
             "sensor", "actuator", "resource_interface", "terminal", "display_panel", "tablet", "configuration_floppy", "wiring_tool", "precision_pickaxe",
 
-            "power_cable", "power_distributor", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
+            "power_cable", "power_distributor", "cable_clip", "cable_tray", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
             "display_patch_lead", "display_cable", "concealed_display_cable",
             "freestanding_network_switch", "compact_network_switch", "network_switch", "advanced_network_switch",
             "freestanding_display_bus", "compact_display_bus", "standard_display_bus", "advanced_display_bus",
             "network_router", "group_hub", "wireless_bridge",
             "cooling_fin", "thermal_conductor", "coolant_port", "coolant_pipe", "coolant_reservoir", "reservoir_glass",
-            "reservoir_input", "reservoir_output", "reservoir_supply", "reservoir_return",
+            "reservoir_input", "reservoir_supply", "reservoir_return",
             "conductive_plate", "optical_lens", "circuit_board", "silicon_wafer", "integrated_circuit", "advanced_integrated_circuit", "battery_cell",
+            "power_regulator", "advanced_power_regulator", "dimensional_resonator",
 
             "motherboard_tile", "circuit_trace", "contact_bridge",
             "cpu_control", "processor", "parallel_unit",
             "power_controller", "advanced_power_controller", "power_input", "advanced_power_input",
             "backup_battery", "advanced_backup_battery",
             "ram", "dense_ram", "drive_controller", "drive_platter",
-            "graphics_controller", "graphics_processor", "graphics_capacity", "graphics_output",
+            "graphics_controller", "graphics_processor", "matrix_processor", "graphics_capacity", "graphics_output",
             "network_controller", "communications_array", "antenna_element", "quantum_antenna",
             "hardware_connector", "hardware_casing", "hardware_inspection_casing",
             "palestone", "cinderstone", "cinderglass_deposit", "silverspar_deposit", "deepslate_amethyst_ore",
-            "mineral_flux", "cinder_salts", "cinderglass", "silverspar", "amethyst_shard");
+            "prismarine_ore", "prismarine_crystal_ore", "glowstone_ore", "null_quartz_ore",
+            "mineral_flux", "cinder_salts", "cinderglass", "silverspar", "null_quartz", "null_quartz_block",
+            "budding_null_quartz", "small_null_quartz_bud", "medium_null_quartz_bud", "large_null_quartz_bud",
+            "null_quartz_cluster", "amethyst_shard");
 
     private MainframeItems() {}
 

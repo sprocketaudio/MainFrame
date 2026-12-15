@@ -10,7 +10,7 @@ import net.sprocketgames.mainframe.terminal.StationView.ProcessRow;
 
 /** A read-only projection of the scheduler. Only expanded groups send a page of details. */
 final class ProcessReport {
-    static final List<String> SERVICES=List.of("SYSTEM","POLLING","AUTOMATION","RECORDING","HISTORY","DASHBOARD","DISPLAYS","DELIVERY","MINING","MANUFACTURING");
+    static final List<String> SERVICES=List.of("SYSTEM","POLLING","AUTOMATION","RECORDING","HISTORY","DASHBOARD","DISPLAYS","DELIVERY","MINING","MANUFACTURING","SIMULATION");
     static final List<String> COLUMNS=List.of("name","status","cpu","gpu","ram","vram","power","storage","network");
     static final int PAGE=24;
     enum Filter { ALL, ACTIVE, WAITING }
@@ -83,10 +83,13 @@ final class ProcessReport {
         var logging=groups.get("RECORDING");
         logging.storage=pool==null?-1:pool.count()*ComputingResources.RECORD_MB;
         var mining=groups.get("MINING");
+        var simulation=groups.get("SIMULATION");
         if(query.storage)mining.storage=net.sprocketgames.mainframe.hardware.MiningService.occupiedMb(cpu,actor);
         if(hardware!=null){
-            // Mining is the only workload that dispatches GPU work and reserves card memory.
-            mining.gpuWork=hardware.gpuWork();mining.vram=hardware.reservedVramMb();
+            for(var card:hardware.cards()){
+                mining.gpuWork+=card.miningWork();mining.vram+=card.miningVram();
+                simulation.gpuWork+=card.used()-card.miningWork();
+            }
         }
         for(var sample:network.processRates()){
             var item=sample.usage();
@@ -107,8 +110,9 @@ final class ProcessReport {
             };
             String reason="";
             if(machine!=null){
-                var states=machine.productionStates();
-                if(states.contains("Working"))state="RUNNING";
+                var states=new java.util.LinkedHashSet<>(machine.productionStates());
+                if(machine.productionPaused())state="DISABLED";
+                else if(states.contains("Working"))state="RUNNING";
                 else if(states.isEmpty() || states.stream().allMatch(s->s.equals("Batch complete")))state="IDLE";
                 else if(states.stream().allMatch(s->s.equals("Paused") || s.equals("Batch complete")))state="DISABLED";
                 else if(item.waiting()==WorkloadScheduler.Wait.INPUT || state.equals("IDLE") || state.equals("RUNNING"))state="INPUT";
@@ -121,7 +125,7 @@ final class ProcessReport {
             }
             if(!matches(query.filter,state))continue;
             group.include(state,reason);
-            if(key.equals("SYSTEM") || key.equals("MINING") || !query.pages.containsKey(key))continue;
+            if(key.equals("SYSTEM") || key.equals("MINING") || key.equals("SIMULATION") || !query.pages.containsKey(key))continue;
             String name="";
             var id=sample.target();
             if(key.equals("AUTOMATION") && cpu.programs().get(id)!=null)name=cpu.programs().get(id).name();
@@ -168,7 +172,8 @@ final class ProcessReport {
         for(var entry:groups.entrySet()){
             String key=entry.getKey();
             var g=entry.getValue();
-            if(g.matching==0 && (query.filter!=Filter.ALL || key.equals("DELIVERY")))continue;
+            if(g.matching==0 && (query.filter!=Filter.ALL || key.equals("DELIVERY")
+                    || key.equals("SIMULATION") && g.gpuWork==0))continue;
             result.add(new ProcessRow(key,"",g.measured?g.cpu:-1,g.measured?g.fe:-1,g.ram,g.state,false,null,null,g.matching,g.storage,g.gpuWork,g.vram,
                     key.equals("POLLING") || key.equals("MANUFACTURING") || key.equals("DISPLAYS")?g.addresses.size():-1,g.reason));
             if(g.children.isEmpty())continue;

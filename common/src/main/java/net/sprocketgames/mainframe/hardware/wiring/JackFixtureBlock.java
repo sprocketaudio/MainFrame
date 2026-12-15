@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware.wiring;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
+import net.sprocketgames.mainframe.hardware.FloorPlacement;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
@@ -30,7 +32,6 @@ public abstract class JackFixtureBlock extends WallFixture {
     private record Layout(int depth,int width,int height,double[][] normal,double[][] reverse,boolean freestanding) {}
     private final Layout layout;
     final CableRoutes.Domain domain;
-    private final VoxelShape[] shapes = new VoxelShape[Direction.values().length];
 
     private static Map<String,Layout> layouts() {
         try(var input=JackFixtureBlock.class.getResourceAsStream("/assets/mainframe/construction/switch_ports.json");
@@ -46,21 +47,13 @@ public abstract class JackFixtureBlock extends WallFixture {
         var state=defaultBlockState().setValue(BlockStateProperties.FACING,Direction.NORTH)
                 .setValue(REVERSED,false).setValue(RIGID,false);
         registerDefaultState(domain==CableRoutes.Domain.DISPLAY?PortGeometry.defaults(state):state);
-        for(var facing:Direction.values()){
-            var shape=PortGeometry.plate(layout.depth,layout.width,layout.height,facing);
-            if(layout.freestanding){
-                var offset=PortGeometry.normal(facing).scale((16-layout.depth)/32d).add(up(facing).scale((layout.height-16)/32d));
-                shape=shape.move(offset.x,offset.y,offset.z);
-            }
-            shapes[facing.ordinal()]=shape;
-        }
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {
         builder.add(BlockStateProperties.FACING,REVERSED,RIGID);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        var front=freestanding()?context.getHorizontalDirection().getOpposite():context.getClickedFace();
+        var front=freestanding()?context.getHorizontalDirection().getOpposite():FloorPlacement.mounted(context);
         var state=defaultBlockState().setValue(BlockStateProperties.FACING,front);
         return PortGeometry.place(state,context);
     }
@@ -69,7 +62,7 @@ public abstract class JackFixtureBlock extends WallFixture {
         return freestanding() || super.canSurvive(state,level,pos);
     }
     @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context) {
-        return shapes[front(state).ordinal()];
+        return ModelShapes.of(state);
     }
 
     static Direction front(BlockState state){return state.getValue(BlockStateProperties.FACING);}

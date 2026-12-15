@@ -1,0 +1,18 @@
+{
+  "feature": "mainframe:null_quartz_geode",
+  "placement": [
+    {
+      "type": "mainframe:null_quartz_spacing"
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "type": "minecraft:heightmap",
+      "heightmap": "WORLD_SURFACE_WG"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

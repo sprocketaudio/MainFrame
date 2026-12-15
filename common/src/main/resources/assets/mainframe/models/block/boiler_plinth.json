@@ -1,0 +1,140 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "cast": "mainframe:block/boiler_cast",
+    "jacket": "mainframe:block/boiler_steel",
+    "rail": "mainframe:block/chassis_rail",
+    "seam": "mainframe:block/boiler_gasket",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        3.35,
+        0.68
+      ],
+      "to": [
+        16,
+        6.7,
+        1.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cast"
+        },
+        "up": {
+          "texture": "#cast"
+        },
+        "north": {
+          "texture": "#cast"
+        },
+        "south": {
+          "texture": "#cast"
+        },
+        "west": {
+          "texture": "#cast"
+        },
+        "east": {
+          "texture": "#cast"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6.7,
+        0.84
+      ],
+      "to": [
+        16,
+        7.2,
+        1.8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#jacket"
+        },
+        "up": {
+          "texture": "#jacket"
+        },
+        "north": {
+          "texture": "#jacket"
+        },
+        "south": {
+          "texture": "#jacket"
+        },
+        "west": {
+          "texture": "#jacket"
+        },
+        "east": {
+          "texture": "#jacket"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        4,
+        0.44
+      ],
+      "to": [
+        14,
+        6,
+        0.68
+      ],
+      "faces": {
+        "down": {
+          "texture": "#seam"
+        },
+        "up": {
+          "texture": "#seam"
+        },
+        "north": {
+          "texture": "#seam"
+        },
+        "south": {
+          "texture": "#seam"
+        },
+        "west": {
+          "texture": "#seam"
+        },
+        "east": {
+          "texture": "#seam"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        4.8,
+        0.24
+      ],
+      "to": [
+        13,
+        5.35,
+        0.44
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rail"
+        },
+        "up": {
+          "texture": "#rail"
+        },
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "west": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail"
+        }
+      }
+    }
+  ]
+}

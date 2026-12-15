@@ -13,7 +13,7 @@ public final class NetworkConfig {
     static final ModConfigSpec.IntValue ADDRESSES;
     private static final ControlRoomLimits.Settings CONTROL_ROOM;
     private static final ModConfigSpec.DoubleValue ambient, idleHeat, workHeat, natural, fin, contact, contactLimit, fluidFilm, processorMass, parallelMass, conductorMass, pipeMass, ordinaryContact, ordinaryLimit, structureMass, waterHeat, waterFilm, waterInlet;
-    private static final ModConfigSpec.IntValue mbPerSection, circulationRate, reservePerPipe, hotTemperature;
+    private static final ModConfigSpec.IntValue mbPerSection, circulationRate, reservePerPipe;
     static {
         var builder = new ModConfigSpec.Builder();
         ADDRESSES = builder.comment("Maximum number of devices a computer can have on its network.")
@@ -39,19 +39,17 @@ public final class NetworkConfig {
         structureMass=builder.defineInRange("structureMass",defaults.structureMass(),0.01,1000.0);
         waterHeat=builder.defineInRange("waterSpecificHeat",1.0,.01,1000.0);
         waterFilm=builder.defineInRange("waterConductivity",1.0,.01,100.0);
-        waterInlet=builder.defineInRange("freshWaterTemperature",20.0,-100.0,400.0);
+        waterInlet=builder.defineInRange("freshWaterTemperature",20.0,-100.0,CoolantReservoir.WATER.limit());
         mbPerSection=builder.defineInRange("reservoirMbPerSection",4000,1,100000);
         circulationRate=builder.defineInRange("reservoirMbPerTick",16,0,65536);
         reservePerPipe=builder.defineInRange("reserveMbPerPipe",125,1,100000);
-        hotTemperature=builder.defineInRange("hotWaterExtractionCelsius",70,1,400);
         builder.pop();
         SPEC = builder.build();
     }
     private NetworkConfig() {}
     public static ThermalBalance thermals(){return new ThermalBalance(ambient.get(), idleHeat.get(), workHeat.get(), natural.get(), fin.get(), contact.get(), contactLimit.get(), fluidFilm.get(), processorMass.get(), parallelMass.get(), conductorMass.get(), pipeMass.get(), ordinaryContact.get(), ordinaryLimit.get(), structureMass.get());}
-    public static CoolantReservoir.Fluid coolant(){return new CoolantReservoir.Fluid("minecraft:water",waterHeat.get(),waterInlet.get(),waterFilm.get());}
+    public static CoolantReservoir.Fluid coolant(){return new CoolantReservoir.Fluid(CoolantReservoir.WATER.id(),waterHeat.get(),waterInlet.get(),waterFilm.get(),CoolantReservoir.WATER.limit());}
     public static int reservePerPipe(){return reservePerPipe.get();}
-    public static int hotTemperature(){return hotTemperature.get();}
     public static int tankSection(){return mbPerSection.get();}
     public static int circulationRate(){return circulationRate.get();}
     public static int addressLimit() { return ADDRESSES.get(); }

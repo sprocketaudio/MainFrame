@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CRC",
+    "PAP",
+    "CLC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "P": {
+      "item": "mainframe:conductive_plate"
+    },
+    "A": {
+      "item": "mainframe:advanced_integrated_circuit"
+    },
+    "L": {
+      "item": "mainframe:optical_lens"
+    }
+  },
+  "result": {
+    "id": "mainframe:field_modulator",
+    "count": 1
+  }
+}

@@ -7,13 +7,22 @@ import java.util.UUID;
 public record ProductionView(Mining mining, PlatterPage platters, MachineDirectory machines, MachineDetail detail,
                              Choices miningChoices, Choices recipeChoices, boolean local) {
     public record Target(String id, boolean enabled, int priority, long progress, long goal, int vramMb,
-                         int signatureMb, long stored, double rate, String status, String card, String cardName, int cap, int additionalVramMb) {}
+                         int signatureMb, long stored, double rate, String status, String card, String cardName,
+                         int cap, int additionalVramMb, String name, String icon,int stockLimit) {}
     public record Platter(UUID id, String name, long pos, net.sprocketgames.mainframe.core.StorageUsage.Assignment assignment,
                           int used, int capacity) {
         public boolean mining() { return assignment == net.sprocketgames.mainframe.core.StorageUsage.Assignment.MINING; }
     }
     public record PlatterPage(List<Platter> rows,int start,int total,Platter selected,
-                              net.sprocketgames.mainframe.core.StorageUsage storage) {}
+                              net.sprocketgames.mainframe.core.StorageUsage storage,MaterialPage material) {
+        public PlatterPage(List<Platter> rows,int start,int total,Platter selected,net.sprocketgames.mainframe.core.StorageUsage storage){
+            this(rows,start,total,selected,storage,null);
+        }
+    }
+    public record MaterialRow(net.sprocketgames.mainframe.core.MaterialDataStorage.Signature signature,int quantity,int used,String name,String icon){}
+    public record DiskChoice(UUID id,String name){}
+    public record MaterialPage(List<MaterialRow> rows,int start,int total,UUID platter,String name,List<DiskChoice> disks,
+                               net.sprocketgames.mainframe.core.MaterialDataStorage.Signature requestedSelection,MaterialRow selected){}
     public enum MiningStorage {
         UNAVAILABLE, NO_DRIVE, UNASSIGNED, FULL, READY;
 
@@ -51,12 +60,19 @@ public record ProductionView(Mining mining, PlatterPage platters, MachineDirecto
     public record Job(String id, String item, String input, boolean enabled, int priority, long progress, long goal,
                       int inputCount, int outputCount, long batch, long completed, String status,
                       int batchInput, int batchOutput, String reagent, int reagentCount, double rate,List<Ingredient> ingredients,
-                      long signaturesAvailable) {}
+                      long signaturesAvailable,String mode) {}
     public record Face(String name, String mode, boolean accessChanged, List<String> filters) {
         public static final int MAX_FILTER_ITEMS=9;
         public boolean configured(){return accessChanged || !filters.isEmpty();}
     }
+    public record SynthesisModule(String id,boolean enabled,boolean automaticInput) {}
+    public record SynthesisCard(String id,String name) {}
+    public record SynthesisRow(String id,String route,boolean active,boolean locked,boolean enabled,int priority,long batch,long completed,
+                               long cpu,long cpuGoal,int gpu,int gpuGoal,int familyCount,int legacyCount,boolean redeeming,double rate,String status) {}
+    public record Synthesis(String status,List<SynthesisModule> modules,boolean fieldPowered,List<SynthesisRow> rows,
+                            List<SynthesisCard> cards,String card) {}
     public record MachineDetail(Machine machine, List<Job> jobs, List<Face> faces, boolean cpuLimited, int cpuPercent,
-                                int effectiveCpu, boolean autoExport, String process, List<String> attachments, List<String> acceptedInputs) {}
+                                int effectiveCpu, boolean autoExport, String process, List<String> attachments, List<String> acceptedInputs,
+                                Synthesis synthesis) {}
     record Command(String section,String action,String id,String value) {}
 }

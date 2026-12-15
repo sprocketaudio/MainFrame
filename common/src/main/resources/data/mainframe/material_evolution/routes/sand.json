@@ -1,0 +1,15 @@
+{
+  "output": "minecraft:sand",
+  "unlock": {"type":"known"},
+  "signature_mb": 2,
+  "synthesis_work": 90,
+  "simulation": {
+    "family": "mainframe:family/geological",
+    "family_signatures": 1,
+    "attachments": [],
+    "calibration": "none",
+    "cpu_work": 40,
+    "gpu_work": 320,
+    "yield": 16
+  }
+}

@@ -36,7 +36,7 @@ final class LoggerDirectory {
         UUID actor=player.getUUID();
         while(cursor<end){
             var entry=entries.get(cursor++);
-            if(!entry.role().equals("sensor") && !entry.role().equals("system"))continue;
+            if(!entry.readable())continue;
             var endpoint=network.endpoint(entry.id(),true,actor);
             if(endpoint==null || !endpoint.inspectionVisible(actor))continue;
             var inputs=endpoint.measurements(actor).stream().sorted().toList();

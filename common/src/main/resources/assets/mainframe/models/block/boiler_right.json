@@ -1,0 +1,154 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "cast": "mainframe:block/boiler_cast",
+    "jacket": "mainframe:block/boiler_steel",
+    "rail": "mainframe:block/chassis_rail",
+    "seam": "mainframe:block/boiler_gasket",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        10.4,
+        0,
+        0.42
+      ],
+      "to": [
+        13.375,
+        16,
+        1.82
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cast"
+        },
+        "south": {
+          "texture": "#cast"
+        },
+        "west": {
+          "texture": "#cast"
+        },
+        "east": {
+          "texture": "#cast"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        0,
+        0.95
+      ],
+      "to": [
+        10.4,
+        16,
+        1.8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#seam"
+        },
+        "south": {
+          "texture": "#seam"
+        },
+        "west": {
+          "texture": "#seam"
+        },
+        "east": {
+          "texture": "#seam"
+        }
+      }
+    },
+    {
+      "from": [
+        11.85,
+        0,
+        0.24
+      ],
+      "to": [
+        12.75,
+        16,
+        0.42
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail"
+        },
+        "south": {
+          "texture": "#rail"
+        },
+        "west": {
+          "texture": "#rail"
+        },
+        "east": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        11.7,
+        3.6,
+        0.13
+      ],
+      "to": [
+        12.9,
+        4.8,
+        0.24
+      ],
+      "faces": {
+        "down": {
+          "texture": "#jacket"
+        },
+        "up": {
+          "texture": "#jacket"
+        },
+        "north": {
+          "texture": "#jacket"
+        },
+        "south": {
+          "texture": "#jacket"
+        },
+        "west": {
+          "texture": "#jacket"
+        },
+        "east": {
+          "texture": "#jacket"
+        }
+      }
+    },
+    {
+      "from": [
+        11.7,
+        11.2,
+        0.13
+      ],
+      "to": [
+        12.9,
+        12.399999999999999,
+        0.24
+      ],
+      "faces": {
+        "down": {
+          "texture": "#jacket"
+        },
+        "up": {
+          "texture": "#jacket"
+        },
+        "north": {
+          "texture": "#jacket"
+        },
+        "south": {
+          "texture": "#jacket"
+        },
+        "west": {
+          "texture": "#jacket"
+        },
+        "east": {
+          "texture": "#jacket"
+        }
+      }
+    }
+  ]
+}

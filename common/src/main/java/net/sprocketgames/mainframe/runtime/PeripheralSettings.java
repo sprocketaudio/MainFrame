@@ -49,7 +49,7 @@ public final class PeripheralSettings {
         return block.getLevel() instanceof ServerLevel world && !block.isRemoved()
                 && LoadedWorld.blockEntity(world,block.getBlockPos())==block
                 && endpoint.inspectionVisible(player.getUUID())
-                && AccessPolicy.teammate(endpoint.ownerId(),player.getUUID())
+                && AccessPolicy.canUse(endpoint.ownerId(),player.getUUID())
                 && AccessPolicy.mayConfigure(player,world,block.getBlockPos());
     }
 

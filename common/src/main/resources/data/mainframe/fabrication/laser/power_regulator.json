@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "work": 1200,
+  "ingredients": [
+    {
+      "item": "mainframe:integrated_circuit",
+      "count": 1
+    },
+    {
+      "item": "mainframe:conductive_plate",
+      "count": 2
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "mainframe:power_regulator",
+    "count": 1
+  }
+}

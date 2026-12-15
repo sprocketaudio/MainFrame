@@ -30,9 +30,12 @@ public final class NativeMachine extends MachineEntity {
     static net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<ProductionCatalogue.Page> productionCatalogueType(){
         return new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("mainframe","production_catalogue"));
     }
+    static net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<MaterialRouteSync.Page> materialRouteType(){
+        return new net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("mainframe","material_routes"));
+    }
     @Override public void onLoad(){
         super.onLoad();
-        if(level instanceof ServerLevel w && getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT))
+        if(level instanceof ServerLevel w && (getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)))
             w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
     }
     static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> fabricationTag(String id){
@@ -86,7 +89,7 @@ public final class NativeMachine extends MachineEntity {
         final Direction side;Handler(Direction side){this.side=side;}
         public int getSlots(){return exposedSlots(face(side));}
         public ItemStack getStackInSlot(int i){return visible(side,i).copy();}
-        public int getSlotLimit(int i){if(i==size() && hasIntake(face(side)))return 64;if(!openFace(face(side)) || at(i)==null)return 0;var s=visible(side,i);return s.isEmpty()?64:s.getMaxStackSize();}
+        public int getSlotLimit(int i){if(i==size() && hasIntake(face(side)))return 64;if(!openFace(face(side)) || !hasSlot(i))return 0;var s=visible(side,i);return s.isEmpty()?64:s.getMaxStackSize();}
         public boolean isItemValid(int i,ItemStack s){if(!permits(face(side),s,true))return false;
             return i==size() && hasIntake(face(side))?intake(s,true)!=null:accepts(i,s)>0;}
         public ItemStack insertItem(int i,ItemStack s,boolean simulate){
@@ -119,9 +122,10 @@ public final class NativeMachine extends MachineEntity {
         var src=m.stack(slot);int size=to.getSlots(),start=m.destinationStart(key,size);
         for(int i=0;i<Math.min(8,size);i++){
             int at=(int)(((long)start+i)%size);
-            m.scanned(key,at,size);
             var left=to.insertItem(at,src.copyWithCount(limit),false);
-            int sent=limit-left.getCount();if(sent<=0 || sent>limit)continue;
+            int sent=limit-left.getCount();
+            // Keep filling the last accepting slot across small batches. Advance only on refusal.
+            if(sent<=0 || sent>limit){m.scanned(key,at,size);continue;}
             m.set(slot,src.copyWithCount(src.getCount()-sent));return sent;
         }
         return 0;

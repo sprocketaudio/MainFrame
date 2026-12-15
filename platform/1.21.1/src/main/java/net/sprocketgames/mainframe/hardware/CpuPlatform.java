@@ -30,6 +30,12 @@ final class CpuPlatform extends CpuEntity {
     static BlockEntityType<NativeDrive> driveType(){return DRIVES.get();}
     static final Supplier<BlockEntityType<QuantumAntenna.Crystal>> CRYSTALS=TYPES.register("quantum_antenna",
             () -> BlockEntityType.Builder.of(QuantumAntenna.Crystal::new,HardwareBlocks.quantumAntenna).build(null));
+    static CpuParts.Pipe pipe(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return new CpuParts.Pipe(properties) {
+            // Every arm layout leaves open space. Lighting must never resolve the neighbouring pipe housing.
+            @Override protected boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) { return true; }
+        };
+    }
     static QuantumAntenna quantumAntenna(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
         return new QuantumAntenna(properties) {
             @Override protected boolean propagatesSkylightDown(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) { return true; }
@@ -62,7 +68,7 @@ final class CpuPlatform extends CpuEntity {
     }
     @Override public void removeComponentsFromTag(CompoundTag tag) {
         super.removeComponentsFromTag(tag);
-        for(var key:java.util.List.of("computer","owner","programs","links","address_data","addresses","hardware_numbers","bridge_name","bridge_frequency","bridge_number","binding_paths","mounted_drive","legacy_history","history_data"))
+        for(var key:java.util.List.of("computer","owner","programs","monitoring","links","address_data","addresses","hardware_numbers","bridge_name","bridge_frequency","bridge_number","binding_paths","mounted_drive","legacy_history","history_data"))
             tag.remove(key);
     }
     static void install(IEventBus bus) {
@@ -88,6 +94,7 @@ final class CpuPlatform extends CpuEntity {
             tag.putInt("guide_layout",guideLayout);
             tag.putInt("guide_orientation",guideOrientation);
             tag.putByteArray("programs", configurationBytes());
+            tag.putByteArray("monitoring",faultBytes());
             tag.putByteArray("control_room",controlRoom.encode().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             tag.putByteArray("chart_library",controlRoom.encodeCharts().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             tag.putByteArray("mining",miningBytes());
@@ -103,6 +110,7 @@ final class CpuPlatform extends CpuEntity {
         restoreGuide(tag.contains("guide_layout") ? tag.getInt("guide_layout") : BoardLayout.COMPACT.ordinal(), tag.getInt("guide_orientation"));
         links().restore(tag.getByteArray("links"));
         restoreConfiguration(tag.getByteArray("programs"));
+        restoreFaults(tag.getByteArray("monitoring"));
         controlRoom.restore(new String(tag.getByteArray("control_room"),java.nio.charset.StandardCharsets.UTF_8));
         controlRoom.restoreCharts(tag.contains("chart_library") ? new String(tag.getByteArray("chart_library"),java.nio.charset.StandardCharsets.UTF_8) : tag.getString("charts"));
         restoreMining(tag.getByteArray("mining"));

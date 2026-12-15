@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:dimensional_transposer"
+    },
+    "title": {
+      "translate": "mainframe.advancement.beyond_reality"
+    },
+    "description": {
+      "translate": "mainframe.advancement.beyond_reality.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:beyond_graphics",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

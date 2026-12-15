@@ -68,6 +68,7 @@ final class NativeGuide extends BoardGuide {
                     if(cell.fluidSource())continue;
                     pose.pushPose();var p=cell.pos();pose.translate(p.getX(),p.getY(),p.getZ());
                     minecraft.getBlockRenderer().renderSingleBlock(states.get(p),pose,g.bufferSource(),15728880,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,ModelData.EMPTY,PreviewType.BLOCKS);
+                    if(flows.containsKey(p))minecraft.getBlockRenderer().renderSingleBlock(flows.get(p),pose,g.bufferSource(),15728880,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,ModelData.EMPTY,PreviewType.BLOCKS);
                     pose.popPose();
                 }
                 g.flush();

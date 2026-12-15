@@ -32,7 +32,7 @@ public final class WirelessBridges {
     public static boolean accessible(CpuEntity bridge,UUID actor){
         return !bridge.isRemoved() && isBridge(bridge) && bridge.getLevel() instanceof ServerLevel level
                 && LoadedWorld.blockEntity(level,bridge.getBlockPos())==bridge && AccessPolicy.allowed(level,bridge.getBlockPos(),actor)
-                && AccessPolicy.teammate(bridge.ownerId(),actor);
+                && AccessPolicy.canUse(bridge.ownerId(),actor);
     }
     public static void loaded(CpuEntity bridge){
         if(!(bridge.getLevel() instanceof ServerLevel level) || bridge.ownerId()==null)return;
@@ -135,7 +135,11 @@ public final class WirelessBridges {
         });
         return new Match(status,status==State.CONNECTED?candidate.peer:null);
     }
-    static CpuEntity accepted(CpuEntity bridge,UUID actor){return verified(bridge,actor).peer;}
+    static CpuEntity accepted(CpuEntity bridge,UUID actor){
+        try(var automated=AccessPolicy.automation()){
+            return verified(bridge,actor).peer;
+        }
+    }
     public static View view(CpuEntity bridge,UUID actor){
         var result=verified(bridge,actor);
         var peer=result.peer;

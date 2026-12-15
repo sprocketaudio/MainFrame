@@ -1,0 +1,33 @@
+{
+  "output": "mainframe:deepslate_amethyst_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 820,
+  "simulation": {
+    "family": "mainframe:family/crystalline",
+    "family_signatures": 3,
+    "attachments": [
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 240,
+    "gpu_work": 6000,
+    "yield": 4
+  },
+  "old_targets": [
+    "mainframe:deepslate_amethyst_ore"
+  ],
+  "old_stock": [
+    "mainframe:deepslate_amethyst_ore",
+    "minecraft:amethyst_shard"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:amethyst_shard",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

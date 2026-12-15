@@ -69,9 +69,14 @@ public final class ControlRoomLibrary {
         public Widget bounds(int x,int y,int w,int h){return new Widget(kind,x,y,w,h,title,source,output,icon,minimum,maximum,holdTicks,amberBelow,redBelow,format);}
         public Widget bind(Channel key,UUID actuator){return new Widget(kind,x,y,width,height,title,key,actuator,icon,minimum,maximum,holdTicks,amberBelow,redBelow,format);}
         public Widget appearance(Format value){return new Widget(kind,x,y,width,height,title,source,output,icon,minimum,maximum,holdTicks,amberBelow,redBelow,value);}
+        public long sampleUnits(long setting){
+            return source==null?setting:source.input().sampleUnits(setting);
+        }
         public boolean matches(long value,boolean critical){
             Long level=critical?redBelow:amberBelow;
-            return level!=null && (format.has(critical?DisplayOption.CRITICAL_ABOVE:DisplayOption.WARN_ABOVE)?value>level:value<level);
+            if(level==null)return false;
+            long threshold=sampleUnits(level);
+            return format.has(critical?DisplayOption.CRITICAL_ABOVE:DisplayOption.WARN_ABOVE)?value>threshold:value<threshold;
         }
         public int controlTop(){return y+(format.has(DisplayOption.HIDE_TITLE)?3:13);}
         public int controlHeight(){return Math.max(0,Math.min(24,height-(controlTop()-y)-((kind==Kind.INDICATOR || !format.has(DisplayOption.HIDE_STATUS)) && height>=36?13:3)));}
@@ -182,15 +187,17 @@ public final class ControlRoomLibrary {
     public static String units(Channel key){
         var input=key.input();
         if(input.percentage())return "%";
+        if(input.thermalUnit()!=null)return input.thermalUnit();
+        if(input.notification())return "";
+        if(input.production())return input.productionUnit();
         return switch(input){
-            case STORED_FE,FE_CAPACITY->"FE";case CPU_SUPPLY,CPU_BACKUP_DRAW->"FE/t";case ENERGY_FLOW->"FE/20t";
+            case STORED_FE,FE_CAPACITY->"FE";case CPU_SUPPLY,CPU_BACKUP_DRAW,THERMAL_GENERATION->"FE/t";case ENERGY_FLOW->"FE/20t";
             case STORED_FLUID,FLUID_CAPACITY,MEKANISM_CHEMICAL,CHEMICAL_CAPACITY->"mB";case FLUID_FLOW,MEKANISM_CHEMICAL_FLOW->"mB/20t";
             case ITEM_COUNT,AE2_MONITOR_ITEMS->"items";case ITEM_FLOW->"items/20t";
-            case COOLANT_VOLUME,COOLANT_CAPACITY->"mB";case COOLANT_CIRCULATION->"mB/t";case COOLANT_HEAT->"mHU/t";case CPU_TEMPERATURE,COOLANT_TEMPERATURE->"°C";case CREATE_RPM->"RPM";case MEKANISM_JOULES->"J";
+            case COOLANT_VOLUME,COOLANT_CAPACITY->"mB";case COOLANT_CIRCULATION->"mB/t";case COOLANT_HEAT,COMBUSTION_HEAT->"mHU/t";case CPU_TEMPERATURE,COOLANT_TEMPERATURE->"°C";case CREATE_RPM->"RPM";case MEKANISM_JOULES->"J";
             case PLAYER_NEARBY->"players";case REDSTONE_INPUT->"signal";case CPU_WORK->"MIPS";
             case RAM_USED,RAM_CAPACITY,VRAM_USED,VRAM_CAPACITY,STORAGE_USED,STORAGE_CAPACITY,MINING_STORAGE->"MB";
             case GPU_WORK,GPU_CAPACITY,MINING_WORK->"GFLOPS";case GPU_TEMPERATURE->"°C";
-            case MANUFACTURING_WORKING->"jobs";case MANUFACTURING_INPUT,MANUFACTURING_OUTPUT->"items";
             case CPU_FREE_RULES->"GB";case CPU_FREE_STORAGE->"MB";case CPU_FREE_ADDRESSES->"addresses";
             default->input.name();
         };

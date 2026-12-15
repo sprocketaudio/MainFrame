@@ -1,0 +1,19 @@
+{
+  "output": "minecraft:netherrack",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 260,
+  "simulation": {
+    "family": "mainframe:family/geological",
+    "family_signatures": 3,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 360,
+    "gpu_work": 5400,
+    "yield": 8
+  }
+}

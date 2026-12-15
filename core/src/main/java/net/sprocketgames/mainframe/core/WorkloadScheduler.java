@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 /** One ledger per assembled computer. All access is on the server thread. */
 public final class WorkloadScheduler {
-    public enum Service { SYSTEM, AUTOMATION, POLLING, RECORDING, RECORDING_POOL, HISTORY, DELIVERY, DASHBOARD, MINING, MANUFACTURING }
+    public enum Service { SYSTEM, AUTOMATION, POLLING, RECORDING, RECORDING_POOL, HISTORY, DELIVERY, DASHBOARD, MINING, MANUFACTURING, SIMULATION }
     public enum Wait { NONE, TURN, CPU, THERMAL, POWER, RAM, STORAGE, INPUT, DISABLED }
     public record Job(Service service, Object id) {}
     public record Usage(Job job, long cpuUnits, long workFeQuarters, int ramMb, Wait waiting, long lastWork) {}
@@ -36,7 +36,7 @@ public final class WorkloadScheduler {
         public int remaining() { return remaining; }
     }
     private static final class Account {
-        long units, gpuUnits, lastWork = -1;
+        long units, gpuEnergyQuarters, lastWork = -1;
         int ram, credit;
         Wait waiting = Wait.TURN;
     }
@@ -105,10 +105,10 @@ public final class WorkloadScheduler {
         if(paid>0){account.units+=paid;account.lastWork=tick;}
         account.waiting=reason;
     }
-    public void gpuWork(Job job,int paid,long tick){
-        if(paid<=0)return;
+    public void gpuWork(Job job,int energyQuarters,long tick){
+        if(energyQuarters<=0)return;
         var account=account(job);
-        account.gpuUnits+=paid;account.lastWork=tick;account.waiting=Wait.NONE;
+        account.gpuEnergyQuarters+=energyQuarters;account.lastWork=tick;account.waiting=Wait.NONE;
     }
     public void forget(Job job) { accounts.remove(job); }
     public void complete(Job job) { var a = account(job); a.credit = 0; a.waiting = Wait.NONE; }
@@ -123,7 +123,7 @@ public final class WorkloadScheduler {
     public List<Usage> usage() {
         return accounts.entrySet().stream().map(e -> {
             var a = e.getValue();
-            return new Usage(e.getKey(), a.units, (a.units+a.gpuUnits)*WorkEnergy.MODULAR_COST, a.ram, a.waiting, a.lastWork);
+            return new Usage(e.getKey(), a.units, a.units*WorkEnergy.MODULAR_COST+a.gpuEnergyQuarters, a.ram, a.waiting, a.lastWork);
         }).toList();
     }
     public int limited(Service service) {

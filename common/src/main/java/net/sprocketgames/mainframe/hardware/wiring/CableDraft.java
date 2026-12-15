@@ -50,10 +50,11 @@ record CableDraft(UUID token, String dimension, CableKind kind, WireMap.Port sta
                     int n=in.readUnsignedByte();if(n>MAX_PINS)return null;
                     var pins=new ArrayList<CableGeometry.Pin>();int total=0;
                     for(int i=0;i<n;i++){
-                        var pos=readPoint(in);var face=Direction.values()[in.readUnsignedByte()];int count=in.readUnsignedShort();
+                        var pos=readPoint(in);int packed=in.readUnsignedByte();if(packed/8>=ClipGrid.FIRST+ClipGrid.SITES || packed%8>=6)return null;
+                        var face=Direction.values()[packed%8];int count=in.readUnsignedShort();
                         if((total+=count)>CableGeometry.MAX_POINTS)return null;
                         var leg=new ArrayList<Vec3>();for(int j=0;j<count;j++)leg.add(readPoint(in));
-                        pins.add(new CableGeometry.Pin(pos,face,leg));
+                        pins.add(new CableGeometry.Pin(pos,face,leg,packed/8));
                     }
                     lastRead=new CableDraft(token,dim,kind,port,anchor,List.copyOf(pins));
                 }catch(IOException|IllegalArgumentException|IndexOutOfBoundsException ignored){return null;}
@@ -75,7 +76,7 @@ record CableDraft(UUID token, String dimension, CableKind kind, WireMap.Port sta
                 out.writeLong(token.getMostSignificantBits());out.writeLong(token.getLeastSignificantBits());out.writeUTF(dimension);
                 out.writeByte(kind.ordinal());WireMap.port(out,start);out.writeInt(anchor);out.writeByte(pins.size());
                 for(var pin:pins){
-                    writePoint(out,pin.position());out.writeByte(pin.face().ordinal());out.writeShort(pin.approach().size());
+                    writePoint(out,pin.position());out.writeByte(pin.face().ordinal()+8*pin.guide());out.writeShort(pin.approach().size());
                     for(var v:pin.approach())writePoint(out,v);
                 }
             }

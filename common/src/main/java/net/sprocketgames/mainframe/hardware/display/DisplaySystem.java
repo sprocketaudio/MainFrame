@@ -67,9 +67,13 @@ public final class DisplaySystem {
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {machines.clear(); output.clear(); watches.clear(); queue.clear(); requests.clear();});
         bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1")
                 .playToServer(DisplayPacket.Watch.TYPE,DisplayPacket.Watch.CODEC,(p,ctx) -> {
-                    if (ctx.player() instanceof ServerPlayer actor) watch(actor,p);
+                    if (ctx.player() instanceof ServerPlayer actor) {
+                        try (var access=AccessPolicy.interaction(actor)) { watch(actor,p); }
+                    }
                 }).playToServer(DisplayPacket.Touch.TYPE,DisplayPacket.Touch.CODEC,(p,ctx)->{
-                    if(ctx.player() instanceof ServerPlayer player)touch(player,p);
+                    if(ctx.player() instanceof ServerPlayer player) {
+                        try (var access=AccessPolicy.interaction(player)) { touch(player,p); }
+                    }
                 }).playToClient(DisplayPacket.Enlarge.TYPE,DisplayPacket.Enlarge.CODEC,(p,ctx)->PanelClient.enlarge(p.panel()))
                 .playToClient(DisplayPacket.Reading.TYPE,DisplayPacket.Reading.CODEC,(p,ctx) -> PanelClient.receive(p)));
     }
@@ -81,7 +85,7 @@ public final class DisplaySystem {
                 || CableRoutes.displaySocket(state);
     }
     public static boolean panelPermits(ServerLevel level,BlockPos p,UUID actor) {
-        return !(level.getBlockEntity(p) instanceof PanelEntity tile) || AccessPolicy.teammate(tile.owner,actor);
+        return !(level.getBlockEntity(p) instanceof PanelEntity tile) || AccessPolicy.canUse(tile.owner,actor);
     }
     public static void wiringChanged(ServerLevel level,BlockPos pos) {
         var watching=watches.get(new Chunk(level,pos));
@@ -173,14 +177,14 @@ public final class DisplaySystem {
         var watching=watches.get(new Chunk(level,pos));
         if(watching==null || !AccessPolicy.allowed(level,pos,actor)
                 || !(level.getBlockEntity(pos) instanceof CpuEntity terminal)
-                || !AccessPolicy.teammate(terminal.ownerId(),actor))return false;
+                || !AccessPolicy.canUse(terminal.ownerId(),actor))return false;
         return watching.stream().anyMatch(gpu->gpu.status.equals("branch") && gpu.observed.contains(pos) && routeAllowed(gpu,actor));
     }
     /** A usable physical route can be identified even while its CPU has no power. */
     public static CpuEntity linkedTerminal(ServerLevel level, BlockPos pos, UUID actor) {
         var gpu = linked(level,pos,actor);
         if (gpu == null || !gpu.assigned.get(pos).terminal()) return null;
-        return level.getBlockEntity(pos) instanceof CpuEntity terminal && AccessPolicy.teammate(terminal.ownerId(),actor) ? gpu.cpu : null;
+        return level.getBlockEntity(pos) instanceof CpuEntity terminal && AccessPolicy.canUse(terminal.ownerId(),actor) ? gpu.cpu : null;
     }
     private static Gpu reachable(ServerLevel level, BlockPos pos, UUID actor) {
         var gpu = linked(level,pos,actor);
@@ -194,10 +198,14 @@ public final class DisplaySystem {
     }
     private static boolean routeAllowed(Gpu gpu,UUID actor){
         var level=gpu.level;
-        if (!AccessPolicy.allowed(level,gpu.pos,actor) || !AccessPolicy.allowed(level,gpu.cpu.getBlockPos(),actor) || !AccessPolicy.teammate(gpu.cpu.ownerId(),actor)) return false;
-        for(var link:gpu.links)if(!link.valid(level,actor) || !link.valid(level,gpu.cpu.ownerId()))return false;
-        for(var sample:gpu.routeChunks.values())if(!AccessPolicy.allowed(level,sample,actor)
-                || !AccessPolicy.allowed(level,sample,gpu.cpu.ownerId()))return false;
+        if (!AccessPolicy.allowed(level,gpu.pos,actor) || !AccessPolicy.allowed(level,gpu.cpu.getBlockPos(),actor) || !AccessPolicy.canUse(gpu.cpu.ownerId(),actor)) return false;
+        for(var link:gpu.links)if(!link.valid(level,actor))return false;
+        for(var sample:gpu.routeChunks.values())if(!AccessPolicy.allowed(level,sample,actor))return false;
+        // The display must still be a working physical route for the computer itself.
+        try (var access=AccessPolicy.automation()) {
+            for(var link:gpu.links)if(!link.valid(level,gpu.cpu.ownerId()))return false;
+            for(var sample:gpu.routeChunks.values())if(!AccessPolicy.allowed(level,sample,gpu.cpu.ownerId()))return false;
+        }
         return true;
     }
     public static List<PanelInfo> panels(ServerLevel level, BlockPos terminal, UUID actor) {
@@ -220,7 +228,7 @@ public final class DisplaySystem {
         for (var gpu : machines.getOrDefault(cpu,List.of())) {
             for (var device : gpu.devices) {
                 if (device.terminal() || !gpu.level.hasChunkAt(device.anchor()) || reachable(gpu.level,device.anchor(),actor) != gpu) continue;
-                if (gpu.level.getBlockEntity(device.anchor()) instanceof PanelEntity panel && AccessPolicy.teammate(panel.owner,actor))
+                if (gpu.level.getBlockEntity(device.anchor()) instanceof PanelEntity panel && AccessPolicy.canUse(panel.owner,actor))
                     result.add(new PanelInfo(device.anchor(),device.width(),device.height(),panel.metric,panel.current(),panel.board,panel.profile,panel.displayNumber));
             }
         }
@@ -242,7 +250,7 @@ public final class DisplaySystem {
         var device = gpu.assigned.get(panel);
         if (device.terminal()) return false;
         for (var pos : device.members()) if (!AccessPolicy.allowed(level,pos,actor)
-                || !(level.getBlockEntity(pos) instanceof PanelEntity tile) || !AccessPolicy.teammate(tile.owner,actor)) return false;
+                || !(level.getBlockEntity(pos) instanceof PanelEntity tile) || !AccessPolicy.canUse(tile.owner,actor)) return false;
         for (var pos : device.members()) ((PanelEntity)level.getBlockEntity(pos)).configure(metric,channel);
         return true;
     }
@@ -260,7 +268,7 @@ public final class DisplaySystem {
         var device=gpu.assigned.get(pos);
         var members=device.members();
         for(var at:members)if(!world.hasChunkAt(at) || !AccessPolicy.allowed(world,at,actor) ||
-                !(world.getBlockEntity(at) instanceof PanelEntity tile) || !AccessPolicy.teammate(tile.owner,actor))return false;
+                !(world.getBlockEntity(at) instanceof PanelEntity tile) || !AccessPolicy.canUse(tile.owner,actor))return false;
         var current=((PanelEntity)world.getBlockEntity(device.anchor())).profile;
         if(current.revision()!=change.revision() ||
                 change.playlist().stream().anyMatch(id->!current.playlist().contains(id) && cpu.controlRoom.get(id)==null))return false;
@@ -301,7 +309,7 @@ public final class DisplaySystem {
         if (gpu == null){clearWatch(actor,watch);return;}
         var device = gpu.assigned.get(watch.panel());
         if (device.terminal() || !AccessPolicy.allowed(world,device.anchor(),actor.getUUID())
-                || !(world.getBlockEntity(device.anchor()) instanceof PanelEntity tile) || !AccessPolicy.teammate(tile.owner,actor.getUUID())){clearWatch(actor,watch);return;}
+                || !(world.getBlockEntity(device.anchor()) instanceof PanelEntity tile) || !AccessPolicy.canUse(tile.owner,actor.getUUID())){clearWatch(actor,watch);return;}
         var board = tile.current();
         var data = board == null ? dashboard(gpu.cpu,tile,actor.getUUID()) : new Dashboard(0,0,false,-1,List.of());
         PacketDistributor.sendToPlayer(actor,new DisplayPacket.Reading(watch.panel(),watch.token(),device.anchor(),device.width(),device.height(),
@@ -330,7 +338,7 @@ public final class DisplaySystem {
         if(!level.hasChunkAt(pos))return null;
         var gpu=reachable(level,pos,actor);
         if(gpu==null || gpu.assigned.get(pos).terminal() || !panelPermits(level,pos,actor))return null;
-        return AdvancedNetwork.forCpu(gpu.cpu);
+        return AdvancedNetwork.forViewer(gpu.cpu,actor);
     }
     private static void touch(ServerPlayer player,DisplayPacket.Touch touch){
         var level=(ServerLevel)player.level();var actor=player.getUUID();var pos=touch.panel();
@@ -341,8 +349,9 @@ public final class DisplaySystem {
                 !level.hasChunkAt(block.getBlockPos()))return;
         var gpu=reachable(level,pos,actor);if(gpu==null)return;
         var screen=gpu.assigned.get(pos);
-        if(screen.terminal() || !screen.members().contains(block.getBlockPos()) || !panelPermits(level,block.getBlockPos(),actor) ||
-                !(level.getBlockEntity(screen.anchor()) instanceof PanelEntity tile) || !AccessPolicy.teammate(tile.owner,actor))return;
+        if(screen.terminal() || !screen.members().contains(block.getBlockPos()) || !AccessPolicy.allowed(level,block.getBlockPos(),actor)
+                || !panelPermits(level,block.getBlockPos(),actor) || !AccessPolicy.allowed(level,screen.anchor(),actor) ||
+                !(level.getBlockEntity(screen.anchor()) instanceof PanelEntity tile) || !AccessPolicy.canUse(tile.owner,actor))return;
         var board=gpu.cpu.controlRoom.get(tile.current());
         if(board==null || !board.id().equals(touch.board()) || board.revision()!=touch.revision() ||
                 tile.profile.revision()!=touch.profile()){
@@ -371,7 +380,7 @@ public final class DisplaySystem {
     }
     private static String picture(CpuEntity cpu,PanelEntity panel,UUID boardId,UUID actor){
         if(boardId==null)return "";
-        var board=cpu.controlRoom.get(boardId);var network=AdvancedNetwork.forCpu(cpu);
+        var board=cpu.controlRoom.get(boardId);var network=AdvancedNetwork.forViewer(cpu,actor);
         if(board==null || network==null)return "null";
         return net.sprocketgames.mainframe.hardware.ControlRoomLibrary.picture(board,network.dashboardValues(board.id(),actor),panel.profile,network.chartWidgets(board,actor));
     }
@@ -382,7 +391,7 @@ public final class DisplaySystem {
         if(gpu == null || gpu.cpu != cpu) return null;
         var device = gpu.assigned.get(position);
         if(device.terminal() || !AccessPolicy.allowed(world,device.anchor(),actor)
-                || !(world.getBlockEntity(device.anchor()) instanceof PanelEntity tile) || !AccessPolicy.teammate(tile.owner,actor)) return null;
+                || !(world.getBlockEntity(device.anchor()) instanceof PanelEntity tile) || !AccessPolicy.canUse(tile.owner,actor)) return null;
         return dashboard(cpu,tile,actor);
     }
     private static Dashboard dashboard(CpuEntity cpu, PanelEntity tile, UUID actor) {

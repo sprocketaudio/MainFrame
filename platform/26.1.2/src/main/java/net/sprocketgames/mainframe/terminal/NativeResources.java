@@ -7,6 +7,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 public final class NativeResources {
+    static boolean itemComponentsReady(){return StationPlatform.GUIDE_TABLET.get().builtInRegistryHolder().areComponentsBound();}
+
     static DesktopResource resolve(String family,String id){
         var key=Identifier.tryParse(id);
         if(key!=null)switch(family){

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mainframe:block/cable_fittings",
+    "metal": "mainframe:block/cable_fittings"
+  },
+  "elements": []
+}

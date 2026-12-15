@@ -1,5 +1,9 @@
 package net.sprocketgames.mainframe;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
+import net.sprocketgames.mainframe.hardware.InstrumentTargets;
+import net.sprocketgames.mainframe.runtime.AccessPolicy;
+import net.sprocketgames.mainframe.hardware.FloorPlacement;
 import javax.annotation.Nullable;
 import net.minecraft.core.*;
 import net.minecraft.network.chat.Component;
@@ -38,15 +42,15 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
             net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(p->builder.add(p));
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        var support=context.getClickedPos().relative(context.getClickedFace().getOpposite());
+        var face=plate()?FloorPlacement.mounted(context):FloorPlacement.facing(context);
+        var support=context.getClickedPos().relative(face.getOpposite());
+        if(plate() && !InstrumentTargets.allowMount(context,support))return null;
         if(plate() && !net.sprocketgames.mainframe.hardware.wiring.LegacySockets.mountable(
-                context.getLevel().getBlockState(support),context.getClickedFace()))return null;
-        return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(BlockStateProperties.FACING, context.getClickedFace()),context);
+                context.getLevel().getBlockState(support),face))return null;
+        return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(BlockStateProperties.FACING, face),context);
     }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        if(role==Role.INTERFACE)return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.transferShape(s);
-        if(role==Role.COMPUTER)return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.COMPUTER;
-        return plate() ? net.sprocketgames.mainframe.hardware.wiring.PortGeometry.plate(s) : Shapes.block();
+        return ModelShapes.of(s);
     }
     @Override protected boolean canSurvive(BlockState s, LevelReader level, BlockPos pos) {
         if (!plate()) return true;
@@ -83,11 +87,12 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
     }
     @Override public boolean hasMachineMenu(BlockState state){return role==Role.COMPUTER || role==Role.INTERFACE;}
     @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos p,ServerPlayer actor) {
-        if(role==Role.INTERFACE){
-            net.sprocketgames.mainframe.runtime.PeripheralConfig.openInterface(actor,level,p,null);
-            return;
-        }
-        if (level.getBlockEntity(p) instanceof DeviceEntity device) {
+        try(var access=AccessPolicy.interaction(actor)){
+            if(role==Role.INTERFACE){
+                net.sprocketgames.mainframe.runtime.PeripheralConfig.openInterface(actor,level,p,null);
+                return;
+            }
+            if (!(level.getBlockEntity(p) instanceof DeviceEntity device))return;
             if (device.canUse(actor)) {
                 int initialReading=ComputerMenu.initialReading(device,actor);
                 var initialStatus=ComputerMenu.initialSnapshot(device,actor);

@@ -1,5 +1,6 @@
 {
-  "parent": "mainframe:block/reagent_injector",
+  "gui_light": "front",
+  "parent": "mainframe:block/reagent_injector_inventory",
   "display": {
     "gui": {
       "rotation": [

@@ -1,5 +1,9 @@
 package net.sprocketgames.mainframe.hardware.wiring;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,6 +20,9 @@ final class FibreCable extends PipeBlock {
     static final MapCodec<FibreCable> CODEC = simpleCodec(FibreCable::new);
     FibreCable(Properties properties) { super(4, properties); }
     @Override public MapCodec<FibreCable> codec() { return CODEC; }
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return ModelShapes.of(state);
+    }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder) {
         builder.add(DOWN, UP, NORTH, SOUTH, WEST, EAST);
     }

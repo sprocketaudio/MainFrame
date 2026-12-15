@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware;
 
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -20,6 +22,9 @@ class AntennaElement extends ConnectedPart {
         registerDefaultState(state);
     }
 
+    @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return ModelShapes.of(state);
+    }
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         for (BooleanProperty joint : PipeBlock.PROPERTY_BY_DIRECTION.values()) builder.add(joint);

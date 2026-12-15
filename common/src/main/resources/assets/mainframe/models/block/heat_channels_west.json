@@ -1,0 +1,148 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "copper": "mainframe:block/conductor_plate",
+    "rib": "mainframe:block/conductor_shoulder",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        2.5,
+        1.48
+      ],
+      "to": [
+        2,
+        5.5,
+        1.95
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rib"
+        },
+        "up": {
+          "texture": "#rib"
+        },
+        "north": {
+          "texture": "#rib"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2.75,
+        0.96
+      ],
+      "to": [
+        2,
+        5.25,
+        1.48
+      ],
+      "faces": {
+        "down": {
+          "texture": "#copper"
+        },
+        "up": {
+          "texture": "#copper"
+        },
+        "north": {
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6.5,
+        1.48
+      ],
+      "to": [
+        2,
+        9.5,
+        1.95
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rib"
+        },
+        "up": {
+          "texture": "#rib"
+        },
+        "north": {
+          "texture": "#rib"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        6.75,
+        0.96
+      ],
+      "to": [
+        2,
+        9.25,
+        1.48
+      ],
+      "faces": {
+        "down": {
+          "texture": "#copper"
+        },
+        "up": {
+          "texture": "#copper"
+        },
+        "north": {
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        10.5,
+        1.48
+      ],
+      "to": [
+        2,
+        13.5,
+        1.95
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rib"
+        },
+        "up": {
+          "texture": "#rib"
+        },
+        "north": {
+          "texture": "#rib"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        10.75,
+        0.96
+      ],
+      "to": [
+        2,
+        13.25,
+        1.48
+      ],
+      "faces": {
+        "down": {
+          "texture": "#copper"
+        },
+        "up": {
+          "texture": "#copper"
+        },
+        "north": {
+          "texture": "#copper"
+        }
+      }
+    }
+  ]
+}

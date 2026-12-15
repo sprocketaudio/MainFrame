@@ -20,6 +20,7 @@ final class CoolingPlumbing {
     record Cell(Device device, int pipe, Direction outward) {
         boolean port() { return outward != null; }
     }
+    record BoilerPort(ThermalStationNode chamber, Direction outside, boolean inlet) {}
     record Segment(Link link, int index, int inward, int outward) {
         double fraction() { return link.loop.fraction(index); }
     }
@@ -35,13 +36,15 @@ final class CoolingPlumbing {
         final CoolantLoop loop;
         final BlockPos source;
         final Set<BlockPos> cells;
+        final Map<BlockPos,Segment> ports=new HashMap<>();
         final Map<BlockPos,Segment> segments = new HashMap<>();
         final Map<Device,Readings> devices = new LinkedHashMap<>();
+        final Set<ThermalStationNode> chambers = new HashSet<>();
         final Readings[] readings;
         final int[] boundary;
         int flow;
-        double supplyTemperature,returnTemperature;
-        boolean paintedActive;
+        double supplyTemperature,returnTemperature,rejected,exchanged;
+        boolean paintedActive,hardwareAttached;
 
         Link(ReservoirNetwork.Group group, Map<Long,BlockPos> chunks, CoolantLoop loop, Set<BlockPos> cells, BlockPos source) {
             this.cells=Set.copyOf(cells);
@@ -59,7 +62,11 @@ final class CoolingPlumbing {
             for (var device : devices.keySet()) {
                 if (!PowerSystem.canExchange(device.cpu) || !AccessPolicy.teammate(owner, device.cpu.ownerId())) return false;
             }
-            for (var pos : chunks.values()) if (!AccessPolicy.allowed(group.world, pos, owner)) return false;
+            for (var chamber : chambers) {
+                if (!chamber.permitted(owner) || !ThermalStations.current(group.world,chamber.assembly)
+                        || !chamber.assembly.allowed(group.world,chamber.owner)) return false;
+            }
+            for (var pos : chunks.values()) if (!AccessPolicy.automationAllowed(group.world, pos, owner)) return false;
             return true;
         }
 
@@ -82,6 +89,7 @@ final class CoolingPlumbing {
                 var r = entry.getValue();
                 r.inlet /= r.share;
                 r.outlet /= r.share;
+                if(volume>0 && r.heat>0)net.sprocketgames.mainframe.hardware.MainframeMilestones.award(group.world,entry.getKey().cpu.ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.KEEPING_YOUR_COOL);
                 if (entry.getKey().card == null) PowerSystem.recordFlow(entry.getKey().cpu, (int)Math.round(volume*r.share));
             }
         }
@@ -89,10 +97,21 @@ final class CoolingPlumbing {
 
     private final ServerLevel world;
     private final Map<BlockPos,Cell> hardware = new HashMap<>();
+    private final Map<BlockPos,BoilerPort> boilers = new HashMap<>();
+    private final Map<BlockPos,ThermalStationNode> boilerPipes = new HashMap<>();
     private final List<BlockPos> ports = new ArrayList<>();
     private final Set<BlockPos> visited = new HashSet<>();
+    private final ThermalConductors conductors;
 
-    CoolingPlumbing(ServerLevel world) { this.world = world; }
+    CoolingPlumbing(ServerLevel world,ThermalConductors conductors) { this.world = world; this.conductors=conductors; }
+
+    void addChamber(ThermalStationNode chamber){
+        var inlet=chamber.assembly.inlet();
+        var outlet=chamber.assembly.outlet();
+        boilers.put(inlet.getBlockPos(),new BoilerPort(chamber,inlet.front(),true));
+        boilers.put(outlet.getBlockPos(),new BoilerPort(chamber,outlet.front(),false));
+        boilerPipes.put(chamber.assembly.pipe(),chamber);
+    }
 
     void add(CpuEntity cpu) {
         if (cpu.formation() == null) return;
@@ -106,6 +125,7 @@ final class CoolingPlumbing {
 
     private void addDevice(Device device, Collection<Pos> sockets) {
         if (device.thermal == null) return;
+        device.thermal.visitConductors(p->conductors.internal(new BlockPos(p.x(),p.y(),p.z())));
         device.thermal.visitCoolantPipes((p,index) ->
                 hardware.putIfAbsent(new BlockPos(p.x(),p.y(),p.z()), new Cell(device,index,null)));
         for (var p : sockets) {
@@ -127,12 +147,21 @@ final class CoolingPlumbing {
         return to != null && to.device == from.device;
     }
 
-    List<Link> discover() {
+    List<Link> discover(Collection<ReservoirNode> supplies) {
         var result = new ArrayList<Link>();
         for (var port : ports) {
             if (!visited.add(port)) continue;
             var link = discover(port, hardware.get(port).device.cpu.ownerId());
             if (link != null) result.add(link);
+        }
+        for(var supply:supplies){
+            if(supply.isRemoved() || supply.owner==null)continue;
+            var pipe=supply.getBlockPos().relative(supply.getBlockState().getValue(BlockStateProperties.FACING));
+            if(!ReservoirNetwork.loaded(world,pipe) || (HardwareBlocks.part(world.getBlockState(pipe))!=Part.COOLANT_PIPE
+                    && !boilers.containsKey(pipe))
+                    || !visited.add(pipe))continue;
+            var link=discover(pipe,supply.owner);
+            if(link!=null)result.add(link);
         }
         return result;
     }
@@ -146,23 +175,39 @@ final class CoolingPlumbing {
         var outlet = new LinkedHashSet<Integer>();
         var chunks = new HashMap<Long,BlockPos>();
         ReservoirNetwork.Group group = null;
-        boolean complete = true;
+        boolean complete = true,hardwareAttached=false;
         ids.put(start,0);
-        edges.add(new ArrayList<>());
+        edges.add(new ArrayList<>(3));
         queue.add(start);
         while (!queue.isEmpty()) {
             var pos = queue.remove();
+            var originState = world.getBlockState(pos);
             int index = ids.get(pos);
             var cell = hardware.get(pos);
+            var boiler=boilers.get(pos);
+            var chamber=boilerPipes.get(pos);
             if (cell != null && !AccessPolicy.teammate(owner,cell.device.cpu.ownerId())) complete = false;
-            if (!AccessPolicy.allowed(world,pos,owner)) complete = false;
+            if (!AccessPolicy.automationAllowed(world,pos,owner)) complete = false;
             chunks.putIfAbsent(ReservoirNetwork.chunkKey(pos.getX()>>4,pos.getZ()>>4),pos);
             for (var face : FACES) {
                 if (cell != null && cell.port() && cell.outward.getAxis() != face.getAxis()) continue;
                 var q = pos.relative(face);
+                var otherBoiler=boilers.get(q);
+                if(chamber!=null || boiler!=null && face!=boiler.outside){
+                    boolean internal=chamber!=null?otherBoiler!=null && otherBoiler.chamber==chamber:
+                            q.equals(boiler.chamber.assembly.pipe());
+                    if(!internal)continue;
+                    int next=enqueue(q,ids,edges,queue);
+                    if(next<0)return null;
+                    edges.get(index).add(next);
+                    continue;
+                }
                 if (!ReservoirNetwork.loaded(world,q)) { complete = false; continue; }
                 var other = hardware.get(q);
                 var state = world.getBlockState(q);
+                if(ReservoirNetwork.isolated(originState,face,state))continue;
+                if(other!=null || HardwareBlocks.part(state)==Part.COOLANT_PORT &&
+                        state.getValue(BlockStateProperties.FACING).getAxis()==face.getAxis())hardwareAttached=true;
                 if ((cell == null || cell.port() && face == cell.outward) &&
                         ReservoirBlock.circulationFace(state,face.getOpposite())) {
                     if (!(LoadedWorld.blockEntity(world,q) instanceof ReservoirNode node) ||
@@ -174,16 +219,13 @@ final class CoolingPlumbing {
                     (node.role()==ReservoirBlock.Role.SUPPLY ? supply : outlet).add(index);
                     continue;
                 }
-                if (other == null && HardwareBlocks.part(state) != Part.COOLANT_PIPE ||
+                if (otherBoiler!=null && (otherBoiler.outside!=face.getOpposite()
+                        || boiler!=null && boiler.chamber==otherBoiler.chamber))continue;
+                if(boilerPipes.containsKey(q))continue;
+                if (other == null && otherBoiler==null && HardwareBlocks.part(state) != Part.COOLANT_PIPE ||
                         !accepts(cell,other,face) || !accepts(other,cell,face.getOpposite())) continue;
-                var next = ids.get(q);
-                if (next == null) {
-                    if (ids.size() >= ReservoirNetwork.DISCOVERY_LIMIT || !visited.add(q)) return null;
-                    next = ids.size();
-                    ids.put(q,next);
-                    edges.add(new ArrayList<>());
-                    queue.add(q);
-                }
+                int next = enqueue(q,ids,edges,queue);
+                if(next<0)return null;
                 edges.get(index).add(next);
             }
         }
@@ -193,31 +235,61 @@ final class CoolingPlumbing {
         edges.add(new ArrayList<>(outlet));
         for (int i : supply) edges.get(i).add(source);
         for (int i : outlet) edges.get(i).add(sink);
-        var adjacent = edges.stream().map(row -> row.stream().mapToInt(Integer::intValue).toArray()).toArray(int[][]::new);
+        int[][] adjacent = new int[edges.size()][];
+        for (int i = 0; i < edges.size(); i++) {
+            var row = edges.get(i);
+            adjacent[i] = new int[row.size()];
+            for (int j = 0; j < row.size(); j++) adjacent[i][j] = row.get(j);
+        }
         var contacts = new CoolantLoop.Contact[adjacent.length];
+        int[] blocked=new int[adjacent.length];
+        Arrays.fill(blocked,-1);
         ids.forEach((pos,i) -> {
+            var boiler=boilers.get(pos);
+            if(boiler!=null){
+                if(!boiler.inlet)blocked[i]=ids.get(boiler.chamber.assembly.pipe());
+                return;
+            }
+            var chamber=boilerPipes.get(pos);
+            if(chamber!=null){
+                blocked[i]=ids.get(chamber.assembly.inlet().getBlockPos());
+                contacts[i]=(t,m,fluid)->ThermalStations.heatFlow(chamber,t,m,fluid,chamber.route.loop.phaseRoom(i));
+                return;
+            }
             var cell = hardware.get(pos);
             if (cell != null && !cell.port())
-                contacts[i] = (t,m,k) -> cell.device.thermal.exchangeAtPipe(cell.pipe,t,m,k);
+                contacts[i] = (t,m,fluid) -> cell.device.thermal.exchangeAtPipe(cell.pipe,t,m,fluid);
         });
-        var loop = new CoolantLoop(adjacent,source,sink,contacts);
+        var loop = new CoolantLoop(adjacent,source,sink,contacts,(from,to)->blocked[from]!=to);
         if (!loop.complete()) return null;
         var link = new Link(group,chunks,loop,ids.keySet(),fittings.entrySet().stream()
                 .filter(e -> (e.getValue() & 63) != 0).map(Map.Entry::getKey).min(BlockPos::compareTo).orElseThrow());
+        link.hardwareAttached=hardwareAttached;
         var driven = new HashSet<BlockPos>();
+        // Lookup only. The topology retains the immutable positions discovered above.
+        var neighbour = new BlockPos.MutableBlockPos();
         ids.forEach((pos,i) -> {
+            var boiler=boilers.get(pos);
+            if(boiler!=null){
+                link.ports.put(pos,new Segment(link,i,0,0));
+                boiler.chamber.route=link;
+                link.chambers.add(boiler.chamber);
+                return;
+            }
             var cell = hardware.get(pos);
+            if (cell!=null && cell.port())link.ports.put(pos,new Segment(link,i,0,0));
             if (cell == null || !cell.port()) {
                 int mask=fittings.getOrDefault(pos,0);
                 int inward=loop.flowsTo(source,i) ? mask & 63 : 0;
                 int outward=loop.flowsTo(i,sink) ? mask >> 6 : 0;
                 for (var face:FACES) {
-                    var next=ids.get(pos.relative(face));
-                    if(next==null)continue;
+                    var next=ids.get(neighbour.setWithOffset(pos,face));
+                    if(next==null || !edges.get(i).contains(next))continue;
                     if(loop.flowsTo(i,next))outward|=1<<face.ordinal();
                     if(loop.flowsTo(next,i))inward|=1<<face.ordinal();
                 }
                 link.segments.put(pos,new Segment(link,i,inward,outward));
+                if(cell==null && !boilerPipes.containsKey(pos) && loop.fraction(i)>0)conductors.external(pos);
             }
             if (cell == null || loop.fraction(i) <= 0) return;
             var r = link.devices.computeIfAbsent(cell.device, k -> new Readings());
@@ -247,6 +319,17 @@ final class CoolingPlumbing {
                 }
             }
         }
-        return link.devices.isEmpty() ? null : link;
+        return link;
+    }
+
+    private int enqueue(BlockPos pos,Map<BlockPos,Integer> ids,List<List<Integer>> edges,ArrayDeque<BlockPos> queue){
+        var existing=ids.get(pos);
+        if(existing!=null)return existing;
+        if(ids.size()>=ReservoirNetwork.DISCOVERY_LIMIT || !visited.add(pos))return -1;
+        int index=ids.size();
+        ids.put(pos,index);
+        edges.add(new ArrayList<>(3));
+        queue.add(pos);
+        return index;
     }
 }

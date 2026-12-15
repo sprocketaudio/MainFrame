@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:graphics_processor"
+    },
+    "title": {
+      "translate": "mainframe.advancement.number_cruncher"
+    },
+    "description": {
+      "translate": "mainframe.advancement.number_cruncher.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:industrial_revolution",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

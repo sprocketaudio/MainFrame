@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:quantum_antenna"
+    },
+    "title": {
+      "translate": "mainframe.advancement.across_the_void"
+    },
+    "description": {
+      "translate": "mainframe.advancement.across_the_void.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:its_alive",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

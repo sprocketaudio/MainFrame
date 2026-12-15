@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.sprocketgames.mainframe.hardware.MiningCatalogue;
+import net.sprocketgames.mainframe.hardware.MaterialCatalogue;
 import net.sprocketgames.mainframe.hardware.MiningCatalogue;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -60,12 +60,13 @@ public final class ProductionCatalogue {
     public static ItemStack stack(String id,int count){return NativeMachine.itemStack(id).copyWithCount(count);}
 
     public static void install(IEventBus bus){
+        MaterialRouteSync.install();
         bus.addListener((RegisterPayloadHandlersEvent event)->event.registrar("1")
-                .playToClient(Page.TYPE,Page.CODEC,(packet,context)->receive(packet.first,packet.last,packet.json)));
+                .playToClient(Page.TYPE,Page.CODEC,(packet,context)->receive(packet.first,packet.last,packet.json))
+                .playToClient(MaterialRouteSync.Page.TYPE,MaterialRouteSync.Page.CODEC,(packet,context)->MaterialRouteSync.receive(packet)));
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event)->{
             var world=event.getPlayerList().getServer().overworld();
-            if(event.getPlayer()==null)ManufacturingService.clearRecipes();
-            MiningCatalogue.refresh(event.getPlayerList().getServer());
+            if(event.getPlayer()==null)MiningCatalogue.refresh(event.getPlayerList().getServer());
             var rows=rows(world);
             for(int i=0;i==0 || i<rows.size();){
                 int end=Math.min(i+PAGE,rows.size());
@@ -103,10 +104,6 @@ public final class ProductionCatalogue {
             if(JSON.toJson(row).length()<32760)rows.add(row);
             else com.mojang.logging.LogUtils.getLogger().warn("Fabrication recipe {} exceeds the viewer packet limit",recipe.id());
         }
-        for(var resource:MiningCatalogue.resources().values())if(resource.mineable()){
-            rows.add(new Row("material_synthesiser","synthesis",resource.item(),resource.signatureSizeMb(),
-                    resource.item(),1,"",0,resource.synthesisSteps(),"mainframe:synthesis/"+resource.item(),List.of()));
-        }
         for(boolean extract:new boolean[]{false,true}){
             String machine=extract?"mineral_extractor":"induction_furnace";
             var index=FurnaceRecipes.at(world,extract);
@@ -133,7 +130,7 @@ public final class ProductionCatalogue {
                     else if(!ordinary.isEmpty())rows.add(new Row(machine,"standard",input,1,recipe.output(),
                             ordinary.getCount(),"",0,NativeMachine.steps(recipe.recipe()),"",List.of(),List.of(),
                             definition==null?"":"1"));
-                    if(!RecoveryRecipes.supports(world,recipe,item,"precision"))continue;
+                    if(definition==null)continue;
                     int baseIn=definition.base()==null?1:definition.base().inputs();
                     int baseOut=definition.base()==null?ordinary.getCount():definition.base().outputs();
                     add(rows,machine,"precision",input,recipe.output(),"",definition.precision(),
@@ -145,6 +142,7 @@ public final class ProductionCatalogue {
         }
         return rows.stream().limit(8192).toList();
     }
+
 
     static void add(java.util.Set<Row> rows,String machine,String stage,String input,String output,
                             String reagent,RecoveryRecipes.Batch batch,String multiplier){

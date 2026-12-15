@@ -22,6 +22,7 @@ public final class PhysicalChanges {
         Wiring.loaded(level,chunk,map);
         net.sprocketgames.mainframe.hardware.HardwareBlocks.loadedTraces(level,chunk);
     }
+    static void unloaded(ServerLevel level){observed.remove(level);}
     static void stopped(){observed.clear();}
     public static void changed(ServerLevel level,BlockPos p,BlockState prior,BlockState state) {
         if(!level.getServer().isSameThread())return;
@@ -33,6 +34,7 @@ public final class PhysicalChanges {
         net.sprocketgames.mainframe.hardware.CpuLifecycle.changed(level,p,prior,state);
         var map=observed.get(level);
         if(map!=null) {
+            if(prior.getBlock()!=state.getBlock())CableFittings.changed(level,p,prior,state,map);
             map.proofs.stateChanged(p,state);
             if(prior.getBlock()!=state.getBlock() && prior.getBlock() instanceof JackFixtureBlock)
                 Wiring.endpointReplaced(level,p,map);

@@ -2,6 +2,7 @@ package net.sprocketgames.mainframe;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -14,28 +15,40 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class Geology {
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, "mainframe");
+    private static final DeferredRegister<PlacementModifierType<?>> PLACEMENTS =
+            DeferredRegister.create(Registries.PLACEMENT_MODIFIER_TYPE, "mainframe");
+    static final Supplier<PlacementModifierType<NullQuartzSpacing>> NULL_QUARTZ_SPACING =
+            PLACEMENTS.register("null_quartz_spacing", () -> () -> NullQuartzSpacing.CODEC);
     private static Block palestone, silverspar, cinderstone, cinderglass;
 
     private Geology() {}
 
     public static void register(IEventBus bus, BiConsumer<String,Function<Block.Properties,Block>> blocks,
-                                DeferredRegister.Items items) {
+                                DeferredRegister.Items items, NullQuartzGeode.ClusterFactory crystals) {
         blocks.accept("palestone", p -> palestone = new Block(p.strength(1.5f,6).requiresCorrectToolForDrops()));
         blocks.accept("silverspar_deposit", p -> silverspar = new Block(p.strength(3,6).requiresCorrectToolForDrops()));
         blocks.accept("cinderstone", p -> cinderstone = new Block(p.strength(1.5f,6).requiresCorrectToolForDrops()));
         blocks.accept("cinderglass_deposit", p -> cinderglass = new Block(p.strength(3,6).requiresCorrectToolForDrops()));
         blocks.accept("deepslate_amethyst_ore", p -> new Block(p.strength(4.5f,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.DEEPSLATE)));
-        for (var name : new String[]{"mineral_flux","silverspar","cinder_salts","cinderglass"})
+        blocks.accept("prismarine_ore", p -> new Block(p.strength(3,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.STONE)));
+        blocks.accept("prismarine_crystal_ore", p -> new Block(p.strength(3,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.STONE)));
+        blocks.accept("glowstone_ore", p -> new Block(p.strength(3,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.STONE)));
+        blocks.accept("null_quartz_ore", p -> new Block(p.strength(4.5f,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.AMETHYST)));
+        NullQuartzGeode.register(blocks,crystals);
+        for (var name : new String[]{"mineral_flux","silverspar","cinder_salts","cinderglass","null_quartz"})
             items.registerSimpleItem(name);
         FEATURES.register("palestone_formation", () -> new Formation(false));
         FEATURES.register("palestone_outcrop", CaveOutcrop::new);
         FEATURES.register("cinderstone_formation", () -> new Formation(true));
+        FEATURES.register("null_quartz_geode", NullQuartzGeode::new);
         FEATURES.register(bus);
+        PLACEMENTS.register(bus);
     }
 
     private static final class CaveOutcrop extends Feature<NoneFeatureConfiguration> {

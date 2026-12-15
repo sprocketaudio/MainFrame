@@ -19,7 +19,6 @@ import net.sprocketgames.mainframe.runtime.WiredNetwork;
 public final class HardwareReadout {
     private final MutableComponent text;
     private final java.util.List<Component> lines=new java.util.ArrayList<>();
-    private Component locate;
     private double fraction=-1;
     BlockPos faultPosition;
     double fraction(){return fraction;}
@@ -49,12 +48,9 @@ public final class HardwareReadout {
     public static HardwareReadout at(ServerLevel world,BlockPos pos,ServerPlayer player,Component fallback) {
         var location=InspectionLocation.resolve(world,pos,player.getUUID());
         if(location==null || !location.visible(world,player.getUUID()))return new HardwareReadout(fallback);
-        var report=new HardwareReadout(location.title(fallback));
-        report.locate=location.link(world,pos);
-        return report;
+        return new HardwareReadout(location.title(fallback));
     }
     public void send(ServerPlayer player) {
-        if(locate!=null)line(locate);
         player.sendSystemMessage(text);
     }
 
@@ -68,14 +64,14 @@ public final class HardwareReadout {
         if (!AccessPolicy.allowed(world, pos, actor)) return null;
         var entity = world.getBlockEntity(pos);
         if (entity instanceof DriveEntity drive && !drive.allows(actor)
-                || entity instanceof CpuEntity node && !AccessPolicy.teammate(node.ownerId(), actor)) return null;
+                || entity instanceof CpuEntity node && !AccessPolicy.canUse(node.ownerId(), actor)) return null;
         var report = new HardwareReadout(world.getBlockState(pos).getBlock().getName());
         if (entity instanceof GraphicsNode graphics) {
-            if (!graphics.permitted(actor)) return null;
             var data = graphics.inspect(actor);
+            if (data.length == 0 && !graphics.canInspect(actor)) return null;
             if (data.length == 0) report.line(status("mainframe.readout.pending", ChatFormatting.YELLOW));
             else {
-                if(data.length==18)report.line(status(data[11]!=0?"mainframe.diagnostics.overheated":
+                if(data.length==20)report.line(status(data[11]!=0?"mainframe.diagnostics.overheated":
                         data[7]!=0?"mainframe.jade.online":"mainframe.gpu.offline",
                         data[11]!=0?ChatFormatting.RED:data[7]!=0?ChatFormatting.GREEN:ChatFormatting.GRAY));
                 if(data.length==4){
@@ -85,6 +81,8 @@ public final class HardwareReadout {
             }
         } else {
             var point = new HardwareSurvey.Pos(pos.getX(), pos.getY(), pos.getZ());
+            if (part == Part.COMMUNICATIONS_ARRAY && !CpuLifecycle.mayInspectModule(world, point,
+                    HardwareSurvey.Category.COMMUNICATIONS, actor)) return null;
             var host = CpuLifecycle.peripheralHost(world, point, part, actor);
             if (host == null) {
                 var fault=peripheralFault(world,point,part,actor);
@@ -214,8 +212,10 @@ public final class HardwareReadout {
         }
         if(!supports(part) || part==Part.GRAPHICS_CONTROLLER)return new int[0];
         if(entity instanceof DriveEntity drive && !drive.allows(actor)
-                || entity instanceof CpuEntity cpu && !AccessPolicy.teammate(cpu.ownerId(),actor))return new int[0];
+                || entity instanceof CpuEntity cpu && !AccessPolicy.canUse(cpu.ownerId(),actor))return new int[0];
         var point=new HardwareSurvey.Pos(pos.getX(),pos.getY(),pos.getZ());
+        if(part==Part.COMMUNICATIONS_ARRAY && !CpuLifecycle.mayInspectModule(world,point,
+                HardwareSurvey.Category.COMMUNICATIONS,actor))return new int[0];
         var host=CpuLifecycle.peripheralHost(world,point,part,actor);
         if(host==null){
             var fault=peripheralFault(world,point,part,actor);
@@ -248,13 +248,14 @@ public final class HardwareReadout {
                         .copy().withStyle(ChatFormatting.RED));
             return;
         }
-        if(values.length!=18)return;
+        if(values.length!=20)return;
         if(values[11]!=0)line.accept(HardwareReadout.status("mainframe.diagnostics.overheated",ChatFormatting.RED));
         else if(values[7]==0)line.accept(HardwareReadout.status("mainframe.gpu.offline",ChatFormatting.GRAY));
         else line.accept(HardwareReadout.status("mainframe.jade.online",ChatFormatting.GREEN));
-        if(values[7]!=0)line.accept(Component.translatable("mainframe.jade.gpu_summary",ComputingResources.gpu(values[9]),ComputingResources.gpu(values[5])));
+        if(values[7]!=0)line.accept(Component.translatable("mainframe.jade.gpu_summary",ComputingResources.gpu(values[9]),ComputingResources.gpu(values[8])));
         line.accept(Component.translatable("mainframe.jade.vram_summary",ComputingResources.memory(values[6])));
-        if(values[7]!=0 || values[11]!=0)line.accept(Component.translatable("mainframe.jade.temperature",String.format(java.util.Locale.ROOT,"%.1f",values[10]/10d)));
+        if(values[3]+values[18]>0 && (values[7]!=0 || values[11]!=0))
+            line.accept(Component.translatable("mainframe.jade.temperature",String.format(java.util.Locale.ROOT,"%.1f",values[10]/10d)));
     }
 
     public static void describeJade(int[] data,java.util.function.Consumer<Component> line){

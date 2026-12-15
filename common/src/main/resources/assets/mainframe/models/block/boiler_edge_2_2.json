@@ -1,0 +1,142 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "bronze": "mainframe:block/chassis_contact",
+    "cast": "mainframe:block/boiler_cast",
+    "seam": "mainframe:block/boiler_gasket",
+    "shadow": "mainframe:block/chassis_dark",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        13.85,
+        0
+      ],
+      "to": [
+        13.375,
+        16,
+        2.15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cast"
+        },
+        "up": {
+          "texture": "#cast"
+        },
+        "north": {
+          "texture": "#cast"
+        },
+        "south": {
+          "texture": "#cast"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13.43,
+        0.5
+      ],
+      "to": [
+        13.375,
+        15.5,
+        2.57
+      ],
+      "faces": {
+        "down": {
+          "texture": "#shadow"
+        },
+        "up": {
+          "texture": "#shadow"
+        },
+        "north": {
+          "texture": "#shadow"
+        },
+        "south": {
+          "texture": "#shadow"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        12.48,
+        0.96
+      ],
+      "to": [
+        13.375,
+        14.0,
+        1.85
+      ],
+      "faces": {
+        "down": {
+          "texture": "#seam"
+        },
+        "up": {
+          "texture": "#seam"
+        },
+        "north": {
+          "texture": "#seam"
+        },
+        "south": {
+          "texture": "#seam"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        12.9,
+        0.61
+      ],
+      "to": [
+        13.375,
+        13.55,
+        0.96
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bronze"
+        },
+        "up": {
+          "texture": "#bronze"
+        },
+        "north": {
+          "texture": "#bronze"
+        },
+        "south": {
+          "texture": "#bronze"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13.6,
+        0.54
+      ],
+      "to": [
+        13.375,
+        14.049999999999999,
+        0.96
+      ],
+      "faces": {
+        "down": {
+          "texture": "#cast"
+        },
+        "up": {
+          "texture": "#cast"
+        },
+        "north": {
+          "texture": "#cast"
+        },
+        "south": {
+          "texture": "#cast"
+        }
+      }
+    }
+  ]
+}

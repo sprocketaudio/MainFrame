@@ -1,5 +1,8 @@
 # x y z  stage  block  [block properties]
-0 0 0  COMMUNICATIONS  hardware_connector
-1 0 0  COMMUNICATIONS  communications_array
-1 0 1  COMMUNICATIONS  antenna_element
-1 0 2  COMMUNICATIONS  quantum_antenna
+0 0 0 FOUNDATION motherboard_tile
+0 1 0 COMMUNICATIONS circuit_trace facing=up,u_minus=1,u_plus=2
+1 0 0 FOUNDATION motherboard_tile
+1 1 0 COMMUNICATIONS hardware_connector
+1 2 0 COMMUNICATIONS communications_array
+1 3 0 COMMUNICATIONS antenna_element
+1 4 0 COMMUNICATIONS quantum_antenna

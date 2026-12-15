@@ -8,6 +8,8 @@ public interface ControlEndpoint {
     UUID deviceId();
     UUID ownerId();
     default DeviceName peripheralName(){return null;}
+    default StarterRule.Input monitoredInput(){return null;}
+    default void monitoredInput(StarterRule.Input input){}
     default boolean inspectionVisible(UUID actor){return true;}
     default int inspectionSignal(){return -1;}
     Set<StarterRule.Input> measurements(UUID actor);

@@ -1,0 +1,266 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "channel": "mainframe:block/conductor_liner",
+    "contact": "mainframe:block/conductor_contact",
+    "copper": "mainframe:block/conductor_plate",
+    "rib": "mainframe:block/conductor_shoulder",
+    "shadow": "mainframe:block/chassis_dark",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        1.95
+      ],
+      "to": [
+        16,
+        16,
+        1.95
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shadow",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        2.5,
+        1.48
+      ],
+      "to": [
+        14,
+        5.5,
+        1.95
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rib"
+        },
+        "up": {
+          "texture": "#rib"
+        },
+        "north": {
+          "texture": "#rib"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        2.75,
+        0.96
+      ],
+      "to": [
+        14,
+        5.25,
+        1.48
+      ],
+      "faces": {
+        "down": {
+          "texture": "#copper"
+        },
+        "up": {
+          "texture": "#copper"
+        },
+        "north": {
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        6.5,
+        1.48
+      ],
+      "to": [
+        14,
+        9.5,
+        1.95
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rib"
+        },
+        "up": {
+          "texture": "#rib"
+        },
+        "north": {
+          "texture": "#rib"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        6.75,
+        0.96
+      ],
+      "to": [
+        14,
+        9.25,
+        1.48
+      ],
+      "faces": {
+        "down": {
+          "texture": "#copper"
+        },
+        "up": {
+          "texture": "#copper"
+        },
+        "north": {
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        10.5,
+        1.48
+      ],
+      "to": [
+        14,
+        13.5,
+        1.95
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rib"
+        },
+        "up": {
+          "texture": "#rib"
+        },
+        "north": {
+          "texture": "#rib"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        10.75,
+        0.96
+      ],
+      "to": [
+        14,
+        13.25,
+        1.48
+      ],
+      "faces": {
+        "down": {
+          "texture": "#copper"
+        },
+        "up": {
+          "texture": "#copper"
+        },
+        "north": {
+          "texture": "#copper"
+        }
+      }
+    },
+    {
+      "from": [
+        2.25,
+        2,
+        0.87
+      ],
+      "to": [
+        5.75,
+        14,
+        1.95
+      ],
+      "faces": {
+        "north": {
+          "texture": "#channel"
+        },
+        "west": {
+          "texture": "#channel"
+        },
+        "east": {
+          "texture": "#channel"
+        }
+      }
+    },
+    {
+      "from": [
+        2.75,
+        2,
+        0.48
+      ],
+      "to": [
+        5.25,
+        14,
+        0.87
+      ],
+      "faces": {
+        "north": {
+          "texture": "#contact"
+        },
+        "west": {
+          "texture": "#contact"
+        },
+        "east": {
+          "texture": "#contact"
+        }
+      }
+    },
+    {
+      "from": [
+        10.25,
+        2,
+        0.87
+      ],
+      "to": [
+        13.75,
+        14,
+        1.95
+      ],
+      "faces": {
+        "north": {
+          "texture": "#channel"
+        },
+        "west": {
+          "texture": "#channel"
+        },
+        "east": {
+          "texture": "#channel"
+        }
+      }
+    },
+    {
+      "from": [
+        10.75,
+        2,
+        0.48
+      ],
+      "to": [
+        13.25,
+        14,
+        0.87
+      ],
+      "faces": {
+        "north": {
+          "texture": "#contact"
+        },
+        "west": {
+          "texture": "#contact"
+        },
+        "east": {
+          "texture": "#contact"
+        }
+      }
+    }
+  ]
+}

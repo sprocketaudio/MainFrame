@@ -1,0 +1,32 @@
+{
+  "output": "mainframe:palestone",
+  "unlock": {"type":"known"},
+  "signature_mb": 2,
+  "synthesis_work": 560,
+  "simulation": {
+    "family": "mainframe:family/substrata",
+    "family_signatures": 2,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 120,
+    "gpu_work": 3600,
+    "yield": 4
+  },
+  "old_targets": [
+    "mainframe:palestone"
+  ],
+  "old_stock": [
+    "mainframe:palestone"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "mainframe:mineral_flux",
+    "modes": [
+      "standard",
+      "precision"
+    ]
+  }
+}

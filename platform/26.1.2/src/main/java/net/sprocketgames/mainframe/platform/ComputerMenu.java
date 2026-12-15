@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.resources.Identifier;
 import net.sprocketgames.mainframe.runtime.*;
 
@@ -107,64 +108,78 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         return PortEditor.resolve((ServerLevel)device.getLevel(),viewNetwork,device.controller.actuator,viewer.getUUID(),Mainframe.INTERFACE.get());
     }
     @Override public void broadcastChanges() {
-        if (device!=null && device.getLevel().getGameTime()>=nextSnapshot) {
-            nextSnapshot=device.getLevel().getGameTime()+8;
-            viewNetwork=ComputerService.route(device);
-            updateChoices();
-            if(device.controller.reading>=0 || device.controller.status==3)liveReading=device.controller.reading;
-            if(viewer instanceof net.minecraft.server.level.ServerPlayer actor){
-                var state=viewNetwork.console(containerId,device.deviceId(),actor.getUUID(),device.controller,
-                        viewNetwork.valid(actor.getUUID()),true,device.starterPower().usage(device.getLevel().getGameTime()));
-                if(!state.equals(console)){
-                    console=state;
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(actor,state);
-                }
+        if(device!=null && viewer instanceof ServerPlayer actor){
+            try(var access=AccessPolicy.interaction(actor)){
+                if(!device.permits(actor.getUUID()))return;
+                if(device.getLevel().getGameTime()>=nextSnapshot)snapshot(actor);
             }
-            var port=port();
-            var sensor=viewNetwork==null || port==null ? null : viewNetwork.endpoint(device.controller.sensor,true,viewer.getUUID());
-            boolean measured=false;
-            if (sensor instanceof DeviceEntity endpoint && endpoint.getLevel() instanceof ServerLevel level
-                    && endpoint.getBlockState().hasProperty(PeripheralBlock.FACING) && endpoint.permits(viewer.getUUID())) {
-                var target=endpoint.getBlockPos().relative(endpoint.getBlockState().getValue(PeripheralBlock.FACING).getOpposite());
-                measured=PortProbe.at(level,target,viewer.getUUID())==port;
-            }
-            long portTick=port instanceof net.minecraft.world.level.block.entity.BlockEntity block && block.getLevel()!=null
-                    ? block.getLevel().getGameTime() : device.getLevel().getGameTime();
-            portData.snapshot(port==null ? null : port.limits(),portTick,measured,(f,id) -> {
-                var key=Identifier.tryParse(id);
-                if (key==null) return -1;
-                return f==net.sprocketgames.mainframe.core.PortLimits.Family.ITEM
-                        ? BuiltInRegistries.ITEM.getOptional(key).map(BuiltInRegistries.ITEM::getId).orElse(-1)
-                        : BuiltInRegistries.FLUID.getOptional(key).map(BuiltInRegistries.FLUID::getId).orElse(-1);
-            });
         }
         super.broadcastChanges();
     }
+    private void snapshot(ServerPlayer actor){
+        nextSnapshot=device.getLevel().getGameTime()+8;
+        viewNetwork=ComputerService.route(device);
+        updateChoices();
+        if(device.controller.reading>=0 || device.controller.status==3)liveReading=device.controller.reading;
+        var state=viewNetwork.console(containerId,device.deviceId(),actor.getUUID(),device.controller,
+                viewNetwork.valid(actor.getUUID()),true,device.starterPower().usage(device.getLevel().getGameTime()));
+        if(!state.equals(console)){
+            console=state;
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(actor,state);
+        }
+        var port=port();
+        var sensor=port==null ? null : viewNetwork.endpoint(device.controller.sensor,true,viewer.getUUID());
+        boolean measured=false;
+        if (sensor instanceof DeviceEntity endpoint && endpoint.getLevel() instanceof ServerLevel level
+                && endpoint.getBlockState().hasProperty(PeripheralBlock.FACING) && endpoint.permits(viewer.getUUID())) {
+            var target=endpoint.getBlockPos().relative(endpoint.getBlockState().getValue(PeripheralBlock.FACING).getOpposite());
+            measured=PortProbe.at(level,target,viewer.getUUID())==port;
+        }
+        long portTick=port instanceof net.minecraft.world.level.block.entity.BlockEntity block && block.getLevel()!=null
+                ? block.getLevel().getGameTime() : device.getLevel().getGameTime();
+        portData.snapshot(port==null ? null : port.limits(),portTick,measured,(f,id) -> {
+            var key=Identifier.tryParse(id);
+            if (key==null) return -1;
+            return f==net.sprocketgames.mainframe.core.PortLimits.Family.ITEM
+                    ? BuiltInRegistries.ITEM.getOptional(key).map(BuiltInRegistries.ITEM::getId).orElse(-1)
+                    : BuiltInRegistries.FLUID.getOptional(key).map(BuiltInRegistries.FLUID::getId).orElse(-1);
+        });
+    }
     @Override public boolean clickMenuButton(Player player,int button) {
-        if(button==9 && device!=null && player instanceof net.minecraft.server.level.ServerPlayer actor && stillValid(actor)){
-            var disk=ConfigurationFloppy.held(player);
+        if(!(player instanceof ServerPlayer actor) || device==null)return false;
+        try(var access=AccessPolicy.interaction(actor)){
+            return valid(actor) && click(actor,button);
+        }
+    }
+    private boolean click(ServerPlayer actor,int button){
+        if(button==9){
+            var disk=ConfigurationFloppy.held(actor);
             if(disk.isEmpty() || ConfigurationFloppy.occupied(disk))return false;
             ConfigurationFloppy.saveBasic(disk,device.controller);
             actor.inventoryMenu.broadcastChanges();
             PlayerFeedback.actionBar(actor,"gui.mainframe.rule_saved");
             return true;
         }
-        if (PortMenuData.validButton(button) && device!=null && stillValid(player)) {
+        if (PortMenuData.validButton(button)) {
             if (device.lastEdit==device.getLevel().getGameTime()) return false;
             device.lastEdit=device.getLevel().getGameTime();
             viewNetwork=ComputerService.route(device);
-            boolean edited=PortEditor.edit(port(),button,player.getMainHandItem(),() -> {
+            boolean edited=PortEditor.edit(port(),button,actor.getMainHandItem(),() -> {
                 device.controller.enabled=false; device.controller.fault(0); ComputerService.release(device); device.setChanged();
             });
             nextSnapshot=0;
             return edited;
         }
-        return button >= 0 && (button <= 8 || StarterController.outputButton(button) || StarterController.readingButton(button)) && device != null && stillValid(player)
-                && ComputerService.edit(device,player.getUUID(),button);
+        return button >= 0 && (button <= 8 || StarterController.outputButton(button) || StarterController.readingButton(button))
+                && ComputerService.edit(device,actor.getUUID(),button);
     }
     @Override public ItemStack quickMoveStack(Player player,int slot) { return ItemStack.EMPTY; }
     @Override public boolean stillValid(Player player) {
         if (device==null) return true;
+        if (!(player instanceof ServerPlayer actor))return false;
+        try(var access=AccessPolicy.interaction(actor)){return valid(actor);}
+    }
+    private boolean valid(ServerPlayer player) {
         if (device.isRemoved() || player.level()!=device.getLevel() || player.distanceToSqr(device.getBlockPos().getCenter())>64
                 || !device.permits(player.getUUID())) return false;
         viewNetwork=ComputerService.route(device);

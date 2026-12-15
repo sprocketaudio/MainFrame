@@ -33,7 +33,7 @@ final class DisplayScan {
     }
     private BlockState state(BlockPos p) {
         gpu.observe(p);
-        if (!gpu.level.hasChunkAt(p) || !AccessPolicy.allowed(gpu.level,p,gpu.cpu.ownerId())) return null;
+        if (!gpu.level.hasChunkAt(p) || !AccessPolicy.automationAllowed(gpu.level,p,gpu.cpu.ownerId())) return null;
         return gpu.level.getBlockState(p);
     }
     private void claimPath(BlockPos p) {

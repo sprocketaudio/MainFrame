@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import net.sprocketgames.mainframe.hardware.wiring.CableFittings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -57,6 +58,25 @@ public final class HardwareBlocks {
 
     public static Class<? extends Block> communicationsBlockClass(){return CommunicationsBlock.class;}
     public static Class<? extends Block> driveBlockClass(){return DriveBlock.class;}
+    private static final class Conductor extends ConnectedPart {
+        private static final net.minecraft.world.level.block.state.properties.BooleanProperty[] LINKS=
+                java.util.Arrays.stream(Direction.values()).map(face->net.minecraft.world.level.block.state.properties.BooleanProperty.create(face.getSerializedName()))
+                        .toArray(net.minecraft.world.level.block.state.properties.BooleanProperty[]::new);
+        @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> builder){
+            builder.add(LINKS);
+        }
+        @Override protected BlockState connect(BlockState state,Direction face,BlockState neighbour,net.minecraft.world.level.BlockGetter level,BlockPos adjacent){
+            return state.setValue(LINKS[face.ordinal()],neighbour.is(this));
+        }
+        Conductor(Properties properties){
+            super(properties);
+            var state=defaultBlockState();
+            for(var link:LINKS)state=state.setValue(link,false);
+            registerDefaultState(state);
+        }
+    }
+    public static Class<? extends Block> conductorClass(){return Conductor.class;}
+    public static Class<? extends Block> coolantPortClass(){return CpuParts.Port.class;}
     public static Class<? extends net.minecraft.world.level.block.Block> coolantPipeClass(){return CpuParts.Pipe.class;}
     public static BlockState pipeWater(net.minecraft.world.level.BlockGetter world,net.minecraft.core.BlockPos pos,BlockState state,int mode,int inward,int outward){
         return state.getBlock() instanceof CpuParts.Pipe ? CpuParts.Pipe.water(world,pos,state,mode,inward,outward) : state;
@@ -90,11 +110,12 @@ public final class HardwareBlocks {
                     case RAM, DENSE_RAM -> new CpuParts.Ram(properties);
                     case PROCESSOR, PARALLEL_UNIT -> new CpuParts.Compute(properties);
                     case GRAPHICS_OUTPUT -> new net.sprocketgames.mainframe.hardware.display.GraphicsNode.Output(properties);
-                    case GRAPHICS_PROCESSOR -> new HardwarePanels.Framed(properties);
+                    case GRAPHICS_PROCESSOR, MATRIX_PROCESSOR -> new HardwarePanels.Framed(properties);
                     case HARDWARE_CONNECTOR -> new net.sprocketgames.mainframe.hardware.power.SupplyBlock.Connector(properties);
                     case HARDWARE_CASING -> new HardwarePanels.Panel(properties);
                     case HARDWARE_INSPECTION_CASING -> new HardwarePanels.InspectionWindow(properties);
-                    case COOLANT_PIPE -> new CpuParts.Pipe(properties);
+                    case THERMAL_CONDUCTOR -> new Conductor(properties);
+                    case COOLANT_PIPE -> CpuPlatform.pipe(properties);
                     case COOLANT_PORT -> new CpuParts.Port(properties);
                     case CPU_CONTROL -> controlBlock = new CpuControlBlock.Control(properties);
                     case COMMUNICATIONS_ARRAY -> new CommunicationsBlock(properties);
@@ -110,6 +131,9 @@ public final class HardwareBlocks {
         NeoForge.EVENT_BUS.addListener(HardwareBlocks::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,DriveTransfers::dropped);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,HardwareBlocks::openHardware);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) TRACE_REFRESH.keySet().removeIf(section -> section.level()==level);
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {TRACE_REFRESH.clear();});
     }
 
@@ -167,9 +191,11 @@ public final class HardwareBlocks {
         var menu=block instanceof MachineMenu handler && handler.hasMachineMenu(state)?handler:null;
         if((menu==null && !isControl(block) && !HardwareReadout.supports(part(state))) || !menuClick(event,state))return;
         if(event.getEntity() instanceof ServerPlayer actor && level instanceof ServerLevel server){
-            if(menu!=null)menu.openMachineMenu(state,server,pos,actor);
-            else if(isControl(block))CpuInspection.open(actor,server,pos);
-            else CpuInspection.openEquipment(actor,server,pos);
+            try(var interaction=net.sprocketgames.mainframe.runtime.AccessPolicy.interaction(actor)){
+                if(menu!=null)menu.openMachineMenu(state,server,pos,actor);
+                else if(isControl(block))CpuInspection.open(actor,server,pos);
+                else CpuInspection.openEquipment(actor,server,pos);
+            }
         }
         consumeClick(event);
     }
@@ -182,7 +208,8 @@ public final class HardwareBlocks {
             Part part = PARTS.getOrDefault(state.getBlock(), Part.OTHER);
             if ((part == Part.DRIVE_CONTROLLER || part == Part.DRIVE_PLATTER)
                     && level.getBlockEntity(pos) instanceof DriveEntity disk && disk.initialized()
-                    && level.getBlockEntity(origin) instanceof CpuEntity cpu && !disk.allows(cpu.ownerId()))
+                    && level.getBlockEntity(origin) instanceof CpuEntity cpu && !disk.allows(cpu.ownerId())
+                    && !(part == Part.DRIVE_PLATTER && disk.unownedMaterial()))
                 return new Cell(part, 0, -1, 0, false);
             if (part == Part.OTHER) return new Cell(part,0,-1,0,state.isAir());
             if (part == Part.RAM || part == Part.DENSE_RAM)
@@ -225,7 +252,11 @@ public final class HardwareBlocks {
 
     private static void queueTraces(ServerLevel level,net.minecraft.world.level.chunk.ChunkAccess chunk){
         var sections=chunk.getSections();var pos=chunk.getPos();
-        for(int index=0;index<sections.length;index++)if(sections[index].maybeHas(state->state.getBlock() instanceof SurfaceTrace || state.getBlock() instanceof AntennaElement || part(state)==Part.GRAPHICS_CONTROLLER || state.hasProperty(HardwarePanels.JOINS) && state.getValue(HardwarePanels.JOINS)!=0)){
+        for(int index=0;index<sections.length;index++)if(sections[index].maybeHas(state->
+                state.getBlock() instanceof SurfaceTrace || state.getBlock() instanceof AntennaElement
+                || state.getBlock() instanceof Conductor || state.getBlock() instanceof CableFittings.Tray || part(state)==Part.COOLING_FIN
+                || part(state)==Part.GRAPHICS_CONTROLLER
+                || state.hasProperty(HardwarePanels.JOINS) && state.getValue(HardwarePanels.JOINS)!=0)){
             var origin=new BlockPos(pos.getMinBlockX(),chunk.getSectionYFromSectionIndex(index)*16,pos.getMinBlockZ());
             TRACE_REFRESH.putIfAbsent(new TraceSection(level,origin),0);
         }
@@ -251,6 +282,14 @@ public final class HardwareBlocks {
                         connected=connected.setValue(BlockStateProperties.LIT,false);
                     // Saved light can still contain the shadow of the old solid antenna.
                     level.getChunkSource().getLightEngine().checkBlock(scan.immutable());
+                }
+                else if (state.getBlock() instanceof ConnectedPart panel && (panel instanceof Conductor || panel instanceof CableFittings.Tray || part(state)==Part.COOLING_FIN)) {
+                    connected=state;
+                    for(var side:Direction.values()){
+                        var adjacent=scan.relative(side);
+                        if(level.hasChunkAt(adjacent))
+                            connected=panel.connect(connected,side,level.getBlockState(adjacent),level,adjacent);
+                    }
                 }
                 else if (state.getBlock() instanceof SurfaceTrace) connected = SurfaceTrace.connections(state,level,scan);
                 else continue;
@@ -280,6 +319,60 @@ public final class HardwareBlocks {
         boolean isolated=state.getValue(SurfaceTrace.edge(state,side))==SurfaceTrace.ISOLATED
                 || (isTrace(other) && other.getValue(SurfaceTrace.edge(other,side.getOpposite()))==SurfaceTrace.ISOLATED);
         return new TraceJoin(side,isolated);
+    }
+
+    public static boolean pipeClosed(BlockState state,Direction side){
+        return state.getBlock() instanceof CpuParts.Pipe &&
+                state.getValue(CpuParts.Pipe.SIDES[side.ordinal()])==CpuParts.Pipe.CLOSED;
+    }
+
+    public record PipeJoin(Direction side,boolean closed,boolean mixed) {}
+    public static PipeJoin pipeJoin(net.minecraft.world.level.Level level,BlockHitResult hit){
+        var pos=hit.getBlockPos();
+        var state=level.getBlockState(pos);
+        if(!(state.getBlock() instanceof CpuParts.Pipe))return null;
+        var delta=hit.getLocation().subtract(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        var side=hit.getDirection();
+        double best=3.0/16;
+        for(var dir:Direction.values()){
+            double distance=delta.x*dir.getStepX()+delta.y*dir.getStepY()+delta.z*dir.getStepZ();
+            if(distance>best){side=dir;best=distance;}
+        }
+        var other=pos.relative(side);
+        if(!level.hasChunkAt(other))return null;
+        var neighbor=level.getBlockState(other);
+        if(!neighbor.is(state.getBlock()))return null;
+        int here=state.getValue(CpuParts.Pipe.WATER);
+        int there=neighbor.getValue(CpuParts.Pipe.WATER);
+        boolean mixed=here!=0 && there!=0 && (here>=4)!=(there>=4);
+        return new PipeJoin(side,pipeClosed(state,side)||pipeClosed(neighbor,side.getOpposite()),mixed);
+    }
+
+    public static String togglePipe(ServerLevel level,ServerPlayer player,BlockHitResult hit){
+        var pos=hit.getBlockPos();
+        if(!AccessPolicy.mayBuild(player,level,pos))return "denied";
+        var join=pipeJoin(level,hit);
+        if(join==null)return "pipe_edge";
+        var side=join.side();
+        var q=pos.relative(side);
+        if(!AccessPolicy.mayBuild(player,level,q))return "denied";
+        if(join.closed()){
+            var fault=net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.pipeJoinFault(level,pos,q);
+            if(fault!=null)return fault;
+        }
+        var a=level.getBlockState(pos);
+        var b=level.getBlockState(q);
+        int value=join.closed()?1:CpuParts.Pipe.CLOSED;
+        int flags=Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE;
+        var first=a.setValue(CpuParts.Pipe.SIDES[side.ordinal()],value);
+        var second=b.setValue(CpuParts.Pipe.SIDES[side.getOpposite().ordinal()],value);
+        if(a!=first && !level.setBlock(pos,first,flags))return "denied";
+        if(b!=second && !level.setBlock(q,second,flags)){
+            level.setBlock(pos,a,flags);
+            return "denied";
+        }
+        net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.topologyChanged(level);
+        return join.closed()?"pipe_connected":"pipe_isolated";
     }
 
     public static String toggleTrace(ServerLevel level,ServerPlayer player,BlockHitResult hit) {
@@ -374,12 +467,8 @@ public final class HardwareBlocks {
             var actual=connections(state,level,pos);
             if(actual!=state)level.setBlock(pos,actual,Block.UPDATE_CLIENTS);
         }
-        private final VoxelShape[] shapes;
         SurfaceTrace(Properties properties,boolean bridge) {
             super(properties);
-            int h = bridge ? 3 : 1;
-            shapes = new VoxelShape[] {box(0,16-h,0,16,16,16),box(0,0,0,16,h,16),
-                    box(0,0,16-h,16,16,16),box(0,0,0,16,16,h),box(16-h,0,0,16,16,16),box(0,0,0,h,16,16)};
             var initial=defaultBlockState().setValue(BlockStateProperties.FACING,Direction.UP);
             for(var property:EDGES)initial=initial.setValue(property,0);
             registerDefaultState(initial);
@@ -411,7 +500,11 @@ public final class HardwareBlocks {
 
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-            return shapes[state.getValue(BlockStateProperties.FACING).ordinal()];
+            // An isolated edge has no visible trace. Keep its reconnect target with the tool in hand.
+            if(isolatedFaces(state)!=0 && net.sprocketgames.mainframe.hardware.wiring.Wiring.holdsTool(context)){
+                for(var edge:EDGES)if(state.getValue(edge)==ISOLATED)state=state.setValue(edge,1);
+            }
+            return ModelShapes.of(state);
         }
 
         @Override

@@ -7,6 +7,10 @@ import net.minecraft.network.chat.Component;
 import net.sprocketgames.mainframe.core.LogicProgram;
 import net.sprocketgames.mainframe.core.ComputingResources;
 import net.sprocketgames.mainframe.core.GraphicsCard;
+import net.sprocketgames.mainframe.core.PowerAssembly;
+import net.sprocketgames.mainframe.core.WorkEnergy;
+import net.sprocketgames.mainframe.core.Thermoelectric;
+import net.sprocketgames.mainframe.core.ThermalPlant;
 import net.sprocketgames.mainframe.core.HardwareSurvey;
 import net.sprocketgames.mainframe.core.BridgeTopology;
 import net.sprocketgames.mainframe.core.StarterRule.Input;
@@ -42,12 +46,14 @@ public final class DesktopReference {
         String id=entry.id();
         if(id.startsWith("integration."))return HelpGroup.INTEGRATIONS;
         if(id.equals("hardware.devices") || id.equals("hardware.resource_interface"))return HelpGroup.AUTOMATION;
-        if(id.startsWith("input.coolant"))return HelpGroup.POWER_AND_COOLING;
+        if(id.startsWith("input.manufacturing_"))return HelpGroup.PRODUCTION;
+        if(entry.input()!=null && entry.input().ordinal()>=Input.THERMAL_GENERATION.ordinal() || id.startsWith("input.coolant") || id.equals("input.thermal_generation") || id.equals("input.combustion_heat"))
+            return HelpGroup.POWER_AND_COOLING;
         if(id.startsWith("input.") || id.startsWith("redstone") || id.startsWith("gate") || id.startsWith("node.") || id.startsWith("example."))return HelpGroup.AUTOMATION;
-        if(id.startsWith("production.") || id.equals("app.manufacturing") || id.equals("app.mining"))return HelpGroup.PRODUCTION;
+        if(id.startsWith("production.") || id.equals("app.manufacturing") || id.equals("app.mining") || id.equals("app.catalogue") || id.equals("app.migration"))return HelpGroup.PRODUCTION;
         if(id.startsWith("power_") || id.equals("hardware.power") || id.equals("hardware.cooling"))return HelpGroup.POWER_AND_COOLING;
         if(id.equals("tablet") || id.equals("hardware.broadcast") || id.startsWith("hardware.cable") || id.startsWith("hardware.concealed") || id.startsWith("hardware.network") || id.startsWith("hardware.router") || id.startsWith("hardware.wireless") || id.startsWith("hardware.freestanding"))return HelpGroup.WIRING_AND_NETWORKING;
-        if(id.equals("start.faults") || id.equals("app.monitor") || id.equals("app.analytics") || id.equals("app.processes"))return HelpGroup.MONITORING;
+        if(id.equals("notifications") || id.equals("start.faults") || id.equals("app.monitor") || id.equals("app.analytics") || id.equals("app.processes"))return HelpGroup.MONITORING;
         if(id.equals("start.access"))return HelpGroup.WIRING_AND_NETWORKING;
         if(id.startsWith("chapter."))return HelpGroup.GETTING_STARTED;
         if(id.startsWith("app."))return HelpGroup.MAINFRAME_OS;
@@ -59,29 +65,35 @@ public final class DesktopReference {
         var ranks=new java.util.HashMap<String,Integer>();
         var ordered=List.of(
                 "start.first","start.board","hardware.cpu","hardware.ram","hardware.graphics",
-                "hardware.displays","power_generation","hardware.power","hardware.cooling","input.coolant_capacity",
+                "hardware.displays","power_generation","power_thermal","hardware.power","hardware.cooling","input.coolant_capacity",
                 "input.coolant_volume","input.coolant_fill","input.coolant_circulation","input.coolant_temperature","input.coolant_heat",
+                "input.thermal_generation","input.combustion_heat",
                 "hardware.cables","hardware.network","hardware.freestanding","hardware.concealed","hardware.broadcast",
                 "hardware.wireless","hardware.router","tablet","start.access","production.induction_furnace",
                 "production.mineral_extractor","production.recovery","production.industrial_press","production.laser_fabricator",
-                "app.manufacturing","app.mining","production.partitions","production.material_synthesiser","production.io",
+                "app.manufacturing","app.catalogue","app.mining","app.migration","production.partitions","production.material_synthesiser","production.io",
                 "production.line","hardware.devices","hardware.resource_interface","redstone","gate","node.sensor",
                 "node.threshold","node.and","node.or","node.not","node.delay",
-                "node.clock","node.trend","node.action","example.light","example.generator",
+                "node.clock","node.trend","node.action","node.notification","example.blocked","example.buffer",
+                "example.temperature","example.steam","example.light","example.generator",
                 "example.stock","example.filter","example.cycle","example.fall","input.player_nearby",
                 "input.redstone_input","input.item_count","input.item_flow","input.ae2_monitor_items","input.stored_fe",
                 "input.fe_capacity","input.fe_percent","input.energy_flow","input.mekanism_joules","input.stored_fluid",
                 "input.fluid_capacity","input.fluid_percent","input.fluid_flow","input.mekanism_chemical","input.chemical_capacity",
                 "input.chemical_percent","input.mekanism_chemical_flow","input.create_rpm","input.cpu_work","input.cpu_utilisation",
-                "input.cpu_temperature","input.cpu_supply","input.cpu_backup_draw","input.cpu_free_addresses","input.ram_installed",
+                "input.cpu_temperature","input.cpu_supply","input.cpu_backup_draw","input.cpu_free_addresses",
+                "input.unread_notifications","input.unread_information","input.unread_warnings","input.unread_critical_alerts","input.active_warnings","input.active_critical_faults",
+                "input.ram_installed",
                 "input.ram_reserved","input.cpu_free_rules","input.gpu_effective_capacity","input.gpu_work","input.gpu_utilisation",
                 "input.gpu_throttling","input.gpu_peak_temperature","input.vram_installed","input.vram_reserved","input.storage_installed",
                 "input.storage_occupied","input.cpu_free_storage","input.stored_signatures","input.mining_work","input.manufacturing_jobs",
                 "input.manufacturing_inputs","input.manufacturing_outputs","app.hardware","app.devices","app.port",
-                "app.programs","app.edit","app.displays","app.settings","app.help",
+                "app.programs","app.edit","notifications","app.displays","app.settings","app.help",
                 "app.processes","app.monitor","app.analytics","start.faults","integration.ae2",
                 "integration.create","integration.mekanism");
         for(int i=0;i<ordered.size();i++)ranks.put(ordered.get(i),i);
+        for(var input:Input.values())if(input.ordinal()>Input.COMBUSTION_HEAT.ordinal())
+            ranks.put("input."+key(input),ranks.size());
         return java.util.Map.copyOf(ranks);
     }
 
@@ -141,7 +153,11 @@ public final class DesktopReference {
     }
     static String group(Input input){
         return switch(input){
-            case STORED_FE,FE_CAPACITY,FE_PERCENT,ENERGY_FLOW,MEKANISM_JOULES -> "energy";
+            case CELL_GENERATION,CELL_EFFICIENCY,CELL_EXTRACTED,CELL_REJECTED,
+                    THERMAL_GENERATION,THERMAL_DELIVERY,ARRAY_STORAGE,ACTIVE_CELLS,THERMAL_EFFICIENCY,
+                    THERMAL_EXTRACTED,THERMAL_REJECTED,COMBUSTION_FIRED,COMBUSTION_HEAT,BANK_RECEIVED,BANK_RETURNED,BANK_REJECTION,
+                    STORED_FE,FE_CAPACITY,FE_PERCENT,ENERGY_FLOW,MEKANISM_JOULES -> "energy";
+            case PORT_TEMPERATURE,PORT_CIRCULATION,CHAMBER_INLET,CHAMBER_OUTLET,FEED_ACTIVE,FEED_WATER,FEED_ROOM,STEAM_PRODUCTION,STEAM_PROGRESS,CONDENSATION_PROGRESS,PHASE_TRANSITION,COOLANT_STEAM -> "fluids";
             case ITEM_COUNT,ITEM_FLOW,AE2_MONITOR_ITEMS -> "items";
             case STORED_FLUID,FLUID_CAPACITY,FLUID_PERCENT,FLUID_FLOW,COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_TEMPERATURE,COOLANT_CIRCULATION,COOLANT_HEAT -> "fluids";
             case MEKANISM_CHEMICAL,MEKANISM_CHEMICAL_FLOW,CHEMICAL_CAPACITY,CHEMICAL_PERCENT -> "chemicals";
@@ -153,8 +169,20 @@ public final class DesktopReference {
     private static List<String> equipment(Input input,List<String> providers){
         return switch(input){
             case ITEM_COUNT -> providers.contains("mekanism")?List.of("minecraft:chest","minecraft:barrel","mekanism:basic_energy_cube"):List.of("minecraft:chest","minecraft:barrel");
-            case STORED_FE,FE_CAPACITY,FE_PERCENT -> providers.contains("mekanism")?List.of("mainframe:power_controller","mekanism:basic_energy_cube"):List.of("mainframe:power_controller");
+            case STORED_FE,FE_CAPACITY,FE_PERCENT -> providers.contains("mekanism")?List.of("mainframe:thermoelectric_generator","mekanism:basic_energy_cube"):List.of("mainframe:thermoelectric_generator");
             case MEKANISM_JOULES -> List.of("mekanism:basic_energy_cube");
+            case CHAMBER_TEMPERATURE, CHAMBER_INLET, CHAMBER_OUTLET, COMBUSTION_FIRED, FUEL_AVAILABLE, FUEL_REMAINING -> List.of("mainframe:combustion_controller");
+            case CELL_GENERATION, CELL_HOT, CELL_COLD, CELL_DELTA, CELL_EFFICIENCY, CELL_EXTRACTED, CELL_REJECTED -> List.of("mainframe:thermoelectric_cell");
+            case PORT_TEMPERATURE, PORT_CIRCULATION -> List.of("mainframe:combustion_fluid_input","mainframe:combustion_fluid_output");
+            case THERMAL_ENABLED -> List.of("mainframe:combustion_controller","mainframe:thermoelectric_controller");
+            case FEED_WATER, FEED_ROOM, STEAM_PRODUCTION, FEED_ACTIVE -> List.of("mainframe:combustion_water_feed","mainframe:combustion_controller");
+            case THERMAL_HOT, THERMAL_COLD, THERMAL_DELTA, THERMAL_EFFICIENCY, THERMAL_EXTRACTED, THERMAL_REJECTED -> List.of("mainframe:thermoelectric_controller","mainframe:thermoelectric_cell");
+            case THERMAL_DELIVERY, ACTIVE_CELLS, ARRAY_STORAGE -> List.of("mainframe:thermoelectric_controller","mainframe:thermoelectric_cell","mainframe:thermoelectric_output");
+            case BANK_TEMPERATURE, BANK_RECEIVED, BANK_RETURNED, BANK_REJECTION -> List.of("mainframe:thermal_conductor","mainframe:cooling_fin");
+            case COOLANT_STEAM, STEAM_PROGRESS, CONDENSATION_PROGRESS, PHASE_TRANSITION -> List.of("mainframe:coolant_reservoir","mainframe:coolant_pipe","mainframe:coolant_port","mainframe:combustion_controller");
+            case CPU_THROTTLING -> List.of("mainframe:cpu_control");
+            case THERMAL_GENERATION -> List.of("mainframe:thermoelectric_controller","mainframe:thermoelectric_cell");
+            case COMBUSTION_HEAT -> List.of("mainframe:combustion_controller","mainframe:combustion_water_feed");
             case COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_TEMPERATURE,COOLANT_CIRCULATION,COOLANT_HEAT -> List.of("mainframe:coolant_reservoir","mainframe:reservoir_glass");
             case STORED_FLUID,FLUID_CAPACITY,FLUID_PERCENT -> List.of();
             case ITEM_FLOW,FLUID_FLOW,ENERGY_FLOW,MEKANISM_CHEMICAL_FLOW -> List.of("mainframe:resource_interface");
@@ -169,7 +197,20 @@ public final class DesktopReference {
     private static String equipmentText(Input input){
         return switch(input){
             case ITEM_FLOW,FLUID_FLOW,ENERGY_FLOW,MEKANISM_CHEMICAL_FLOW -> "flow";
-            case COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_TEMPERATURE,COOLANT_CIRCULATION,COOLANT_HEAT -> "reservoir";
+            case COOLANT_TEMPERATURE,COOLANT_CIRCULATION -> "circuit";
+            case COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_HEAT -> "reservoir";
+            case CHAMBER_TEMPERATURE, CHAMBER_INLET, CHAMBER_OUTLET, COMBUSTION_FIRED, FUEL_AVAILABLE, FUEL_REMAINING -> "thermal_chamber";
+            case CELL_GENERATION, CELL_HOT, CELL_COLD, CELL_DELTA, CELL_EFFICIENCY, CELL_EXTRACTED, CELL_REJECTED -> "thermal_cell";
+            case PORT_TEMPERATURE, PORT_CIRCULATION -> "thermal_port";
+            case THERMAL_ENABLED -> "thermal_control";
+            case FEED_WATER, FEED_ROOM, STEAM_PRODUCTION, FEED_ACTIVE -> "thermal_feed";
+            case THERMAL_HOT, THERMAL_COLD, THERMAL_DELTA, THERMAL_EFFICIENCY, THERMAL_EXTRACTED, THERMAL_REJECTED -> "thermal_conversion";
+            case THERMAL_DELIVERY, ACTIVE_CELLS, ARRAY_STORAGE -> "thermal_array";
+            case BANK_TEMPERATURE, BANK_RECEIVED, BANK_RETURNED, BANK_REJECTION -> "thermal_bank";
+            case COOLANT_STEAM, STEAM_PROGRESS, CONDENSATION_PROGRESS, PHASE_TRANSITION -> "thermal_medium";
+            case CPU_THROTTLING -> "thermal_processor";
+            case THERMAL_GENERATION -> "thermal_generation";
+            case COMBUSTION_HEAT -> "combustion_heat";
             case AE2_MONITOR_ITEMS -> "ae2";
             case MEKANISM_JOULES -> "joules";
             case PLAYER_NEARBY -> "players";
@@ -180,12 +221,16 @@ public final class DesktopReference {
     static final String CPU_HARDWARE = "hardware.cpu";
     static List<net.sprocketgames.mainframe.hardware.BoardLayout> constructionExamples(String article) {
         return switch(article) {
-            case CPU_HARDWARE, "start.board" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.COMPACT);
+            case CPU_HARDWARE -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.CPU_STARTER);
+            case "start.board" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.COMPACT);
             case "hardware.ram" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.BANK_SINGLE);
             case "hardware.power" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.POWER_BASIC,
                     net.sprocketgames.mainframe.hardware.BoardLayout.POWER_ADVANCED);
-            case "hardware.cooling" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.TANK_SMALL);
+            case "hardware.cooling" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.COOLING_LOOP);
             case "power_generation" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.GENERATOR_BASIC);
+            case "power_thermal" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.COMBUSTION_CHAMBER,
+                    net.sprocketgames.mainframe.hardware.BoardLayout.THERMAL_STATION,
+                    net.sprocketgames.mainframe.hardware.BoardLayout.STEAM_POWER);
             case "hardware.network" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.NETWORK_SOCKET);
             case "hardware.graphics" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.GRAPHICS_DESKTOP);
             case "production.partitions" -> List.of(net.sprocketgames.mainframe.hardware.BoardLayout.DRIVE_SMALL);
@@ -233,10 +278,19 @@ public final class DesktopReference {
         entries.add(topic(Section.HARDWARE,"hardware.ram",
                 part("cpu.construction","ram.build"),part("upgrade","ram.capacity",ComputingResources.memory(ComputingResources.OS_MB))));
         entries.add(topic(Section.HARDWARE,"hardware.power",
-                part("cpu.construction","power.cabinet"),part("how","power.supply")));
+                part("cpu.construction","power.cabinet"),part("how","power.supply",
+                        String.format(Locale.UK,"%,d",PowerAssembly.STANDARD_RATE),
+                        String.format(Locale.UK,"%,d",PowerAssembly.ADVANCED_RATE),
+                        java.text.NumberFormat.getNumberInstance().format(WorkEnergy.MODULAR_COST/(double)WorkEnergy.QUARTERS_PER_FE))));
+        entries.add(topic(Section.HARDWARE,"power_thermal",part("power_thermal.build","power_thermal.build.body"),
+                part("power_thermal.steam","power_thermal.steam.body"),
+                part("power_thermal.feed","power_thermal.feed.body"),
+                part("power_thermal.cool","power_thermal.cool.body"),part("power_thermal.run","power_thermal.run.body",
+                        String.format(Locale.UK,"%,d",ThermalPlant.OUTPUT_RATE),
+                        ThermalPlant.Fuel.COAL.ticks/20,ThermalPlant.Fuel.SALTS.ticks/20)));
         entries.add(topic(Section.HARDWARE,"power_generation",
                 new Part("power_generation.first",text("power_generation.first.body")+"\n\n"+text("power_generation.first.connect")),
-                new Part("power_generation.improve",text("power_generation.improve.body")+"\n\n"+
+                new Part("power_generation.improve",text("power_generation.improve.body",Thermoelectric.MAX_OUTPUT)+"\n\n"+
                         text("power_generation.improve.fins")+"\n\n"+text("power_generation.improve.ice")),
                 new Part("power_generation.cables",text("power_generation.cables.body")+"\n\n"+text("power_generation.cables.compatibility"))));
         entries.add(topic(Section.HARDWARE,"hardware.cooling",
@@ -246,7 +300,7 @@ public final class DesktopReference {
                 part("cpu.construction","network.build",HardwareSurvey.ADDRESSES_PER_CONTROLLER),part("how","network.devices")));
         entries.add(topic(Section.HARDWARE,"hardware.cables",part("cables.rules","cables.rules_body"),
                 part("cables.sockets","cables.socket_colours"),part("cables.patch","cables.leads"),
-                part("cables.route","cables.bends"),part("cables.disconnect","cables.remove")));
+                part("cables.route","cables.bends"),part("cables.fittings","cables.fittings_body"),part("cables.disconnect","cables.remove")));
         entries.add(topic(Section.HARDWARE,"hardware.concealed",part("cables.install","cables.reel"),
                 part("cables.socket","cables.wall"),part("cables.reverse","cables.reversal")));
         entries.add(topic(Section.HARDWARE,"hardware.wireless",
@@ -271,10 +325,13 @@ public final class DesktopReference {
                 "mainframe:freestanding_display_bus"),List.of(),
                 List.of(part("how","freestanding.connect"),part("compatible","freestanding.cables"))));
         entries.add(new Entry(Section.HARDWARE,"hardware","hardware.graphics",text("hardware.graphics"),text("gpu.overview"),
-                null,"",List.of("mainframe:graphics_controller","mainframe:graphics_processor","mainframe:graphics_capacity","mainframe:graphics_output"),
+                null,"",List.of("mainframe:graphics_controller","mainframe:graphics_processor","mainframe:matrix_processor","mainframe:graphics_capacity","mainframe:graphics_output"),
                 List.of(),List.of(part("cpu.construction","gpu.build"),part("cpu.components","gpu.electronics"),
-                new Part("processing_capacity",text("gpu.compute",ComputingResources.gpu(GraphicsCard.PROCESSOR_CAPACITY),
-                        ComputingResources.memory(GraphicsCard.MEMORY_CAPACITY),GraphicsCard.DISPLAY_SLOTS_PER_MEMORY)),
+                new Part("processing_capacity",text("gpu.compute",ComputingResources.gpu(GraphicsCard.Processor.STANDARD.capacity()),
+                        ComputingResources.gpu(GraphicsCard.Processor.MATRIX.capacity()),
+                        ComputingResources.memory(GraphicsCard.MEMORY_CAPACITY),GraphicsCard.DISPLAY_SLOTS_PER_MEMORY,
+                        java.text.NumberFormat.getNumberInstance().format(GraphicsCard.Processor.STANDARD.fePerWork()),
+                        java.text.NumberFormat.getNumberInstance().format(GraphicsCard.Processor.MATRIX.fePerWork()))),
                 part("cpu.thermal","gpu.cooling"))));
         for(var input:Input.values()){
             if(input.systemOnly()){
@@ -297,15 +354,23 @@ public final class DesktopReference {
             entries.add(new Entry(Section.INTEGRATIONS,"integrations",id,text("mod."+provider),text(id),null,"",List.of(),List.of(),
                     List.of(part("compatible",id+".works"),part("how",id+".use"))));
         }
+        entries.add(new Entry(Section.APPLICATIONS,"applications","notifications",text("notifications"),
+                text("notifications.intro"),null,"",List.of(),List.of(),
+                List.of(part("notifications.sources","notifications.sources.body"),part("notifications.levels","notifications.levels.body"),
+                        part("notifications.history","notifications.history.body"),part("notifications.rules","notifications.rules.body"))));
         for(var kind:LogicProgram.Kind.values()){
             String id="node."+key(kind);
             entries.add(new Entry(Section.NODES,"nodes",id,Component.translatable("mainframe.station.node."+key(kind)).getString(),text(id),null,"",
                     kind==LogicProgram.Kind.TREND?List.of("mainframe:drive_controller","mainframe:drive_platter"):List.of(),List.of(),
                     List.of(part("settings_heading",id+".settings"),part("try",id+".try"),part("missing","missing."+ (kind==LogicProgram.Kind.CLOCK?"clock":"signal")))));
         }
-        for(String name:List.of("light","stock","generator","filter","cycle","fall")){
+        for(String name:List.of("blocked","buffer","temperature","steam","light","stock","generator","filter","cycle","fall")){
             String id="example."+name;
             List<String> gear=switch(name){
+                case "blocked" -> List.of("mainframe:laser_fabricator","mainframe:actuator","minecraft:redstone_lamp");
+                case "buffer" -> List.of("mainframe:industrial_press","mainframe:conductive_plate","mainframe:laser_fabricator");
+                case "temperature" -> List.of("mainframe:coolant_pipe","mainframe:sensor","mainframe:actuator","minecraft:redstone_lamp");
+                case "steam" -> List.of("mainframe:coolant_reservoir","mainframe:sensor","mainframe:actuator","minecraft:redstone_lamp");
                 case "light" -> List.of("mainframe:sensor","mainframe:actuator","minecraft:redstone_lamp");
                 case "stock" -> List.of("minecraft:barrel","minecraft:oak_log","mainframe:sensor","mainframe:actuator");
                 case "generator" -> List.of("minecraft:coal","mainframe:sensor","mainframe:actuator");
@@ -318,6 +383,26 @@ public final class DesktopReference {
         }
         for(var app:StationScreenBase.App.values()){
             String name=key(app),id="app."+name;
+            var parts=new ArrayList<Part>();
+            if(app==StationScreenBase.App.EDIT){
+                parts.add(part("settings_heading","app.edit.wiring"));
+                parts.add(part("app.edit.saving","app.edit.saving.body"));
+                parts.add(part("app.edit.check","app.edit.check.body"));
+            }else if(app==StationScreenBase.App.PROGRAMS){
+                parts.add(part("app.programs.priority","app.programs.priority.body"));
+            }
+            if(app==StationScreenBase.App.HELP){
+                parts.add(part("app.help.opening","app.help.opening.body"));
+                parts.add(part("app.help.readings","app.help.readings.body"));
+            }else{
+                parts.add(part("requires",id+".requires"));
+                parts.add(part(app==StationScreenBase.App.MANUFACTURING?"app.manufacturing.transfer_heading":"upgrade",id+".upgrade"));
+                parts.add(part(switch(app){
+                    case HARDWARE -> "app.hardware.fault_heading";
+                    case MINING -> "app.mining.progress_heading";
+                    default -> "workload";
+                },"demand."+name));
+            }
             entries.add(new Entry(Section.APPLICATIONS,"applications",id,Component.translatable("mainframe.station."+name).getString(),
                     text(id),null,"",switch(app){
                         case ANALYTICS -> List.of("mainframe:drive_controller","mainframe:drive_platter");
@@ -327,15 +412,7 @@ public final class DesktopReference {
                         case EDIT,PROGRAMS -> List.of("mainframe:ram");
                         case DEVICES -> List.of("mainframe:network_controller","mainframe:sensor","mainframe:actuator");
                         case PORT -> List.of("mainframe:resource_interface");default -> List.of();
-                    },List.of(),app==StationScreenBase.App.HELP?List.of(part("app.help.opening","app.help.opening.body"),
-                            part("app.help.readings","app.help.readings.body")):
-                    List.of(part("requires",id+".requires"),
-                            part(app==StationScreenBase.App.MANUFACTURING?"app.manufacturing.transfer_heading":"upgrade",id+".upgrade"),
-                            part(switch(app){
-                                case HARDWARE -> "app.hardware.fault_heading";
-                                case MINING -> "app.mining.progress_heading";
-                                default -> "workload";
-                            },"demand."+name))));
+                    },List.of(),List.copyOf(parts)));
         }
         entries.add(new Entry(Section.HARDWARE,"hardware","production.partitions",text("production.partitions"),text("production.partitions.body"),null,"",
                 List.of("mainframe:drive_controller","mainframe:drive_platter"),List.of(),List.of(part("how","production.partitions.use"))));

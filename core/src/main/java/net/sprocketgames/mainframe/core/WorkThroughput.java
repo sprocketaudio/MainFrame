@@ -4,7 +4,7 @@ package net.sprocketgames.mainframe.core;
 public final class WorkThroughput {
     private static final int WINDOW=20, HISTORY=10;
     private final long[] completed=new long[HISTORY];
-    private long window=Long.MIN_VALUE, paid;
+    private long window=Long.MIN_VALUE, paid, lastPaid;
     private int count, next, outputs;
     private long batchWork;
     private boolean windowEligible;
@@ -25,6 +25,7 @@ public final class WorkThroughput {
             window=current;
             windowEligible=started || Math.floorMod(tick,WINDOW)==0;
         }
+        lastPaid=tick;
         paid+=work;
         this.outputs=outputs;
         this.batchWork=batchWork;
@@ -36,16 +37,16 @@ public final class WorkThroughput {
     }
     public double itemsPerSecond(long tick){
         long current=Math.floorDiv(tick,WINDOW);
-        if(window==Long.MIN_VALUE || current<window || current>window+1 || batchWork<=0)return 0;
-        double work;
-        if(current>window)work=paid/(double)WINDOW;
-        else if(count==0)work=paid/(double)Math.max(1,Math.floorMod(tick,WINDOW)+1);
-        else{
-            long total=0;
-            for(int i=0;i<count;i++)total+=completed[i];
-            work=total/(double)(count*WINDOW);
-        }
-        return work*20*outputs/batchWork;
+        if(window==Long.MIN_VALUE || tick<lastPaid || tick-lastPaid>=2*WINDOW || batchWork<=0)return 0;
+        // A poll can precede this job's first allocation in the new second.
+        // Include the finished bucket and any gap without advancing the writer.
+        int elapsed=(int)(current-window);
+        if(count==0 && elapsed==0)
+            return paid*(double)WINDOW*outputs/(Math.floorMod(tick,WINDOW)+1)/batchWork;
+        int previous=Math.min(count,HISTORY-elapsed);
+        long total=elapsed==0?0:paid;
+        for(int i=1;i<=previous;i++)total+=completed[(next+HISTORY-i)%HISTORY];
+        return total*(double)outputs/(previous+elapsed)/batchWork;
     }
 }
 

@@ -26,7 +26,7 @@ public final class ProgramBook {
 
         public String noticeKey() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
-    private static final int VERSION = 4;
+    private static final int VERSION = 5;
     private static final Comparator<LogicProgram> PRIORITY = Comparator.comparingInt(LogicProgram::priority)
             .reversed().thenComparing(LogicProgram::id);
     private final Map<UUID,LogicProgram> programs = new LinkedHashMap<>();
@@ -218,6 +218,10 @@ public final class ProgramBook {
             out.writeUTF(n.device()==null?n.bindingName():names.getOrDefault(n.device(),n.bindingName()));
             out.writeUTF(n.resource()); out.writeBoolean(n.delayOff()); out.writeBoolean(n.profiles());
             if (n.profiles()) { writeProfile(out,n.onProfile()); writeProfile(out,n.offProfile()); }
+            if(n.notification()!=null){
+                var alert=n.notification();
+                uuid(out,alert.id());out.writeUTF(alert.title());out.writeUTF(alert.message());out.writeUTF(alert.severity().name());
+            }
         }
     }
     private static void writeProfile(DataOutputStream out,TransferProfile profile) throws IOException {
@@ -254,6 +258,10 @@ public final class ProgramBook {
             if(version>=4) {
                 String resource=in.readUTF(); boolean off=in.readBoolean(), profiles=in.readBoolean();
                 node=node.options(resource,off,profiles?readProfile(in):null,profiles?readProfile(in):null);
+            }
+            if(kind==LogicProgram.Kind.NOTIFICATION){
+                if(version<5)throw new IOException("Unsupported notification format");
+                node=node.notifyWith(new LogicProgram.Notification(uuid(in),in.readUTF(),in.readUTF(),LogicProgram.Severity.valueOf(in.readUTF())));
             }
             nodes.add(node);
         }

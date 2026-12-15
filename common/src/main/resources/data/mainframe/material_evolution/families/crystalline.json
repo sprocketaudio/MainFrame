@@ -1,0 +1,7 @@
+{
+  "name": "Crystalline",
+  "icon": "minecraft:amethyst_shard",
+  "mining_work": 460,
+  "vram_mb": 512,
+  "signature_mb": 3
+}

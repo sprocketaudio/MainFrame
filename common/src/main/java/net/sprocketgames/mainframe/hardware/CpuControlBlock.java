@@ -39,10 +39,7 @@ public class CpuControlBlock extends Block implements EntityBlock {
         }
         @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,net.minecraft.world.level.BlockGetter level,
                 BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context) {
-            if(NetworkHardware.kind(this)==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.ROUTER)
-                return net.sprocketgames.mainframe.hardware.wiring.LegacySockets.ROUTER;
-            return HardwareBlocks.isTerminal(this) ? net.sprocketgames.mainframe.hardware.wiring.LegacySockets.TERMINAL
-                    : net.sprocketgames.mainframe.hardware.wiring.LegacySockets.BRIDGE;
+            return ModelShapes.of(state);
         }
     }
 

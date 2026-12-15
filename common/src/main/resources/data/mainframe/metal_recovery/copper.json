@@ -6,12 +6,12 @@
     "inputs": 2,
     "outputs": 3,
     "reagent": 0,
-    "work": 800
+    "work": 600
   },
   "assisted": {
     "inputs": 2,
     "outputs": 4,
     "reagent": 1,
-    "work": 1600
+    "work": 800
   }
 }

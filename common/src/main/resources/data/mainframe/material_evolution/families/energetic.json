@@ -1,0 +1,7 @@
+{
+  "name": "Energetic",
+  "icon": "minecraft:redstone",
+  "mining_work": 580,
+  "vram_mb": 512,
+  "signature_mb": 3
+}

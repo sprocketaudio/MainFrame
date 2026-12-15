@@ -43,6 +43,12 @@ public final class WireRenderer {
                     mc.getWindow().getGuiScaledHeight()-65,0xff8be7c4,true);
             return;
         }
+        var pipe=WirePicture.pipeHint();
+        if(pipe!=null){
+            g.drawString(mc.font,pipe,(mc.getWindow().getGuiScaledWidth()-mc.font.width(pipe))/2,
+                    mc.getWindow().getGuiScaledHeight()-89,0xff8be7c4,true);
+            return;
+        }
         var target=WirePicture.target();
         if(target==null)return;
         if(target.trace()!=null){
@@ -82,7 +88,7 @@ public final class WireRenderer {
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)return;
         var mc=Minecraft.getInstance();var batches=mc.renderBuffers().bufferSource();
         var camera=event.getCamera().getPosition();var pose=event.getPoseStack().last();
-        var meshes=WirePicture.surfaces(camera);
+        var meshes=WirePicture.surfaces(camera,event.getFrustum());
         if(!meshes.isEmpty()){
             var type=RenderType.debugQuads();var buffer=batches.getBuffer(type);
             for(var mesh:meshes)for(var face:mesh){
@@ -100,7 +106,10 @@ public final class WireRenderer {
                 lines.addAll(WirePicture.obstruction());
                 lines.addAll(DeviceMarker.lines());
                 for(var edge:net.sprocketgames.mainframe.hardware.BoardOverlay.lines())lines.add(new WirePicture.Segment(edge.start(),edge.end(),edge.color()));
-            }else lines.addAll(WirePicture.jackOutline());
+            }else {
+                lines.addAll(WirePicture.jackOutline());
+                lines.addAll(WirePicture.clipOutline());
+            }
             if(lines.isEmpty())continue;
             var type=hidden?OVERLAY:RenderType.lines();var buffer=batches.getBuffer(type);
             lines.forEach(s->line(pose,buffer,s.start().subtract(camera),s.end().subtract(camera),s.color()));

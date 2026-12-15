@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.hardware.power;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
@@ -32,7 +33,7 @@ final class ThermoelectricGeneratorBlock extends Block implements net.minecraft.
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
             net.minecraft.world.level.BlockGetter level,net.minecraft.core.BlockPos pos,
             net.minecraft.world.phys.shapes.CollisionContext context){
-        return Block.box(1,0,1,15,16,15);
+        return ModelShapes.of(state);
     }
 
     @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(net.minecraft.core.BlockPos pos,BlockState state){

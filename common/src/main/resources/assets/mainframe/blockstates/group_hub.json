@@ -112,6 +112,64 @@
         "model": "mainframe:block/group_hub_arm_south",
         "y": 270
       }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "mainframe:block/group_hub",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/group_hub_arm_north",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "rear_rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/group_hub_arm_south",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "mainframe:block/group_hub",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/group_hub_arm_north",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "rear_rigid": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/group_hub_arm_south",
+        "x": 90
+      }
     }
   ]
 }

@@ -31,8 +31,8 @@ final class DriveBlock extends Block implements EntityBlock {
                 var store=DriveTransit.at(world);
                 if(!store.readable())return null;
                 var archive=store.peek(ticket);
-                if(archive!=null && (!(context.getPlayer() instanceof ServerPlayer player) || !AccessPolicy.teammate(archive.owner(),player.getUUID())
-                        || !AccessPolicy.allowed(world,context.getClickedPos(),player.getUUID())))return null;
+                if(archive!=null && (!(context.getPlayer() instanceof ServerPlayer player)
+                        || !AccessPolicy.mayBuild(player,world,context.getClickedPos())))return null;
             }
         }
         return super.getStateForPlacement(context);
@@ -42,7 +42,10 @@ final class DriveBlock extends Block implements EntityBlock {
         if(!(level instanceof ServerLevel world) || !(world.getBlockEntity(pos) instanceof DriveEntity drive))return;
         UUID actor=placer instanceof ServerPlayer player?player.getUUID():null;
         var ticket=ticket(stack);
-        var archive=ticket!=null && AccessPolicy.allowed(world,pos,actor)?DriveTransit.at(world).take(ticket,actor):null;
-        drive.place(actor,archive);
+        if(ticket!=null && placer instanceof ServerPlayer player && AccessPolicy.mayBuild(player,world,pos)){
+            try(var access=AccessPolicy.interaction(player)){
+                drive.place(actor,DriveTransit.at(world).take(ticket,actor));
+            }
+        }else drive.place(actor,null);
     }
 }

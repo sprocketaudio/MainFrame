@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 final class StationScreen extends StationScreenBase {
     private static final net.minecraft.resources.ResourceLocation[] ICONS=java.util.Arrays.stream(App.values())
-            .map(app->net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+app.name().toLowerCase(java.util.Locale.ROOT)))
+            .map(app->net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+appIcon(app)))
             .toArray(net.minecraft.resources.ResourceLocation[]::new);
     private static final java.util.Map<String,net.minecraft.resources.ResourceLocation> SPRITES=new java.util.HashMap<>();
     private static final net.minecraft.resources.ResourceLocation WATERMARK=net.minecraft.resources.ResourceLocation
@@ -39,7 +39,7 @@ final class StationScreen extends StationScreenBase {
         return pointerDrag(x,y,dx,dy) || super.mouseDragged(x,y,button,dx,dy);
     }
     @Override public boolean mouseReleased(double x,double y,int button) {
-        return pointerUp() || super.mouseReleased(x,y,button);
+        return pointerUp(x,y) || super.mouseReleased(x,y,button);
     }
     @Override public boolean keyPressed(int key,int scancode,int modifiers) {
         return desktopKey(key,(modifiers&1)!=0) || super.keyPressed(key,scancode,modifiers);
@@ -48,6 +48,7 @@ final class StationScreen extends StationScreenBase {
         return blocksTyping() || super.charTyped(c,modifiers);
     }
     @Override long worldTime() { return minecraft.level.getDayTime(); }
+    @Override boolean physicalShiftDown() { return hasShiftDown(); }
     @Override void transmit(StationPacket.Edit edit) {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(edit);
     }

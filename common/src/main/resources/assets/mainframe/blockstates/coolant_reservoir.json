@@ -2,8 +2,96 @@
   "multipart": [
     {
       "when": {
+        "north": "false",
+        "west": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
         "down": "false",
-        "north": "false"
+        "west": "true",
+        "east": "true"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_0_0"
@@ -11,17 +99,46 @@
     },
     {
       "when": {
-        "up": "false",
-        "north": "false"
+        "east": "false",
+        "down": "false",
+        "north": "true",
+        "south": "true"
       },
       "apply": {
-        "model": "mainframe:block/tank_edge_0_1"
+        "model": "mainframe:block/tank_edge_0_0",
+        "y": 90
       }
     },
     {
       "when": {
+        "south": "false",
         "down": "false",
-        "south": "false"
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "east": "false",
+        "west": "true"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_0_2"
@@ -29,8 +146,93 @@
     },
     {
       "when": {
-        "up": "false",
-        "south": "false"
+        "east": "false",
+        "down": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "west": "false",
+        "east": "false"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_0_3"
@@ -38,8 +240,46 @@
     },
     {
       "when": {
+        "east": "false",
+        "down": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "west": "false",
+        "down": "false",
+        "south": "false",
         "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "true",
+        "up": "true"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_1_0"
@@ -48,16 +288,45 @@
     {
       "when": {
         "east": "false",
-        "north": "false"
+        "north": "false",
+        "down": "true",
+        "up": "true"
       },
       "apply": {
-        "model": "mainframe:block/tank_edge_1_1"
+        "model": "mainframe:block/tank_edge_1_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_0",
+        "y": 180
       }
     },
     {
       "when": {
         "west": "false",
-        "south": "false"
+        "south": "false",
+        "down": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "up": "false",
+        "down": "true"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_1_2"
@@ -66,7 +335,92 @@
     {
       "when": {
         "east": "false",
-        "south": "false"
+        "north": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "false",
+        "up": "false"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_1_3"
@@ -74,8 +428,46 @@
     },
     {
       "when": {
+        "east": "false",
+        "north": "false",
+        "down": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
         "west": "false",
-        "down": "false"
+        "south": "false",
+        "down": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "true",
+        "east": "true"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_2_0"
@@ -84,16 +476,45 @@
     {
       "when": {
         "east": "false",
-        "down": "false"
+        "up": "false",
+        "north": "true",
+        "south": "true"
       },
       "apply": {
-        "model": "mainframe:block/tank_edge_2_1"
+        "model": "mainframe:block/tank_edge_2_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_0",
+        "y": 180
       }
     },
     {
       "when": {
         "west": "false",
-        "up": "false"
+        "up": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "east": "false",
+        "west": "true"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_2_2"
@@ -102,10 +523,131 @@
     {
       "when": {
         "east": "false",
-        "up": "false"
+        "up": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "east": "false"
       },
       "apply": {
         "model": "mainframe:block/tank_edge_2_3"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_3",
+        "y": 270
       }
     },
     {
@@ -7178,6 +7720,7026 @@
       },
       "apply": {
         "model": "mainframe:block/tank_water_side_17_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_right"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left_right"
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_base_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_1"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_3"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_5"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_7"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "level": "18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_bottom_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_right"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_1_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "18",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_1_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_right"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_2_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "19",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_2_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_right"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_3_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "20",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_3_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_right"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_4_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "21",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_4_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_right"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_5_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "22",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_5_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_right"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_6_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "23",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_6_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_right"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_7_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "24",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_7_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_right"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_8_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "25",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_8_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_right"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_9_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "26",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_9_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_right"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_10_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "27",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_10_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_right"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_11_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "28",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_11_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_right"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_12_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "29",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_12_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_right"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_13_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "30",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_13_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_right"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_14_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "31",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_14_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_right"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_15_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "32",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_15_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_right"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_16_left_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_1"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_1",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_3"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_1",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_5"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_3",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_7"
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_1",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_3",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_5",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_7",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_3",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_7",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "false",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_7",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "level": "33",
+        "north": "true",
+        "east": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_top_16_join_15"
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "north": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17"
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "east": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "south": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "west": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "north": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_right"
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "east": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "south": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "west": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_right",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "north": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left"
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "east": "false",
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "south": "false",
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "west": "false",
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "north": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left_right"
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "east": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left_right",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "south": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left_right",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "level": "34",
+        "west": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_steam_side_17_left_right",
         "y": 270
       }
     }

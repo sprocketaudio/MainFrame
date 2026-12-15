@@ -1,0 +1,34 @@
+{
+  "output": "minecraft:redstone_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 3,
+  "synthesis_work": 590,
+  "simulation": {
+    "family": "mainframe:family/energetic",
+    "family_signatures": 3,
+    "attachments": [
+      "compression_unit",
+      "field_modulator"
+    ],
+    "calibration": "none",
+    "cpu_work": 300,
+    "gpu_work": 5700,
+    "yield": 4
+  },
+  "old_targets": [
+    "minecraft:redstone_ore"
+  ],
+  "old_stock": [
+    "minecraft:redstone_ore",
+    "minecraft:redstone"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:redstone",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

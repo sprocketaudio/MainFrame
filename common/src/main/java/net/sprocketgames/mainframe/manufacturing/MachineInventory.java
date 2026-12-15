@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 /** Uses vanilla slot transactions within the physical machine's station session. */
 public final class MachineInventory extends FlyoverMenu {
     public static final String REAGENT_SLOT=":reagent";
+    private static final int REAGENT_BUFFER=0;
     public record Buffer(int slot,ItemStack stack) {}
     public record Row(String job,Buffer input,Buffer output,List<Buffer> extraInputs) {
         public Row(String job,Buffer input,Buffer output){this(job,input,output,List.of());}
@@ -23,17 +24,23 @@ public final class MachineInventory extends FlyoverMenu {
     }
     private final MachineEntity machine;
     private int machineSlot=-1;
+    private MaterialSynthesis.ModuleSlot moduleSlot;
 
     MachineInventory(MachineEntity machine,ServerPlayer player){
         super(player);
         this.machine=machine;
         attach(new Slot(new SimpleContainer(1),0,0,0){
-            @Override public ItemStack getItem(){return machine.stack(machineSlot);}
+            @Override public ItemStack getItem(){return moduleSlot==null?machine.stack(machineSlot):moduleSlot.module().inventory.getItem(moduleSlot.slot());}
             @Override public boolean mayPlace(ItemStack stack){
+                if(moduleSlot!=null)return moduleSlot.module().accepts(moduleSlot.slot(),stack);
                 return machine.acceptsManual(machineSlot,stack);
             }
+            @Override public int getMaxStackSize(ItemStack stack){
+                return moduleSlot!=null && moduleSlot.id().equals(":calibration")?1:super.getMaxStackSize(stack);
+            }
             @Override public void set(ItemStack stack){
-                machine.set(machineSlot,stack);
+                if(moduleSlot==null)machine.set(machineSlot,stack);
+                else moduleSlot.module().inventory.setItem(moduleSlot.slot(),stack);
                 setChanged();
             }
             @Override public ItemStack remove(int count){
@@ -42,7 +49,7 @@ public final class MachineInventory extends FlyoverMenu {
                 if(!removed.isEmpty())setChanged();
                 return removed;
             }
-            @Override public void setChanged(){machine.setChanged();}
+            @Override public void setChanged(){if(moduleSlot==null)machine.setChanged();else moduleSlot.module().setChanged();}
         });
     }
 
@@ -54,6 +61,16 @@ public final class MachineInventory extends FlyoverMenu {
     }
 
     static List<Row> contents(MachineEntity machine,List<String> jobs,UUID actor){
+        if(machine.synthesiser!=null){
+            machine.synthesiser.importReleasedJobs();
+            var rows=new ArrayList<Row>();
+            for(var slot:machine.synthesiser.slots((ServerLevel)machine.getLevel(),actor)){
+                rows.add(new Row(slot.id(),new Buffer(slot.index(),slot.module().inventory.getItem(slot.slot()).copy()),
+                        new Buffer(-1,ItemStack.EMPTY)));
+            }
+            for(String id:jobs)rows.add(new Row(id,new Buffer(-1,ItemStack.EMPTY),buffer(machine,machine.synthesiser.outputSlot(id))));
+            return rows;
+        }
         if(machine.furnace)machine.prepareFurnace((ServerLevel)machine.getLevel());
         var rows=new ArrayList<Row>(jobs.size());
         if(machine.kind.fabrication()){
@@ -79,12 +96,23 @@ public final class MachineInventory extends FlyoverMenu {
             rows.add(new Row(job,new Buffer(in,machine.stack(in).copy()),new Buffer(out,machine.stack(out).copy())));
         }
         if(machine.furnace){
-            var injector=RecoveryRecipes.assembly(machine,actor).injector();
-            if(injector!=null)rows.add(new Row(REAGENT_SLOT,new Buffer(-1,injector.stack().copy()),new Buffer(-1,ItemStack.EMPTY)));
+            var injector=reagentSlot(machine,actor);
+            if(injector!=null)rows.add(new Row(REAGENT_SLOT,new Buffer(injector.index(),injector.module().stack().copy()),
+                    new Buffer(-1,ItemStack.EMPTY)));
         }
         return List.copyOf(rows);
     }
     private static Buffer buffer(MachineEntity machine,int slot){return new Buffer(slot,machine.stack(slot).copy());}
+    private static MaterialSynthesis.ModuleSlot reagentSlot(MachineEntity machine,UUID actor){
+        if(!machine.furnace)return null;
+        var injector=RecoveryRecipes.assembly(machine,actor).injector();
+        return injector==null?null:new MaterialSynthesis.ModuleSlot(REAGENT_SLOT,REAGENT_BUFFER,injector,0);
+    }
+
+    private void interactAttachment(MaterialSynthesis.ModuleSlot slot,InventoryAction action,int button,List<Integer> targets){
+        moduleSlot=slot;
+        try{gesture(action,button,targets);}finally{moduleSlot=null;}
+    }
     private static int visibleSlot(MachineEntity machine,String key,int kind){
         if(!machine.furnace && kind==0)return -1;
         int primary=-1;
@@ -98,10 +126,23 @@ public final class MachineInventory extends FlyoverMenu {
     }
 
     public void interact(String job,int buffer,InventoryAction action,int button,List<Integer> targets){
-        if(!stillValid(player) || buffer<0 || job.isEmpty() || REAGENT_SLOT.equals(job))return;
+        if(!stillValid(player) || buffer<0 || job.isEmpty())return;
+        if(REAGENT_SLOT.equals(job)){
+            var slot=reagentSlot(machine,player.getUUID());
+            if(slot!=null && slot.index()==buffer)interactAttachment(slot,action,button,targets);
+            return;
+        }
+        if(machine.synthesiser!=null && job.startsWith(":")){
+            var slot=machine.synthesiser.slots((ServerLevel)machine.getLevel(),player.getUUID()).stream()
+                    .filter(candidate->candidate.id().equals(job) && candidate.index()==buffer).findFirst().orElse(null);
+            if(slot!=null)interactAttachment(slot,action,button,targets);
+            return;
+        }
         if(machine.furnace)machine.prepareFurnace((ServerLevel)machine.getLevel());
         if(machine.kind.fabrication()){
             if(machine.at(buffer)==null || !machine.at(buffer).id.equals(job))return;
+        }else if(machine.synthesiser!=null){
+            if(machine.synthesiser.outputSlot(job)!=buffer)return;
         }else if(visibleSlot(machine,job,buffer&1)!=buffer)return;
         machineSlot=buffer;
         var before=machine.isInput(buffer)?machine.stack(buffer).copy():ItemStack.EMPTY;
@@ -111,12 +152,16 @@ public final class MachineInventory extends FlyoverMenu {
 
     public void interactIntake(InventoryAction action,int button,List<Integer> targets){
         if(!stillValid(player) || button<0 || button>1 || targets.isEmpty())return;
-        machineSlot=-1;
-        if(machine.kind==MachineKind.SYNTHESISER){
-            if(!targets.contains(0))gesture(action,button,targets);
+        if(machine.synthesiser!=null){
+            if(targets.contains(0))return;
+            if(action==InventoryAction.QUICK_MOVE && targets.size()==1 && targets.getFirst()>0 && targets.getFirst()<slots.size()){
+                for(var slot:machine.synthesiser.slots((ServerLevel)machine.getLevel(),player.getUUID()))
+                    interact(slot.id(),slot.index(),action,button,targets);
+            }else gesture(action,button,targets);
             return;
         }
-        if(!machine.supportsBasicComputer())return;
+        machineSlot=-1;
+        if(!machine.kind.hasInputs())return;
         int first=targets.getFirst();
         if(action==InventoryAction.PICKUP && targets.size()==1 && first==0){
             var carried=getCarried();
@@ -127,6 +172,11 @@ public final class MachineInventory extends FlyoverMenu {
         }else if(action==InventoryAction.QUICK_MOVE && targets.size()==1 && first>0 && first<slots.size()){
             var slot=slots.get(first);
             var stack=slot.getItem();
+            var reagent=reagentSlot(machine,player.getUUID());
+            if(reagent!=null && reagent.module().accepts(reagent.slot(),stack)){
+                interactAttachment(reagent,action,button,targets);
+                return;
+            }
             int accepted=machine.kind.fabrication()?fillConfigured(stack):machine.intakeItems(stack,stack.getCount());
             if(accepted==0)return;
             stack.shrink(accepted);

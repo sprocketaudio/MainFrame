@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "mainframe:block/small_null_quartz_bud"
+    },
+    "facing=down": {
+      "model": "mainframe:block/small_null_quartz_bud",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "mainframe:block/small_null_quartz_bud",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "mainframe:block/small_null_quartz_bud",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/small_null_quartz_bud",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/small_null_quartz_bud",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

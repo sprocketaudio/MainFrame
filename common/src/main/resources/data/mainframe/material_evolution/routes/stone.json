@@ -1,0 +1,18 @@
+{
+  "output": "minecraft:stone",
+  "unlock": {"type":"known"},
+  "signature_mb": 2,
+  "synthesis_work": 155,
+  "simulation": {
+    "family": "mainframe:family/geological",
+    "family_signatures": 2,
+    "attachments": [
+      "thermal_regulator",
+      "compression_unit"
+    ],
+    "calibration": "none",
+    "cpu_work": 180,
+    "gpu_work": 3000,
+    "yield": 12
+  }
+}

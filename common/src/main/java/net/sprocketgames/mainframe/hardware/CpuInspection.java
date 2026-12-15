@@ -11,12 +11,14 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.sprocketgames.mainframe.core.ComputingResources;
 import net.sprocketgames.mainframe.core.CpuThermals;
 import net.sprocketgames.mainframe.core.HardwareSurvey.*;
 import net.sprocketgames.mainframe.hardware.power.PowerSystem;
 import net.sprocketgames.mainframe.hardware.power.ReservoirNetwork;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
+import net.sprocketgames.mainframe.runtime.PlayerFeedback;
 import static net.sprocketgames.mainframe.hardware.CpuInspectionPacket.*;
 
 public final class CpuInspection {
@@ -28,11 +30,19 @@ public final class CpuInspection {
     private CpuInspection() {}
 
     public static void openEquipment(ServerPlayer player, ServerLevel world, BlockPos pos) {
-        if (!equipmentAllowed(player,world,pos)) return;
+        if (!equipmentAllowed(player,world,pos)) {
+            if(player.level()==world && !player.isSpectator() && world.hasChunkAt(pos)
+                    && !AccessPolicy.allowed(world,pos,player.getUUID())) PlayerFeedback.accessDenied(player);
+            return;
+        }
         var state=world.getBlockState(pos);
         var entity=world.getBlockEntity(pos);
         var view=equipmentView(world,pos,player,Action.OPEN);
-        if(view==null)return;
+        if(view==null){
+            var part=HardwareBlocks.part(state);
+            if(HardwareReadout.supports(part) || part.powerController()) PlayerFeedback.accessDenied(player);
+            return;
+        }
         viewers.remove(player.getUUID());
         equipment.put(player.getUUID(),new EquipmentWatch(world,state.getBlock(),entity,view));
         PacketDistributor.sendToPlayer(player,view);
@@ -47,6 +57,9 @@ public final class CpuInspection {
     private static CpuInspectionPacket equipmentView(ServerLevel world,BlockPos pos,ServerPlayer player,Action action) {
         var part=HardwareBlocks.part(world.getBlockState(pos));
         var rows=new ArrayList<Row>();
+        if(net.sprocketgames.mainframe.hardware.power.ThermalPanel.fill(world,pos,player.getUUID(),rows)){
+            return new CpuInspectionPacket(pos,action,List.copyOf(rows),"power_thermal");
+        }
         String article;
         if(part.powerController() && world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.hardware.power.PowerNode power){
             var readings=power.inspection(player.getUUID());
@@ -93,7 +106,7 @@ public final class CpuInspection {
             if(part==net.sprocketgames.mainframe.core.HardwareSurvey.Part.GRAPHICS_CONTROLLER
                     && world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.hardware.display.GraphicsNode graphics){
                 var values=graphics.inspect(player.getUUID());
-                if(values.length==18)graphicsRows(values,rows);
+                if(values.length==20)graphicsRows(values,rows);
                 else for(var line:report.lines())rows.add(equipmentRow(line));
             }else if(part==net.sprocketgames.mainframe.core.HardwareSurvey.Part.DRIVE_CONTROLLER)
                 driveRows(report,rows);
@@ -109,22 +122,23 @@ public final class CpuInspection {
     }
 
     private static void graphicsRows(int[] data,List<Row> rows){
-        if(data.length!=18)return;
         rows.add(new Row(false,data[7]!=0?Tone.READY:Tone.ERROR,"",Component.translatable(
                 data[7]!=0?"mainframe.jade.online":"mainframe.gpu.offline")));
         rows.add(section("assembly"));
         rows.add(field("gpu_dimensions",Component.literal(data[0]+" × "+data[1]+" × "+data[2])));
         rows.add(field("processors",Component.literal(Integer.toString(data[3]))));
+        if(data[18]>0)rows.add(field("matrix_processors",Component.literal(Integer.toString(data[18]))));
         rows.add(field("memory_blocks",Component.literal(Integer.toString(data[4]))));
         rows.add(field("display_outputs",Component.literal(data[15]+" · "+data[16]+" slots")));
         rows.add(section("performance"));
+        rows.add(field("gpu_shared_capacity",Component.literal(ComputingResources.gpu(data[5]))));
         double utilisation=data[8]<=0?0:Math.clamp(data[9]/(double)data[8],0,1);
         rows.add(new Row(false,Tone.METER,"mainframe.diagnostics.field.gpu_utilisation",
                 Component.literal(Double.toString(utilisation))));
         double vram=data[6]<=0?0:Math.clamp(data[17]/(double)data[6],0,1);
         rows.add(new Row(false,Tone.METER,"mainframe.diagnostics.field.vram_utilisation",Component.literal(Double.toString(vram))));
         rows.add(field("vram_usage",Component.literal(data[17]+" / "+data[6]+" MB")));
-        rows.add(field("power_consumption",Component.literal(data[9]+" FE/t")));
+        rows.add(field("power_consumption",Component.literal(data[19]+" FE/t")));
         rows.add(section("thermal"));
         rows.add(field("temperature",Component.literal(String.format(java.util.Locale.ROOT,"%.1f °C",data[10]/10d))));
         rows.add(field("cooling",Component.literal(String.format(java.util.Locale.ROOT,"%.1f / %.1f HU/t",data[13]/10d,data[14]/10d))));
@@ -220,17 +234,19 @@ public final class CpuInspection {
             var watch=entry.getValue();
             var pos=watch.view.control();
             var player=event.getServer().getPlayerList().getPlayer(entry.getKey());
-            CpuInspectionPacket next=null;
-            if(player!=null && equipmentAllowed(player,watch.world,pos)
-                    && watch.world.getBlockState(pos).getBlock()==watch.block
-                    && watch.world.getBlockEntity(pos)==watch.entity)
-                next=equipmentView(watch.world,pos,player,Action.UPDATE);
-            if(next==null){
-                if(player!=null)PacketDistributor.sendToPlayer(player,new CpuInspectionPacket(pos,Action.CLOSE,List.of(),watch.view.article()));
-                it.remove();
-            }else if(!next.rows().equals(watch.view.rows())){
-                entry.setValue(new EquipmentWatch(watch.world,watch.block,watch.entity,next));
-                PacketDistributor.sendToPlayer(player,next);
+            try(var interaction=AccessPolicy.interaction(player)){
+                CpuInspectionPacket next=null;
+                if(player!=null && equipmentAllowed(player,watch.world,pos)
+                        && watch.world.getBlockState(pos).getBlock()==watch.block
+                        && watch.world.getBlockEntity(pos)==watch.entity)
+                    next=equipmentView(watch.world,pos,player,Action.UPDATE);
+                if(next==null){
+                    if(player!=null)PacketDistributor.sendToPlayer(player,new CpuInspectionPacket(pos,Action.CLOSE,List.of(),watch.view.article()));
+                    it.remove();
+                }else if(!next.rows().equals(watch.view.rows())){
+                    entry.setValue(new EquipmentWatch(watch.world,watch.block,watch.entity,next));
+                    PacketDistributor.sendToPlayer(player,next);
+                }
             }
         }
     }
@@ -255,7 +271,12 @@ public final class CpuInspection {
     }
 
     static void open(ServerPlayer player, ServerLevel world, BlockPos position) {
-        if (!(LoadedWorld.blockEntity(world,position) instanceof CpuEntity cpu) || !allowed(player,cpu)) return;
+        if (!(LoadedWorld.blockEntity(world,position) instanceof CpuEntity cpu)) return;
+        if (!allowed(player,cpu)) {
+            if (!AccessPolicy.canUse(cpu.ownerId(),player.getUUID()) || !AccessPolicy.allowed(world,position,player.getUUID()))
+                PlayerFeedback.accessDenied(player);
+            return;
+        }
         equipment.remove(player.getUUID());
         var rows = snapshot(player,cpu);
         viewers.put(player.getUUID(),new Watch(cpu,rows));
@@ -266,7 +287,7 @@ public final class CpuInspection {
         var pos = cpu.getBlockPos();
         return !cpu.isRemoved() && !player.isSpectator() && player.level() == cpu.getLevel() && player.level() instanceof ServerLevel world
                 && player.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5) <= 64
-                && LoadedWorld.blockEntity(world,pos) == cpu && AccessPolicy.teammate(cpu.ownerId(),player.getUUID())
+                && LoadedWorld.blockEntity(world,pos) == cpu && AccessPolicy.canUse(cpu.ownerId(),player.getUUID())
                 && AccessPolicy.allowed(world,pos,player.getUUID());
     }
 
@@ -277,17 +298,19 @@ public final class CpuInspection {
         while (it.hasNext()) {
             var entry = it.next();
             var player = event.getServer().getPlayerList().getPlayer(entry.getKey());
-            var watch = entry.getValue();
-            var pos = watch.cpu.getBlockPos();
-            if (player == null || !allowed(player,watch.cpu)) {
-                if (player != null) PacketDistributor.sendToPlayer(player,new CpuInspectionPacket(pos,Action.CLOSE,List.of()));
-                it.remove();
-                continue;
-            }
-            var rows = snapshot(player,watch.cpu);
-            if (!rows.equals(watch.rows)) {
-                entry.setValue(new Watch(watch.cpu,rows));
-                PacketDistributor.sendToPlayer(player,new CpuInspectionPacket(pos,Action.UPDATE,rows));
+            try(var interaction=AccessPolicy.interaction(player)){
+                var watch = entry.getValue();
+                var pos = watch.cpu.getBlockPos();
+                if (player == null || !allowed(player,watch.cpu)) {
+                    if (player != null) PacketDistributor.sendToPlayer(player,new CpuInspectionPacket(pos,Action.CLOSE,List.of()));
+                    it.remove();
+                    continue;
+                }
+                var rows = snapshot(player,watch.cpu);
+                if (!rows.equals(watch.rows)) {
+                    entry.setValue(new Watch(watch.cpu,rows));
+                    PacketDistributor.sendToPlayer(player,new CpuInspectionPacket(pos,Action.UPDATE,rows));
+                }
             }
         }
     }
@@ -297,20 +320,22 @@ public final class CpuInspection {
     }
 
     private static void locate(ServerPlayer player, Locate request) {
-        var selected=equipment.get(player.getUUID());
-        if(selected!=null && selected.view.control().equals(request.control())){
-            if(!equipmentAllowed(player,selected.world,request.control())
-                    || selected.world.getBlockState(request.control()).getBlock()!=selected.block
-                    || selected.world.getBlockEntity(request.control())!=selected.entity)return;
-            var current=equipmentView(selected.world,request.control(),player,Action.UPDATE);
-            if(current!=null && current.rows().stream().anyMatch(row->request.fault().equals(row.target())))
-                showFault(player,request.fault());
-            return;
+        try(var interaction=AccessPolicy.interaction(player)){
+            var selected=equipment.get(player.getUUID());
+            if(selected!=null && selected.view.control().equals(request.control())){
+                if(!equipmentAllowed(player,selected.world,request.control())
+                        || selected.world.getBlockState(request.control()).getBlock()!=selected.block
+                        || selected.world.getBlockEntity(request.control())!=selected.entity)return;
+                var current=equipmentView(selected.world,request.control(),player,Action.UPDATE);
+                if(current!=null && current.rows().stream().anyMatch(row->request.fault().equals(row.target())))
+                    showFault(player,request.fault());
+                return;
+            }
+            var watch = viewers.get(player.getUUID());
+            if (watch == null || !watch.cpu.getBlockPos().equals(request.control()) || !allowed(player,watch.cpu)) return;
+            if (snapshot(player,watch.cpu).stream().noneMatch(row -> request.fault().equals(row.target()))) return;
+            showFault(player,request.fault());
         }
-        var watch = viewers.get(player.getUUID());
-        if (watch == null || !watch.cpu.getBlockPos().equals(request.control()) || !allowed(player,watch.cpu)) return;
-        if (snapshot(player,watch.cpu).stream().noneMatch(row -> request.fault().equals(row.target()))) return;
-        showFault(player,request.fault());
     }
 
     private static void showFault(ServerPlayer player,BlockPos fault){

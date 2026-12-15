@@ -2,7 +2,7 @@
   "multipart": [
     {
       "when": {
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_hub"
@@ -11,7 +11,7 @@
     {
       "when": {
         "down": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_arm",
@@ -21,7 +21,7 @@
     {
       "when": {
         "up": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_arm",
@@ -31,7 +31,7 @@
     {
       "when": {
         "north": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_arm"
@@ -40,7 +40,7 @@
     {
       "when": {
         "south": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_arm",
@@ -50,7 +50,7 @@
     {
       "when": {
         "west": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_arm",
@@ -60,7 +60,7 @@
     {
       "when": {
         "east": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_arm",
@@ -70,7 +70,7 @@
     {
       "when": {
         "down": "2",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_saddle",
@@ -80,7 +80,7 @@
     {
       "when": {
         "up": "2",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_saddle",
@@ -90,7 +90,7 @@
     {
       "when": {
         "north": "2",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_saddle"
@@ -99,7 +99,7 @@
     {
       "when": {
         "south": "2",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_saddle",
@@ -109,7 +109,7 @@
     {
       "when": {
         "west": "2",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_saddle",
@@ -119,7 +119,7 @@
     {
       "when": {
         "east": "2",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_saddle",
@@ -129,7 +129,7 @@
     {
       "when": {
         "down": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_glass",
@@ -139,7 +139,7 @@
     {
       "when": {
         "up": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_glass",
@@ -149,7 +149,7 @@
     {
       "when": {
         "north": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_glass"
@@ -158,7 +158,7 @@
     {
       "when": {
         "south": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_glass",
@@ -168,7 +168,7 @@
     {
       "when": {
         "west": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_glass",
@@ -178,7 +178,7 @@
     {
       "when": {
         "east": "1",
-        "water": "0|1|2"
+        "water": "0|1|2|4"
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_glass",
@@ -359,6 +359,242 @@
       },
       "apply": {
         "model": "mainframe:block/coolant_pipe_water_outgoing",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "1",
+        "water": "4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_still",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "1",
+        "water": "4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_still",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "1",
+        "water": "4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_still"
+      }
+    },
+    {
+      "when": {
+        "south": "1",
+        "water": "4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_still",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "1",
+        "water": "4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_still",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "1",
+        "water": "4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_still",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "1",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_moving",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "1",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_moving",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "1",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_moving"
+      }
+    },
+    {
+      "when": {
+        "south": "1",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_moving",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "1",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_moving",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "1",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_moving",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "2",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_outgoing",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "2",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_outgoing",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "2",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_outgoing"
+      }
+    },
+    {
+      "when": {
+        "south": "2",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_outgoing",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "2",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_outgoing",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "2",
+        "water": "5"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_steam_outgoing",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "3",
+        "water": "0|1|2|4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_cap",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "3",
+        "water": "0|1|2|4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_cap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "3",
+        "water": "0|1|2|4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_cap"
+      }
+    },
+    {
+      "when": {
+        "south": "3",
+        "water": "0|1|2|4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "3",
+        "water": "0|1|2|4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "3",
+        "water": "0|1|2|4"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_pipe_cap",
         "y": 90
       }
     }

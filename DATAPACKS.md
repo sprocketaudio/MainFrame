@@ -1,0 +1,274 @@
+# MainFrame datapacks
+
+This guide covers MainFrame 0.3 on NeoForge for Minecraft 1.21.1 and 26.1.2. You can add materials to the Material Catalogue, change the cost of mining and synthesis, and customise what the manufacturing machines produce.
+
+| I want to... | Where to start |
+| --- | --- |
+| Add a material to the Synthesiser | [Make Packed Ice from a new signature family](#add-packed-ice-to-the-material-catalogue) |
+| Change the cost or yield of an existing recipe | [Override a bundled definition](#override-a-bundled-definition) |
+| Set hardware requirements or lock a recipe behind progression | [Family and route settings](#family-and-route-settings) |
+| Add an Industrial Press or Laser Fabricator recipe | [Fabrication](#fabrication) |
+| Change how ores are processed | [Metal recovery and mineral extraction](#metal-recovery-and-mineral-extraction) |
+| Update a 0.2 pack | [Upgrading an older pack](#upgrading-an-older-pack) |
+
+## Add Packed Ice to the Material Catalogue
+
+In MainFrame, players mine digital signatures and store them on Material Data platters. A **family** defines the signature they mine. A **route** tells the Material Synthesiser how to turn those signatures into a particular block. Several routes can draw from the same stock of signatures.
+
+This example adds a family called Frost and a recipe that turns two Frost signatures into four Packed Ice. If you'd prefer to use the existing Hydric family, skip `frost.json` and change `example:family/frost` to `mainframe:family/hydric` in the route.
+
+### 1. Set up your pack
+
+Create this folder inside your world's `datapacks` directory. On a server, use the server's world folder. If you distribute the pack as a ZIP, put `pack.mcmeta` and `data` at the top level of the archive.
+
+```text
+frost_pack/
+  pack.mcmeta
+  data/
+    example/
+      material_evolution/
+        families/
+          frost.json
+        routes/
+          packed_ice.json
+```
+
+Choose the `pack.mcmeta` for your Minecraft version. The MainFrame JSON files are the same on both versions.
+
+**Minecraft 1.21.1**
+
+```json
+{
+  "pack": {
+    "description": "Frost signatures and Packed Ice for MainFrame",
+    "pack_format": 48
+  }
+}
+```
+
+**Minecraft 26.1.2**
+
+```json
+{
+  "pack": {
+    "description": "Frost signatures and Packed Ice for MainFrame",
+    "min_format": [101, 1],
+    "max_format": 101
+  }
+}
+```
+
+### 2. Define the Frost family
+
+Save this as `data/example/material_evolution/families/frost.json`.
+
+```json
+{
+  "name": "Frost",
+  "icon": "minecraft:snowball",
+  "mining_work": 150,
+  "vram_mb": 256,
+  "signature_mb": 1
+}
+```
+
+MainFrame derives the family ID `example:family/frost` from the namespace `example` and the filename `frost.json`. Notice that the folder is called `families` but the ID uses `family/`.
+
+Mining one Frost signature takes 3,000 GPU Work (`150 × 20`) and reserves 256 MB of VRAM on one Graphics Card. The finished signature takes up 1 MB on a Material Data platter.
+
+### 3. Add the Packed Ice route
+
+Save this as `data/example/material_evolution/routes/packed_ice.json`.
+
+```json
+{
+  "output": "minecraft:packed_ice",
+  "unlock": {"type": "known"},
+  "signature_mb": 2,
+  "synthesis_work": 200,
+  "simulation": {
+    "family": "example:family/frost",
+    "family_signatures": 2,
+    "attachments": [],
+    "calibration": "none",
+    "cpu_work": 100,
+    "gpu_work": 2400,
+    "yield": 4
+  }
+}
+```
+
+The route has the ID `example:material/packed_ice`. Each batch needs 100 CPU Work to prepare, 2,400 GPU Work to simulate and another 200 CPU Work for each of the four blocks. That comes to **900 CPU Work and 2,400 GPU Work** once you've mined the two signatures.
+
+### 4. Check it in game
+
+1. Open the world or run `/reload` with permission to use commands. Check `/datapack list enabled` for `frost_pack`.
+2. Open **Material Catalogue** in MainFrame OS and search for **Packed Ice**. Check that the recipe shows two Frost signatures and a batch of four blocks.
+3. Mine two Frost signatures on a modular computer with a Graphics Card and Material Data storage. In the Material Synthesiser, disable any attached modules because this recipe uses an empty `attachments` list.
+4. Run a fixed order for four Packed Ice. The Synthesiser should use both signatures and produce four blocks in one batch.
+
+## Override a bundled definition
+
+To change an existing recipe, copy its JSON into your pack at **the same namespace and path**. Minecraft loads the complete file from the highest-priority pack at that path. You only need to copy the files you want to change.
+
+For example, copy [the Clay route](common/src/main/resources/data/mainframe/material_evolution/routes/clay.json) to `data/mainframe/material_evolution/routes/clay.json`. Change `simulation.yield` from `12` to `8` and reload. One Geological signature will now produce eight Clay blocks. The CPU cost of materialising the batch also falls because `synthesis_work` applies to each block.
+
+To change mining costs for every recipe using Geological signatures, override [the Geological family](common/src/main/resources/data/mainframe/material_evolution/families/geological.json) instead. The bundled value of `120` for `mining_work` costs 2,400 GPU Work per signature.
+
+Use your own namespace for new definitions. Giving a second route the same output as an existing route creates a conflict and MainFrame skips **both** routes. Keep the original filename when you mean to replace a route.
+
+## Family and route settings
+
+Browse the [bundled families](common/src/main/resources/data/mainframe/material_evolution/families) and [synthesis routes](common/src/main/resources/data/mainframe/material_evolution/routes) for working examples. Use lowercase namespaced IDs such as `minecraft:packed_ice` and positive whole numbers for costs and quantities. Keep each definition within 64 KB. MainFrame accepts up to 4,096 families and 4,096 routes across all loaded packs.
+
+### Families
+
+| Field | What it controls |
+| --- | --- |
+| `name` | The family name players see in MainFrame OS, up to 80 characters. |
+| `icon` | A registered item ID for the family's icon. |
+| `mining_work` | Multiply by 20 to get the GPU Work needed for one signature. The largest accepted value is 107,374,182. |
+| `vram_mb` | The VRAM a mining job must reserve on a single Graphics Card, from 1 to 1,000,000 MB. |
+| `signature_mb` | The space each mined signature occupies on a Material Data platter, from 1 to 1,024 MB. |
+
+### Synthesis routes
+
+| Field | What it controls |
+| --- | --- |
+| `output` | A registered block with an item form. Only one active route may produce each block. |
+| `unlock` | When players discover the material. Omitting this field makes it available from the start. |
+| `signature_mb` | The size of a material-specific signature, from 1 to 1,024 MB. This field is required even when the recipe only uses family signatures. The family file sets the storage cost of mined signatures. |
+| `synthesis_work` | CPU Work per output block, from 1 to 1,000,000. |
+| `simulation.family` | The full ID of a loaded family, such as `mainframe:family/metallic`. |
+| `simulation.family_signatures` | The number of signatures consumed per batch, from 1 to 4,096. |
+| `simulation.cpu_work` | CPU Work to prepare the whole batch, from 1 to 1,000,000. |
+| `simulation.gpu_work` | GPU Work for the whole batch, from 1 to 107,374,182. Enter the amount directly because the multiplier of 20 only applies to `mining_work`. |
+| `simulation.yield` | The number of blocks produced per batch, from 1 to 1,024. |
+| `simulation.attachments` | The exact set of modules that must be enabled on the Synthesiser. Use `[]` for a recipe that needs no modules. |
+| `simulation.calibration` | Use `none` without a Dimensional Transposer, or `nether` or `end` with one. |
+| `recovery` | How the block can be processed afterwards. See [recovery recipes](#metal-recovery-and-mineral-extraction) for when this is required. |
+
+### Attachments and calibration
+
+The supported attachment names are `thermal_regulator`, `resonance_controller`, `compression_unit`, `field_modulator` and `dimensional_transposer`. List each one once. Players can leave extra attachments fitted if they disable them in the machine's settings.
+
+A Dimensional Transposer needs a Nether Star for `nether` or Dragon's Breath for `end`. The calibration item stays in the Transposer between batches. The [End Stone route](common/src/main/resources/data/mainframe/material_evolution/routes/end_stone.json) shows how to combine it with other attachments.
+
+### Unlock conditions
+
+Replace the `unlock` object in a route with one of these options.
+
+| When the material becomes available | Value of `unlock` |
+| --- | --- |
+| From the start | `{"type":"known"}` |
+| After acquiring Ice | `{"type":"item_acquisition","items":["minecraft:ice"]}` |
+| After earning the Stone Age advancement | `{"type":"advancement","advancement":"minecraft:story/mine_stone"}` |
+| After processing eight Sand in an Induction Furnace | `{"type":"processing","machines":["mainframe:induction_furnace"],"inputs":["minecraft:sand"],"required":8}` |
+
+The `processing` rule counts input items processed by `mainframe:induction_furnace` or `mainframe:mineral_extractor`. The `inputs` and `items` lists accept up to 32 item IDs or item tags, such as `#minecraft:logs`. If you supply a resource pack, you can set `requirement` to a translation key of up to 160 characters. MainFrame uses the translated explanation when the key is available.
+
+## Fabrication
+
+Industrial Press and Laser Fabricator recipes go under `data/<namespace>/fabrication/`. For example, save this as `data/example/fabrication/press/snow_block.json` to let the Industrial Press turn four Snowballs into one Snow Block for 100 CPU Work.
+
+```json
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {"item": "minecraft:snowball", "count": 4}
+  ],
+  "result": {"item": "minecraft:snow_block", "count": 1},
+  "work": 100
+}
+```
+
+- Set `machine` to `industrial_press` or `laser_fabricator`. The `press` and `laser` subfolders in the [bundled recipes](common/src/main/resources/data/mainframe/fabrication) help organise the files. The `machine` field decides which machine offers the recipe.
+- Use one to three ingredient entries. Each needs a `count` and either an `item` or a `tag`. For example, `{"tag":"minecraft:planks","count":2}` accepts two matching planks. Leave off the `#` here. A tag must resolve to between 1 and 128 items.
+- The result needs a single item ID and a count. All input and output counts must fit a normal stack of the item, up to 64.
+- Set `work` to the CPU Work for one batch, from 1 to 1,000,000. You can add `"min_mips": 40` alongside `work` to require a modular computer rated at 40 MIPS or more. Omit `min_mips` to allow Basic Computers to run the recipe.
+
+After reloading, open **Choose recipe** on the Industrial Press and search for **Snow Block**.
+
+## Metal recovery and mineral extraction
+
+A synthesis route creates a block. A separate processing recipe determines what the player gets from that block. For example, the [Diamond Ore route](common/src/main/resources/data/mainframe/material_evolution/routes/diamond_ore.json) points to the [Mineral Extractor recipe](common/src/main/resources/data/mainframe/mineral_extraction/diamond_ore.json) through this `recovery` object.
+
+```json
+{
+  "machine": "mineral_extractor",
+  "output": "minecraft:diamond",
+  "modes": ["standard", "precision", "assisted"]
+}
+```
+
+Put this object under the `recovery` key alongside `simulation` in the route. MainFrame requires it for block IDs whose path ends in `_ore` or `_deposit`, and for `ancient_debris`. The machine must already have a matching recipe for the block, the stated output and every listed mode. Always include `standard`. The JSON name for Enhanced mode is `assisted`.
+
+| Processing mode | Induction Furnace | Mineral Extractor |
+| --- | --- | --- |
+| Standard | Ordinary smelting or a `base` batch | `base` batch |
+| Precision | Thermal Regulator | Resonance Controller |
+| Enhanced | Thermal Regulator and Reagent Injector | Resonance Controller and Reagent Injector |
+
+### Mineral Extractor
+
+To change how many Diamonds a batch produces, copy the bundled recipe to `data/mainframe/mineral_extraction/diamond_ore.json` and edit the relevant `outputs` value. These are the bundled quantities.
+
+```json
+{
+  "input": "minecraft:diamond_ore",
+  "output": "minecraft:diamond",
+  "reagent": "mainframe:cinder_salts",
+  "base":     {"inputs": 2, "outputs": 3, "reagent": 0, "work": 400},
+  "precision": {"inputs": 4, "outputs": 9, "reagent": 0, "work": 1600},
+  "assisted": {"inputs": 2, "outputs": 6, "reagent": 1, "work": 1600}
+}
+```
+
+Each row describes one batch. The top-level `reagent` names the item and the number in each row says how many the machine consumes. The Enhanced recipe above uses two Diamond Ore and one unit of Cinder Salts to produce six Diamonds for 1,600 CPU Work.
+
+For a new input, put your recipe in `data/<namespace>/mineral_extraction/`. The input must be a block item in the [extractable mineral ores tag](common/src/main/resources/data/mainframe/tags/item/extractable_mineral_ores.json). The output must be outside that tag. Include `base` and `precision`, and add `assisted` if the recipe supports Enhanced processing.
+
+### Induction Furnace
+
+The Induction Furnace starts with Minecraft smelting recipes. To add Precision and Enhanced recovery for a metal, provide a matching smelting recipe and add a definition under `data/<namespace>/metal_recovery/` with the same input and output. The input must belong to the [recoverable raw metals tag](common/src/main/resources/data/mainframe/tags/item/recoverable_raw_metals.json).
+
+The [Raw Iron recipe](common/src/main/resources/data/mainframe/metal_recovery/iron.json) uses ordinary smelting for Standard mode. The [Iron Ore recipe](common/src/main/resources/data/mainframe/metal_recovery/iron_ore.json) supplies its own `base` batch. Both require `precision` and `assisted` batches.
+
+### Tags and batch limits
+
+To let the Mineral Extractor accept a block from another mod, append it to `data/mainframe/tags/item/extractable_mineral_ores.json`. Replace `examplemod:crystal_ore` with a block item that exists in your pack.
+
+```json
+{
+  "replace": false,
+  "values": ["examplemod:crystal_ore"]
+}
+```
+
+Use `recoverable_raw_metals.json` for furnace inputs and `solid_reagents.json` for additional reagents in the same folder. Both machines require a top-level reagent from [the solid reagents tag](common/src/main/resources/data/mainframe/tags/item/solid_reagents.json), even when an extraction recipe omits the Enhanced batch.
+
+- Each batch consumes 1 to 64 inputs, produces 1 to 64 outputs and costs 1 to 1,000,000 CPU Work. Standard and Precision use zero reagent. Enhanced requires 1 to 64.
+- Keep one recipe per input in each recovery folder. Duplicate definitions for the same input cause MainFrame to skip the conflicting recipes. Inputs assigned to the Mineral Extractor are excluded from the Induction Furnace.
+
+## Upgrading an older pack
+
+MainFrame 0.2 used `data/mainframe/mining/resources.json` for individual mining targets. In 0.3, define families and routes for new production. Keep your old file available for worlds with stored signatures so MainFrame can read the original material definitions.
+
+When migrating a custom material, you can add two optional lists to its route.
+
+- `old_targets` lists the old mining target IDs whose jobs should move to this route's family.
+- `old_stock` lists the old item IDs that count towards discovering this material when MainFrame can identify the platter owner. It also provides a fallback for mining jobs without an explicit `old_targets` mapping.
+
+For example, the [Iron Ore route](common/src/main/resources/data/mainframe/material_evolution/routes/iron_ore.json) lists Raw Iron under `old_stock`. An old Raw Iron signature can unlock the Iron Ore route, but redeeming that signature still produces one Raw Iron. New Iron Ore batches use Metallic signatures.
+
+An ID can occur in both lists on the same route, but two routes cannot claim the same old target or the same old stock. Back up the world before changing mappings and check the Migration Report in Notifications for jobs that need attention.
+
+## Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| Minecraft doesn't list the pack | Check the metadata for your version and make sure the ZIP opens directly to `pack.mcmeta` and `data/`. |
+| The pack loads but a material is missing | Search the server log for `Ignoring material definition` or `Ambiguous output`. Check the output ID, family ID and any required recovery recipe. |
+| The material appears in the catalogue but the Synthesiser doesn't offer it | Check the unlock condition, enabled attachments and Transposer calibration. Disable any extra modules and check that the computer can access the signatures. |
+| A manufacturing recipe is missing | Search the log for `Ignoring invalid fabrication recipe`, `Ignoring mineral extraction recipe` or `Ignoring metal recovery recipe`. Check the input tags and stack sizes. |
+| A change appears to have no effect | Check the pack order and the exact namespace and filename. Run `/reload` and reopen the machine window. |

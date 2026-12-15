@@ -14,7 +14,7 @@
       "item": "mainframe:advanced_integrated_circuit"
     },
     "G": {
-      "item": "minecraft:gold_block"
+      "item": "mainframe:advanced_power_regulator"
     },
     "C": {
       "item": "mainframe:power_controller"

@@ -1,0 +1,8 @@
+{
+  "input": "mainframe:prismarine_crystal_ore",
+  "output": "minecraft:prismarine_crystals",
+  "reagent": "mainframe:cinder_salts",
+  "base": {"inputs": 2, "outputs": 3, "reagent": 0, "work": 400},
+  "precision": {"inputs": 4, "outputs": 9, "reagent": 0, "work": 1600},
+  "assisted": {"inputs": 2, "outputs": 6, "reagent": 1, "work": 1600}
+}

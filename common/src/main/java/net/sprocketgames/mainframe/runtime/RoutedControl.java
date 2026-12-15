@@ -1,16 +1,34 @@
 package net.sprocketgames.mainframe.runtime;
 
 import java.util.*;
+import net.sprocketgames.mainframe.manufacturing.MachineEntity;
 import net.sprocketgames.mainframe.core.TransferProfile;
-import net.minecraft.server.level.ServerLevel;
+import net.sprocketgames.mainframe.runtime.AccessPolicy.Requester;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Arbitration occurs at the physical output's owning computer, including for instructions received through routers. */
 public final class RoutedControl {
-    private record Target(AdvancedNetwork owner,UUID actuator) {}
-    private record Offer(AdvancedNetwork source,UUID actor,boolean on,int priority,long expiry,boolean manual,TransferProfile profile,Integer strength) {}
+    private record Target(AdvancedNetwork owner,UUID actuator,String recipe) {
+        Target(AdvancedNetwork owner,UUID actuator){this(owner,actuator,"");}
+        void release(ControlEndpoint endpoint){
+            if(recipe.isEmpty())endpoint.releaseOutput(owner.id());
+            else if(endpoint instanceof MachineEntity machine)machine.releaseRecipe(owner.id(),recipe);
+        }
+        boolean apply(ControlEndpoint device,Offer best){
+            if(!recipe.isEmpty())return device instanceof MachineEntity machine && machine.controlRecipe(best.actor,owner.id(),recipe,best.on);
+            if(best.strength!=null)return device.controlSignal(best.actor,owner.id(),best.strength);
+            if(best.manual)return device.manualOutput(best.actor,owner.id(),best.on);
+            return device.controlProfile(best.actor,owner.id(),best.on,best.profile);
+        }
+    }
+    private record Offer(AdvancedNetwork source,UUID actor,boolean on,int priority,long expiry,boolean manual,TransferProfile profile,Integer strength,boolean automation,Requester requester) {
+        // Only a directly issued manual command can retain its originating player.
+        AccessPolicy.Interaction resume() {
+            return requester==null ? null : requester.resume();
+        }
+    }
     private static final class Pending {
         final Map<UUID,Offer> offers=new HashMap<>();
         ControlEndpoint last;
@@ -72,14 +90,18 @@ public final class RoutedControl {
         if(mode<1 || mode>2 || duration<1 || duration>1200)return false;
         if(pending==null){pending=new Pending();ACTIVE.put(key,pending);}
         if(pending.offers.size()>=32 && !pending.offers.containsKey(actor))return false;
-        pending.offers.put(actor,new Offer(source,actor,mode==1,15,dest.time()+duration,true,null,null));
+        pending.offers.put(actor,new Offer(source,actor,mode==1,15,dest.time()+duration,true,null,null,false,Requester.capture(actor)));
         pending.nextCheck=0;return true;
     }
     static void offer(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,boolean on,int priority,boolean manual) {
         offer(from,dest,id,actor,on,priority,manual,null);
     }
     static void offer(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,boolean on,int priority,boolean manual,TransferProfile profile) {
-        offer(from,dest,id,actor,on,priority,manual,profile,null);
+        offer(from,dest,id,actor,on,priority,manual,profile,null,false,"");
+    }
+    static void offerProgram(AdvancedNetwork source,AdvancedNetwork destination,UUID id,UUID actor,boolean on,
+                             int priority,TransferProfile profile,boolean known,String recipe){
+        offer(source,destination,id,actor,on,priority,false,profile,null,known,recipe);
     }
     static int appliedSignal(AdvancedNetwork source,AdvancedNetwork destination,UUID id){
         var pending=ACTIVE.get(new Target(destination,id));
@@ -88,15 +110,15 @@ public final class RoutedControl {
         return Math.max(0,pending.last.inspectionSignal());
     }
     static void offerSignal(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,int strength){
-        offer(from,dest,id,actor,strength>0,0,false,null,strength);
+        offer(from,dest,id,actor,strength>0,0,false,null,strength,true,"");
     }
-    private static void offer(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,boolean on,int priority,boolean manual,TransferProfile profile,Integer strength){
+    private static void offer(AdvancedNetwork from,AdvancedNetwork dest,UUID id,UUID actor,boolean on,int priority,boolean manual,TransferProfile profile,Integer strength,boolean automation,String recipe){
         long now=dest.time();
-        var key=new Target(dest,id);var pending=ACTIVE.computeIfAbsent(key,k->new Pending());
+        var key=new Target(dest,id,recipe);var pending=ACTIVE.computeIfAbsent(key,k->new Pending());
         var token=manual?actor:from.id();
         if(pending.offers.size()<32 || pending.offers.containsKey(token)) {
-            var prior=pending.offers.put(token,new Offer(from,actor,on,priority,now+(manual?100:20),manual,profile,strength));
-            if(prior==null || prior.on!=on || prior.priority!=priority || !Objects.equals(prior.profile,profile) || !Objects.equals(prior.strength,strength))pending.nextCheck=now;
+            var prior=pending.offers.put(token,new Offer(from,actor,on,priority,now+(manual?100:20),manual,profile,strength,automation,manual?Requester.capture(actor):null));
+            if(prior==null || prior.on!=on || prior.priority!=priority || prior.automation!=automation || !Objects.equals(prior.profile,profile) || !Objects.equals(prior.strength,strength))pending.nextCheck=now;
         }
     }
     static void withdraw(AdvancedNetwork source,boolean lostTopology) {
@@ -107,7 +129,7 @@ public final class RoutedControl {
             else pending.offers.values().removeIf(o->o.source==source && (lostTopology || !o.manual));
             pending.nextCheck=0;
             if(pending.offers.isEmpty()){
-                if(pending.last!=null)pending.last.releaseOutput(k.owner.id());
+                if(pending.last!=null)k.release(pending.last);
                 it.remove();
             }
         }
@@ -126,23 +148,28 @@ public final class RoutedControl {
             while(it.hasNext()){
                 var offer=it.next();
                 if(offer.expiry<=now || !available.computeIfAbsent(offer.source,AdvancedNetwork::online)) {it.remove();continue;}
-                var endpoint=offer.manual?k.owner.localEndpoint(k.actuator,false,offer.actor):null;
-                if(offer.manual && (!offer.source.permits(offer.actor) || endpoint==null || !endpoint.canAct(offer.actor))){
-                    it.remove();continue;
+                try(var request=offer.resume()){
+                    if(offer.requester!=null && !offer.requester.active()){it.remove();continue;}
+                    var endpoint=offer.manual?k.owner.localEndpoint(k.actuator,false,offer.actor):null;
+                    if(offer.manual && (!offer.source.permits(offer.actor) || endpoint==null || !endpoint.canAct(offer.actor))){
+                        it.remove();continue;
+                    }
+                    if(offer.source!=k.owner && !offer.source.neighbours(offer.actor).contains(k.owner)){it.remove();continue;}
                 }
-                boolean local=offer.source==k.owner;
-                if(!local && !offer.source.neighbours(offer.actor).contains(k.owner)){it.remove();continue;}
-                int score=(local?32:0)+(offer.manual?16:0)+offer.priority;
+                int score=(offer.source==k.owner?32:0)+(offer.manual?16:0)+offer.priority;
                 if(best==null || score>rank || score==rank && compare(offer,best)<0){best=offer;rank=score;}
             }
-            var device=best==null?null:k.owner.localEndpoint(k.actuator,false,best.actor);
-            if(device!=null && best.source!=k.owner && !k.owner.payRemoteDelivery())device=null;
-            if(p.last!=null && device!=p.last)p.last.releaseOutput(k.owner.id());
-            if(device!=null && (best.strength!=null ? device.controlSignal(best.actor,k.owner.id(),best.strength) : best.manual ? device.manualOutput(best.actor,k.owner.id(),best.on) : device.controlProfile(best.actor,k.owner.id(),best.on,best.profile))){
-                p.last=device;p.effective=best;
-                p.authority=best.source==k.owner?(best.manual?"manual":"local"):"routed";
-                ACTIVE.put(k,p);
-            } else if(p.last!=null)p.last.releaseOutput(k.owner.id());
+            try(var request=best==null?null:best.resume()){
+                var device=best==null?null:k.owner.localEndpoint(k.actuator,false,best.actor);
+                if(device!=null && best.source!=k.owner && !k.owner.payRemoteDelivery())device=null;
+                if(p.last!=null && device!=p.last)k.release(p.last);
+                if(device!=null && k.apply(device,best)){
+                    if(best.automation)net.sprocketgames.mainframe.hardware.MainframeMilestones.award(k.owner.level(),best.actor,net.sprocketgames.mainframe.hardware.MainframeMilestones.LOOK_NO_HANDS);
+                    p.last=device;p.effective=best;
+                    p.authority=best.source==k.owner?(best.manual?"manual":"local"):"routed";
+                    ACTIVE.put(k,p);
+                } else if(p.last!=null)k.release(p.last);
+            }
         }
     }
     private static int compare(Offer a,Offer b){

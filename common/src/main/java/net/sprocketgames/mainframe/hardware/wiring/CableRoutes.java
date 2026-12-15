@@ -29,7 +29,7 @@ public final class CableRoutes {
                 var port=new WireMap.Port(start,departurePort);
                 var lead=data.at(port);
                 if(lead==null || data.installedAt(lead)!=revision || lead.domain()!=domain
-                        || !lead.other(port).equals(new WireMap.Port(destination,arrivalPort)) || !AccessPolicy.teammate(lead.owner(),actor)
+                        || !lead.other(port).equals(new WireMap.Port(destination,arrivalPort)) || !AccessPolicy.canUse(lead.owner(),actor)
                         || !endpoint(world.getBlockState(start),domain) || !endpoint(world.getBlockState(destination),domain)
                         || !machinePort(world.getBlockState(start),departurePort) || !machinePort(world.getBlockState(destination),arrivalPort)
                         || !assemblySocket(world,port,actor)
@@ -42,7 +42,7 @@ public final class CableRoutes {
                     || lane(data,new WireMap.Port(destination,arrivalPort),world.getBlockState(destination),domain)!=color)return false;
             for(var p:path) {
                 var c=data.cell(p,domain,color);
-                if(c==null || !AccessPolicy.teammate(c.owner(),actor) || !AccessPolicy.passiveRouteAllowed(world,p,actor))return false;
+                if(c==null || !AccessPolicy.canUse(c.owner(),actor) || !AccessPolicy.passiveRouteAllowed(world,p,actor))return false;
                 if(LoadedWorld.loaded(world,p)) {
                     if(!hostMatches(world,p,c) || !witnessed && data.changedSince(p,revision))return false;
                 } else if(!witnessed)return false;
@@ -61,7 +61,7 @@ public final class CableRoutes {
     }
     static boolean permitted(ServerLevel level,BlockPos p,UUID actor) {
         if(!AccessPolicy.allowed(level,p,actor))return false;
-        if(level.getBlockEntity(p) instanceof WiredDevice device && !AccessPolicy.teammate(device.ownerId(),actor))return false;
+        if(level.getBlockEntity(p) instanceof WiredDevice device && !AccessPolicy.canUse(device.ownerId(),actor))return false;
         return net.sprocketgames.mainframe.hardware.display.DisplaySystem.panelPermits(level,p,actor);
     }
     public static boolean networkCable(BlockState state){return fibre(state);}
@@ -103,8 +103,22 @@ public final class CableRoutes {
         if (!LoadedWorld.loaded(world, port.pos())) return false;
         var state = world.getBlockState(port.pos());
         if (!MachineAttachment.host(state) && !MachineAttachment.part(state)) return true;
-        return MachineAttachment.exposed(world, port.pos(), back(state))
+        return MachineAttachment.exposed(world,port.pos(),back(state))
                 && (!MachineAttachment.part(state) || MachineAttachment.connection(world, port.pos(), actor) != null);
+    }
+    public static boolean networkSocketAvailable(ServerLevel world,BlockPos pos,BlockPos host){
+        var data=NativeWireData.at(world);
+        return !MachineAttachment.networkOccupied(world,host,member->{
+            if(member.equals(pos))return false;
+            var state=world.getBlockState(member);
+            var rear=back(state);
+            if(!MachineAttachment.exposed(world,member,rear))return false;
+            var port=new WireMap.Port(member,rear);
+            var lead=data.at(port);
+            if(lead!=null)return lead.domain()==Domain.NETWORK;
+            if(lane(data,port,state,Domain.NETWORK)>=0)return true;
+            return direct(data,port,state,Domain.NETWORK) && Wiring.directNeighbour(world,port,state,Domain.NETWORK);
+        });
     }
     private static boolean machinePort(BlockState state,int index){
         return !machine(state) || index==back(state).ordinal();
@@ -317,7 +331,7 @@ public final class CableRoutes {
             if(!visited.add(pos))return fault(source.pos(),source.index(),d,WiredNetwork.Status.BRANCHED);
             if(visited.size()>128)return fault(source.pos(),source.index(),d,WiredNetwork.Status.OUT_OF_RANGE);
             var cell=data.cell(pos,d,color);
-            if(!AccessPolicy.allowed(world,pos,actor) || !AccessPolicy.teammate(cell.owner(),actor)
+            if(!AccessPolicy.allowed(world,pos,actor) || !AccessPolicy.canUse(cell.owner(),actor)
                     || !hostMatches(world,pos,cell))return fault(source.pos(),source.index(),d,WiredNetwork.Status.INCOMPLETE);
             // A new certificate must also rule out a competing socket on every adjacent face.
             for(var direction:Direction.values())if(!LoadedWorld.loaded(world,pos.relative(direction)))

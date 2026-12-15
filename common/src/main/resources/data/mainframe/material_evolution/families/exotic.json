@@ -1,0 +1,7 @@
+{
+  "name": "Exotic",
+  "icon": "minecraft:ender_pearl",
+  "mining_work": 700,
+  "vram_mb": 1024,
+  "signature_mb": 4
+}

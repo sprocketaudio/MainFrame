@@ -2,15 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ESE",
+    " S ",
     "PAP",
-    "ESE"
+    " S "
   ],
   "key": {
     "A": "mainframe:antenna_element",
-    "E": "minecraft:ender_pearl",
     "P": "mainframe:advanced_integrated_circuit",
-    "S": "minecraft:shulker_shell"
+    "S": "mainframe:dimensional_resonator"
   },
   "result": {
     "id": "mainframe:quantum_antenna",

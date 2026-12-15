@@ -52,6 +52,11 @@ public final class StationClient {
         if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
             screen.refreshProduction(StationRoom.JSON.fromJson(packet.json(),ProductionView.class));
     }
+    static void migration(StationPacket.Migration packet){
+        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+            screen.migration(packet,StationRoom.JSON.fromJson(packet.json(),
+                    net.sprocketgames.mainframe.hardware.NotificationService.Upgrade.class));
+    }
     static void floppySlots(StationPacket.FloppySlots packet){
         if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
             screen.refreshFloppySlots(packet);

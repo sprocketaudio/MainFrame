@@ -160,7 +160,7 @@ public final class ChartPainter {
     private static String tickValue(StarterRule.Input input,long value,int space){
         String full=input.format(value);var font=Minecraft.getInstance().font;
         if(font.width(full)<=space)return full;
-        double scaled=input.percentage()?value/100d:value;
+        double scaled=value/(double)input.sampleDivisor();
         String[] suffix={"","k","M","G","T","P","E"};int unit=0;
         while(Math.abs(scaled)>=1000 && unit<suffix.length-1){scaled/=1000;unit++;}
         String reduced=String.format(Locale.ROOT,"%.2f",scaled).replaceAll("\\.?0+$","")+suffix[unit]+(input.percentage()?"%":"");
@@ -215,8 +215,18 @@ public final class ChartPainter {
         for(var line:chart.series())seriesCount[line.right()?1:0]++;
         int readySeries=Math.min(chart.series().size(),frame.series().size());
         for(int i=0;i<readySeries;i++){
-            var series=chart.series().get(i);int a=series.right()?1:0;labels[a]=series;
-            for(var b:frame.series().get(i))if(b.count()>0){low[a]=Math.min(low[a],b.min());high[a]=Math.max(high[a],b.max());}
+            var series=chart.series().get(i);int a=series.right()?1:0;
+            if(labels[a]==null || !labels[a].key().input().circuitTemperature())labels[a]=series;
+        }
+        // Whole-degree hardware and tenths-degree coolant series can share a Celsius axis.
+        for(int i=0;i<readySeries;i++){
+            var series=chart.series().get(i);int a=series.right()?1:0;
+            var axis=labels[a].key().input();
+            boolean scale=axis.circuitTemperature() && !series.key().input().circuitTemperature();
+            for(var b:frame.series().get(i))if(b.count()>0){
+                low[a]=Math.min(low[a],scale?axis.sampleUnits(b.min()):b.min());
+                high[a]=Math.max(high[a],scale?axis.sampleUnits(b.max()):b.max());
+            }
         }
         if(!chart.series().isEmpty() && high[0]<low[0] && high[1]<low[1]){
             boolean pending=readySeries<chart.series().size() || frame.series().stream().anyMatch(List::isEmpty);
@@ -227,7 +237,8 @@ public final class ChartPainter {
         }
         for(int a=0;a<2;a++)if(labels[a]!=null){
             var cfg=a==0?chart.left():chart.right();
-            if(!cfg.automatic()){low[a]=cfg.low();high[a]=cfg.high();}
+            var axis=labels[a].key().input();
+            if(!cfg.automatic()){low[a]=axis.sampleUnits(cfg.low());high[a]=axis.sampleUnits(cfg.high());}
             else if(labels[a].key().input().percentage() && high[a]>=low[a]){low[a]=Math.min(0,low[a]);high[a]=Math.max(10000,high[a]);}
             if(high[a]<low[a])continue;
             if(cfg.automatic() && chart.style()==PlotStyle.BAR){
@@ -255,9 +266,10 @@ public final class ChartPainter {
                     p.text(font.plainSubstrByWidth(input.format(low[a]),pad-3),labelX,bottom-8,axisInk);
                 }
             }
-            if(cfg.threshold()!=null && cfg.threshold()>=low[a] && cfg.threshold()<=high[a]){
-                int yy=bottom-level(cfg.threshold(),low[a],high[a],height);
-                if(axes)p.text(Minecraft.getInstance().font.plainSubstrByWidth((cfg.label().isBlank()?"":cfg.label()+" ")+labels[a].key().input().format(cfg.threshold()),width-6),left+3,Math.clamp(yy-9,y,Math.max(y,bottom-9)),axisInk);
+            long threshold=cfg.threshold()==null?0:axis.sampleUnits(cfg.threshold());
+            if(cfg.threshold()!=null && threshold>=low[a] && threshold<=high[a]){
+                int yy=bottom-level(threshold,low[a],high[a],height);
+                if(axes)p.text(Minecraft.getInstance().font.plainSubstrByWidth((cfg.label().isBlank()?"":cfg.label()+" ")+axis.format(threshold),width-6),left+3,Math.clamp(yy-9,y,Math.max(y,bottom-9)),axisInk);
                 for(int xx=left;xx<right;xx+=6)p.rect(xx,yy,Math.min(3,right-xx),1,axisInk);
             }
         }
@@ -274,6 +286,8 @@ public final class ChartPainter {
         }
         for(int i=0;i<readySeries;i++){
             var s=chart.series().get(i);int a=s.right()?1:0;
+            var axis=labels[a].key().input();
+            boolean scale=axis.circuitTemperature() && !s.key().input().circuitTemperature();
             int lastX=-1,lastY=0;
             Bucket previous=null;
             var readings=frame.series().get(i);
@@ -284,8 +298,9 @@ public final class ChartPainter {
                 int endX=left+bucketBoundary(b.end(),frame.from(),span,width+1);
                 int sample=left+(int)(Math.clamp(b.sampleAt()-frame.from(),0,span-1)*(width+1)/span);
                 sample=xx<endX?Math.clamp(sample,xx,endX-1):Math.min(right,xx);
-                int max=bottom-level(b.max(),low[a],high[a],height),min=bottom-level(b.min(),low[a],high[a],height);
-                int mean=bottom-level(Math.round(b.mean()),low[a],high[a],height);
+                int max=bottom-level(scale?axis.sampleUnits(b.max()):b.max(),low[a],high[a],height);
+                int min=bottom-level(scale?axis.sampleUnits(b.min()):b.min(),low[a],high[a],height);
+                int mean=bottom-level(Math.round(b.mean()*(scale?axis.sampleDivisor():1)),low[a],high[a],height);
                 int zero=bottom-level(0,low[a],high[a],height);
                 if(chart.style()!=PlotStyle.BAR && s.showMinMax() && min>max)
                     p.rect(sample,max,1,min-max+1,rangeColour(s.color()));

@@ -37,6 +37,7 @@ final class DriveMounts {
             space.computeIfAbsent(available, k -> new LinkedHashSet<>()).add(disk);
             free.put(disk, available);
         }
+        if (item==null) return;
         if (disk.signatures().count(item) > 0) {
             sources.computeIfAbsent(item, k -> new LinkedHashSet<>()).add(disk);
         } else {
@@ -137,7 +138,7 @@ final class DriveMounts {
     }
     private void attach(ServerLevel world,HardwareSurvey.Pos p,List<DriveEntity> mounts){
         var pos=new BlockPos(p.x(),p.y(),p.z());
-        if(!AccessPolicy.allowed(world,pos,cpu.ownerId()))return;
+        if(!AccessPolicy.automationAllowed(world,pos,cpu.ownerId()))return;
         var chunk=LoadedWorld.chunk(world,pos);
         if(chunk==null)return;
         var entity=chunk.getBlockEntity(pos);
@@ -151,11 +152,11 @@ final class DriveMounts {
         var disk=mount;var pos=disk.getBlockPos();
         var attached=users.get(disk);
         return attached!=null && attached.size()==1 && disk.allows(cpu.ownerId()) && disk.allows(actor)
-                && AccessPolicy.allowed(world,pos,cpu.ownerId()) && AccessPolicy.allowed(world,pos,actor)
+                && AccessPolicy.automationAllowed(world,pos,cpu.ownerId()) && AccessPolicy.allowed(world,pos,actor)
                 && LoadedWorld.blockEntity(world,pos)==disk;
     }
     private boolean access(UUID actor) {
-        return !drives.isEmpty() && cpu.formation()!=null && AccessPolicy.teammate(cpu.ownerId(),actor)
+        return !drives.isEmpty() && cpu.formation()!=null && AccessPolicy.canUse(cpu.ownerId(),actor)
                 && CpuLifecycle.structureAllowed(cpu,cpu.ownerId()) && CpuLifecycle.structureAllowed(cpu,actor);
     }
     List<DriveEntity> mounted(UUID actor){

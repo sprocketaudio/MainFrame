@@ -36,6 +36,7 @@ final class CableAvoidance {
             var points = lead.route();
             int count = points.isEmpty() ? PatchShape.SEGMENTS : points.size() - 1;
             for (int i = 0; i < count; i++) {
+                if (lead.path()!=null && lead.path().tray.hidden(i)) continue;
                 if (++visited > MAX_SEGMENTS) return null;
                 var a = points.isEmpty() ? PatchShape.point(lead,i) : points.get(i);
                 var b = points.isEmpty() ? PatchShape.point(lead,i+1) : points.get(i+1);

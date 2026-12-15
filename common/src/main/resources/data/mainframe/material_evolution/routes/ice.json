@@ -1,0 +1,18 @@
+{
+  "output": "minecraft:ice",
+  "unlock": {"type":"known"},
+  "signature_mb": 2,
+  "synthesis_work": 210,
+  "simulation": {
+    "family": "mainframe:family/hydric",
+    "family_signatures": 2,
+    "attachments": [
+      "thermal_regulator",
+      "compression_unit"
+    ],
+    "calibration": "none",
+    "cpu_work": 180,
+    "gpu_work": 2400,
+    "yield": 8
+  }
+}

@@ -26,7 +26,10 @@
       "mainframe:motherboard_tile",
       "mainframe:network_switch",
       "mainframe:reagent_injector",
-      "mainframe:resource_interface"
+      "mainframe:resource_interface",
+      "mainframe:actuator",
+      "mainframe:configuration_floppy",
+      "mainframe:sensor"
     ]
   }
 }

@@ -1,7 +1,7 @@
 # x y z  stage  block  [block properties]
-0 0 0  COOLING  reservoir_input facing=west
-1 0 0  COOLING  reservoir_glass
-2 0 0  COOLING  reservoir_supply facing=east
-0 0 1  COOLING  coolant_reservoir
-1 0 1  COOLING  reservoir_output facing=south
-2 0 1  COOLING  reservoir_return facing=east
+0 0 0 VESSELS+FITTINGS reservoir_input facing=west
+0 0 1 VESSELS+FITTINGS coolant_reservoir
+1 0 0 VESSELS+FITTINGS reservoir_glass level=16
+1 0 1 VESSELS+FITTINGS coolant_reservoir
+2 0 0 FITTINGS reservoir_supply facing=east
+2 0 1 FITTINGS reservoir_return facing=east

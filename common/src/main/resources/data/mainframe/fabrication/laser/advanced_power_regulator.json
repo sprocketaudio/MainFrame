@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 3200,
+  "min_mips": 40,
+  "ingredients": [
+    {
+      "item": "mainframe:power_regulator",
+      "count": 2
+    },
+    {
+      "item": "mainframe:advanced_integrated_circuit",
+      "count": 1
+    },
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "mainframe:advanced_power_regulator",
+    "count": 1
+  }
+}

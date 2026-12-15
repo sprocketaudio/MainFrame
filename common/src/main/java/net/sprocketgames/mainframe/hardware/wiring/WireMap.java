@@ -7,7 +7,7 @@ import net.minecraft.core.Direction;
 
 /** Persistent physical wire inventory with per-chunk and per-port indexes. */
 final class WireMap {
-    private static final int FORMAT = 7;
+    private static final int FORMAT = 9;
     record Cell(BlockPos pos, CableRoutes.Domain domain, int color, UUID owner, String host,boolean paid) {}
     record Port(BlockPos pos,int index) {
         static final int FACE_COUNT=6, FRONT=FACE_COUNT+16, POWER=FRONT+16, COUNT=POWER+24;
@@ -51,6 +51,7 @@ final class WireMap {
     private final Map<Port,Binding> bindings=new HashMap<>();
     private final Map<Lead,Long> installedLeads = new HashMap<>();
     private final Map<BlockPos,Set<Lead>> occupied=new HashMap<>();
+    private final Map<BlockPos,List<WireView.Span>> bundles=new HashMap<>();
     private final Map<Port,Lead> ports = new HashMap<>();
     private final Map<Long,Set<Cell>> cellsByChunk = new HashMap<>();
     private final Map<Long,Set<Lead>> leadsByChunk = new HashMap<>();
@@ -109,6 +110,9 @@ final class WireMap {
         mappedPorts.computeIfPresent(b.port.pos,(pos,count)->count==1?null:count-1);
         changed(b.port.pos); return true;
     }
+    List<WireView.Span> bundle(BlockPos pos){
+        return bundles.computeIfAbsent(pos,p->TrayBundle.build(p,leadsAt(p)));
+    }
     Set<Lead> leadsAt(BlockPos pos) {return occupied.getOrDefault(pos,Set.of());}
     Lead at(Port p) { return ports.get(p); }
     Lead attachedLead(BlockPos pos,CableRoutes.Domain domain) {
@@ -153,6 +157,7 @@ final class WireMap {
         indexLead(l,false); changed(l.start.pos); changed(l.end.pos); return true;
     }
     private void indexLead(Lead l,boolean add) {
+        if(l.path!=null)l.path.openings.keySet().forEach(bundles::remove);
         var chunks=new HashSet<Long>();
         for(var pos:PatchShape.cells(l)) {
             if(chunks.add(chunk(pos)))index(leadsByChunk,chunk(pos),l,add);
@@ -184,6 +189,10 @@ final class WireMap {
                     if(l.path!=null){
                         out.writeShort(l.route().size());
                         for(var point:l.route())CableDraft.writePoint(out,point);
+                        out.writeShort(l.path.guides.size());
+                        for(var entry:l.path.guides.entrySet()){
+                            out.writeLong(entry.getKey().asLong());out.writeInt(entry.getValue());
+                        }
                     }
                 }
                 proofs.write(out);
@@ -245,7 +254,17 @@ final class WireMap {
                     if(CableGeometry.length(points)>kind.range+(kind.patch()?3:.000001)
                             || points.getFirst().distanceToSqr(a.pos().getCenter())>2
                             || points.getLast().distanceToSqr(b.pos().getCenter())>2)throw new IOException("Invalid cable length or endpoints");
-                    lead=new Lead(a,b,lead.domain,lead.owner,lead.paid,lead.startAnchor,lead.endAnchor,new CablePath(kind,points,a.pos(),b.pos()));
+                    var guides=new HashMap<BlockPos,Integer>();
+                    int mounts=version>=8?in.readUnsignedShort():0;
+                    if(mounts>count || kind.patch() && mounts!=0)throw new IOException("Invalid cable fittings");
+                    for(int j=0;j<mounts;j++){
+                        var pos=BlockPos.of(in.readLong());int code=version>=9?in.readInt():in.readUnsignedByte();
+                        if(code<1 || code>6 && (version<9 || code>>>ClipGrid.SITES<1 || code>>>ClipGrid.SITES>6
+                                || (code&ClipGrid.MASK)==0 || Integer.bitCount(code&ClipGrid.MASK)>ClipGrid.MAX) || guides.put(pos,code)!=null)throw new IOException("Invalid cable fitting");
+                    }
+                    var path=new CablePath(kind,points,a.pos(),b.pos(),guides);
+                    if(!path.cells.containsAll(guides.keySet()))throw new IOException("Fitting outside route");
+                    lead=new Lead(a,b,lead.domain,lead.owner,lead.paid,lead.startAnchor,lead.endAnchor,path);
                 }else if(!PatchShape.inRange(saved) && !PatchShape.inRange(lead))throw new IOException("Invalid patch lead reach");
                 if(!map.add(lead))throw new IOException("Duplicate cable connection");
             }

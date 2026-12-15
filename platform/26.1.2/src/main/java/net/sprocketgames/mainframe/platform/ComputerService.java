@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.platform;
 
+import net.sprocketgames.mainframe.hardware.InstrumentTargets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,6 +19,7 @@ import net.sprocketgames.mainframe.hardware.HardwareBlocks;
 import net.sprocketgames.mainframe.runtime.ControlEndpoint;
 import net.sprocketgames.mainframe.runtime.BasicComputerSync;
 import net.sprocketgames.mainframe.runtime.AeStock;
+import net.sprocketgames.mainframe.runtime.LoadedWorld;
 import net.sprocketgames.mainframe.runtime.StarterNetwork;
 import net.sprocketgames.mainframe.runtime.WiredNetwork;
 
@@ -55,11 +57,17 @@ final class ComputerService {
             var head = queue.firstEntry();
             if (head.getValue() > event.getServer().getTickCount()) break;
             var device = queue.pollFirstEntry().getKey();
-            if (!device.isRemoved() && device.controller.enabled && device.getLevel() instanceof ServerLevel level
-                    && level.hasChunkAt(device.getBlockPos()) && level.getBlockEntity(device.getBlockPos()) == device) {
+            if (device.isRemoved() || !device.controller.enabled || !(device.getLevel() instanceof ServerLevel level)) continue;
+            // A ticket can return before chunk teardown, with no second onLoad to restart the rule.
+            // Keep the normal retry interval until removal, without loading the chunk or holding a signal.
+            var chunk = LoadedWorld.chunk(level,device.getBlockPos());
+            if (chunk == null) {
+                fail(device,4);
+            } else {
+                if (chunk.getBlockEntity(device.getBlockPos()) != device) continue;
                 cycle(device,level);
-                schedule(device);
             }
+            schedule(device);
         }
     }
 
@@ -129,11 +137,12 @@ final class ComputerService {
         var result = cpu.controller.evaluate(reading,now);
         if(result==StarterRule.Result.UNAVAILABLE){release(cpu);return;}
         if (cpu.previousOutput != actuator || cpu.routedOutput!=network.linked()) release(cpu);
-        int strength=cpu.controller.signal(result);
+        int strength=cpu.controller.signal(result,actuator);
         boolean delivered=network.linked()
                 ? net.sprocketgames.mainframe.runtime.AdvancedNetwork.starterCommand(cpu,cpu.controller.actuator,actor,strength,cpu.controller.keepState && result==StarterRule.Result.OFF)
                 : actuator.controlSignal(actor,cpu.deviceId(),strength);
         if (!delivered) { fail(cpu,5); return; }
+        if(!network.linked())net.sprocketgames.mainframe.hardware.MainframeMilestones.award(level,actor,net.sprocketgames.mainframe.hardware.MainframeMilestones.LOOK_NO_HANDS);
         cpu.controller.delivered(strength);
         cpu.previousOutput = actuator;
         cpu.routedOutput=network.linked();
@@ -141,12 +150,10 @@ final class ComputerService {
     static StarterRule.Reading sample(ServerLevel level, BlockPos target, Direction face, BlockPos sensor,
             StarterRule.Input input, UUID actor,long now,String resource,net.sprocketgames.mainframe.runtime.InventorySample inventorySample,int range) {
         if (!level.hasChunkAt(target) || level.isEmptyBlock(target)) return StarterRule.Reading.missing();
-        if(level.getBlockState(target).is(Mainframe.INTERFACE.get()) && (input==StarterRule.Input.ITEM_COUNT
-                || input==StarterRule.Input.STORED_FE || input==StarterRule.Input.FE_CAPACITY || input==StarterRule.Input.FE_PERCENT || input.fluid() || input.chemical()))return StarterRule.Reading.missing();
+        if(InstrumentTargets.managed(level.getBlockState(target)))return StarterRule.Reading.missing();
+        if(level.getBlockState(target).is(Mainframe.INTERFACE.get()))return net.sprocketgames.mainframe.runtime.PortProbe.read(level,target,actor,input);
         return switch(input) {
             case STORED_FE, FE_CAPACITY, FE_PERCENT -> {
-                if (level.getBlockEntity(target) instanceof net.sprocketgames.mainframe.hardware.power.PowerNode power && power.reportsStorage(actor))
-                    yield power.readStorage(actor,input,now);
                 var cell=level.getCapability(Capabilities.Energy.BLOCK,target,face);
                 yield cell==null?StarterRule.Reading.missing():StarterRule.Reading.storage(input,cell.getAmountAsLong(),cell.getCapacityAsLong(),now);
             }
@@ -173,12 +180,19 @@ final class ComputerService {
                 }
                 yield StarterRule.Reading.storage(input,total,capacity,now);
             }
-            case COOLANT_VOLUME, COOLANT_CAPACITY, COOLANT_FILL, COOLANT_TEMPERATURE, COOLANT_CIRCULATION, COOLANT_HEAT ->
+            case PORT_TEMPERATURE, PORT_CIRCULATION, COOLANT_VOLUME, COOLANT_CAPACITY, COOLANT_FILL, COOLANT_TEMPERATURE, COOLANT_CIRCULATION, COOLANT_HEAT, COOLANT_STEAM,
+                    STEAM_PROGRESS, CONDENSATION_PROGRESS, PHASE_TRANSITION ->
                     net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.read(level,target,actor,input);
-            case CPU_TEMPERATURE, CPU_WORK, CPU_FREE_RULES, CPU_SUPPLY, CPU_BACKUP_DRAW, CPU_FREE_STORAGE, CPU_FREE_ADDRESSES ->
-                    net.sprocketgames.mainframe.hardware.CpuMeasurements.read(level,target,actor,input);
+            case CELL_GENERATION, CELL_HOT, CELL_COLD, CELL_DELTA, CELL_EFFICIENCY, CELL_EXTRACTED, CELL_REJECTED,
+                    THERMAL_GENERATION, COMBUSTION_HEAT,
+                    CHAMBER_TEMPERATURE, CHAMBER_INLET, CHAMBER_OUTLET, COMBUSTION_FIRED, FUEL_AVAILABLE, FUEL_REMAINING,
+                    THERMAL_ENABLED,
+                    FEED_WATER, FEED_ROOM, STEAM_PRODUCTION, FEED_ACTIVE,
+                    THERMAL_HOT, THERMAL_COLD, THERMAL_DELTA, THERMAL_EFFICIENCY, THERMAL_EXTRACTED, THERMAL_REJECTED,
+                    THERMAL_DELIVERY, ACTIVE_CELLS, ARRAY_STORAGE,
+                    BANK_TEMPERATURE, BANK_RECEIVED, BANK_RETURNED, BANK_REJECTION ->
+                    net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.read(level,target,actor,input);
             case AE2_MONITOR_ITEMS -> AeStock.read(level,target,face,actor,now);
-            case ITEM_FLOW, FLUID_FLOW, ENERGY_FLOW -> net.sprocketgames.mainframe.runtime.PortProbe.read(level,target,actor,input);
             case PLAYER_NEARBY -> net.sprocketgames.mainframe.runtime.PeripheralSettings.samplePlayers(level,sensor,range,now);
             case REDSTONE_INPUT -> StarterRule.Reading.of(level.getSignal(target,face.getOpposite()),now);
             case ITEM_COUNT -> {

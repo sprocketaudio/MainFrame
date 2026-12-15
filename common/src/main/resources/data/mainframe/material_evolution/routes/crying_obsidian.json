@@ -1,0 +1,19 @@
+{
+  "output": "minecraft:crying_obsidian",
+  "unlock": {"type":"known"},
+  "signature_mb": 8,
+  "synthesis_work": 1270,
+  "simulation": {
+    "family": "mainframe:family/exotic",
+    "family_signatures": 4,
+    "attachments": [
+      "compression_unit",
+      "field_modulator",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 420,
+    "gpu_work": 9600,
+    "yield": 3
+  }
+}

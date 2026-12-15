@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/resonance_controller",
+  "textures": {
+    "resonance": "mainframe:block/attachment_resonance_lit"
+  }
+}

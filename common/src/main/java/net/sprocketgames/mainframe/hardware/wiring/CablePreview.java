@@ -95,6 +95,7 @@ final class CablePreview {
             if (world != null && surveyOwner != null) CableTerrain.forget(world,surveyOwner);
             surveyOwner = null;
             CableRemotePreview.clear();
+            WirePicture.levelChanged(mc.level);
             world = mc.level;
             clear();
             feedbackUntil = 0;
@@ -121,7 +122,7 @@ final class CablePreview {
         var destination = state == null ? null : Wiring.targetPort(state,hit,kind.domain);
         boolean socket = state != null && (CableRoutes.endpoint(state,CableRoutes.Domain.NETWORK)
                 || CableRoutes.endpoint(state,CableRoutes.Domain.DISPLAY) || PowerSockets.endpoint(state));
-        var surface = hit != null && !socket && !kind.patch() ? CableGeometry.pin(hit,kind) : null;
+        var surface = hit != null && !socket && !kind.patch() ? GuidedRoute.target(world,hit,draft,kind,mc.player.getOffhandItem()) : null;
         if (draft != null) {
             CableTerrain.observe(world,mc.player,draft);
             surveyOwner = mc.player.getUUID();
@@ -160,7 +161,7 @@ final class CablePreview {
         else {
             int blocks = (int)Math.ceil(view.plan().length());
             hint = destination != null ? message("connect",use,state.getBlock().getName(),blocks,kind.range)
-                    : message("pin_bend",use,Math.max(0,kind.range-blocks));
+                    : message(GuidedRoute.tray(surface)?"pin_tray":GuidedRoute.guided(surface)?"pin_clip":"pin_bend",use,Math.max(0,kind.range-blocks));
             if (!mc.player.getAbilities().instabuild) {
                 int needed = kind.itemsFor(view.plan().length());
                 var cost = message(needed==1?"one_cable_needed":"cables_needed",needed);

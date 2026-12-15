@@ -45,6 +45,12 @@ public final class WireRenderer {
                     mc.getWindow().getGuiScaledHeight()-65,0xff8be7c4,true);
             return;
         }
+        var pipe=WirePicture.pipeHint();
+        if(pipe!=null){
+            g.text(mc.font,pipe,(mc.getWindow().getGuiScaledWidth()-mc.font.width(pipe))/2,
+                    mc.getWindow().getGuiScaledHeight()-89,0xff8be7c4,true);
+            return;
+        }
         var target=WirePicture.target();
         if(target==null)return;
         if(target.trace()!=null){
@@ -80,7 +86,7 @@ public final class WireRenderer {
     }
     @SubscribeEvent static void draw(SubmitCustomGeometryEvent event) {
         var camera=event.getLevelRenderState().cameraRenderState.pos;
-        var meshes=WirePicture.surfaces(camera);
+        var meshes=WirePicture.surfaces(camera,event.getLevelRenderState().cameraRenderState.cullFrustum);
         if(!meshes.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),RenderTypes.debugQuads(),
                 (pose,buffer)->{
                     for(var mesh:meshes)for(var face:mesh){
@@ -98,7 +104,10 @@ public final class WireRenderer {
                 lines.addAll(WirePicture.obstruction());
                 lines.addAll(DeviceMarker.lines());
                 for(var edge:net.sprocketgames.mainframe.hardware.BoardOverlay.lines())lines.add(new WirePicture.Segment(edge.start(),edge.end(),edge.color()));
-            }else lines.addAll(WirePicture.jackOutline());
+            }else {
+                lines.addAll(WirePicture.jackOutline());
+                lines.addAll(WirePicture.clipOutline());
+            }
             if(lines.isEmpty())continue;
             if(!lines.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),hidden?OVERLAY:RenderTypes.lines(),
                     (pose,buffer)->lines.forEach(s->line(pose,buffer,s.start().subtract(camera),s.end().subtract(camera),s.color())));

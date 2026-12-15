@@ -1,5 +1,8 @@
 package net.sprocketgames.mainframe.core;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.function.ToIntBiFunction;
 
@@ -10,21 +13,46 @@ public final class PowerFanout {
     private PowerFanout() {}
 
     public static <T> int send(T root,int offer,long tick,Outlets<T> outlets,ToIntBiFunction<T,Integer> sink){
-        return send(root,offer,tick,outlets,sink,new HashSet<>(),0);
+        if(offer<=0)return 0;
+        var live=new ArrayList<T>();
+        collect(root,outlets,new HashSet<>(),0,live);
+        // Rotate over connected outlets, including those behind another distributor.
+        // Only the indivisible remainder depends on outlet order.
+        int count=live.size(), left=offer;
+        if(count>1)Collections.rotate(live,-Math.floorMod(tick,count));
+        while(count>0 && left>0){
+            int share=Math.max(1,left/count), pending=0;
+            for(int i=0;i<count && left>0;i++){
+                T end=live.get(i);
+                int accepted=Math.clamp(sink.applyAsInt(end,share),0,share);
+                left-=accepted;
+                // A full or low-demand recipient leaves its unused share to the rest.
+                if(accepted==share)live.set(pending++,end);
+            }
+            count=pending;
+        }
+        return offer-left;
     }
 
-    private static <T> int send(T root,int offer,long tick,Outlets<T> outlets,
-                                ToIntBiFunction<T,Integer> sink,HashSet<T> visited,int depth){
-        if(offer<=0 || depth>=32 || visited.size()>=256 || !visited.add(root))return 0;
-        int used=0;
-        for(int i=0;i<4 && used<offer;i++){
-            var edge=outlets.at(root,Math.floorMod(tick+depth+i,4));
+    // Legacy FE simulations leave the recipient unchanged. Count only the additional
+    // capacity it can accept when a second share is offered in the same simulation.
+    public static <T> ToIntBiFunction<T,Integer> simulated(ToIntBiFunction<T,Integer> probe){
+        var totals=new HashMap<T,Integer>();
+        return (end,share)->{
+            int previous=totals.getOrDefault(end,0);
+            int accepted=Math.clamp(probe.applyAsInt(end,previous+share),previous,previous+share);
+            totals.put(end,accepted);
+            return accepted-previous;
+        };
+    }
+
+    private static <T> void collect(T root,Outlets<T> outlets,HashSet<T> visited,int depth,ArrayList<T> live){
+        if(depth>=32 || visited.size()>=256 || !visited.add(root))return;
+        for(int i=0;i<4;i++){
+            var edge=outlets.at(root,i);
             if(edge==null)continue;
-            int remaining=offer-used;
-            int accepted=edge.distributor?send(edge.destination,remaining,tick,outlets,sink,visited,depth+1)
-                    :sink.applyAsInt(edge.destination,remaining);
-            used+=Math.clamp(accepted,0,remaining);
+            if(edge.distributor)collect(edge.destination,outlets,visited,depth+1,live);
+            else live.add(edge.destination);
         }
-        return used;
     }
 }

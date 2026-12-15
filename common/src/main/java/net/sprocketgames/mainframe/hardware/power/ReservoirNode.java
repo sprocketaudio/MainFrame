@@ -12,7 +12,8 @@ import net.sprocketgames.mainframe.runtime.*;
 abstract class ReservoirNode extends BlockEntity {
     UUID owner;
     int stored, index;
-    double energy,conversionLoss;
+    double energy,charge;
+    boolean steam;
     long failedEpoch=Long.MIN_VALUE;
     ReservoirNetwork.Group formed;
     ReservoirNode(BlockPos p, BlockState s){super(PowerRegistration.RESERVOIR.get(),p,s);}
@@ -22,7 +23,7 @@ abstract class ReservoirNode extends BlockEntity {
         return formed==null ? ReservoirNetwork.form(this,w) : formed;
     }
     ReservoirNetwork.Group port(Direction face){
-        if(face==null || face!=getBlockState().getValue(BlockStateProperties.FACING))return null;
+        if(face==null || role()!=ReservoirBlock.Role.INPUT || face!=getBlockState().getValue(BlockStateProperties.FACING))return null;
         var g=group();
         return g!=null && g.permitted() ? g : null;
     }
@@ -31,11 +32,13 @@ abstract class ReservoirNode extends BlockEntity {
         if(formed==null)return;
         var tank=formed.tank;
         int count=formed.members.size();
-        conversionLoss=formed.conversionLoss/count;
         stored=tank.volume()/count+(index<tank.volume()%count?1:0);
-        energy=tank.volume()==0?0:tank.energy()*((double)stored/tank.volume());
+        double share=tank.volume()==0?0:(double)stored/tank.volume();
+        steam=stored>0 && tank.fluid().steam();
+        energy=tank.energy()*share;
+        charge=tank.charge()*share;
     }
-    @Override public void onLoad(){super.onLoad();ReservoirNetwork.schedule(this);}
-    @Override public void setRemoved(){ReservoirNetwork.invalidate(this);super.setRemoved();}
-    @Override public void onChunkUnloaded(){ReservoirNetwork.invalidate(this);super.onChunkUnloaded();}
+    @Override public void onLoad(){super.onLoad();ReservoirNetwork.supply(this,true);ReservoirNetwork.schedule(this);}
+    @Override public void setRemoved(){ReservoirNetwork.supply(this,false);ReservoirNetwork.invalidate(this);super.setRemoved();}
+    @Override public void onChunkUnloaded(){ReservoirNetwork.supply(this,false);ReservoirNetwork.invalidate(this);super.onChunkUnloaded();}
 }

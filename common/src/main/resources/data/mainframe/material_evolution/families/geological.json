@@ -1,0 +1,7 @@
+{
+  "name": "Geological",
+  "icon": "minecraft:stone",
+  "mining_work": 120,
+  "vram_mb": 256,
+  "signature_mb": 1
+}

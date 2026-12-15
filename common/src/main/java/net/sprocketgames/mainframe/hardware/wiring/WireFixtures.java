@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware.wiring;
 
+import net.sprocketgames.mainframe.hardware.ModelShapes;
+import net.sprocketgames.mainframe.hardware.FloorPlacement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -22,10 +24,10 @@ public final class WireFixtures {
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b) { b.add(BlockStateProperties.FACING);
             net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(p->b.add(p)); }
         @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-            return PortGeometry.place(defaultBlockState().setValue(BlockStateProperties.FACING,ctx.getClickedFace()),ctx);
+            return PortGeometry.place(defaultBlockState().setValue(BlockStateProperties.FACING,FloorPlacement.mounted(ctx)),ctx);
         }
         @Override protected VoxelShape getShape(BlockState s, BlockGetter world, BlockPos pos, CollisionContext c) {
-            return PortGeometry.plate(s);
+            return ModelShapes.of(s);
         }
     }
 }

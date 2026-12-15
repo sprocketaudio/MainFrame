@@ -52,6 +52,21 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     private ProgramBook programs = new ProgramBook();
     private byte[] unrecognized;
     private static final HistoryLog NO_DRIVE=HistoryLog.unavailable();
+    private static final com.google.gson.Gson MONITORING=new com.google.gson.Gson();
+    public final net.sprocketgames.mainframe.core.FaultTracker faults=new net.sprocketgames.mainframe.core.FaultTracker(this::setChanged);
+    protected final byte[] faultBytes(){
+        return MONITORING.toJson(faults.save()).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+    protected final void restoreFaults(byte[] data){
+        if(data.length==0)return;
+        try{
+            faults.restore(MONITORING.fromJson(new String(data,java.nio.charset.StandardCharsets.UTF_8),
+                    net.sprocketgames.mainframe.core.FaultTracker.Saved.class));
+        }catch(RuntimeException bad){
+            faults.restore(null);
+            com.mojang.logging.LogUtils.getLogger().warn("Invalid computer monitoring data",bad);
+        }
+    }
     MiningService mining=new MiningService();
     protected final byte[] miningBytes(){return mining.save();}
     protected final void restoreMining(byte[] bytes){mining.load(bytes);}
@@ -74,12 +89,14 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     }
     void installConfiguration(ProgramBook book,ControlRoomLibrary library,HistoryLog schedule,MiningService settings,
                               int layout,int orientation,java.util.Set<String> paths) {
+        settings.retainWorldState(mining);
         programs=book;unrecognized=null;controlRoom.replaceWith(library);mining=settings;
         mounts.installSchedule(schedule);restoreGuide(layout,orientation);
         bindingPaths.addAll(paths);
         setChanged();
     }
     public final UUID computerId() { return id; }
+    public final int upgradeIssueCount(){return mining.upgradeNotes().size();}
     @Override public final UUID deviceId() { return id; }
     @Override public final AddressBook addressBook() { return addresses; }
     @Override public final DeviceLinks links() {return links;}
@@ -137,6 +154,7 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     }
 
     public final void placed(UUID placer) {
+        faults.restore(null);
         if(level instanceof ServerLevel)CpuLifecycle.remove(this);
         id = UUID.randomUUID();
         net.sprocketgames.mainframe.runtime.WirelessBridges.unloaded(this);
@@ -153,6 +171,7 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     final void setFormation(HardwareSurvey.Result result) { formation = result; mounts.formation(result); AssemblyIdentity.discover(this,result); }
     @Override public void onLoad() {
         super.onLoad();
+        if(getLevel() instanceof net.minecraft.server.level.ServerLevel)MiningCatalogue.upgradeWhenReady(this);
         loadBridge();
         if(level instanceof ServerLevel && (NetworkHardware.kind(getBlockState().getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.ROUTER
                 || NetworkHardware.kind(getBlockState().getBlock())==net.sprocketgames.mainframe.runtime.WiredNetwork.Node.BRIDGE))

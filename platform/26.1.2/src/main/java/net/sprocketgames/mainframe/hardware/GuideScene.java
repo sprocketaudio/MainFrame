@@ -56,6 +56,11 @@ public final class GuideScene extends PictureInPictureRenderer<GuideScene.Scene>
     @SubscribeEvent static void setup(net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent event){
         event.register(Scene.class,GuideScene::new);
     }
+    private static BlockModelRenderState model(net.minecraft.world.level.block.state.BlockState state){
+        var result=new BlockModelRenderState();
+        Minecraft.getInstance().getBlockModelResolver().update(result,state,CONTEXT);
+        return result;
+    }
     static void render(BoardGuide guide,GuiGraphicsExtractor graphics){
         var cells=new ArrayList<Cell>();
         var fluids=new ArrayList<BlockPos>();
@@ -65,11 +70,9 @@ public final class GuideScene extends PictureInPictureRenderer<GuideScene.Scene>
                 fluids.add(cell.pos());
                 continue;
             }
-            var model=models.computeIfAbsent(guide.states.get(cell.pos()),state->{
-                var result=new BlockModelRenderState();
-                Minecraft.getInstance().getBlockModelResolver().update(result,state,CONTEXT);return result;
-            });
-            cells.add(new Cell(cell.pos(),model));
+            cells.add(new Cell(cell.pos(),models.computeIfAbsent(guide.states.get(cell.pos()),GuideScene::model)));
+            var flow=guide.flows.get(cell.pos());
+            if(flow!=null)cells.add(new Cell(cell.pos(),models.computeIfAbsent(flow,GuideScene::model)));
         }
         var pose=new Matrix3x2f(graphics.pose());
         var clip=graphics.peekScissorStack();

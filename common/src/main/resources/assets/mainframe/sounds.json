@@ -1,0 +1,92 @@
+{
+  "machinery.boiler": {
+    "subtitle": "subtitles.mainframe.machinery.boiler",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/boiler",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "machinery.steam_release": {
+    "subtitle": "subtitles.mainframe.machinery.steam_release",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/steam_release",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "machinery.array": {
+    "subtitle": "subtitles.mainframe.machinery.array",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/array",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "machinery.computer": {
+    "subtitle": "subtitles.mainframe.machinery.computer",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/computer",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "machinery.press": {
+    "subtitle": "subtitles.mainframe.machinery.press",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/press",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machinery.compression": {
+    "subtitle": "subtitles.mainframe.machinery.compression",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/compression",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machinery.extractor": {
+    "subtitle": "subtitles.mainframe.machinery.extractor",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/extractor",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machinery.furnace": {
+    "subtitle": "subtitles.mainframe.machinery.furnace",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/furnace",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machinery.laser": {
+    "subtitle": "subtitles.mainframe.machinery.laser",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/laser",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "machinery.synthesiser": {
+    "subtitle": "subtitles.mainframe.machinery.synthesiser",
+    "sounds": [
+      {
+        "name": "mainframe:machinery/synthesiser",
+        "attenuation_distance": 10
+      }
+    ]
+  }
+}

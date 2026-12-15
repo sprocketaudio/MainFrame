@@ -5,6 +5,7 @@
  4 1  4  CPU              hardware_connector
  3 2  3  CPU              cpu_control
  4 2  3  CPU              processor
+ 4 3  3  COOLING          cooling_fin facing=up
  3 2  4  CPU              hardware_casing
  4 2  4  CPU              hardware_casing
  6 1  3  GRAPHICS         hardware_casing
@@ -14,15 +15,13 @@
  7 1  3  GRAPHICS         graphics_capacity
  7 1  4  GRAPHICS         graphics_controller
  7 1  5  GRAPHICS         graphics_output
- 0 1  2  MEMORY           hardware_connector
- 1 1  2  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=0,v_minus=0,v_plus=1
- 1 1  3  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=1,v_plus=1
- 0 1  3  MEMORY           ram
- 0 1  4  MEMORY           ram
- 1 1  4  MEMORY           circuit_trace facing=up,u_minus=0,u_plus=1,v_minus=1,v_plus=0
- 2 1  4  MEMORY           circuit_trace facing=up,u_minus=1,u_plus=2,v_minus=0,v_plus=0
- 0 1  5  MEMORY           ram
- 0 1  6  MEMORY           ram
+ 0 1  3  MEMORY           ram along_x=true
+ 1 1  3  MEMORY           hardware_connector
+ 2 1  3  MEMORY           circuit_trace facing=up,u_minus=2,u_plus=2,v_minus=0,v_plus=3
+ 2 1  4  STORAGE          circuit_trace facing=up,u_minus=0,u_plus=2,v_minus=3,v_plus=2
+ 2 1  5  STORAGE          hardware_connector
+ 2 1  6  STORAGE          drive_controller
+ 2 1  7  STORAGE          drive_platter
  4 1  5  NETWORK          circuit_trace facing=up,u_minus=0,u_plus=0,v_minus=2,v_plus=2
  4 1  6  NETWORK          hardware_connector
  5 1  6  NETWORK          network_controller

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mainframe:block/null_quartz_block"
+    }
+  }
+}

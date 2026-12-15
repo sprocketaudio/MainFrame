@@ -8,7 +8,7 @@
   ],
   "key": {
     "C": "minecraft:copper_block",
-    "G": "minecraft:gold_ingot",
+    "G": "mainframe:power_regulator",
     "P": "mainframe:conductive_plate",
     "Q": "mainframe:integrated_circuit",
     "R": "mainframe:battery_cell"

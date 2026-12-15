@@ -9,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -180,11 +181,14 @@ final class WireView {
         int tick=actor.tickCount+actor.getId();
         boolean edited=changed.remove(id);
         var hand=CableDraft.hand(actor);
-        if(hand!=null && !actor.isSpectator())CableTerrain.observe(actor.level(),actor,CableDraft.active(actor,actor.getItemInHand(hand)));
+        if(hand!=null && !actor.isSpectator())try(var access=AccessPolicy.interaction(actor)){
+            CableTerrain.observe(actor.level(),actor,CableDraft.active(actor,actor.getItemInHand(hand)));
+        }
         boolean inspect=!actor.isSpectator() && actor.getMainHandItem().is(WireRegistration.TOOL.get());
         boolean selecting=!actor.isSpectator() && cableContext(actor)!=0;
         if((inspect || selecting) && (edited || tick%2==0)){
-            var aim=aim(actor);
+            Aim aim;
+            try(var access=AccessPolicy.interaction(actor)){aim=aim(actor);}
             var previous=previousAim.put(id,aim);
             if(!aim.equals(previous) || tick%10==0)PacketDistributor.sendToPlayer(actor,aim);
         }else if(!inspect && !selecting)previousAim.remove(id);
@@ -232,7 +236,7 @@ final class WireView {
                     return new Aim(dimension,pos,context,"denied",0,port.index());
                 var data=NativeWireData.at(world);
                 String fault=data.fault();
-                if(fault==null)fault=Wiring.patchFree(world,data,port,state,domain)
+                if(fault==null)fault=Wiring.patchFree(world,data,port,state,domain,actor.getUUID())
                         && CableRoutes.assemblySocket(world,port,actor.getUUID())?"":"occupied";
                 int free=port.jack() && !port.power() && fault.isEmpty()?1<<port.jackIndex():0;
                 return new Aim(dimension,pos,context,fault,free,port.index());
@@ -285,7 +289,7 @@ final class WireView {
                 int slot=binding.slot();
                 if(slot<0 || slot>=total)continue;
                 occupied|=1<<slot;
-                if(data.cell(wall,domain,binding.color())==null && AccessPolicy.teammate(binding.owner(),actor.getUUID())){
+                if(data.cell(wall,domain,binding.color())==null && AccessPolicy.canUse(binding.owner(),actor.getUUID())){
                     pending|=1<<slot;
                     colours|=(long)binding.color()<<(4*slot);
                 }
@@ -306,13 +310,31 @@ final class WireView {
         }
         return true;
     }
-    private static boolean endpointVisible(ServerLevel world, BlockPos pos, UUID actor) {
-        return world.hasChunkAt(pos)?CableRoutes.permitted(world,pos,actor):AccessPolicy.passiveRouteAllowed(world,pos,actor);
+    // Exposed spans contain only physical geometry. Keep even their tangent samples in tracked chunks.
+    private static boolean visible(ServerLevel world, ServerPlayer viewer, Span span) {
+        var points=span.points();
+        if(points.getFirst().distanceToSqr(viewer.position())>48*48)return false;
+        int lastX=Integer.MIN_VALUE,lastZ=Integer.MIN_VALUE;
+        for(int i=-1;i<=points.size();i++){
+            var p=i<0?span.before():i==points.size()?span.after():points.get(i);
+            if(p==null)continue;
+            int x=Mth.floor(p.x)>>4,z=Mth.floor(p.z)>>4;
+            if(x==lastX && z==lastZ)continue;
+            long chunk=((long)z<<32)|Integer.toUnsignedLong(x);
+            if(!viewer.getChunkTrackingView().contains(x,z) || viewer.connection.chunkSender.isPending(chunk)
+                    || !world.hasChunk(x,z))return false;
+            lastX=x;lastZ=z;
+        }
+        return true;
     }
 
     static Snapshot snapshot(ServerPlayer actor){
-        ServerLevel world=(ServerLevel)actor.level(); var data=NativeWireData.at(world);
         boolean inspect=!actor.isSpectator() && actor.getMainHandItem().is(WireRegistration.TOOL.get());
+        if(!inspect)return snapshot(actor,false);
+        try(var access=AccessPolicy.interaction(actor)){return snapshot(actor,true);}
+    }
+    private static Snapshot snapshot(ServerPlayer actor,boolean inspect){
+        ServerLevel world=(ServerLevel)actor.level(); var data=NativeWireData.at(world);
         var at=actor.blockPosition(); var traces=new ArrayList<Trace>();var found=new LinkedHashSet<WireMap.Lead>();
         int cx=at.getX()>>4,cz=at.getZ()>>4;
         // Inspect nearby chunks before those at the edge of the view.
@@ -323,12 +345,12 @@ final class WireView {
             if(!inspect || traces.size()>=128 || checked>=512)continue;
             for(var c:data.cellsIn(cx+dx,cz+dz)) {
                 if(++checked>512 || traces.size()>=128)break;
-                if(c.pos().distSqr(at)>24*24 || !AccessPolicy.teammate(c.owner(),actor.getUUID()) || !AccessPolicy.allowed(world,c.pos(),actor.getUUID()))continue;
+                if(c.pos().distSqr(at)>24*24 || !AccessPolicy.canUse(c.owner(),actor.getUUID()) || !AccessPolicy.allowed(world,c.pos(),actor.getUUID()))continue;
                 int mask=0;
                 var taps=new ArrayList<Tap>();
                 for(var side:Direction.values()) {
                     var p=c.pos().relative(side);var neighbour=data.cell(p,c.domain(),c.color());
-                    if(neighbour!=null && AccessPolicy.teammate(neighbour.owner(),actor.getUUID()) && AccessPolicy.allowed(world,p,actor.getUUID()))mask|=1<<side.ordinal();
+                    if(neighbour!=null && AccessPolicy.canUse(neighbour.owner(),actor.getUUID()) && AccessPolicy.allowed(world,p,actor.getUUID()))mask|=1<<side.ordinal();
                 }
                 for(var tap:CableRoutes.taps(world,data,c.pos(),c.domain(),c.color())) {
                     var p=tap.pos();
@@ -345,21 +367,25 @@ final class WireView {
             }
         }
         var spans=new ArrayList<Span>();
-        var decisions=new HashMap<Long,Boolean>();
+        var openings=new LinkedHashSet<BlockPos>();
         int pointCount=0;
         for(var lead:found) {
-            if(!AccessPolicy.teammate(lead.owner(),actor.getUUID()))continue;
-            var start=lead.start().pos();var end=lead.end().pos();
-            if(!endpointVisible(world,start,actor.getUUID()) || !endpointVisible(world,end,actor.getUUID()))continue;
+            if(lead.path()!=null)for(var pos:lead.path().tray.exposedTrays())
+                if(pos.distSqr(at)<=16*16)openings.add(pos);
             if(lead.route().isEmpty() && !PatchShape.clear(world,lead))continue;
             var cable=CableSections.get(world,lead);
-            if(!cable.allowed(world,actor.getUUID(),decisions))continue;
             for(var section:cable.spans) {
-                var first=section.points().getFirst();
-                if(first.distanceToSqr(actor.position())>48*48 || !world.hasChunkAt(BlockPos.containing(first)))continue;
+                if(!visible(world,actor,section))continue;
                 if(spans.size()==MAX_SPANS || pointCount+section.points().size()>MAX_POINTS)break;
                 spans.add(section);pointCount+=section.points().size();
             }
+        }
+        // Spend only the remaining picture budget on close-up details inside open trays.
+        for(var pos:openings)for(var section:data.bundle(pos)){
+            if(spans.size()==MAX_SPANS || pointCount+section.points().size()>MAX_POINTS)break;
+            if(!visible(world,actor,section))continue;
+            spans.add(section);
+            pointCount+=section.points().size();
         }
         int toolState=inspect?Wiring.color(actor.getMainHandItem())+(Wiring.family(actor.getMainHandItem(),actor.getOffhandItem())==CableRoutes.Domain.DISPLAY?16:0):32;
         return new Snapshot(StationPlatform.dimension(world),toolState,List.copyOf(traces),List.copyOf(spans));

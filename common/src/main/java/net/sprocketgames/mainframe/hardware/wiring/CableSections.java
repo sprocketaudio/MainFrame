@@ -31,6 +31,15 @@ final class CableSections {
             chunks.putIfAbsent(key, p);
         }
         claimChunks = List.copyOf(chunks.values());
+        var pieces = new ArrayList<WireView.Span>();
+        var tray=lead.path()==null?TrayRouting.EMPTY:lead.path().tray;
+        var runs=tray.runs(path,true);
+        for(int i=0;i<runs.size();i++)
+            split(pieces,runs.get(i),kind,i==0?start:null,i==runs.size()-1?end:null);
+        spans = List.copyOf(pieces);
+    }
+
+    private static void split(List<WireView.Span> pieces,List<Vec3> path,CableKind kind,Direction start,Direction end){
         var points = new ArrayList<Vec3>();
         points.add(path.getFirst());
         // Split very long straight segments too, so their middles remain visible without their endpoints.
@@ -43,19 +52,18 @@ final class CableSections {
             for (int j = 1; j < steps; j++) points.add(from.lerp(to, j / (double)steps));
             points.add(to);
         }
-        var pieces = new ArrayList<WireView.Span>();
         int first = 0;
         double distance = 0;
         for (int i = 1; i < points.size(); i++) {
             distance += points.get(i-1).distanceTo(points.get(i));
             if (distance < SECTION_LENGTH && i-first+1 < POINTS_PER_SECTION && i+1 < points.size()) continue;
             pieces.add(new WireView.Span(kind, first == 0 ? start : null, i+1 == points.size() ? end : null,
-                    first == 0 ? null : points.get(first-1), i+1 == points.size() ? null : points.get(i+1),
+                    first == 0 ? (start==null?points.getFirst():null) : points.get(first-1),
+                    i+1 == points.size() ? (end==null?points.getLast():null) : points.get(i+1),
                     List.copyOf(points.subList(first,i+1))));
             first = i;
             distance = 0;
         }
-        spans = List.copyOf(pieces);
     }
 
     static CableSections get(ServerLevel level, WireMap.Lead lead) {
@@ -84,7 +92,7 @@ final class CableSections {
         }
         var startFace=PortGeometry.face(lead.start(),a);
         var endFace=PortGeometry.face(lead.end(),b);
-        if(!lead.route().isEmpty()){
+        if(!lead.route().isEmpty() && (lead.path()==null || lead.path().tray==TrayRouting.EMPTY)){
             path=socketApproach(level,lead.kind(),lead.start(),path,startFace);
             path=socketApproach(level,lead.kind(),lead.end(),path.reversed(),endFace).reversed();
         }

@@ -1,0 +1,33 @@
+{
+  "output": "minecraft:lapis_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 3,
+  "synthesis_work": 650,
+  "simulation": {
+    "family": "mainframe:family/crystalline",
+    "family_signatures": 3,
+    "attachments": [
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 240,
+    "gpu_work": 4900,
+    "yield": 4
+  },
+  "old_targets": [
+    "minecraft:lapis_ore"
+  ],
+  "old_stock": [
+    "minecraft:lapis_ore",
+    "minecraft:lapis_lazuli"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:lapis_lazuli",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

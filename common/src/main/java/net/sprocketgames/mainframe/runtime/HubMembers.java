@@ -18,7 +18,7 @@ public final class HubMembers {
     private static Group collect(CpuEntity hub,UUID actor) {
         List<ControlEndpoint> sensors=new ArrayList<>(),actuators=new ArrayList<>();
         if (!(hub.getLevel() instanceof ServerLevel level) || NetworkHardware.kind(hub.getBlockState().getBlock())!=WiredNetwork.Node.HUB
-                || !AccessPolicy.teammate(hub.ownerId(),actor) || !AccessPolicy.allowed(level,hub.getBlockPos(),actor))
+                || !AccessPolicy.canUse(hub.ownerId(),actor) || !AccessPolicy.allowed(level,hub.getBlockPos(),actor))
             return new Group(sensors,actuators,false);
         Set<BlockPos> used=new HashSet<>();
         for(int output=0;output<4;output++) {
@@ -33,7 +33,7 @@ public final class HubMembers {
                 if(node==WiredNetwork.Node.EMPTY)break;
                 if(!used.add(pos) || !AccessPolicy.allowed(level,pos,actor))return new Group(sensors,actuators,false);
                 if(node==WiredNetwork.Node.SENSOR || node==WiredNetwork.Node.ACTUATOR) {
-                    if(!(level.getBlockEntity(pos) instanceof ControlEndpoint endpoint) || !AccessPolicy.teammate(endpoint.ownerId(),actor))return new Group(sensors,actuators,false);
+                    if(!(level.getBlockEntity(pos) instanceof ControlEndpoint endpoint) || !AccessPolicy.canUse(endpoint.ownerId(),actor))return new Group(sensors,actuators,false);
                     (node==WiredNetwork.Node.SENSOR?sensors:actuators).add(endpoint);break;
                 }
                 if(node!=WiredNetwork.Node.CABLE)return new Group(sensors,actuators,false);
@@ -90,7 +90,7 @@ public final class HubMembers {
                     stored=Math.addExact(stored,r.stored());
                     capacity=Math.addExact(capacity,r.capacity());
                 } else value=switch(input) {
-                    case REDSTONE_INPUT, PLAYER_NEARBY, CPU_TEMPERATURE, COOLANT_TEMPERATURE, CREATE_RPM -> Math.max(value,r.value());
+                    case REDSTONE_INPUT, PLAYER_NEARBY, CPU_TEMPERATURE, COOLANT_TEMPERATURE, PHASE_TRANSITION, CREATE_RPM -> Math.max(value,r.value());
                     default -> Math.addExact(value,r.value());
                 };
             } catch(ArithmeticException overflow) {return StarterRule.Reading.missing();}

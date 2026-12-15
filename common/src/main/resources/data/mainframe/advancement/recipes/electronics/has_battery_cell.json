@@ -15,7 +15,8 @@
   "rewards": {
     "recipes": [
       "mainframe:backup_battery",
-      "mainframe:power_controller"
+      "mainframe:power_controller",
+      "mainframe:tablet"
     ]
   }
 }

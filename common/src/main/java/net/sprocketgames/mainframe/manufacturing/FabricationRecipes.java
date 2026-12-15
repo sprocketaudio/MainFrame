@@ -27,7 +27,7 @@ public final class FabricationRecipes {
                             .getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
         }
         public ItemStack result(){return NativeMachine.itemStack(output).copyWithCount(count);}
-        long batchTarget(long target){return Math.multiplyExact((target-1)/count+1,count);}
+        long batchTarget(long target){return net.sprocketgames.mainframe.core.ProductionWork.batchTarget(target,count);}
         String waiting(java.util.function.IntUnaryOperator compatibleCount,int outputRoom){
             for(int index=0;index<ingredients.size();index++)
                 if(compatibleCount.applyAsInt(index)<ingredients.get(index).count())return "Missing input";

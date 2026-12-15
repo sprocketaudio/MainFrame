@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "mainframe:basic_computer"
+    },
+    "title": {
+      "translate": "mainframe.advancement.hello_world"
+    },
+    "description": {
+      "translate": "mainframe.advancement.hello_world.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "mainframe:root",
+  "criteria": {
+    "achieved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

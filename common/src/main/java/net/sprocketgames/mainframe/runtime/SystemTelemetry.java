@@ -13,7 +13,7 @@ import net.sprocketgames.mainframe.hardware.power.*;
 import net.sprocketgames.mainframe.terminal.StationPlatform;
 import static net.sprocketgames.mainframe.core.StarterRule.Input.*;
 
-/** Read-only channels scoped to one computer. Their identities never enter the network address book. */
+/** Channels scoped to one computer. Their identities never enter the network address book. */
 public final class SystemTelemetry {
     private static final Set<Input> GRAPHICS=EnumSet.of(GPU_WORK,GPU_CAPACITY,GPU_UTILISATION,VRAM_USED,VRAM_CAPACITY,GPU_TEMPERATURE,GPU_THROTTLING);
     private static final Set<Input> PRODUCTION=EnumSet.of(MANUFACTURING_WORKING,MANUFACTURING_INPUT,MANUFACTURING_OUTPUT);
@@ -21,11 +21,20 @@ public final class SystemTelemetry {
     private static final Set<Input> BATTERY=EnumSet.of(STORED_FE,FE_CAPACITY,FE_PERCENT);
     private static final Set<Input> COOLING=EnumSet.of(COOLANT_CIRCULATION,COOLANT_TEMPERATURE,COOLANT_HEAT);
     private static final Set<Input> CARD_CHANNELS=EnumSet.copyOf(GRAPHICS);
-    private static final Set<Input> CPU_CHANNELS=EnumSet.of(CPU_WORK,CPU_UTILISATION,CPU_TEMPERATURE,COOLANT_CIRCULATION,COOLANT_TEMPERATURE,COOLANT_HEAT);
+    private static final Set<Input> CPU_CHANNELS=EnumSet.of(CPU_WORK,CPU_UTILISATION,CPU_TEMPERATURE,CPU_THROTTLING,COOLANT_CIRCULATION,COOLANT_TEMPERATURE,COOLANT_HEAT);
     private static final Set<Input> TOTALS=EnumSet.range(CPU_UTILISATION,MANUFACTURING_OUTPUT);
     private static final Set<Input> OTHER=EnumSet.of(RAM_USED,CPU_FREE_RULES,CPU_SUPPLY,CPU_BACKUP_DRAW,CPU_FREE_STORAGE,
             CPU_FREE_ADDRESSES,MINING_WORK,MINING_STORAGE);
-    static { CARD_CHANNELS.addAll(COOLING);TOTALS.addAll(EnumSet.range(CPU_TEMPERATURE,CPU_FREE_ADDRESSES));TOTALS.addAll(BATTERY);TOTALS.addAll(COOLING); }
+    static {
+        var counts=EnumSet.range(UNREAD_NOTIFICATIONS,ACTIVE_CRITICAL_FAULTS);
+        OTHER.addAll(counts);
+        TOTALS.addAll(counts);
+        TOTALS.add(CPU_THROTTLING);
+        CARD_CHANNELS.addAll(COOLING);
+        TOTALS.addAll(EnumSet.range(CPU_TEMPERATURE,CPU_FREE_ADDRESSES));
+        TOTALS.addAll(BATTERY);
+        TOTALS.addAll(COOLING);
+    }
     enum Kind { SYSTEM, CPU, CARD, BANK, DISK, POWER, MACHINE, OTHER }
     private final AdvancedNetwork network;
     private final CpuEntity cpu;
@@ -35,7 +44,10 @@ public final class SystemTelemetry {
 
     SystemTelemetry(AdvancedNetwork network,CpuEntity cpu){this.network=network;this.cpu=cpu;}
     private void refresh(){
-        if(formation==cpu.formation() && machines==network.machineIds())return;
+        if(formation==cpu.formation() && Objects.equals(machines,network.machineIds())){
+            machines=network.machineIds();
+            return;
+        }
         formation=cpu.formation();machines=network.machineIds();sources.clear();
         if(formation==null)return;
         add(Kind.SYSTEM,cpu.getBlockPos(),null);
@@ -49,8 +61,19 @@ public final class SystemTelemetry {
     }
     private static BlockPos block(Pos p){return new BlockPos(p.x(),p.y(),p.z());}
     private static Pos point(BlockPos p){return new Pos(p.getX(),p.getY(),p.getZ());}
+    private static String productionPath(UUID machine){return Kind.MACHINE+"/"+machine;}
+    UUID productionId(UUID machine){return cpu.bindingId(productionPath(machine));}
+    public static UUID productionId(UUID computer,UUID machine){
+        return net.sprocketgames.mainframe.hardware.ComputerConfiguration.bindingId(computer,productionPath(machine));
+    }
+    net.sprocketgames.mainframe.manufacturing.MachineEntity production(UUID id,UUID actor){
+        if(id==null || id.version()!=3)return null;
+        refresh();
+        var source=sources.get(id);
+        return source!=null && source.kind==Kind.MACHINE?network.machine(source.machineId,actor):null;
+    }
     private void add(Kind kind,BlockPos pos,UUID machine){
-        UUID id=cpu.bindingId(kind+"/"+(machine==null?pos.asLong():machine));
+        UUID id=machine==null?cpu.bindingId(kind+"/"+pos.asLong()):productionId(machine);
         sources.put(id,new Source(id,kind,pos,machine));
     }
     Source find(UUID id,UUID actor){
@@ -59,18 +82,18 @@ public final class SystemTelemetry {
         var source=sources.get(id);
         return source!=null && source.visible(actor)?source:null;
     }
-    List<AdvancedNetwork.Entry> entries(UUID actor,List<AdvancedNetwork.Entry> devices){
+    List<AdvancedNetwork.Entry> entries(UUID actor,List<AdvancedNetwork.Entry> devices,boolean routed){
         refresh();
         var result=new ArrayList<AdvancedNetwork.Entry>();
         if(!network.permits(actor) || !CpuLifecycle.structureAllowed(cpu,actor) || formation==null)return devices;
         for(var source:sources.values()){
             // Already-saved channels resolve SYSTEM by ID. New selections use the specific source.
-            if(source.kind==Kind.SYSTEM)continue;
+            if(source.kind==Kind.SYSTEM || source.kind==Kind.MACHINE && (routed || !devices.isEmpty()))continue;
             if(source.kind==Kind.OTHER)result.addAll(devices);
             if(!source.hardwareVisible(actor))continue;
             var machine=source.kind==Kind.MACHINE?network.machine(source.machineId,actor):null;
             result.add(new AdvancedNetwork.Entry(source.id,"system",machine==null?source.pos:machine.getBlockPos(),
-                    StationPlatform.dimension(machine==null?world():(ServerLevel)machine.getLevel()),0,false));
+                    StationPlatform.dimension(machine==null?world():(ServerLevel)machine.getLevel()),0,routed));
         }
         return result;
     }
@@ -80,6 +103,18 @@ public final class SystemTelemetry {
         private final Kind kind;
         private final BlockPos pos;
         private Source(UUID id,Kind kind,BlockPos pos,UUID machine){this.id=id;this.kind=kind;this.pos=pos;machineId=machine;}
+        boolean productionSource(){return kind==Kind.MACHINE;}
+        // A survey can recreate this adapter. The binding belongs to the computer,
+        // and the physical target must still be installed for every cached read.
+        CpuEntity host(){return cpu;}
+        Object target(UUID actor){
+            return switch(kind){
+                case MACHINE -> network.machine(machineId,actor);
+                case POWER, CARD, DISK -> LoadedWorld.blockEntity(world(),pos);
+                case BANK -> world().getBlockState(pos);
+                case CPU, SYSTEM, OTHER -> cpu;
+            };
+        }
         boolean visible(UUID actor){
             if(!network.permits(actor) || !CpuLifecycle.structureAllowed(cpu,actor))return false;
             return hardwareVisible(actor);
@@ -94,7 +129,7 @@ public final class SystemTelemetry {
             if(kind==Kind.OTHER)return net.minecraft.network.chat.Component.translatable("mainframe.station.telemetry_other").getString();
             if(kind==Kind.MACHINE){
                 var machine=network.machine(machineId,actor);
-                return machine==null?"":"System · "+machine.displayName(cpu);
+                return machine==null?"":machine.displayName(cpu);
             }
             if(kind==Kind.DISK){
                 return LoadedWorld.blockEntity(world(),pos) instanceof DriveEntity drive && drive.allows(actor)?"System · "+drive.displayName(cpu):"";
@@ -110,18 +145,31 @@ public final class SystemTelemetry {
         @Override public Set<Input> measurements(UUID actor){
             return switch(kind){
                 case SYSTEM->TOTALS;case OTHER->OTHER;case CPU->CPU_CHANNELS;case CARD->CARD_CHANNELS;case BANK->Set.of(RAM_CAPACITY);
-                case DISK->STORAGE;case POWER->BATTERY;case MACHINE->PRODUCTION;
+                case DISK->STORAGE;case POWER->BATTERY;case MACHINE->{
+                    var m=network.machine(machineId,actor);
+                    yield m==null?Set.of():m.measurements(actor);
+                }
             };
         }
         @Override public Reading readMeasurement(UUID actor,Input input){
-            if(!visible(actor) || !measurements(actor).contains(input))return Reading.missing();
+            return readMeasurement(actor,input,"");
+        }
+        @Override public Reading readMeasurement(UUID actor,Input input,String resource){
+            if(!visible(actor))return Reading.missing();
+            if(kind==Kind.MACHINE)return network.machine(machineId,actor).readMeasurement(actor,input,resource);
+            if(!measurements(actor).contains(input) || !resource.isEmpty())return Reading.missing();
             long now=world().getGameTime();
             if(kind==Kind.BANK)return Reading.of(formation.bankMemoryMb().get(point(pos)),now);
             if(kind==Kind.POWER)return LoadedWorld.blockEntity(world(),pos) instanceof PowerNode node?node.readStorage(actor,input,now):Reading.missing();
             if(PRODUCTION.contains(input)){
-                if(kind==Kind.MACHINE)return Reading.of(network.machine(machineId,actor).productionReading(input),now);
                 long total=0;
-                for(var id:machines){var m=network.machine(id,actor);if(m!=null)total+=m.productionReading(input);}
+                for(var id:machines){
+                    var m=network.machine(id,actor);
+                    if(m==null)continue;
+                    var reading=m.readMeasurement(actor,input);
+                    if(!reading.available())return Reading.missing();
+                    total+=reading.value();
+                }
                 return Reading.of(total,now);
             }
             if(input==MINING_WORK)return Reading.of(MiningService.performed(cpu,now),now);
@@ -133,7 +181,7 @@ public final class SystemTelemetry {
                     if(card==null || card.shape()==null || !card.shape().valid() || !card.permitted(actor))return Reading.missing();
                     var value=card.reading(cpu);
                     used+=value.used();capacity+=value.effective();rated+=value.rated();vram+=value.vram();reserved+=value.reservedMb();
-                    if(value.processors()>0)peak=Double.isNaN(peak)?value.hottest():Math.max(peak,value.hottest());
+                    if(value.hasCompute())peak=Double.isNaN(peak)?value.hottest():Math.max(peak,value.hottest());
                 }
                 return switch(input){
                     case GPU_WORK->Reading.of(used,now);case GPU_CAPACITY->Reading.of(capacity,now);
@@ -173,7 +221,7 @@ public final class SystemTelemetry {
                 return switch(input){
                     case COOLANT_CIRCULATION->Reading.of(cooling.flow(),now);
                     case COOLANT_HEAT->Reading.of(Math.round(1000*cooling.transferred()),now);
-                    default->cooling.flow()>0?Reading.of(Math.round(cooling.outlet()),now):Reading.missing();
+                    default->cooling.flow()>0?Reading.of(Math.round(cooling.outlet()*input.sampleDivisor()),now):Reading.missing();
                 };
             }
             return switch(input){

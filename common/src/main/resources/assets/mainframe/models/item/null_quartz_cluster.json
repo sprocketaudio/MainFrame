@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mainframe:block/null_quartz_cluster"
+  }
+}

@@ -1,6 +1,7 @@
 package net.sprocketgames.mainframe.hardware.wiring;
 
 import java.util.function.Function;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
@@ -13,6 +14,12 @@ public final class WireRegistration {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("mainframe");
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("mainframe");
     static final DeferredBlock<Block> DISPLAY_SOCKET=block("display_socket",p->new WireFixtures.Mounted(p));
+    static final DeferredBlock<Block> CLIP=block("cable_clip",CableFittings.Clip::new);
+    private static final DeferredRegister<BlockEntityType<?>> TYPES=DeferredRegister.create(
+            net.minecraft.core.registries.Registries.BLOCK_ENTITY_TYPE,"mainframe");
+    static final java.util.function.Supplier<BlockEntityType<NativeClips>> CLIPS=TYPES.register("cable_clip",
+            ()->new BlockEntityType<>(NativeClips::new,true,CLIP.get()));
+    static final DeferredBlock<Block> TRAY=block("cable_tray",CableFittings.Tray::new);
     static final DeferredBlock<Block> FIBRE=block("fibre_cable",FibreCable::new);
     static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> TOOL=ITEMS.registerSimpleItem("wiring_tool",p->p.stacksTo(1));
     static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> PATCH=ITEMS.registerSimpleItem("patch_lead");
@@ -38,10 +45,22 @@ public final class WireRegistration {
     }
     public static void install(IEventBus bus) {
         BLOCKS.register(bus);
+        TYPES.register(bus);
         ITEMS.addAlias(id("fibre_display_cable"),id("display_cable"));
         ITEMS.register(bus);
         Wiring.install();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.block.BreakBlockEvent e)->Wiring.observe(e));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                (net.neoforged.neoforge.event.level.block.BreakBlockEvent event)->{
+                    var state=event.getState();
+                    if(!event.isCanceled() && state.getBlock() instanceof CableFittings.Clip
+                            && state.getValue(CableFittings.Clip.COUNT)>1
+                            && event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player
+                            && event.getLevel() instanceof net.minecraft.server.level.ServerLevel world){
+                        event.setCanceled(true);
+                        Wiring.breakClip(player,world,event.getPos(),state);
+                    }
+                });
         WireView.install(bus);
         CancelCableDraft.install(bus);
     }

@@ -1,7 +1,6 @@
 package net.sprocketgames.mainframe.manufacturing;
 
 import java.util.*;
-import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.*;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +18,33 @@ public final class ManufacturingService {
         });
     }
 
+    public record Target(UUID machine,String key,String item,boolean available,boolean permitted){}
+    static Target target(MachineEntity m,UUID binding,String key,String item,boolean available){
+        return new Target(binding,key,item,available,!m.monitor.paused() && !m.monitor.recipePaused(key));
+    }
+    /** Only the open editor requests options. Never enumerate the recipe catalogue while executing a graph. */
+    public static void targets(MachineEntity m,UUID binding,UUID actor,Set<String> wanted,List<Target> result){
+        var host=AdvancedNetwork.manufacturingHost(m,actor);
+        if(host==null || host.cpu()==null || !m.canAct(actor))return;
+        var world=(ServerLevel)m.getLevel();
+        if(m.synthesiser!=null){
+            m.synthesiser.recipeTargets(world,host,binding,actor,wanted,result);
+            return;
+        }
+        var recipes=m.furnace?m.prepareFurnace(world):null;
+        var mode=m.furnace?RecoveryRecipes.assembly(m,actor).mode():"";
+        for(var job:m.settings.jobs){
+            if(job==null || job.primary!=null)continue;
+            var key=job.selection();
+            if(wanted!=null && !wanted.contains(key))continue;
+            if(m.furnace){
+                result.add(target(m,binding,key,key,!recipes.previewInput(world,key,mode).isEmpty()));
+            }else{
+                var recipe=FabricationRecipes.get(world,m.type(),key);
+                result.add(target(m,binding,key,recipe==null?"":recipe.output(),recipe!=null));
+            }
+        }
+    }
     private ManufacturingService() {}
     public static void clearRecipes(){FurnaceRecipes.clear();RecoveryRecipes.clear();FabricationRecipes.clear();displayNames.clear();catalogueRevision++;}
     public static int catalogueRevision(){return catalogueRevision;}
@@ -34,10 +60,11 @@ public final class ManufacturingService {
         String name=m.displayName(cpu);
         String status=m.connected()?m.host:"Disconnected";
         var states=m.productionStates();
-        String operation=!m.connected()?"disconnected":states.contains("Working")?"working":
+        String operation=!m.connected()?"disconnected":m.monitor.paused()?m.monitor.manualPause()?"manual_hold":"automation_paused":states.contains("Working")?"working":
                 states.stream().anyMatch(state->state.startsWith("Waiting") || state.equals("Output full") ||
                         state.equals("Missing input"))?"waiting":
-                states.isEmpty()?"no_recipes":states.equals(Set.of("Paused"))?"paused":"idle";
+                states.isEmpty()?"no_recipes":states.equals(Set.of("Paused"))?"paused":
+                states.contains("Recipe paused")?"recipe_paused":"idle";
         return new ProductionView.Machine(m.deviceId(),name,m.type(),m.getBlockPos().asLong(),
                 net.sprocketgames.mainframe.terminal.StationPlatform.dimension((ServerLevel)m.getLevel()),status,operation);
     }
@@ -55,27 +82,23 @@ public final class ManufacturingService {
         var id=detail.machine().id();
         var machine=local==null?remote(cpu,id,player.getUUID()):nearby(player,local);
         return machine!=null && machine.deviceId().equals(id)
-                ?MachineInventory.contents(machine,detail.jobs().stream().map(ProductionView.Job::id).toList(),player.getUUID()):List.of();
+                ?MachineInventory.contents(machine,detail.synthesis()!=null?detail.synthesis().rows().stream().map(ProductionView.SynthesisRow::id).toList():
+                        detail.jobs().stream().map(ProductionView.Job::id).toList(),player.getUUID()):List.of();
     }
     public static ProductionView.MachineDetail local(ServerPlayer p,BlockPos pos){
         var machine=nearby(p,pos);
-        return machine==null?null:detail(AdvancedNetwork.manufacturingHost(machine,p.getUUID()),machine);
+        return machine==null?null:detail(AdvancedNetwork.manufacturingHost(machine,p.getUUID()),machine,p.getUUID());
     }
-    public static ProductionView.MachineDetail view(CpuEntity cpu,ServerPlayer p,UUID id){return detail(cpu==null?null:AdvancedNetwork.forCpu(cpu),remote(cpu,id,p.getUUID()));}
-    public static java.util.function.ToLongFunction<String> signatureAvailability(CpuEntity cpu,ServerPlayer player,BlockPos local,UUID id){
-        var actor=player.getUUID();
-        var machine=local==null?remote(cpu,id,actor):nearby(player,local);
-        if(machine==null || machine.kind!=MachineKind.SYNTHESISER || !machine.deviceId().equals(id))return item->-1;
-        var host=AdvancedNetwork.manufacturingHost(machine,actor);
-        return MiningService.availableSignatures(host==null?null:host.cpu(),actor,machine.ownerId());
+    public static ProductionView.MachineDetail view(CpuEntity cpu,ServerPlayer p,UUID id){
+        return detail(cpu==null?null:AdvancedNetwork.forCpu(cpu),remote(cpu,id,p.getUUID()),p.getUUID());
     }
-    private static ProductionView.MachineDetail detail(AdvancedNetwork host,MachineEntity m){
+    private static ProductionView.MachineDetail detail(AdvancedNetwork host,MachineEntity m,UUID viewer){
         if(m==null)return null;
         var level=(ServerLevel)m.getLevel();
         var recipes=m.furnace?m.prepareFurnace(level):null;
         var assembly=m.furnace?RecoveryRecipes.assembly(m,m.ownerId()):null;
-        var jobs=m.settings.jobs.stream().filter(j->j!=null && j.primary==null).map(j->{
-            String item=j.id,input="",reagent=""; long goal=0;
+        var jobs=m.synthesiser!=null?List.<ProductionView.Job>of():m.settings.jobs.stream().filter(j->j!=null && j.primary==null).map(j->{
+            String item=j.id,input="",reagent="",mode=""; long goal=0;
             int batchInput=0,batchOutput=0,reagentCount=0;
             boolean sameProcess=true;
             int inputCount=j.input.getCount()+j.second.getCount()+j.third.getCount(),outputCount=j.output.getCount();
@@ -96,10 +119,11 @@ public final class ManufacturingService {
                     input=MachineEntity.item(ingredient);
                     var variant=recipes.match(level,item,ingredient);
                     if(variant!=null){
-                        var process=RecoveryRecipes.process(level,variant,ingredient,assembly);
+                        var process=RecoveryRecipes.process(level,variant,ingredient,assembly,reading);
                         if(process!=null){
                             if(!reading.input.isEmpty())goal=process.work();
-                            sameProcess=process.key().equals(reading.activeRecipe);
+                            sameProcess=process.matches(reading.activeRecipe);
+                            mode=process.mode();
                             batchInput=process.inputs();batchOutput=process.output().getCount();
                             reagent=process.reagent();reagentCount=process.amount();
                         }
@@ -117,20 +141,18 @@ public final class ManufacturingService {
                     ingredients=recipeIngredients(definition,j);
                     sameProcess=definition.fingerprint().equals(j.activeRecipe);
                 }
-            }else{
-                var resource=MiningService.resource(j.id);if(resource!=null)goal=resource.synthesisSteps();
             }
             return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
                     inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount,
-                    outputRate,ingredients,m.kind==MachineKind.SYNTHESISER
-                    ?MiningService.count(host==null?null:host.cpu(),m.ownerId(),j.id):0);
+                    outputRate,ingredients,0,mode);
         }).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();
         return new ProductionView.MachineDetail(summary(host==null?null:host.cpu(),m),jobs,faces,m.settings.cpuLimited,m.settings.cpuPercent,
                 host==null?-1:host.manufacturingCapacity(),m.settings.export,
                 assembly==null?"":assembly.mode(), assembly==null?List.of():attachments(level,m),
-                recipes==null?List.of():recipes.acceptedInputs(level,assembly.mode()));
+                recipes==null?List.of():recipes.acceptedInputs(level,assembly.mode()),
+                m.synthesiser==null?null:m.synthesiser.view(level,host,viewer));
     }
     private static List<String> attachments(ServerLevel level,MachineEntity machine){
         var pos=machine.getBlockPos();
@@ -138,20 +160,6 @@ public final class ManufacturingService {
         var names=new ArrayList<String>();
         MachineAttachment.modules(level,pos,actor).keySet().stream().sorted().map(Enum::name).forEach(names::add);
         return List.copyOf(names);
-    }
-    public static List<String> matchingOutputs(ServerLevel world,boolean furnace,String search){
-        var needle=search.toLowerCase(Locale.ROOT).strip();
-        Stream<String> matches;
-        if(furnace){
-            matches=FurnaceRecipes.at(world).outputs().entrySet().stream()
-                    .filter(entry->matchesItem(entry.getKey(),needle) || entry.getValue().stream().anyMatch(variant->
-                            variant.id().contains(needle) || variant.inputs().stream().anyMatch(input->matchesItem(input,needle))))
-                    .map(Map.Entry::getKey);
-        }else{
-            matches=MiningCatalogue.resources().values().stream().filter(r->r.available() && matchesItem(r.item(),needle))
-                    .map(MiningCatalogue.Resource::item);
-        }
-        return matches.toList();
     }
     private static boolean matchesItem(String item,String needle){return item.contains(needle) || itemName(item).contains(needle);}
     private static List<ProductionView.Ingredient> recipeIngredients(FabricationRecipes.Recipe recipe,MachineEntity.Job job){
@@ -179,6 +187,9 @@ public final class ManufacturingService {
         var machine=local==null?remote(cpu,id,p.getUUID()):nearby(p,local);
         if(machine==null || !machine.deviceId().equals(id))return false;
         if(op.equals("rename"))return machine.rename(value);
+        if(op.equals("attachment_input") && local==null)return false;
+        if(machine.synthesiser!=null && !Set.of("cpu_mode","cpu_percent","export","face","filter","unfilter").contains(op))
+            return machine.synthesiser.edit((ServerLevel)machine.getLevel(),p.getUUID(),key,op,value);
         var s=machine.settings;
         var recipes=machine.furnace?machine.prepareFurnace((ServerLevel)machine.getLevel()):null;
         var job=s.jobs.stream().filter(j->j!=null && j.primary==null && j.selection().equals(key)).findFirst().orElse(null);
@@ -189,10 +200,7 @@ public final class ManufacturingService {
                     if(machine.furnace || job!=null || s.jobs.stream().filter(j->j!=null && j.primary==null).count()>=NetworkConfig.MACHINE_RECIPES.get())return false;
                     if(machine.kind.fabrication()){
                         if(FabricationRecipes.get((ServerLevel)machine.getLevel(),machine.type(),key)==null)return false;
-                    }else{
-                        var resource=MiningService.resource(key);
-                        if(resource==null || !resource.available())return false;
-                    }
+                    }else return false;
                     int vacant=s.jobs.indexOf(null);var added=new MachineEntity.Job(key);
                     if(vacant<0){
                         if(s.jobs.size()>=256)return false;
@@ -211,7 +219,7 @@ public final class ManufacturingService {
                 case "export" -> {if(!value.equals("true") && !value.equals("false"))return false;s.export=Boolean.parseBoolean(value);}
                 case "face" -> {
                     var face=MachineEntity.Face.valueOf(key.toUpperCase(Locale.ROOT));var mode=MachineEntity.Mode.valueOf(value.toUpperCase(Locale.ROOT));
-                    if(!machine.kind.basic() && mode!=MachineEntity.Mode.OUTPUT && mode!=MachineEntity.Mode.DISABLED)return false;
+                    if(!machine.kind.hasInputs() && mode!=MachineEntity.Mode.OUTPUT && mode!=MachineEntity.Mode.DISABLED)return false;
                     s.modes.put(face,mode);
                 }
                 case "filter" -> {

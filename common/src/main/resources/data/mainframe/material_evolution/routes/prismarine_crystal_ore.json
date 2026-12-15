@@ -1,0 +1,27 @@
+{
+  "output": "mainframe:prismarine_crystal_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 930,
+  "simulation": {
+    "family": "mainframe:family/hydric",
+    "family_signatures": 4,
+    "attachments": [
+      "compression_unit",
+      "field_modulator"
+    ],
+    "calibration": "none",
+    "cpu_work": 300,
+    "gpu_work": 7200,
+    "yield": 4
+  },
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:prismarine_crystals",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

@@ -65,9 +65,11 @@ public final class Motherboard {
     private static void forget(UUID player) {selections.remove(player);jobs.remove(player);requests.remove(player);guidance.remove(player);}
     private static void msg(ServerPlayer p,String key,Object...args) {p.sendSystemMessage(Component.translatable("mainframe.board."+key,args));}
     private static boolean authorised(ServerPlayer player,ServerLevel level,BlockPos pos) {
-        return player.level()==level && level.hasChunkAt(pos) && AccessPolicy.allowed(level,pos,player.getUUID())
-                && HardwareBlocks.isControl(level.getBlockState(pos).getBlock())
-                && level.getBlockEntity(pos) instanceof CpuEntity cpu && AccessPolicy.teammate(cpu.ownerId(),player.getUUID());
+        try(var access=AccessPolicy.interaction(player)){
+            return player.level()==level && level.hasChunkAt(pos) && AccessPolicy.allowed(level,pos,player.getUUID())
+                    && HardwareBlocks.isControl(level.getBlockState(pos).getBlock())
+                    && level.getBlockEntity(pos) instanceof CpuEntity cpu && AccessPolicy.canUse(cpu.ownerId(),player.getUUID());
+        }
     }
     private static void use(PlayerInteractEvent.RightClickBlock e) {
         if(e.isCanceled() || e.getHand()!=InteractionHand.MAIN_HAND || e.getEntity().isSpectator() || e.getFace()==null)return;
@@ -98,7 +100,7 @@ public final class Motherboard {
                 || packet.action()!=BoardPacket.Action.OPEN && !player.getAbilities().mayBuild
                 || player.distanceToSqr(packet.anchor().getCenter())>64 || !authorised(player,world,packet.anchor())
                 || packet.layout()>=BoardLayout.values().length || !BoardLayout.values()[packet.layout()].wholeComputer()
-                || packet.stage()>BoardLayout.Stage.values().length)return;
+                || packet.stage()>BoardLayout.Stage.COMMUNICATIONS.ordinal()+1)return;
         long now=world.getGameTime();
         if(Objects.equals(requests.put(player.getUUID(),now),now))return;
         var cpu=(CpuEntity)world.getBlockEntity(packet.anchor()); var layout=BoardLayout.values()[packet.layout()];
@@ -136,8 +138,10 @@ public final class Motherboard {
         var area=guidedArea(watch.world(),watch.anchor(),layout,watch.orientation());
         int x=Math.min(area.first().getX(),area.last().getX()),z=Math.min(area.first().getZ(),area.last().getZ());
         int maxX=Math.max(area.first().getX(),area.last().getX()),maxZ=Math.max(area.first().getZ(),area.last().getZ());
-        for(int cx=x>>4;cx<=maxX>>4;cx++)for(int cz=z>>4;cz<=maxZ>>4;cz++){
-            if(!AccessPolicy.allowed(watch.world(),new BlockPos(Math.max(x,cx<<4),watch.anchor().getY(),Math.max(z,cz<<4)),player.getUUID()))return false;
+        try(var access=AccessPolicy.interaction(player)){
+            for(int cx=x>>4;cx<=maxX>>4;cx++)for(int cz=z>>4;cz<=maxZ>>4;cz++){
+                if(!AccessPolicy.allowed(watch.world(),new BlockPos(Math.max(x,cx<<4),watch.anchor().getY(),Math.max(z,cz<<4)),player.getUUID()))return false;
+            }
         }
         return true;
     }

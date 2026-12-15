@@ -1,27 +1,760 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "mainframe:block/reservoir_input"
+  "multipart": [
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down"
+      }
     },
-    "facing=east": {
-      "model": "mainframe:block/reservoir_input",
-      "y": 90
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down",
+        "y": 90
+      }
     },
-    "facing=south": {
-      "model": "mainframe:block/reservoir_input",
-      "y": 180
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down",
+        "y": 180
+      }
     },
-    "facing=west": {
-      "model": "mainframe:block/reservoir_input",
-      "y": 270
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_down",
+        "y": 270
+      }
     },
-    "facing=up": {
-      "model": "mainframe:block/reservoir_input",
-      "x": 270
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up"
+      }
     },
-    "facing=down": {
-      "model": "mainframe:block/reservoir_input",
-      "x": 90
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_band_up",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_0"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_2"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "down": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_3"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "down": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "down": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "down": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_0_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_0"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_2"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false",
+        "down": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_3"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false",
+        "down": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false",
+        "down": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false",
+        "down": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_1_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_0"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_2"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "up": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_3"
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "up": "false",
+        "east": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "up": "false",
+        "south": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/tank_edge_2_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_reservoir_face",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_reservoir_face",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_reservoir_face"
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_reservoir_face",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_reservoir_face",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/coolant_reservoir_face",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "mainframe:block/reservoir_input_socket",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "mainframe:block/reservoir_input_socket",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "mainframe:block/reservoir_input_socket"
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "mainframe:block/reservoir_input_socket",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "mainframe:block/reservoir_input_socket",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "mainframe:block/reservoir_input_socket",
+        "y": 90
+      }
     }
-  }
+  ]
 }

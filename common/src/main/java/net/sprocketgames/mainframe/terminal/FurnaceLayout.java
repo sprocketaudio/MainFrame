@@ -36,7 +36,9 @@ record FurnaceLayout(int width,int height,int divider,int inventoryX,int invento
     int guidanceWidth(){return Math.max(0,inventoryX-19);}
     int settingsWidth(int preferred){return Math.min(preferred,Math.max(1,width-inventoryX-GRID_WIDTH-15));}
     Bounds intake(int inputCenter){
-        return new Bounds(inputCenter-CELL/2,intakeTop()+(intakeHeight()-CELL)/2,CELL,CELL);
+        // Horizontal table scrolling must leave room for the intake label and placement hint.
+        int center=Math.clamp(inputCenter,100,width-100);
+        return new Bounds(center-CELL/2,intakeTop()+(intakeHeight()-CELL)/2,CELL,CELL);
     }
     Bounds slot(int index){
         int column=index%9;

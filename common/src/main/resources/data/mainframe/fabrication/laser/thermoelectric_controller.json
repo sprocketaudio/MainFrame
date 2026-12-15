@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 3200,
+  "min_mips": 40,
+  "ingredients": [
+    {
+      "item": "mainframe:hardware_casing",
+      "count": 2
+    },
+    {
+      "item": "mainframe:power_regulator",
+      "count": 1
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:thermoelectric_controller",
+    "count": 1
+  }
+}

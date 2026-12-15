@@ -9,6 +9,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 final class ProductionCatalogueClient {
     @SubscribeEvent
     static void disconnected(ClientPlayerNetworkEvent.LoggingOut event){
+        MaterialRouteSync.clearClient();
         ProductionCatalogue.clearClient();
     }
 }

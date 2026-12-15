@@ -7,16 +7,22 @@ import java.util.Locale;
 import net.sprocketgames.mainframe.hardware.MiningCatalogue;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.sprocketgames.mainframe.core.MaterialDataStorage.Kind;
+import net.sprocketgames.mainframe.core.MaterialDataStorage.Signature;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
 import net.sprocketgames.mainframe.hardware.MiningService;
+import net.sprocketgames.mainframe.manufacturing.MachineKind;
 import net.sprocketgames.mainframe.manufacturing.ManufacturingService;
 
 /** Viewer-owned pagination and selection. All mutations resolve the authorised device again. */
 final class ProductionSession {
     UUID machine, selectedPlatter;
+    UUID materialPlatter;
+    Signature materialSelection;
+    boolean materials;
+    int materialOffset;
     int miningOffset, platterOffset, machinesOffset, miningChoiceOffset, recipeOffset;
     String miningSearch, recipeSearch;
     String targetSort=""; boolean targetDescending;
@@ -25,12 +31,6 @@ final class ProductionSession {
     private List<String> matchingSignatures=List.of();
     private Map<String,MiningCatalogue.Resource> signatureCatalogue;
     private String signatureQuery;
-    private List<String> matchingRecipes=List.of();
-    private String cachedSearch;
-    private int cachedRevision;
-    private boolean cachedFurnace;
-    private java.util.Map<?,?> cachedMiningCatalogue;
-
     String handle(CpuEntity cpu, ServerPlayer player, BlockPos local, StationPacket.Edit packet) {
         if(packet.program().length>2048)return "invalid";
         ProductionView.Command c;
@@ -40,9 +40,29 @@ final class ProductionSession {
                 c.id().length()>256 || c.value().length()>256 || packet.page()<0)return "invalid";
         String section=c.section(), op=c.action();
         int page=packet.page();
-        if(page>4095 && !Set.of("recipes","platters").contains(section))return "invalid";
+        if(page>4095 && !Set.of("recipes","platters","materials","mining").contains(section))return "invalid";
         var subject=packet.target();
         if(local!=null && !(section.equals("jobs") || section.equals("recipes")))return "invalid";
+        if(section.equals("materials")){
+            if(op.equals("close")){materials=false;materialSelection=null;return "";}
+            if(op.equals("page")){
+                try{
+                    materialSelection=c.id().isEmpty()?null:new Signature(Kind.valueOf(c.value()),c.id());
+                }catch(IllegalArgumentException invalid){return "invalid";}
+                materials=true;materialOffset=page;
+                materialPlatter=StationPacket.EMPTY.equals(subject)?null:subject;
+                return "";
+            }
+            if(!materials || materialPlatter==null || !materialPlatter.equals(subject) || !Set.of("move","delete").contains(op))return "invalid";
+            try{
+                var parts=c.value().split(",",-1);
+                var signature=new Signature(Kind.valueOf(parts[0]),c.id());
+                int quantity=Integer.parseInt(parts[1]);
+                if(quantity<0 || !net.sprocketgames.mainframe.hardware.MaterialData.edit(cpu,player.getUUID(),subject,
+                        op.equals("move")?UUID.fromString(parts[2]):null,signature,quantity))return "production_refused";
+                return "";
+            }catch(IllegalArgumentException | IndexOutOfBoundsException invalid){return "invalid";}
+        }
         if(op.equals("page")){
             switch(section){
                 case "mining" -> {miningOffset=page;miningSort=c.id();miningDescending=c.value().equals("desc");inspectedTarget="";}
@@ -71,10 +91,10 @@ final class ProductionSession {
         boolean applied=switch(section){
             case "platters" -> (op.equals("clear") || net.sprocketgames.mainframe.core.StorageUsage.Assignment.byId(op)!=null) &&
                     MiningService.partition(cpu,player.getUUID(),subject,op);
-            case "mining" -> Set.of("add","enabled","priority","card","cap","remove").contains(op) &&
+            case "mining" -> Set.of("enabled","priority","card","cap","stock").contains(op) &&
                     MiningService.edit(cpu,player.getUUID(),c.id(),op,c.value());
             case "jobs" -> machine!=null && machine.equals(subject) &&
-                    Set.of("add","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter").contains(op) &&
+                    Set.of("add","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter","module","attachment_input","synthesis_card","stock","card").contains(op) &&
                     ManufacturingService.edit(cpu,player,machine,local,c.id(),op,c.value());
             default -> false;
         };
@@ -97,14 +117,18 @@ final class ProductionSession {
         var detail=!manufacturing || machine==null?null:local!=null?ManufacturingService.local(player,local):
                 ManufacturingService.view(cpu,player,machine);
         if(detail!=null && !detail.machine().id().equals(machine))detail=null;
-        boolean synthesis=detail!=null && detail.machine().type().equals("material_synthesiser");
+        var platterPage=storage?MiningService.platters(cpu,actor,platterOffset,selectedPlatter):null;
+        if(platterPage!=null && materials)platterPage=new ProductionView.PlatterPage(platterPage.rows(),platterPage.start(),
+                platterPage.total(),platterPage.selected(),platterPage.storage(),
+                net.sprocketgames.mainframe.hardware.MaterialData.view(cpu,actor,materialPlatter,materialOffset,materialSelection));
         return new ProductionView(mining?MiningService.view(cpu,actor,miningOffset,miningSort,miningDescending,inspectedTarget):null,
-                storage?MiningService.platters(cpu,actor,platterOffset,selectedPlatter):null,
+                platterPage,
                 directory,detail,
                 choices && mining && miningSearch!=null?signatureChoices(cpu,actor):null,
-                (choices || synthesis) && detail!=null && !detail.machine().type().equals("induction_furnace")
-                        && !detail.machine().type().equals("mineral_extractor") && recipeSearch!=null
-                        ?recipeChoices(player,local,detail,cpu):null,
+                choices && recipeSearch!=null && detail!=null
+                        && MachineKind.isFabrication(detail.machine().type())
+                        ?ManufacturingService.fabricationChoices((net.minecraft.server.level.ServerLevel)player.level(),
+                                detail.machine().type(),recipeSearch,recipeOffset):null,
                 local!=null);
     }
     private ProductionView.Choices signatureChoices(CpuEntity cpu,UUID actor){
@@ -121,46 +145,23 @@ final class ProductionSession {
             case "vram" -> java.util.Comparator.comparingInt(id->catalogue.get(id).vramMb());
             case "difficulty" -> java.util.Comparator.comparingInt(id->catalogue.get(id).miningDifficulty());
             case "signature_size" -> java.util.Comparator.comparingInt(id->catalogue.get(id).signatureSizeMb());
-            default -> java.util.Comparator.naturalOrder();
+            default -> net.sprocketgames.mainframe.hardware.MaterialCatalogue::compareFamilies;
         };
-        ids.sort(targetDescending?order.reversed():order);
+        ids.sort((targetDescending?order.reversed():order).thenComparing(net.sprocketgames.mainframe.hardware.MaterialCatalogue::compareFamilies));
         int start=Math.min(miningChoiceOffset,ids.size()), end=Math.min(start+ProductionView.Choices.LIMIT,ids.size());
         int available=MiningService.largestCardVram(cpu,actor);
-        var rows=ids.subList(start,end).stream().map(id->{var r=catalogue.get(id);return new ProductionView.Choice(id,id,"",0,0,List.of(),r.vramMb(),r.miningDifficulty(),r.signatureSizeMb(),available);}).toList();
+        var rows=ids.subList(start,end).stream().map(id->{
+            var r=catalogue.get(id);
+            var family=net.sprocketgames.mainframe.hardware.MaterialCatalogue.families().get(id);
+            return new ProductionView.Choice(id,family.icon(),family.name(),0,0,List.of(),
+                    r.vramMb(),r.miningDifficulty(),r.signatureSizeMb(),available);
+        }).toList();
         return new ProductionView.Choices(miningSearch,start,ids.size(),rows);
-    }
-    private static ProductionView.Choices unconfiguredChoices(String query,int offset,List<String> matches,Predicate<String> configured){
-        return choices(query,offset,matches.stream().filter(configured.negate()).toList());
     }
     private static ProductionView.Choices choices(String query,int offset,List<String> matches){
         int from=Math.min(offset,matches.size());
         int to=from+Math.min(ProductionView.Choices.LIMIT,matches.size()-from);
         var rows=matches.subList(from,to).stream().map(id->new ProductionView.Choice(id,id,"")).toList();
         return new ProductionView.Choices(query,from,matches.size(),rows);
-    }
-    private ProductionView.Choices recipeChoices(ServerPlayer player,BlockPos local,ProductionView.MachineDetail detail,CpuEntity cpu){
-        var world=(net.minecraft.server.level.ServerLevel)player.level();
-        if(net.sprocketgames.mainframe.manufacturing.MachineKind.isFabrication(detail.machine().type()))
-            return ManufacturingService.fabricationChoices(world,detail.machine().type(),recipeSearch,recipeOffset);
-        boolean furnace=detail.machine().type().equals("induction_furnace");
-        int revision=ManufacturingService.catalogueRevision();
-        var mining=MiningCatalogue.resources();
-        if(!recipeSearch.equals(cachedSearch) || cachedFurnace!=furnace || cachedRevision!=revision ||
-                !furnace && cachedMiningCatalogue!=mining){
-            matchingRecipes=ManufacturingService.matchingOutputs(world,furnace,recipeSearch);
-            cachedSearch=recipeSearch;
-            cachedFurnace=furnace;
-            cachedRevision=revision;
-            cachedMiningCatalogue=mining;
-        }
-        var configured=new java.util.HashSet<String>();
-        for(var job:detail.jobs())configured.add(job.item());
-        var availability=furnace?null:ManufacturingService.signatureAvailability(cpu,player,local,detail.machine().id());
-        var choices=unconfiguredChoices(recipeSearch,recipeOffset,matchingRecipes,id->configured.contains(id)
-                || !furnace && mining.get(id).legacy() && !MiningService.has(cpu,player.getUUID(),id));
-        if(availability==null)return choices;
-        var rows=choices.rows().stream().map(choice->new ProductionView.Choice(choice.id(),choice.item(),choice.input(),
-                0,0,List.of(),0,0,0,0,availability.applyAsLong(choice.item()))).toList();
-        return new ProductionView.Choices(choices.query(),choices.start(),choices.total(),rows);
     }
 }

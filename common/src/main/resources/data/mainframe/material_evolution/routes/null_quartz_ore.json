@@ -1,0 +1,27 @@
+{
+  "output": "mainframe:null_quartz_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 8,
+  "synthesis_work": 2950,
+  "simulation": {
+    "family": "mainframe:family/exotic",
+    "family_signatures": 5,
+    "attachments": [
+      "compression_unit",
+      "field_modulator",
+      "dimensional_transposer"
+    ],
+    "calibration": "end",
+    "cpu_work": 420,
+    "gpu_work": 14800,
+    "yield": 2
+  },
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "mainframe:null_quartz",
+    "modes": [
+      "standard",
+      "precision"
+    ]
+  }
+}

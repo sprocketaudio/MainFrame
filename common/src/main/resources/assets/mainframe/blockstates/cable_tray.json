@@ -1,0 +1,221 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "mainframe:block/cable_tray_frame"
+      }
+    },
+    {
+      "when": {
+        "north": "0|3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_0"
+      }
+    },
+    {
+      "when": {
+        "east": "0|3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "0|3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "0|3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_1"
+      }
+    },
+    {
+      "when": {
+        "east": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_2"
+      }
+    },
+    {
+      "when": {
+        "east": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_side_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "0|3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_vertical_0",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "0|3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_vertical_0",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_vertical_1",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "1"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_vertical_1",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_vertical_2",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "2"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_vertical_2",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_bracket"
+      }
+    },
+    {
+      "when": {
+        "east": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_bracket",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_bracket",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_bracket",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_feet",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "3"
+      },
+      "apply": {
+        "model": "mainframe:block/cable_tray_hanger",
+        "x": 270
+      }
+    }
+  ]
+}

@@ -14,6 +14,8 @@ public interface PoweredStarter {
             long tick=block.getLevel().getGameTime();
             power.consumed(tick,before-power.stored());
             power.worked(tick,paid,rule);
+            if(block.getLevel() instanceof net.minecraft.server.level.ServerLevel world && this instanceof WiredDevice device)
+                net.sprocketgames.mainframe.hardware.MainframeMilestones.award(world,device.ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.HELLO_WORLD);
             block.setChanged();
         }
         return paid;

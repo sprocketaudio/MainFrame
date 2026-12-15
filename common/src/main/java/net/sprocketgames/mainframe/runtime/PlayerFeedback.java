@@ -8,6 +8,10 @@ import net.minecraft.server.level.ServerPlayer;
 public final class PlayerFeedback {
     private PlayerFeedback() {}
 
+    public static void accessDenied(ServerPlayer player) {
+        actionBar(player,"gui.mainframe.console.access_denied");
+    }
+
     public static void actionBar(ServerPlayer player, String key, Object... args) {
         player.connection.send(new ClientboundSetActionBarTextPacket(Component.translatable(key, args)));
     }

@@ -1,0 +1,33 @@
+{
+  "output": "mainframe:cinderstone",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 1450,
+  "simulation": {
+    "family": "mainframe:family/substrata",
+    "family_signatures": 4,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 360,
+    "gpu_work": 10800,
+    "yield": 2
+  },
+  "old_targets": [
+    "mainframe:cinderstone"
+  ],
+  "old_stock": [
+    "mainframe:cinderstone"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "mainframe:cinder_salts",
+    "modes": [
+      "standard",
+      "precision"
+    ]
+  }
+}

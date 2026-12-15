@@ -11,30 +11,9 @@ import net.sprocketgames.mainframe.hardware.HardwarePanels;
 /** Exposed sockets on standalone hardware, in model pixels measured from the block origin. */
 public final class LegacySockets {
     public static final VoxelShape COMPUTER = pixels(1,0,1,15,13,15);
-    public static final VoxelShape TERMINAL = pixels(1,0,1,15,15,15);
-    public static final VoxelShape BRIDGE = pixels(1,0,1,15,16,15);
-    public static final VoxelShape ROUTER = pixels(1,0,1,15,9,15);
-    private static final VoxelShape[] INTERFACE = new VoxelShape[3];
-    static {
-        for (var axis : Direction.Axis.values()) {
-            var shape = Shapes.or(along(axis,1,1,0,15,15,3), along(axis,1,1,13,15,15,16),
-                    along(axis,3,3,3,13,13,13), along(axis,0,5,5,16,11,11), along(axis,5,0,5,11,16,11));
-            INTERFACE[axis.ordinal()] = shape.optimize();
-        }
-    }
     private LegacySockets() {}
     private static VoxelShape pixels(int x,int y,int z,int xx,int yy,int zz) {
         return Shapes.box(x/16d,y/16d,z/16d,xx/16d,yy/16d,zz/16d);
-    }
-    private static VoxelShape along(Direction.Axis axis,int x,int y,int z,int xx,int yy,int zz) {
-        return switch (axis) {
-            case X -> pixels(z,y,x,zz,yy,xx);
-            case Y -> pixels(x,z,y,xx,zz,yy);
-            case Z -> pixels(x,y,z,xx,yy,zz);
-        };
-    }
-    public static VoxelShape transferShape(BlockState state) {
-        return INTERFACE[state.getValue(BlockStateProperties.FACING).getAxis().ordinal()];
     }
     public static boolean mountable(BlockState support,Direction face) {
         return !CableRoutes.id(support).equals("mainframe:resource_interface")

@@ -22,7 +22,8 @@ final class PassiveCableCache {
     static final byte UNKNOWN = 0, EMPTY = 1, COPPER = 2, FIBRE = 3;
     private static final int MAX_CELLS = 262144, MAX_PER_CHUNK = 4096;
     private static final Direction[] SIDES = Direction.values();
-    private static final Map<ServerLevel,PassiveCableCache> ACTIVE = new java.util.IdentityHashMap<>();
+    // Save callbacks can still arrive during teardown. SavedData owns the cache, not the level index.
+    private static final Map<ServerLevel,PassiveCableCache> ACTIVE = new java.util.WeakHashMap<>();
     private final LinkedHashMap<Long,Map<Long,Byte>> chunks = new LinkedHashMap<>(64,0.75f,true);
     private final Runnable dirty;
     private int cells;
@@ -33,6 +34,9 @@ final class PassiveCableCache {
         PhysicalChanges.listen((level,pos,state) -> {
             var cache = ACTIVE.get(level);
             if (cache != null) cache.changed(pos,state);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload event) -> {
+            if (event.getLevel() instanceof ServerLevel level) ACTIVE.remove(level);
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> ACTIVE.clear());
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload event) -> {

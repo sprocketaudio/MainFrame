@@ -16,6 +16,7 @@ public final class CpuThermals {
         private final int[] power, fins, exposed;
         private final double[] heatShare;
         private double totalShare;
+        private int ordinaryGraphics,matrixGraphics;
         private final int[][] pipes;
         private final Edge[] edges;
         private int capacity;
@@ -50,8 +51,9 @@ public final class CpuThermals {
                 }
                 pipes[i]=Arrays.copyOf(links,neighbors);
                 if(parts[i]==Part.PROCESSOR){power[i]=PROCESSING[ppu];capacity+=power[i];}
-                if(parts[i]==Part.GRAPHICS_PROCESSOR){power[i]=GraphicsCard.PROCESSOR_CAPACITY;capacity+=power[i];}
-                if(parts[i]==Part.GRAPHICS_PROCESSOR || parts[i]==Part.PROCESSOR || parts[i]==Part.PARALLEL_UNIT && adjacentProcessor(blocks,p)){
+                if(parts[i]==Part.GRAPHICS_PROCESSOR){ordinaryGraphics++;power[i]=GraphicsCard.Processor.STANDARD.capacity();capacity+=power[i];}
+                if(parts[i]==Part.MATRIX_PROCESSOR){matrixGraphics++;power[i]=GraphicsCard.Processor.MATRIX.capacity();capacity+=power[i];}
+                if(power[i]>0 || parts[i]==Part.PARALLEL_UNIT && adjacentProcessor(blocks,p)){
                     indicators.add(p);
                     heatShare[i]=power[i]>0 ? power[i] : 1;
                     totalShare+=heatShare[i];
@@ -102,7 +104,7 @@ public final class CpuThermals {
         }
         for(int i=0;i<size;i++){
             mass[i]=switch(layout.parts[i]){
-                case PROCESSOR, GRAPHICS_PROCESSOR -> balance.processorMass();
+                case PROCESSOR, GRAPHICS_PROCESSOR, MATRIX_PROCESSOR -> balance.processorMass();
                 case PARALLEL_UNIT -> balance.parallelMass();
                 case THERMAL_CONDUCTOR -> balance.conductorMass();
                 case COOLANT_PIPE -> balance.pipeMass();
@@ -190,12 +192,26 @@ public final class CpuThermals {
 
     public void tick(int idlePower,int paidWork){
         generatedHeat=idlePower*balance.idleHeat() + paidWork*balance.workHeat();
-        double heat=generatedHeat/Math.max(1,layout.totalShare);
+        step(generatedHeat/Math.max(1,layout.totalShare),0,0);
+    }
+
+    public void tickGraphics(int ordinary,int matrix){
+        double ordinaryHeat=ordinary*balance.workHeat()*GraphicsCard.Processor.STANDARD.heatMultiplier();
+        double matrixHeat=matrix*balance.workHeat()*GraphicsCard.Processor.MATRIX.heatMultiplier();
+        generatedHeat=ordinaryHeat+matrixHeat;
+        step(0,ordinaryHeat/Math.max(1,layout.ordinaryGraphics),matrixHeat/Math.max(1,layout.matrixGraphics));
+    }
+
+    private void step(double heat,double ordinaryHeat,double matrixHeat){
         passiveHeat = 0;
         for (int i=0;i<temperature.length;i++) {
             double toAmbient = (temperature[i]-balance.ambient())*ambientContact[i]*contactScale[i];
             passiveHeat += toAmbient;
-            delta[i] = heat*layout.heatShare[i] - toAmbient;
+            delta[i] = switch(layout.parts[i]){
+                case GRAPHICS_PROCESSOR -> ordinaryHeat+heat*layout.heatShare[i];
+                case MATRIX_PROCESSOR -> matrixHeat+heat*layout.heatShare[i];
+                default -> heat*layout.heatShare[i];
+            } - toAmbient;
         }
         for(int i=0;i<layout.edges.length;i++){
             Edge edge=layout.edges[i];
@@ -216,11 +232,19 @@ public final class CpuThermals {
         });
     }
 
+    public void visitConductors(java.util.function.Consumer<Pos> visitor){
+        layout.index.forEach((pos,index)->{
+            if(layout.parts[index]==Part.THERMAL_CONDUCTOR)visitor.accept(pos);
+        });
+    }
+
     public boolean hasCoolantPort(Pos pos) { return layout.ports.containsKey(pos); }
 
-    public double exchangeAtPipe(int index,double incoming,double fluidMass,double conductivity) {
+    public double exchangeAtPipe(int index,double incoming,double fluidMass,CoolantReservoir.Fluid fluid) {
+        if(fluid.steam())return 0;
         double equilibriumCapacity=mass[index]/(1+mass[index]/fluidMass);
-        double heat=(temperature[index]-incoming)*Math.min(balance.fluidFilm()*conductivity,equilibriumCapacity);
+        double heat=(temperature[index]-incoming)*Math.min(balance.fluidFilm()*fluid.conductivity(),equilibriumCapacity);
+        heat=Math.min(heat,fluid.headroom(incoming,fluidMass));
         temperature[index]-=heat/mass[index];
         return heat;
     }
@@ -255,7 +279,7 @@ public final class CpuThermals {
                 if(fraction[i]<=0)continue;
                 double fluidMass=capacity*fraction[i];
                 double incoming=energy[i]/fluidMass;
-                double heat=exchangeAtPipe(i,incoming,fluidMass,flow.conductivity());
+                double heat=exchangeAtPipe(i,incoming,fluidMass,flow.fluid());
                 energy[i]+=heat;transferred+=heat;
                 for(int n=0;n<shares[i].length;n++)
                     if(shares[i][n]>0)energy[layout.pipes[i][n]]+=energy[i]*shares[i][n];

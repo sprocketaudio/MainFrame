@@ -48,7 +48,7 @@ public final class AssemblyIdentity {
     public static int number(CpuEntity cpu,String kind,BlockPos pos){
         return number(cpu,kind,id(cpu,kind,pos));
     }
-    private static int number(CpuEntity cpu,String kind,UUID device){
+    static int number(CpuEntity cpu,String kind,UUID device){
         String key=kind+"/"+device;
         int number=cpu.hardwareNumber(key);
         if(number==0){

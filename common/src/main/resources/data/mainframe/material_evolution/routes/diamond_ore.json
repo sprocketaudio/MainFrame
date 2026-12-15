@@ -1,0 +1,34 @@
+{
+  "output": "minecraft:diamond_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 16,
+  "synthesis_work": 3200,
+  "simulation": {
+    "family": "mainframe:family/substrata",
+    "family_signatures": 6,
+    "attachments": [
+      "thermal_regulator",
+      "compression_unit"
+    ],
+    "calibration": "none",
+    "cpu_work": 180,
+    "gpu_work": 24000,
+    "yield": 2
+  },
+  "old_targets": [
+    "minecraft:diamond_ore"
+  ],
+  "old_stock": [
+    "minecraft:diamond_ore",
+    "minecraft:diamond"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:diamond",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

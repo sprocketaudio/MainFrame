@@ -1,0 +1,125 @@
+# x y z  stage  block  [block properties]
+1 1 2 VESSELS+MANIFOLDS reservoir_input facing=west
+1 1 3 VESSELS+MANIFOLDS reservoir_return facing=south
+1 1 4 MANIFOLDS coolant_pipe water=3,south=1,north=2
+1 1 5 MANIFOLDS coolant_pipe water=3,south=1,north=2
+1 1 6 MANIFOLDS coolant_pipe water=3,south=1,north=2
+1 1 7 MANIFOLDS coolant_pipe water=3,south=1,north=2
+1 1 8 MANIFOLDS coolant_pipe water=3,south=1,north=2
+1 1 9 MANIFOLDS coolant_pipe water=3,south=1,north=2
+1 1 10 MANIFOLDS coolant_pipe water=3,south=1,north=2
+1 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,east=1,north=2
+2 1 2 VESSELS+MANIFOLDS reservoir_supply facing=east
+2 1 3 VESSELS+MANIFOLDS reservoir_glass level=16
+2 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,east=1,west=2
+2 1 12 RADIATOR thermal_conductor
+2 1 13 RADIATOR cooling_fin facing=south
+2 2 12 RADIATOR cooling_fin facing=up
+3 1 0 MANIFOLDS coolant_pipe water=3,south=1,east=2
+3 1 1 MANIFOLDS coolant_pipe water=3,south=1,north=2
+3 1 2 MANIFOLDS coolant_pipe water=3,west=1,north=2
+3 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,east=1,west=2
+3 1 12 RADIATOR thermal_conductor
+3 1 13 RADIATOR cooling_fin facing=south
+3 2 12 RADIATOR cooling_fin facing=up
+4 0 4 PACKAGES hardware_connector
+4 0 5 PACKAGES hardware_casing
+4 0 6 PACKAGES hardware_connector
+4 1 0 MANIFOLDS coolant_pipe water=3,west=1,east=2
+4 1 4 PACKAGES hardware_casing
+4 1 5 PACKAGES processor
+4 1 6 PACKAGES hardware_casing
+4 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,east=1,west=2
+4 1 12 RADIATOR thermal_conductor
+4 1 13 RADIATOR cooling_fin facing=south
+4 2 4 PACKAGES hardware_casing
+4 2 5 PACKAGES hardware_casing
+4 2 6 PACKAGES hardware_casing
+4 2 12 RADIATOR cooling_fin facing=up
+5 0 4 PACKAGES hardware_casing
+5 0 5 PACKAGES processor
+5 0 6 PACKAGES hardware_casing
+5 1 0 MANIFOLDS coolant_pipe water=3,west=1,east=2
+5 1 2 MANIFOLDS coolant_pipe water=3,east=1,south=2
+5 1 3 MANIFOLDS coolant_pipe water=3,north=1,south=2
+5 1 4 CHANNELS+PACKAGES+MANIFOLDS coolant_port facing=north
+5 1 5 CHANNELS+PACKAGES+MANIFOLDS coolant_pipe water=3,north=1,south=2
+5 1 6 CHANNELS+PACKAGES+MANIFOLDS coolant_port facing=south
+5 1 7 MANIFOLDS coolant_pipe water=3,north=1,south=2
+5 1 8 MANIFOLDS coolant_pipe water=3,north=1,south=2
+5 1 9 MANIFOLDS coolant_pipe water=3,north=1,east=2
+5 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,east=1,west=2
+5 1 12 RADIATOR thermal_conductor
+5 1 13 RADIATOR cooling_fin facing=south
+5 2 4 PACKAGES hardware_casing
+5 2 5 PACKAGES processor
+5 2 6 PACKAGES cpu_control
+5 2 12 RADIATOR cooling_fin facing=up
+6 0 4 PACKAGES hardware_connector
+6 0 5 PACKAGES hardware_connector
+6 0 6 PACKAGES hardware_connector
+6 1 0 MANIFOLDS coolant_pipe water=3,west=1,east=2
+6 1 2 MANIFOLDS coolant_pipe water=3,east=1,west=2
+6 1 4 PACKAGES hardware_casing
+6 1 5 PACKAGES processor
+6 1 6 PACKAGES hardware_casing
+6 1 9 MANIFOLDS coolant_pipe water=3,west=1,east=2
+6 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,east=1,west=2
+6 1 12 RADIATOR thermal_conductor
+6 1 13 RADIATOR cooling_fin facing=south
+6 2 4 PACKAGES hardware_casing
+6 2 5 PACKAGES hardware_casing
+6 2 6 PACKAGES hardware_casing
+6 2 12 RADIATOR cooling_fin facing=up
+7 1 0 MANIFOLDS coolant_pipe water=3,west=1,east=2
+7 1 2 MANIFOLDS coolant_pipe water=3,east=1,west=2
+7 1 9 MANIFOLDS coolant_pipe water=3,west=1,east=2
+7 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,east=1,west=2
+7 1 12 RADIATOR thermal_conductor
+7 1 13 RADIATOR cooling_fin facing=south
+7 2 12 RADIATOR cooling_fin facing=up
+8 1 0 MANIFOLDS coolant_pipe water=3,west=1,south=2
+8 1 1 MANIFOLDS coolant_pipe water=3,north=1,south=2
+8 1 2 MANIFOLDS coolant_pipe water=3,north=1,west=2,east=2
+8 1 9 MANIFOLDS coolant_pipe water=3,west=1,south=2,east=1
+8 1 10 MANIFOLDS coolant_pipe water=3,north=1,south=2
+8 1 11 MANIFOLDS+RADIATOR coolant_pipe water=3,north=1,west=2
+8 1 12 RADIATOR thermal_conductor
+8 1 13 RADIATOR cooling_fin facing=south
+8 2 12 RADIATOR cooling_fin facing=up
+9 1 2 MANIFOLDS coolant_pipe water=3,west=1,east=2
+9 1 9 MANIFOLDS coolant_pipe water=3,east=1,west=2
+10 0 4 PACKAGES hardware_casing
+10 0 5 PACKAGES hardware_connector
+10 0 6 PACKAGES hardware_casing
+10 1 2 MANIFOLDS coolant_pipe water=3,west=1,east=2
+10 1 4 PACKAGES hardware_casing
+10 1 5 PACKAGES graphics_processor
+10 1 6 PACKAGES hardware_casing
+10 1 9 MANIFOLDS coolant_pipe water=3,east=1,west=2
+10 2 4 PACKAGES hardware_casing
+10 2 5 PACKAGES graphics_capacity
+10 2 6 PACKAGES hardware_casing
+11 0 4 PACKAGES hardware_casing
+11 0 5 PACKAGES graphics_processor
+11 0 6 PACKAGES hardware_casing
+11 1 2 MANIFOLDS coolant_pipe water=3,west=1,south=2
+11 1 3 MANIFOLDS coolant_pipe water=3,north=1,south=2
+11 1 4 CHANNELS+PACKAGES+MANIFOLDS coolant_port facing=north
+11 1 5 CHANNELS+PACKAGES+MANIFOLDS coolant_pipe water=3,north=1,south=2
+11 1 6 CHANNELS+PACKAGES+MANIFOLDS coolant_port facing=south
+11 1 7 MANIFOLDS coolant_pipe water=3,north=1,south=2
+11 1 8 MANIFOLDS coolant_pipe water=3,north=1,south=2
+11 1 9 MANIFOLDS coolant_pipe water=3,north=1,west=2
+11 2 4 PACKAGES hardware_casing
+11 2 5 PACKAGES graphics_processor
+11 2 6 PACKAGES graphics_controller
+12 0 4 PACKAGES hardware_casing
+12 0 5 PACKAGES graphics_capacity
+12 0 6 PACKAGES hardware_casing
+12 1 4 PACKAGES hardware_casing
+12 1 5 PACKAGES graphics_processor
+12 1 6 PACKAGES hardware_casing
+12 2 4 PACKAGES hardware_casing
+12 2 5 PACKAGES graphics_capacity
+12 2 6 PACKAGES graphics_output

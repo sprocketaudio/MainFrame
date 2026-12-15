@@ -1,0 +1,102 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "channel": "mainframe:block/conductor_liner",
+    "contact": "mainframe:block/conductor_contact",
+    "particle": "mainframe:block/chassis_rail"
+  },
+  "elements": [
+    {
+      "from": [
+        2.25,
+        0,
+        0.87
+      ],
+      "to": [
+        5.75,
+        2,
+        1.95
+      ],
+      "faces": {
+        "north": {
+          "texture": "#channel"
+        },
+        "west": {
+          "texture": "#channel"
+        },
+        "east": {
+          "texture": "#channel"
+        }
+      }
+    },
+    {
+      "from": [
+        2.75,
+        0,
+        0.48
+      ],
+      "to": [
+        5.25,
+        2,
+        0.87
+      ],
+      "faces": {
+        "north": {
+          "texture": "#contact"
+        },
+        "west": {
+          "texture": "#contact"
+        },
+        "east": {
+          "texture": "#contact"
+        }
+      }
+    },
+    {
+      "from": [
+        10.25,
+        0,
+        0.87
+      ],
+      "to": [
+        13.75,
+        2,
+        1.95
+      ],
+      "faces": {
+        "north": {
+          "texture": "#channel"
+        },
+        "west": {
+          "texture": "#channel"
+        },
+        "east": {
+          "texture": "#channel"
+        }
+      }
+    },
+    {
+      "from": [
+        10.75,
+        0,
+        0.48
+      ],
+      "to": [
+        13.25,
+        2,
+        0.87
+      ],
+      "faces": {
+        "north": {
+          "texture": "#contact"
+        },
+        "west": {
+          "texture": "#contact"
+        },
+        "east": {
+          "texture": "#contact"
+        }
+      }
+    }
+  ]
+}

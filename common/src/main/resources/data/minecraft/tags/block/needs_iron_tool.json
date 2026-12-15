@@ -2,6 +2,11 @@
   "replace": false,
   "values": [
     "mainframe:cinderglass_deposit",
-    "mainframe:deepslate_amethyst_ore"
+    "mainframe:deepslate_amethyst_ore",
+    "mainframe:silverspar_deposit",
+    "mainframe:prismarine_ore",
+    "mainframe:prismarine_crystal_ore",
+    "mainframe:glowstone_ore",
+    "mainframe:null_quartz_ore"
   ]
 }

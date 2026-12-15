@@ -95,7 +95,7 @@ public final class ConfigurationFloppy {
     public static void restore(ItemStack stack,CpuEntity cpu,UUID actor){
         ComputerConfiguration.restore(cpu,read(stack,COMPUTER,ComputerConfiguration.MAX_BYTES),actor);
     }
-    private static String computerName(CpuEntity cpu){
+    public static String computerName(CpuEntity cpu){
         var name=cpu.programs().name(cpu.computerId());
         if(!name.isBlank())return name;
         name=cpu.programs().name(AssemblyIdentity.id(cpu,"cpu",cpu.getBlockPos()));

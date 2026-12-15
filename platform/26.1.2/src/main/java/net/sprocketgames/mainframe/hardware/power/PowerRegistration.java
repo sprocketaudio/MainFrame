@@ -16,12 +16,34 @@ public final class PowerRegistration {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("mainframe");
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("mainframe");
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "mainframe");
+    private static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU,"mainframe");
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>,net.minecraft.world.inventory.MenuType<BoilerMenu>> FUEL_MENU =
+            MENUS.register("boiler_fuel",()->new net.minecraft.world.inventory.MenuType<>(BoilerMenu::new,net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> CHARCOAL_BLOCKS =
+            net.minecraft.tags.TagKey.create(Registries.ITEM,net.minecraft.resources.Identifier.fromNamespaceAndPath("c","storage_blocks/charcoal"));
     static final DeferredBlock<Block> CONTROLLER = block("power_controller", p -> new SupplyBlock(p, Part.POWER_CONTROLLER));
     static final DeferredBlock<Block> BATTERY = block("backup_battery", p -> new SupplyBlock.Battery(p, Part.BACKUP_BATTERY));
     static final DeferredBlock<Block> ADVANCED_BATTERY = block("advanced_backup_battery", p -> new SupplyBlock.Battery(p, Part.ADVANCED_BACKUP_BATTERY));
     static final DeferredBlock<Block> POWER_INPUT = block("power_input", p -> new SupplyBlock.Input(p, Part.POWER_INPUT));
     static final DeferredBlock<Block> ADVANCED_INPUT = block("advanced_power_input", p -> new SupplyBlock.Input(p, Part.ADVANCED_POWER_INPUT));
     static final DeferredBlock<Block> GENERATOR = block("thermoelectric_generator", ThermoelectricGeneratorBlock::new);
+    static final DeferredBlock<Block> COMBUSTION_CASING=block("combustion_casing",net.sprocketgames.mainframe.hardware.HardwarePanels.Framed::new);
+    static final DeferredBlock<Block> COMBUSTION=station("combustion_controller",ThermalStationBlock.Kind.CHAMBER);
+    static final DeferredBlock<Block> FUEL=station("combustion_fuel_input",ThermalStationBlock.Kind.FUEL);
+    static final DeferredBlock<Block> WATER_FEED=station("combustion_water_feed",ThermalStationBlock.Kind.WATER_FEED);
+    static final DeferredBlock<Block> COMBUSTION_INPUT=station("combustion_fluid_input",ThermalStationBlock.Kind.FLUID_INPUT);
+    static final DeferredBlock<Block> COMBUSTION_OUTPUT=station("combustion_fluid_output",ThermalStationBlock.Kind.FLUID_OUTPUT);
+    static final DeferredBlock<Block> ARRAY=station("thermoelectric_controller",ThermalStationBlock.Kind.ARRAY);
+    static final DeferredBlock<Block> CELL=station("thermoelectric_cell",ThermalStationBlock.Kind.CELL);
+    static final DeferredBlock<Block> ARRAY_OUTPUT=station("thermoelectric_output",ThermalStationBlock.Kind.OUTPUT);
+    static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeThermalStation>> THERMAL_STATIONS=ENTITIES.register(
+            "thermal_station",()->new BlockEntityType<>(NativeThermalStation::new,true,COMBUSTION.get(),FUEL.get(),COMBUSTION_INPUT.get(),COMBUSTION_OUTPUT.get(),WATER_FEED.get(),ARRAY.get(),ARRAY_OUTPUT.get()));
+
+    private static DeferredBlock<Block> station(String id,ThermalStationBlock.Kind kind){
+        return block(id,p->kind==ThermalStationBlock.Kind.CHAMBER?new ThermalStationBlock(p,kind){
+            @Override protected boolean hasGauge(){return true;}
+        }:new ThermalStationBlock(p,kind));
+    }
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NativeGenerator>> GENERATORS = ENTITIES.register(
             "thermoelectric_generator", () -> new BlockEntityType<>(NativeGenerator::new, true, GENERATOR.get()));
     static final DeferredBlock<Block> ADVANCED = block("advanced_power_controller", p -> new SupplyBlock(p, Part.ADVANCED_POWER_CONTROLLER));
@@ -38,9 +60,8 @@ public final class PowerRegistration {
     });
     static final DeferredBlock<Block> SUPPLY=block("reservoir_supply",p->new ReservoirBlock(p,ReservoirBlock.Role.SUPPLY));
     static final DeferredBlock<Block> RETURN=block("reservoir_return",p->new ReservoirBlock(p,ReservoirBlock.Role.RETURN));
-    static final DeferredBlock<Block> OUTPUT=block("reservoir_output",p->new ReservoirBlock(p,ReservoirBlock.Role.OUTPUT));
     static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeReservoir>> RESERVOIR=ENTITIES.register("coolant_reservoir",
-            () -> new BlockEntityType<>(NativeReservoir::new,true,SECTION.get(),INPUT.get(),GLASS.get(),SUPPLY.get(),RETURN.get(),OUTPUT.get()));
+            () -> new BlockEntityType<>(NativeReservoir::new,true,SECTION.get(),INPUT.get(),GLASS.get(),SUPPLY.get(),RETURN.get()));
 
     private PowerRegistration() {}
     private static DeferredBlock<Block> block(String id, Function<BlockBehaviour.Properties,Block> factory) {
@@ -50,7 +71,6 @@ public final class PowerRegistration {
     }
     public static void install(IEventBus bus) {
         ITEMS.registerSimpleItem("power_cable");
-        HotWater.install(bus);
         for (var rename : java.util.Map.of("power_contact", "hardware_connector", "cpu_terminal", "hardware_connector",
                 "cpu_filler", "hardware_casing", "cpu_glass", "hardware_inspection_casing").entrySet()) {
             var previous = net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe", rename.getKey());
@@ -58,13 +78,21 @@ public final class PowerRegistration {
             BLOCKS.addAlias(previous, current);
             ITEMS.addAlias(previous, current);
         }
+        SteamFluid.install(bus);
+        // The old drain shares the section entity and its saved fluid and heat.
+        var drain = net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe", "reservoir_output");
+        BLOCKS.addAlias(drain, SECTION.getId());
+        ITEMS.addAlias(drain, SECTION.getId());
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
+        MENUS.register(bus);
         bus.addListener(NativePowerNode::capabilities);
         bus.addListener(NativeGenerator::capabilities);
         GeneratorWindow.install(bus);
         GeneratorNetwork.install();
+        ThermalStations.install();
+        bus.addListener(NativeThermalStation::capabilities);
         bus.addListener(NativeReservoir::capabilities);
         PowerSystem.install();
     }

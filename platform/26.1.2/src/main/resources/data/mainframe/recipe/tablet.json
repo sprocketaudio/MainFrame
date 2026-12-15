@@ -10,7 +10,7 @@
     "G": "mainframe:optical_lens",
     "C": "mainframe:conductive_plate",
     "R": "mainframe:integrated_circuit",
-    "E": "minecraft:amethyst_shard",
+    "E": "mainframe:battery_cell",
     "I": "minecraft:iron_ingot"
   },
   "result": {

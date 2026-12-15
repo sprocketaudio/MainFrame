@@ -13,6 +13,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.sprocketgames.mainframe.core.HardwareSurvey;
 import net.sprocketgames.mainframe.core.WorkloadScheduler;
 import net.sprocketgames.mainframe.core.WorkEnergy;
+import net.sprocketgames.mainframe.core.GpuScheduler;
 import net.sprocketgames.mainframe.core.HardwareSurvey.Part;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
 import net.sprocketgames.mainframe.hardware.CpuLifecycle;
@@ -40,6 +41,8 @@ public final class PowerSystem {
                         boolean deficit,boolean sustainedDischarge){
         public double consumption(){return idle+cpu+gpu;}
         public double netDischarge(){return discharge-charge;}
+        public boolean batteryAssist(){return sustainedDischarge && netDischarge()>0 && demand>incoming;}
+        public double unmetDemand(){return Math.max(0,demand-consumption());}
     }
     public static Meter meter(CpuEntity cpu){
         var cycle=active.get(cpu);
@@ -93,21 +96,24 @@ public final class PowerSystem {
         if (requestedUnits <= 0 || cycle == null || !cycle.current()) return 0;
         int wanted = Math.min(requestedUnits, cycle.workLimit - cycle.work);
         if (wanted <= 0) return 0;
-        int paid = cycle.payWork(wanted,false);
+        int before=cycle.supplied;
+        int paid=cycle.payWork(wanted,WorkEnergy.MODULAR_COST);
+        cycle.cpuDraw+=cycle.supplied-before;
         cycle.work += paid;
         cycle.recentActivity |= paid>0;
         return paid;
     }
 
-    public sealed interface GpuSupply permits Cycle { int draw(int units); }
+    public record GpuDraw(int units,int fe) {}
+    public sealed interface GpuSupply permits Cycle { GpuDraw draw(int units,int quartersPerUnit); }
 
     /** Dispatch a tick of work to one attached card, charging the actual motherboard supply. */
-    public static int requestGpuWork(CpuEntity cpu,HardwareSurvey.Pos controller,int units,int vram){
+    public static GpuScheduler.Work requestGpuWork(CpuEntity cpu,HardwareSurvey.Pos controller,GpuScheduler.Kind kind,GpuScheduler.Work work){
         var cycle=active.get(cpu);
-        if(cycle==null || !cycle.current() || !cycle.formation.graphicsControllers().containsKey(controller))return 0;
+        if(cycle==null || !cycle.current() || !cycle.formation.graphicsControllers().containsKey(controller))return GpuScheduler.Work.ZERO;
         var card=net.sprocketgames.mainframe.hardware.display.GraphicsNode.at(cycle.world,controller);
-        if(card==null || !card.permitted(cpu.ownerId()) || !cycle.validSupply())return 0;
-        return card.dispatch(cycle.tick,units,vram,cycle);
+        if(card==null || !card.permitted(cpu.ownerId()) || !cycle.validSupply())return GpuScheduler.Work.ZERO;
+        return card.dispatch(cycle.tick,kind,work,cycle);
     }
 
     static CpuThermals coolantThermals(CpuEntity cpu) {
@@ -273,7 +279,7 @@ public final class PowerSystem {
         }
 
         private void setLamp(BlockPos pos,boolean value){
-            if(!LoadedWorld.loaded(world,pos) || !AccessPolicy.allowed(world,pos,cpu.ownerId()))return;
+            if(!LoadedWorld.loaded(world,pos) || !AccessPolicy.automationAllowed(world,pos,cpu.ownerId()))return;
             var state=world.getBlockState(pos);
             Part part = net.sprocketgames.mainframe.hardware.HardwareBlocks.part(state);
             if ((part==Part.CPU_CONTROL || part==Part.PROCESSOR || part==Part.PARALLEL_UNIT || part==Part.QUANTUM_ANTENNA) && state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT)!=value)
@@ -368,7 +374,7 @@ public final class PowerSystem {
             work = supplied = backup = water = 0;
             idleDraw=cpuDraw=gpuDraw=0;
             shortOfPower=false;
-            idle = 1 + (geometry.processing() + 7) / 8 + geometry.connectedBanks();
+            idle = WorkEnergy.idleDemand(geometry.processing(),geometry.connectedBanks());
             var contacts = geometry.powerControllers();
             deliveryLimit = 0;
             for (int i = 0; i < contacts.size(); i++) {
@@ -416,7 +422,10 @@ public final class PowerSystem {
                 return;
             }
             powered = admitted;
-            if (powered) { work = 1; systemUnits++; }
+            if (powered) {
+                work = 1; systemUnits++;
+                net.sprocketgames.mainframe.hardware.MainframeMilestones.award(world,cpu.ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.ITS_ALIVE);
+            }
             double throttle = Math.clamp((CRITICAL_TEMPERATURE-heat)/(CRITICAL_TEMPERATURE-THROTTLE_START),0,1);
             workLimit = powered ? Math.max(1, (int)(geometry.processing() * throttle)) : 0;
             if ((now & 15L) == 0) saveHeat();
@@ -448,14 +457,19 @@ public final class PowerSystem {
             return available;
         }
 
-        @Override public int draw(int wanted) {return payWork(wanted,true);}
+        @Override public GpuDraw draw(int wanted,int quartersPerUnit) {
+            int before=supplied;
+            int paid=payWork(wanted,quartersPerUnit);
+            int fe=supplied-before;
+            gpuDraw+=fe;
+            return new GpuDraw(paid,fe);
+        }
 
-        private int payWork(int wanted,boolean gpu){
+        private int payWork(int wanted,int cost){
             if(wanted<=0 || !validSupply())return 0;
-            demandQuarters+=(long)wanted*WorkEnergy.MODULAR_COST;
-            int before=supplied,previousCredit=workEnergy.credit();
-            int paid=workEnergy.pay(wanted,WorkEnergy.MODULAR_COST,this::drawFe);
-            if(gpu)gpuDraw+=supplied-before;else cpuDraw+=supplied-before;
+            demandQuarters+=(long)wanted*cost;
+            int previousCredit=workEnergy.credit();
+            int paid=workEnergy.pay(wanted,cost,this::drawFe);
             shortOfPower|=paid<wanted;
             if(workEnergy.credit()!=previousCredit){
                 cpu.getPersistentData().putInt("workEnergyCredit",workEnergy.credit());

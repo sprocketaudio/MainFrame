@@ -1,0 +1,18 @@
+{
+  "output": "minecraft:diorite",
+  "unlock": {"type":"known"},
+  "signature_mb": 2,
+  "synthesis_work": 160,
+  "simulation": {
+    "family": "mainframe:family/geological",
+    "family_signatures": 2,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 120,
+    "gpu_work": 2600,
+    "yield": 10
+  }
+}

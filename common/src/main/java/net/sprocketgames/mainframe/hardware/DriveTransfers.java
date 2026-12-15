@@ -21,7 +21,7 @@ final class DriveTransfers {
     DriveEntity.Archive peek(UUID token){return inventory.get(token);}
     DriveEntity.Archive take(UUID token,UUID actor){
         var a=inventory.get(token);
-        if(a==null || !AccessPolicy.teammate(a.owner(),actor))return null;
+        if(a==null || !AccessPolicy.canUse(a.owner(),actor))return null;
         inventory.remove(token);dirty.run();return a;
     }
     private UUID stash(DriveEntity.Archive a){

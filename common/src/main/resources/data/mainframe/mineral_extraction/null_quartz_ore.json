@@ -1,0 +1,7 @@
+{
+  "input": "mainframe:null_quartz_ore",
+  "output": "mainframe:null_quartz",
+  "reagent": "mainframe:cinder_salts",
+  "base": {"inputs": 1, "outputs": 1, "reagent": 0, "work": 800},
+  "precision": {"inputs": 2, "outputs": 3, "reagent": 0, "work": 2400}
+}

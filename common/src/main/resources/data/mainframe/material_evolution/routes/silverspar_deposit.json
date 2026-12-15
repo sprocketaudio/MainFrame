@@ -1,0 +1,32 @@
+{
+  "output": "mainframe:silverspar_deposit",
+  "unlock": {"type":"known"},
+  "signature_mb": 16,
+  "synthesis_work": 850,
+  "simulation": {
+    "family": "mainframe:family/metallic",
+    "family_signatures": 3,
+    "attachments": [
+      "resonance_controller"
+    ],
+    "calibration": "none",
+    "cpu_work": 240,
+    "gpu_work": 6800,
+    "yield": 4
+  },
+  "old_targets": [
+    "mainframe:silverspar_deposit"
+  ],
+  "old_stock": [
+    "mainframe:silverspar_deposit"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "mainframe:silverspar",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

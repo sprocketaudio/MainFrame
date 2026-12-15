@@ -1,0 +1,19 @@
+{
+  "output": "minecraft:end_stone",
+  "unlock": {"type":"known"},
+  "signature_mb": 4,
+  "synthesis_work": 320,
+  "simulation": {
+    "family": "mainframe:family/exotic",
+    "family_signatures": 3,
+    "attachments": [
+      "thermal_regulator",
+      "resonance_controller",
+      "dimensional_transposer"
+    ],
+    "calibration": "end",
+    "cpu_work": 360,
+    "gpu_work": 6800,
+    "yield": 8
+  }
+}

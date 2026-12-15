@@ -1,0 +1,34 @@
+{
+  "output": "mainframe:cinderglass_deposit",
+  "unlock": {"type":"known"},
+  "signature_mb": 16,
+  "synthesis_work": 940,
+  "simulation": {
+    "family": "mainframe:family/energetic",
+    "family_signatures": 4,
+    "attachments": [
+      "compression_unit",
+      "field_modulator",
+      "dimensional_transposer"
+    ],
+    "calibration": "nether",
+    "cpu_work": 420,
+    "gpu_work": 8000,
+    "yield": 4
+  },
+  "old_targets": [
+    "mainframe:cinderglass_deposit"
+  ],
+  "old_stock": [
+    "mainframe:cinderglass_deposit"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "mainframe:cinderglass",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

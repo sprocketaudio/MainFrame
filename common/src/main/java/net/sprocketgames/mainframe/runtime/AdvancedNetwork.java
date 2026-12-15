@@ -2,6 +2,7 @@ package net.sprocketgames.mainframe.runtime;
 
 import net.sprocketgames.mainframe.hardware.ControlRoomLibrary;
 import net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Board;
+import net.sprocketgames.mainframe.runtime.AccessPolicy.Requester;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -40,14 +41,14 @@ public final class AdvancedNetwork {
     private record Terminal(ServerLevel level, BlockPos pos) {}
     private record SampleKey(UUID device,StarterRule.Input input,String resource) {}
     static void invalidateProximity(ControlEndpoint endpoint) {
-        SAMPLES.remove(new PhysicalKey(endpoint,StarterRule.Input.PLAYER_NEARBY,"",null));
+        SAMPLES.remove(new PhysicalKey(endpoint,endpoint.deviceId(),StarterRule.Input.PLAYER_NEARBY,"",null));
     }
-    private record PhysicalKey(ControlEndpoint endpoint,StarterRule.Input input,String resource,UUID viewer) {}
+    private record PhysicalKey(Object host,UUID device,StarterRule.Input input,String resource,UUID viewer) {}
     private record CachedSample(long polled,Object target,StarterRule.Reading value,UUID unavailableTo) {}
     // Each lookup rechecks the requesting route, sensor, target and measurement permissions.
     private static final Map<PhysicalKey,CachedSample> SAMPLES = new LinkedHashMap<>(16,.75f,true);
     private record TrendKey(UUID device,StarterRule.Input input,String resource,int ticks) {}
-    private record Observation(long time, LogicProgram.Evaluation evaluation) {}
+    private record Observation(LogicProgram graph, long time, LogicProgram.Evaluation evaluation) {}
     private static final LinkedHashMap<CpuEntity, AdvancedNetwork> NETWORKS = new LinkedHashMap<>();
     private static final Map<Terminal, Set<AdvancedNetwork>> DESKS = new HashMap<>();
     private static final Map<UUID,Set<AdvancedNetwork>> ROUTERS=new HashMap<>();
@@ -73,12 +74,12 @@ public final class AdvancedNetwork {
     private static final LinkedHashMap<BlockEntity,Long> STARTER_WATCH=new LinkedHashMap<>();
     private static boolean radioPresent;
     private final ServerLevel level;
+    ServerLevel level(){return level;}
     private final List<StarterNetwork> routes = new ArrayList<>();
     private final Map<UUID,BlockPos> sensors = new LinkedHashMap<>(), actuators = new LinkedHashMap<>(), terminals = new LinkedHashMap<>();
     private final Map<UUID,ServerLevel> worlds=new HashMap<>();
     private final Map<UUID,Terminal> producers=new LinkedHashMap<>();
     private static final Map<Terminal,Set<AdvancedNetwork>> productionHosts=new HashMap<>();
-    private int producerTurn;
     private final Map<UUID,Terminal> routers=new LinkedHashMap<>();
     private record Bridge(LocatedEnd source,net.sprocketgames.mainframe.core.DeviceLinks.Peer peer) {}
     private record LocatedEnd(ServerLevel world,BlockPos pos,WiredDevice device) {}
@@ -104,18 +105,21 @@ public final class AdvancedNetwork {
     private boolean driveAvailable;
     private final Map<UUID,Integer> loggingCadence=new HashMap<>();
     private final Map<UUID,DashboardLease> dashboardViews=new LinkedHashMap<>();
-    private record DashboardLease(UUID board,long until,Board draft,UUID actor){}
+    private record DashboardLease(UUID board,long until,Board draft,Requester requester){}
     private final Map<UUID,Frame> dashboardFrames=new LinkedHashMap<>();
     private static final int MAX_WIDGET_UPDATES=4;
     private static final int PLOT_CACHE_LIMIT=256, QUERY_SLICES_PER_VISIT=4, RECORDS_PER_VISIT=4;
+    private record Binding(PhysicalKey key,Object target){}
     private static final class Frame{
         Board board;
         final List<StarterRule.Reading> values;
         final long[] nextUpdate;
+        final List<List<Binding>> bindings;
         int cursor;
         Frame(net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Board board){
             this.board=board;nextUpdate=new long[board.widgets().size()];
             values=new ArrayList<>(java.util.Collections.nCopies(nextUpdate.length,StarterRule.Reading.missing()));
+            bindings=new ArrayList<>(Collections.nCopies(nextUpdate.length,List.of()));
         }
     }
     private Set<UUID> activeBoards=Set.of();
@@ -130,7 +134,7 @@ public final class AdvancedNetwork {
     public void previewDashboard(UUID lease,Board board,UUID actor){
         if(board==null){dashboardViews.remove(lease);return;}
         if(dashboardViews.containsKey(lease) || dashboardViews.size()<64)
-            dashboardViews.put(lease,new DashboardLease(lease,time()+65,board,actor));
+            dashboardViews.put(lease,new DashboardLease(lease,time()+65,board,Requester.capture(actor)));
     }
     private Board workloadBoard(UUID id){
         var lease=dashboardViews.get(id);
@@ -148,7 +152,16 @@ public final class AdvancedNetwork {
         dashboardViews.values().removeIf(lease->lease.until<now);
         var requested=new LinkedHashSet<UUID>();
         dashboardViews.values().forEach(lease->requested.add(lease.board));
-        for(var panel:net.sprocketgames.mainframe.hardware.display.DisplaySystem.panels(cpu,owner()))if(panel.board()!=null)requested.add(panel.board());
+        var panels=net.sprocketgames.mainframe.hardware.display.DisplaySystem.panels(cpu,owner());
+        for(var panel:panels)if(panel.board()!=null)requested.add(panel.board());
+        // Reserve current screens first. Prepare the next page with normal paid polls
+        // before the playlist changes, without keeping the entire playlist resident.
+        for(var panel:panels){
+            var profile=panel.profile();
+            if(!profile.cycling() || profile.playlist().size()<2)continue;
+            var next=profile.current(panel.primary(),now+Math.min(40,profile.interval()));
+            if(next!=null)requested.add(next);
+        }
         requested.removeIf(id->workloadBoard(id)==null);
         var budget=new WorkloadScheduler.MemoryBudget(previousSlots-allocation.memoryMb()-queryMemoryMb);
         dashboardMemoryMb=0;
@@ -176,7 +189,14 @@ public final class AdvancedNetwork {
         }
         frame.board=board;
         var lease=dashboardViews.get(id);
-        UUID actor=lease!=null && lease.draft()!=null?lease.actor():owner();
+        var requester=lease==null?null:lease.requester();
+        if(requester==null)sampleDashboard(now,board,job,frame,owner());
+        else try(var access=requester.resume()) {
+            if(!requester.active() || !permits(requester.actor())){dashboardFrames.remove(id);return;}
+            sampleDashboard(now,board,job,frame,requester.actor());
+        }
+    }
+    private void sampleDashboard(long now,Board board,Job job,Frame frame,UUID actor){
         int size=board.widgets().size(),paid=0;
         for(int checked=0;checked<size && paid<MAX_WIDGET_UPDATES;checked++){
             int index=frame.cursor;frame.cursor=(index+1)%size;
@@ -185,10 +205,12 @@ public final class AdvancedNetwork {
             if(!fund(job,1))return;
             paid++;scheduler.complete(job);
             var source=widget.source();
+            var binding=new ArrayList<Binding>(1);
             StarterRule.Reading result=widget.control()?(widget.output()==null?StarterRule.Reading.missing():RoutedControl.commandState(this,widget.output(),actor)):
-                    poll(new SampleKey(source.device(),source.input(),source.resource()),actor,now);
+                    poll(new SampleKey(source.device(),source.input(),source.resource()),actor,now,false,binding);
             if(result==null){scheduler.waiting(job,Wait.TURN);continue;}
             frame.values.set(index,result);
+            frame.bindings.set(index,binding);
             frame.nextUpdate[index]=now+widget.format().interval();
         }
     }
@@ -200,8 +222,12 @@ public final class AdvancedNetwork {
             var key=board.widgets().get(i).source();
             var saved=frame.values.get(i);
             if(key!=null && saved.available()){
-                var value=poll(new SampleKey(key.device(),key.input(),key.resource()),actor,time(),true);
-                if(value==null || !value.available() || time()>frame.nextUpdate[i]+Math.max(20,activeBoards.size()*2))saved=StarterRule.Reading.missing();
+                // A second consumer may already have sampled a replacement at the same
+                // address. Never pair the previous frame with that new target.
+                var binding=new ArrayList<Binding>(1);
+                var value=poll(new SampleKey(key.device(),key.input(),key.resource()),actor,time(),true,binding);
+                if(value==null || !value.available() || !frame.bindings.get(i).equals(binding)
+                        || time()>frame.nextUpdate[i]+Math.max(20,activeBoards.size()*2))saved=StarterRule.Reading.missing();
             }
             var widget=board.widgets().get(i);
             if(widget.control() && widget.output()!=null && saved.available())saved=RoutedControl.commandState(this,widget.output(),actor);
@@ -258,8 +284,8 @@ public final class AdvancedNetwork {
     }
     private final Map<UUID,WidgetQuery> widgetQueries=new HashMap<>();
     AdvancedNetwork sensorSettingsHost(UUID device,UUID actor) {
-        if(system!=null && system.find(device,actor)!=null || localEndpoint(device,true,actor)!=null)return this;
-        for(var peer:neighbours(actor))if(peer.localEndpoint(device,true,actor)!=null)return peer;
+        if(localEndpoint(device,true,actor)!=null)return this;
+        for(var peer:neighbours(actor))if(routedEndpoint(peer,device,true,actor)!=null)return peer;
         return null;
     }
 
@@ -269,8 +295,8 @@ public final class AdvancedNetwork {
     }
 
     public int effectivePoll(UUID device){
-        if(system!=null && system.find(device,owner())!=null || localEndpoint(device,true,owner())!=null)return localCadence(device);
-        for(var peer:neighbours(owner()))if(peer.localEndpoint(device,true,owner())!=null)
+        if(localEndpoint(device,true,owner())!=null)return localCadence(device);
+        for(var peer:neighbours(owner()))if(routedEndpoint(peer,device,true,owner())!=null)
             return Math.min(peer.localCadence(device),loggingCadence.getOrDefault(device,Integer.MAX_VALUE));
         return localCadence(device);
     }
@@ -320,6 +346,8 @@ public final class AdvancedNetwork {
         return currentRates;
     }
     private int productionMemoryMb;
+    private final GpuWork gpu=new GpuWork();
+    public GpuWork gpu(){return gpu;}
     public int productionRam(){
         return Math.max(0,previousSlots-allocation.memoryMb()-queryMemoryMb-dashboardMemoryMb-productionMemoryMb);
     }
@@ -418,6 +446,7 @@ public final class AdvancedNetwork {
         });
     }
     static WiredNetwork.Node classify(BlockState state) {return classifier.apply(state);}
+    private final InstallationMonitor monitoring=new InstallationMonitor(this);
     private AdvancedNetwork(BlockEntity block) {
         hostBlock=block; controller=(WiredDevice)block;
         cpu=block instanceof CpuEntity assembled?assembled:null;
@@ -484,9 +513,8 @@ public final class AdvancedNetwork {
         return display != null && display.find(level,pos,actor) == cpu;
     }
     public static AdvancedNetwork remote(CpuEntity cpu, net.minecraft.server.level.ServerPlayer player) {
-        var network=NETWORKS.get(cpu);
-        if (network==null || !network.valid() || cpu.formation().graphicsControllers().isEmpty() || !network.permits(player.getUUID()) || !AccessPolicy.teammate(cpu.ownerId(),player.getUUID())
-                || !AccessPolicy.allowed(network.level,cpu.getBlockPos(),player.getUUID())
+        var network=forViewer(cpu,player.getUUID());
+        if (network==null || cpu.formation().graphicsControllers().isEmpty()
                 || !PowerSystem.canRun(network.level,cpu.getBlockPos())) return null;
         for (var entry:cpu.formation().communications().entrySet()) {
             var p=entry.getKey(); BlockPos array=new BlockPos(p.x(),p.y(),p.z());
@@ -525,13 +553,16 @@ public final class AdvancedNetwork {
             boolean storage = !network.cpu.recordingChannels().isEmpty() && network.cpu.recordingPool(network.owner()) != null;
             if (network.revision != network.cpu.programs().revision()) {
                 network.settingsChanged();
+                network.cpu.faults.retain(network.cpu.programs());
                 network.revision = network.cpu.programs().revision();
             }
             network.productionMemoryMb=0;
             network.admit(storage);
             network.scheduler.visit(now);
-            net.sprocketgames.mainframe.hardware.MiningService.tick(network,now);
+            net.sprocketgames.mainframe.hardware.MiningService.collect(network,now);
             network.runManufacturing();
+            network.gpu.dispatch(network,now);
+            network.monitoring.tick(now);
         }
         if (!DUE.isEmpty()) {
             var network = DUE.removeFirst();
@@ -559,6 +590,7 @@ public final class AdvancedNetwork {
         REBUILDS.remove(this);
         DUE.remove(this);
         unindex();
+        productionTasks=new ProductionTask[0];
         RoutedControl.withdraw(this,true);
         pendingWrites.clear(); memory.clear(); observations.clear(); runs.clear(); scheduler.invalidate(Service.AUTOMATION); admissionRevision = -1;
         sensors.clear(); actuators.clear(); terminals.clear(); routes.clear();worlds.clear();routers.clear();bridges.clear();
@@ -635,6 +667,7 @@ public final class AdvancedNetwork {
         for (var devices : List.of(sensors,actuators,terminals)) devices.keySet().removeIf(id -> !hubs.contains(id) && book.address(id) == 0);
         producers.keySet().removeIf(id->book.address(id)==0);
         productionDevices=List.copyOf(producers.keySet());
+        rebuildProduction();
         scheduler.retain(Service.MANUFACTURING,producers.keySet());
         for(var endpoint:producers.values())productionHosts.computeIfAbsent(endpoint,k->new HashSet<>()).add(this);
         routers.keySet().removeIf(id->book.address(id)==0);
@@ -680,11 +713,14 @@ public final class AdvancedNetwork {
     }
     private void fail(WiredNetwork.Status reason) { clear(); status = reason; }
     private boolean valid() {
-        return status == WiredNetwork.Status.READY && !removed() && (cpu==null
-                ? AccessPolicy.allowed(level,hostBlock.getBlockPos(),owner())
-                : cpu.readable() && cpu.formation()!=null && CpuLifecycle.structureAllowed(cpu,owner()))
-                && routes.stream().allMatch(StarterNetwork::valid)
-                && bridges.stream().allMatch(b-> RadioLinks.partner(b.source.world,b.source.pos,b.source.device,b.peer,owner())!=null);
+        // Viewing a computer cannot give its hardware or cables the viewer's permissions.
+        try (var automated=AccessPolicy.automation()) {
+            return status == WiredNetwork.Status.READY && !removed() && (cpu==null
+                    ? AccessPolicy.allowed(level,hostBlock.getBlockPos(),owner())
+                    : cpu.readable() && cpu.formation()!=null && CpuLifecycle.structureAllowed(cpu,owner()))
+                    && routes.stream().allMatch(StarterNetwork::valid)
+                    && bridges.stream().allMatch(b-> RadioLinks.partner(b.source.world,b.source.pos,b.source.device,b.peer,owner())!=null);
+        }
     }
     boolean online() { return (cpu==null?hostBlock instanceof PoweredStarter sealed && sealed.starterPower().stored()>0:
             PowerSystem.canRun(level,cpu.getBlockPos())) && valid(); }
@@ -696,8 +732,8 @@ public final class AdvancedNetwork {
         return true;
     }
     boolean permits(UUID actor) {
-        if(!AccessPolicy.teammate(owner(),actor))return false;
-        return owner().equals(actor) || (cpu==null || CpuLifecycle.structureAllowed(cpu,actor))
+        if(!AccessPolicy.canUse(owner(),actor))return false;
+        return owner().equals(actor) || (cpu==null ? AccessPolicy.allowed(level,hostBlock.getBlockPos(),actor) : CpuLifecycle.structureAllowed(cpu,actor))
                 && routes.stream().allMatch(r->r.valid(actor))
                 && bridges.stream().allMatch(b->RadioLinks.partner(b.source.world,b.source.pos,b.source.device,b.peer,actor)!=null);
     }
@@ -708,7 +744,7 @@ public final class AdvancedNetwork {
             var routerId=entry.getKey();
             var here=entry.getValue();
             if(!(LoadedWorld.blockEntity(here.level,here.pos) instanceof WiredDevice router)
-                    || !routerId.equals(router.deviceId()) || !AccessPolicy.teammate(router.ownerId(),actor)
+                    || !routerId.equals(router.deviceId()) || !AccessPolicy.canUse(router.ownerId(),actor)
                     || !AccessPolicy.allowed(here.level,here.pos,actor))continue;
             // Each computer's local survey stops at the router. Share routed access between the local surveys.
             for(var host:ROUTERS.getOrDefault(routerId,Set.of())){
@@ -719,17 +755,15 @@ public final class AdvancedNetwork {
         }
         return networks;
     }
+    public static boolean mayUseTerminal(ServerLevel level, BlockPos pos, UUID actor) {
+        return AccessPolicy.allowed(level,pos,actor) && level.getBlockEntity(pos) instanceof WiredDevice terminal
+                && AccessPolicy.canUse(terminal.ownerId(),actor);
+    }
     public static AdvancedNetwork atTerminal(ServerLevel level, BlockPos pos, UUID actor) {
-        if (!AccessPolicy.allowed(level,pos,actor) || !(level.getBlockEntity(pos) instanceof WiredDevice terminal)
-                || !AccessPolicy.teammate(terminal.ownerId(),actor)) return null;
+        if (!mayUseTerminal(level,pos,actor)) return null;
         CpuEntity gpu = display == null ? null : display.find(level,pos,actor);
         if (gpu == null) return null;
-        var network = NETWORKS.get(gpu);
-        if (network == null) return null;
-        if (!network.valid() || !AccessPolicy.teammate(network.cpu.ownerId(),actor)
-                || !AccessPolicy.allowed(network.level,network.cpu.getBlockPos(),actor)) return null;
-        if(!network.permits(actor))return null;
-        return network;
+        return forViewer(gpu,actor);
     }
     public CpuEntity cpu() { return cpu; }
     public Map<Service,Integer> memoryReservations() {
@@ -756,6 +790,11 @@ public final class AdvancedNetwork {
     public static AdvancedNetwork forCpu(CpuEntity cpu) {
         var network=NETWORKS.get(cpu);
         return network!=null && network.valid()?network:null;
+    }
+    public static AdvancedNetwork forViewer(CpuEntity cpu,UUID actor) {
+        var network=forCpu(cpu);
+        return network!=null && AccessPolicy.allowed(network.level,cpu.getBlockPos(),actor) && network.permits(actor)
+                ? network : null;
     }
     public record ControllerReading(WiredNetwork.Status status,int localDevices,int used,int capacity,int waiting) {}
 
@@ -791,6 +830,7 @@ public final class AdvancedNetwork {
         if(host==null || !host.permits(actor))return null;
         var pos=host.actuators.get(actuator);
         var world=host.worlds.get(actuator);
+        if(pos==null || world==null || !AccessPolicy.allowed(world,pos,actor))return null;
         var state=world.getBlockState(pos);
         var facing=net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
         return state.hasProperty(facing) && classify(state)==WiredNetwork.Node.ACTUATOR
@@ -804,16 +844,24 @@ public final class AdvancedNetwork {
         return cpu.formation()==null ? 0 : cpu.formation().networkControllers().size()*net.sprocketgames.mainframe.core.HardwareSurvey.ADDRESSES_PER_CONTROLLER;
     }
     public List<Entry> systemSources(UUID actor){return measurementSources(actor,List.of());}
-    public List<Entry> measurementSources(UUID actor,List<Entry> devices){return system==null?devices:system.entries(actor,devices);}
+    public List<Entry> measurementSources(UUID actor,List<Entry> devices){
+        if(system==null)return devices;
+        var result=new ArrayList<>(system.entries(actor,devices,false));
+        for(var peer:neighbours(actor)){
+            if(peer.system!=null)result.addAll(peer.system.entries(actor,List.of(),true));
+        }
+        return result;
+    }
     public String sourceName(UUID id,UUID actor){
-        var source=system==null?null:system.find(id,actor);
-        if(source!=null)return source.name(actor);
+        var endpoint=endpoint(id,true,actor);
         String custom=cpu.programs().name(id);
-        if(id.version()==3)return custom;
-        var endpoint=externalEndpoint(id,true,actor);
         return endpoint==null || !endpoint.inspectionVisible(actor)?custom:deviceName(endpoint,actor);
     }
     public String deviceName(ControlEndpoint endpoint,UUID actor){
+        if(endpoint instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity machine){
+            var host=manufacturingHost(machine,actor);
+            return machine.displayName(host==null?null:host.cpu);
+        }
         if(endpoint instanceof SystemTelemetry.Source source)return source.name(actor);
         if(endpoint instanceof BlockEntity block){
             var type=block.getBlockState().getBlock();
@@ -833,40 +881,58 @@ public final class AdvancedNetwork {
         if(!legacy.isEmpty())name.rename(legacy,block::setChanged);
     }
 
-    public ControlEndpoint endpoint(UUID id, boolean sensor, UUID actor) {
-        if(sensor && system!=null){
-            var source=system.find(id,actor);
-            if(source!=null)return source;
-        }
-        return externalEndpoint(id,sensor,actor);
+    // Resolve only the adjacent network's own bindings. Basic Computers retain
+    // direct machine connections and cannot borrow a modular computer's sources.
+    private ControlEndpoint routedEndpoint(AdvancedNetwork peer,UUID id,boolean sensor,UUID actor){
+        var endpoint=peer.localEndpoint(id,sensor,actor);
+        if((cpu==null || peer.cpu==null) && (endpoint instanceof SystemTelemetry.Source
+                || endpoint instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity))return null;
+        return endpoint;
     }
-    ControlEndpoint externalEndpoint(UUID id,boolean sensor,UUID actor){
+    public ControlEndpoint endpoint(UUID id,boolean sensor,UUID actor){
         var local=localEndpoint(id,sensor,actor);
         if(local!=null)return local;
         for(var neighbour:neighbours(actor)) {
-            var endpoint=neighbour.localEndpoint(id,sensor,actor);
+            var endpoint=routedEndpoint(neighbour,id,sensor,actor);
             if(endpoint!=null)return endpoint;
         }
         return null;
     }
     ControlEndpoint localEndpoint(UUID id, boolean sensor, UUID actor) {
+        // Keep the original computer-scoped measurement ID for modular machine bindings.
+        if(cpu==null && producers.containsKey(id)){
+            var machine=machine(id,actor);
+            return machine!=null && machine.supportsBasicComputer()?machine:null;
+        }
+        if(system!=null && id!=null && id.version()==3){
+            ControlEndpoint nativeDevice=sensor?system.find(id,actor):system.production(id,actor);
+            if(nativeDevice!=null)return nativeDevice;
+        }
         var pos = (sensor ? sensors : actuators).get(id);
         var world=worlds.get(id);
         if (pos == null || world==null || !LoadedWorld.loaded(world,pos) || !AccessPolicy.allowed(world,pos,actor) || !(world.getBlockEntity(pos) instanceof ControlEndpoint node)
-                || !id.equals(node.deviceId()) || !AccessPolicy.teammate(node.ownerId(),actor)) return null;
+                || !id.equals(node.deviceId()) || !AccessPolicy.canUse(node.ownerId(),actor)) return null;
         return node;
     }
-    public record Entry(UUID id,String role,BlockPos pos,String dimension,int address,boolean routed) {}
+    public record Entry(UUID id,String role,BlockPos pos,String dimension,int address,boolean routed) {
+        public boolean readable(){
+            return role.equals("sensor") || role.equals("system") || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(role);
+        }
+    }
     public List<Entry> devices(UUID actor){
-        var entries=new ArrayList<Entry>();appendDevices(entries,actor,false);
-        for(var neighbour:neighbours(actor))neighbour.appendDevices(entries,actor,true);
+        var entries=new ArrayList<Entry>();appendDevices(entries,actor,false,true);
+        for(var neighbour:neighbours(actor))neighbour.appendDevices(entries,actor,true,cpu!=null && neighbour.cpu!=null);
         return entries;
     }
     Map<UUID,BlockPos> starterDevices(UUID actor,boolean sensor){
         Map<UUID,BlockPos> result=new LinkedHashMap<>();
         if(!permits(actor))return result;
-        for(var device:devices(actor))if(device.role.equals(sensor?"sensor":"actuator"))result.putIfAbsent(device.id,device.pos);
+        for(var device:devices(actor))if(device.role.equals(sensor?"sensor":"actuator") || producers.containsKey(device.id))
+            result.putIfAbsent(device.id,device.pos);
         return result;
+    }
+    public boolean supervises(net.sprocketgames.mainframe.manufacturing.MachineEntity machine,UUID host){
+        return id().equals(host) && (cpu!=null || machine.supportsBasicComputer()) && online();
     }
     public static boolean operating(net.sprocketgames.mainframe.manufacturing.MachineEntity machine) {
         var host = manufacturingHost(machine, machine.ownerId());
@@ -888,45 +954,119 @@ public final class AdvancedNetwork {
     private net.sprocketgames.mainframe.manufacturing.MachineEntity installedMachine(UUID id,Terminal endpoint,UUID actor){
         var owners=productionHosts.get(endpoint);
         if(owners==null || owners.size()!=1)return null;
-        return LoadedWorld.blockEntity(endpoint.level,endpoint.pos) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity m
-                && m.deviceId().equals(id) && m.allowed(actor) && m.allowed(owner())?m:null;
+        if(!(LoadedWorld.blockEntity(endpoint.level,endpoint.pos) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity m)
+                || !m.deviceId().equals(id) || !m.allowed(actor))return null;
+        try (var automated=AccessPolicy.automation()) {
+            return m.allowed(owner())?m:null;
+        }
     }
     private List<UUID> productionDevices=List.of();
-    private final Set<UUID> lastProduction=new HashSet<>();
+
     private long lastManufacturingTick=Long.MIN_VALUE;
     public List<UUID> machineIds(){return productionDevices;}
 
     public int manufacturingCapacity(){return online()?hostCpuCapacity():0;}
     private int hostCpuCapacity(){return cpu==null?net.sprocketgames.mainframe.core.StarterPower.MANUFACTURING_MIPS:Math.max(0,PowerSystem.status(cpu).workLimit());}
+    private final class ProductionTask implements java.util.function.IntUnaryOperator, java.util.function.BooleanSupplier {
+        final UUID id;
+        final Job job;
+        boolean ready, synthesis, requested;
+        ProductionTask(UUID id){
+            this.id=id;
+            job=new Job(Service.MANUFACTURING,id);
+        }
+        @Override public boolean getAsBoolean(){
+            // Only called once the machine has found a runnable recipe.
+            ready=true;
+            return cpu==null || reserveProduction(job,JOB_MEMORY_MB);
+        }
+        @Override public int applyAsInt(int wanted){
+            requested=true;
+            return cpu!=null?productionWork(job,wanted):((PoweredStarter)hostBlock).spendStarterWork(wanted,false);
+        }
+    }
+    private ProductionTask[] productionTasks=new ProductionTask[0];
+    private final List<ProductionTask> lastProduction=new ArrayList<>();
+    private static final int RETRY_VISITS=8, JOB_MEMORY_MB=16;
+    private int serviceTurn;
+    // Periodic OS jobs can otherwise give every low-capacity tick to the same machine.
+    private int[] producerTurns=new int[0];
+
+    private void rebuildProduction(){
+        // Rediscovery can reorder endpoints. Never cache an entity, permission or inventory.
+        var previous=new HashMap<UUID,ProductionTask>();
+        for(var task:productionTasks)previous.put(task.id,task);
+        var ids=machineIds();
+        productionTasks=new ProductionTask[ids.size()];
+        for(int i=0;i<ids.size();i++){
+            UUID id=ids.get(i);
+            var prior=previous.get(id);
+            productionTasks[i]=prior!=null?prior:new ProductionTask(id);
+        }
+    }
+
     public void runManufacturing(){
         long tick=level.getGameTime();
         if(lastManufacturingTick==tick)return;
         lastManufacturingTick=tick;
-        if(producers.isEmpty() || !online()){
+        int size=productionTasks.length;
+        if(size==0 || !online()){
             if(!lastProduction.isEmpty()){scheduler.retain(Service.MANUFACTURING,Set.of());lastProduction.clear();}
             return;
         }
-        for(UUID old:lastProduction)if(producers.containsKey(old))scheduler.reserve(new Job(Service.MANUFACTURING,old),0,Wait.TURN);
+        for(var old:lastProduction)if(producers.containsKey(old.id))scheduler.reserve(old.job,0,Wait.TURN);
         lastProduction.clear();
-        var ids=machineIds();
-        int start=Math.floorMod(producerTurn++,ids.size()),count=Math.min(8,ids.size());
         int capacity=hostCpuCapacity();
-        int remaining=cpu==null?((PoweredStarter)hostBlock).starterPower().availableWork(tick):capacity;
-        for(int i=0;i<count;i++){
-            UUID id=ids.get((start+i)%ids.size());var m=installedMachine(id,producers.get(id),owner());
-            var job=new Job(Service.MANUFACTURING,id);
-            if(m==null || cpu==null && !m.supportsBasicComputer()){scheduler.forget(job);continue;}
-            if(cpu!=null){lastProduction.add(id);scheduler.reserve(job,0,Wait.INPUT);}
-            remaining-=m.visit(cpu,cpu==null?"Basic Computer":"MainFrame",wanted->{
-                if(cpu!=null)return productionWork(job,wanted);
-                var starter=(PoweredStarter)hostBlock;
-                return starter.spendStarterWork(wanted,false);
-            },capacity,remaining,()->cpu==null || reserveProduction(job,16));
+        int remaining=cpu==null?((PoweredStarter)hostBlock).starterPower().availableWork(tick)
+                :Math.max(0,capacity-PowerSystem.status(cpu).workDone());
+        String hostName=cpu==null?"Basic Computer":"MainFrame";
+        int opportunity=remaining;
+        if(opportunity>=producerTurns.length)
+            producerTurns=java.util.Arrays.copyOf(producerTurns,Math.max(capacity,opportunity)+1);
+        int start=producerTurns[opportunity]%size, service=serviceTurn%size;
+        serviceTurn=(service+RETRY_VISITS)%size;
+        // Move first claim past the first requester, not past its idle neighbours.
+        producerTurns[opportunity]=(start+1)%size;
+        boolean first=true;
+        int stalled=0;
+        for(int i=0;i<size;i++){
+            int index=(start+i)%size;
+            var task=productionTasks[index];
+            boolean due=(index-service+size)%size<RETRY_VISITS;
+            // Only inspect cached flags outside the retry window. A synthesiser can
+            // submit GPU work even if another device has spent the last CPU unit.
+            boolean attempt=task.ready && (task.synthesis || remaining>0) && stalled<RETRY_VISITS
+                    && (cpu==null || productionRam()>=JOB_MEMORY_MB);
+            if(!due && !attempt)continue;
+            var machine=installedMachine(task.id,producers.get(task.id),owner());
+            if(machine==null || cpu==null && !machine.supportsBasicComputer()){
+                task.ready=false;
+                scheduler.forget(task.job);
+                continue;
+            }
+            task.synthesis=machine.synthesisMachine();
+            if(remaining<=0 && !task.synthesis && task.ready){
+                machine.serviceInventory(hostName);
+                continue;
+            }
+            if(cpu!=null){
+                lastProduction.add(task);
+                scheduler.reserve(task.job,0,machine.productionPaused()?Wait.DISABLED:Wait.INPUT);
+            }
+            task.ready=task.requested=false;
+            int paid=machine.visit(cpu,hostName,task,capacity,remaining,task);
+            remaining-=paid;
+            if(first && task.requested){
+                producerTurns[opportunity]=(index+1)%size;
+                first=false;
+            }
+            if(attempt && !task.ready)stalled++;
         }
     }
-    private void appendDevices(List<Entry> out,UUID actor,boolean routed){
-        for(var id:producers.keySet()){
-            var m=machine(id,actor);if(m!=null)out.add(new Entry(id,m.type(),m.getBlockPos(),
+    private void appendDevices(List<Entry> out,UUID actor,boolean routed,boolean includeMachines){
+        if(includeMachines)for(var id:producers.keySet()){
+            var m=machine(id,actor);
+            if(m!=null && (cpu!=null || m.supportsBasicComputer()))out.add(new Entry(system==null?id:system.productionId(id),m.type(),m.getBlockPos(),
                     net.sprocketgames.mainframe.terminal.StationPlatform.dimension(producers.get(id).level),
                     controller.addressBook().address(id),routed));
         }
@@ -941,7 +1081,9 @@ public final class AdvancedNetwork {
     }
     AdvancedNetwork destination(UUID actuator,UUID actor) {
         if(localEndpoint(actuator,false,actor)!=null)return this;
-        for(var neighbour:neighbours(actor))if(neighbour.localEndpoint(actuator,false,actor)!=null)return neighbour;
+        for(var neighbour:neighbours(actor)){
+            if(routedEndpoint(neighbour,actuator,false,actor)!=null)return neighbour;
+        }
         return null;
     }
     public void configurationRestored(){
@@ -962,13 +1104,47 @@ public final class AdvancedNetwork {
         RoutedControl.withdraw(this,false);
         observations.clear(); memory.clear(); runs.clear(); scheduler.invalidate(Service.AUTOMATION); admissionRevision = -1; cpu.setChanged();
     }
-    public Map<Integer,Long> intervals(UUID program) {
-        var state=observations.get(program);
-        return state==null || time()-state.time>20 ? Map.of() : state.evaluation.intervals();
+    private Observation recent(LogicProgram program) {
+        if (program == null || !program.enabled() || status != WiredNetwork.Status.READY) return null;
+        var state = observations.get(program.id());
+        // ProgramBook replaces its immutable graph on edit, even if the UUID and node IDs are reused.
+        long now = time();
+        return state != null && state.graph == program && now >= state.time && now - state.time <= 20 ? state : null;
     }
-    public Map<Integer,LogicProgram.Signal> signals(UUID program) {
-        var state=observations.get(program);
-        return state==null || level.getGameTime()-state.time>20 ? Map.of() : state.evaluation.signals();
+    public Map<Integer,LogicProgram.Signal> signals(LogicProgram program) {
+        var state = recent(program);
+        return state == null ? Map.of() : state.evaluation.signals();
+    }
+    public record GraphValues(Map<Integer,LogicProgram.Signal> signals, Map<Integer,Long> intervals,
+                              Map<Integer,Long> readings, Map<Integer,Long> remaining) {
+        private static final GraphValues EMPTY = new GraphValues(Map.of(), Map.of(), Map.of(), Map.of());
+    }
+    /** Read the selected graph's paid evaluation. Never advance a timer, acquire a sample or execute a draft. */
+    public GraphValues graphValues(LogicProgram program, UUID actor) {
+        var state = recent(program);
+        if (state == null || !permits(actor) || !online()) return GraphValues.EMPTY;
+        var timers = memory.get(program.id());
+        var remaining = new HashMap<Integer,Long>();
+        var readings = state.evaluation.readings();
+        for (var node : program.nodes()) {
+            long ticks = timers == null ? 0 : timers.remaining(node, state.time);
+            if (ticks > 0) remaining.put(node.id(), ticks);
+            Long value = readings.get(node.id());
+            if (value == null) continue;
+            // Withhold the entire snapshot on denied access. Downstream signals can reveal a hidden reading.
+            var source = endpoint(node.device(), true, actor);
+            if (source == null || !source.inspectionVisible(actor) || !source.measurements(actor).contains(node.input())) return GraphValues.EMPTY;
+            if (node.kind() == LogicProgram.Kind.TREND) {
+                var pool = cpu.recordingPool(actor);
+                if (pool == null || pool != cpu.recordingPool(owner())) return GraphValues.EMPTY;
+            } else if (!actor.equals(owner()) && !(source instanceof SystemTelemetry.Source systemSource && systemSource.productionSource())) {
+                // Some aggregates and system measurements depend on the viewer's permissions.
+                // A viewer may see an owner sample only if their authorised cache agrees.
+                var cached = poll(new SampleKey(node.device(), node.input(), node.resource()), actor, time(), true);
+                if (cached == null || !cached.available() || cached.value() != value) return GraphValues.EMPTY;
+            }
+        }
+        return new GraphValues(state.evaluation.signals(), state.evaluation.intervals(), readings, Map.copyOf(remaining));
     }
     public StarterRule.Reading inspectSample(UUID device,StarterRule.Input input,String resource,UUID actor){
         var result = poll(new SampleKey(device,input,resource),actor,time());
@@ -977,13 +1153,15 @@ public final class AdvancedNetwork {
     // Null means the CPU deferred work. A missing Reading is an actual unavailable input.
     private StarterRule.Reading poll(SampleKey key,UUID actor,long now) {return poll(key,actor,now,false);}
     private StarterRule.Reading poll(SampleKey key,UUID actor,long now,boolean cacheOnly) {
+        return poll(key,actor,now,cacheOnly,null);
+    }
+    private StarterRule.Reading poll(SampleKey key,UUID actor,long now,boolean cacheOnly,List<Binding> binding) {
         if (!online() || !permits(actor)) return StarterRule.Reading.missing();
         AdvancedNetwork host = this;
-        ControlEndpoint source=system==null?null:system.find(key.device,actor);
-        if(source==null)source=localEndpoint(key.device,true,actor);
+        ControlEndpoint source=localEndpoint(key.device,true,actor);
         if (source == null) {
             for (var peer : neighbours(actor)) {
-                source = peer.localEndpoint(key.device,true,actor);
+                source=routedEndpoint(peer,key.device,true,actor);
                 if (source != null) { host = peer; break; }
             }
         }
@@ -998,30 +1176,29 @@ public final class AdvancedNetwork {
         if (source instanceof CpuEntity hub) {
             if (!source.measurements(actor).contains(key.input)) return StarterRule.Reading.missing();
             return HubMembers.sample(hub,actor,key.input,key.resource,
-                    member -> payer.physical(member,key.input,key.resource,actor,now,cadence,cacheOnly));
+                    member -> payer.physical(member,key.input,key.resource,actor,now,cadence,cacheOnly,binding));
         }
-        return payer.physical(source,key.input,key.resource,actor,now,interval,cacheOnly);
+        return payer.physical(source,key.input,key.resource,actor,now,interval,cacheOnly,binding);
     }
     private StarterRule.Reading physical(ControlEndpoint endpoint,StarterRule.Input input,String resource,
-                                        UUID actor,long now,int interval,boolean cacheOnly) {
+                                        UUID actor,long now,int interval,boolean cacheOnly,List<Binding> binding) {
         if (!endpoint.measurements(actor).contains(input)) return StarterRule.Reading.missing();
-        var key = new PhysicalKey(endpoint,input,resource,endpoint instanceof SystemTelemetry.Source?actor:null);
-        Object target=endpoint;
+        var nativeSource=endpoint instanceof SystemTelemetry.Source source?source:null;
+        var key=new PhysicalKey(nativeSource==null?endpoint:nativeSource.host(),endpoint.deviceId(),
+                input,resource,nativeSource==null?null:actor);
+        Object target=nativeSource==null?endpoint:nativeSource.target(actor);
+        if(target==null)return StarterRule.Reading.missing();
         if(endpoint instanceof BlockEntity entity && entity.getLevel() instanceof ServerLevel world){
             var state=entity.getBlockState();
             var facing=net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
             if(state.hasProperty(facing)){
                 var pos=entity.getBlockPos().relative(state.getValue(facing).getOpposite());
                 if(!LoadedWorld.loaded(world,pos) || !AccessPolicy.allowed(world,pos,actor))return StarterRule.Reading.missing();
-                if (input == StarterRule.Input.CPU_FREE_STORAGE) {
-                    var observed = CpuLifecycle.attachedCpu(world,pos,actor);
-                    if (observed == null || !observed.formation().drives().isEmpty() && !observed.storageAccessible(actor))
-                        return StarterRule.Reading.missing();
-                }
                 var attached=world.getBlockEntity(pos);
                 target=attached==null?world.getBlockState(pos):attached;
             }
         }
+        if(binding!=null)binding.add(new Binding(key,target));
         var cached=SAMPLES.get(key);
         if(cached!=null && (cached.unavailableTo==null || cached.unavailableTo.equals(actor))
                 && cached.target==target && now>=cached.polled){
@@ -1076,13 +1253,14 @@ public final class AdvancedNetwork {
         List<net.sprocketgames.mainframe.core.RecordingPool.Bucket> result;
         long last;
         int memoryMb;
-        UUID actor;
+        final Map<UUID,Requester> readers=new LinkedHashMap<>();
     }
     private final LinkedHashMap<PlotKey,Plot> plots=new LinkedHashMap<>();
     private void releasePlot(PlotKey key,Plot plot) {
         queryMemoryMb -= plot.memoryMb;
         plot.memoryMb = 0;
         plot.cursor = null;
+        plot.readers.clear();
         scheduler.forget(new Job(Service.HISTORY,key));
     }
     private void releaseQueryMemory() {
@@ -1102,7 +1280,6 @@ public final class AdvancedNetwork {
             if(plot!=null) releasePlot(key,plot);
             plot=new Plot();plot.pool=pool;plots.put(key,plot);
         }
-        plot.actor=actor;
         if(plot.published!=null && !plot.published.readable()){plot.published=null;plot.result=null;}
         if(plot.cursor!=null && !plot.cursor.readable())releasePlot(key,plot);
         if(plot.cursor==null && (plot.published==null || !plot.published.valid())) {
@@ -1116,6 +1293,7 @@ public final class AdvancedNetwork {
                 queryMemoryMb+=required;
             }
         }
+        if(plot.cursor!=null)plot.readers.put(actor,Requester.capture(actor));
         plot.last=time();return plot.result==null?List.of():plot.result;
     }
     public boolean plotReady(HistoryLog.Channel channel,long start,long end,int bins,UUID actor){
@@ -1127,23 +1305,38 @@ public final class AdvancedNetwork {
         if(scheduler.waitReason(workspace)==Wait.RAM) return Wait.RAM;
         return scheduler.waitReason(new Job(Service.HISTORY,channel));
     }
-    private record Erase(HistoryLog.Channel source,UUID actor,net.sprocketgames.mainframe.core.RecordingPool pool,long before){}
+    private record Erase(HistoryLog.Channel source,Requester requester,net.sprocketgames.mainframe.core.RecordingPool pool,long before){}
     private Erase erase;
     public boolean clearArchive(HistoryLog.Channel source,UUID actor,long before){
         var pool=cpu.recordingPool(actor);
         if(erase!=null || !online() || !permits(actor) || pool==null || pool.span(source).count()==0)return false;
-        erase=new Erase(source,actor,pool,before);
+        erase=new Erase(source,Requester.capture(actor),pool,before);
         return true;
     }
     private void eraseSlice(long now){
         if(erase==null)return;
-        if(!permits(erase.actor) || cpu.recordingPool(erase.actor)!=erase.pool){erase=null;return;}
+        var requester=erase.requester();
+        try(var access=requester.resume()){
+            if(!requester.active() || !permits(requester.actor()) || cpu.recordingPool(requester.actor())!=erase.pool){erase=null;return;}
+        }
         if(!online())return;
         var job=new Job(Service.HISTORY,erase.source);
         if(!fund(job,1))return;
         int removed=erase.pool.discard(erase.source,erase.before,0,16);
         scheduler.complete(job);
         if(removed<16)erase=null;
+    }
+    // The cursor is shared. Keep it while at least one reader still has access to this pool.
+    private boolean hasReader(Plot plot){
+        var readers=plot.readers.values().iterator();
+        while(readers.hasNext()){
+            var reader=readers.next();
+            try(var access=reader.resume()){
+                if(reader.active() && permits(reader.actor()) && cpu.recordingPool(reader.actor())==plot.pool)return true;
+            }
+            readers.remove();
+        }
+        return false;
     }
     private int plotCursor;
     private void querySlice(long now){
@@ -1159,7 +1352,7 @@ public final class AdvancedNetwork {
         for(int i=0;i<keys.size() && completed<QUERY_SLICES_PER_VISIT;i++){
             var key=keys.get(Math.floorMod(plotCursor++,keys.size()));var plot=plots.get(key);
             if(plot.cursor==null)continue;
-            if(!online() || !permits(plot.actor) || cpu.recordingPool(plot.actor)!=plot.pool || !plot.cursor.readable()){releasePlot(key,plot);plots.remove(key);continue;}
+            if(!online() || !hasReader(plot) || !plot.cursor.readable()){releasePlot(key,plot);plots.remove(key);continue;}
             var job=new Job(Service.HISTORY,key.channel);
             if(!fund(job,1))return;
             plot.cursor.step();scheduler.complete(job);
@@ -1248,7 +1441,7 @@ public final class AdvancedNetwork {
             var run = runs.computeIfAbsent(program.id(),id -> new GraphRun());
             while (run.nextNode < program.nodes().size()) {
                 var node = program.nodes().get(run.nextNode);
-                int cost = 1 + (!node.resource().isEmpty() || node.profiles() ? 1 : 0);
+                int cost = 1 + (node.kind()!=LogicProgram.Kind.ACTION && !node.resource().isEmpty() || node.profiles() ? 1 : 0);
                 if (node.kind()==LogicProgram.Kind.ACTION && endpoint(node.device(),false,owner()) instanceof CpuEntity hub)
                     cost+=HubMembers.extraWork(hub,owner(),true);
                 if (!fund(job,cost)) break;
@@ -1281,23 +1474,26 @@ public final class AdvancedNetwork {
                     return run.trends.get(new TrendKey(id,input,resource,ticks));
                 }
             },now,net.sprocketgames.mainframe.core.ProgramBook.maximumPollAge(),memory.computeIfAbsent(program.id(),k -> new LogicProgram.Memory()));
-            observations.put(program.id(),new Observation(now,result));
+            observations.put(program.id(),new Observation(program,now,result));
+            cpu.faults.evaluated(program,result,alert->
+                    net.sprocketgames.mainframe.hardware.NotificationService.automation(cpu,program,alert));
         }
-        var claimed = new HashSet<UUID>();
+        var claimed = new HashSet<LogicProgram.Output>();
         for (var program : active) {
             var observation = observations.get(program.id());
             for (var node : program.nodes()) {
-                if (node.kind() != LogicProgram.Kind.ACTION || !claimed.add(node.device())) continue;
+                if (node.kind() != LogicProgram.Kind.ACTION || !claimed.add(node.target())) continue;
                 var destination=destination(node.device(),cpu.ownerId());
                 if(destination==null)continue;
                 var signal = observation == null || now-observation.time>20 ? LogicProgram.Signal.UNKNOWN
-                        : observation.evaluation.outputs().getOrDefault(node.device(),LogicProgram.Signal.UNKNOWN);
+                        : observation.evaluation.signals().getOrDefault(node.id(),LogicProgram.Signal.UNKNOWN);
                 var profile = !node.profiles() ? null : switch (signal) {
                     case ON -> node.onProfile();
                     case OFF -> node.offProfile();
                     case UNKNOWN -> net.sprocketgames.mainframe.core.TransferProfile.CLOSED;
                 };
-                RoutedControl.offer(this,destination,node.device(),cpu.ownerId(),signal==LogicProgram.Signal.ON,program.priority(),false,profile);
+                RoutedControl.offerProgram(this,destination,node.device(),cpu.ownerId(),signal==LogicProgram.Signal.ON,
+                        program.priority(),profile,signal!=LogicProgram.Signal.UNKNOWN,node.resource());
             }
         }
     }

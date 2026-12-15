@@ -1,36 +1,74 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
   "textures": {
+    "blue_steel": "mainframe:block/tank_enamel",
     "rail": "mainframe:block/chassis_rail",
-    "steel": "mainframe:block/chassis_steel",
-    "plate": "mainframe:block/chassis_plate",
-    "dark": "mainframe:block/chassis_dark",
-    "contact": "mainframe:block/chassis_contact",
-    "pcb": "mainframe:block/chassis_pcb",
-    "chip": "mainframe:block/chassis_chip",
-    "light": "mainframe:block/chassis_light",
-    "tube": "mainframe:block/chassis_tube",
-    "particle": "mainframe:block/chassis_rail",
-    "glass": "mainframe:block/chassis_glass",
-    "water_still": "minecraft:block/water_still",
-    "water_moving": "minecraft:block/water_flow"
+    "particle": "mainframe:block/chassis_rail"
   },
   "elements": [
     {
       "from": [
         0,
         0,
-        0.15
+        1
       ],
       "to": [
         16,
         16,
-        0.15
+        1
       ],
       "faces": {
         "north": {
-          "texture": "#plate"
+          "texture": "#blue_steel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#blue_steel",
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2.125,
+        0.76
+      ],
+      "to": [
+        16,
+        2.625,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13.375,
+        0.76
+      ],
+      "to": [
+        16,
+        13.875,
+        1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail"
         }
       }
     }

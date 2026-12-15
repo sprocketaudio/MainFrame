@@ -29,7 +29,8 @@ public final class HelpStartup {
             }catch(ClassNotFoundException error){throw new IllegalStateException("Could not prepare Help classes",error);}
         }
         var language=Language.getInstance();
-        if(warmedLanguage==language)return;
+        // Building the search index reads item stack names. On 26.1.2 their components bind after the title screen.
+        if(warmedLanguage==language || !NativeResources.itemComponentsReady())return;
         var server=List.of("ae2","mekanism","create").stream().filter(StationPlatform::provider).toList();
         var tablet=List.of("ae2","create","mekanism").stream().filter(StationPlatform::provider).toList();
         HelpIndexCache.get(server);

@@ -3,31 +3,31 @@ package net.sprocketgames.mainframe.hardware;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.sprocketgames.mainframe.core.StarterRule.Input;
 import net.sprocketgames.mainframe.core.StarterRule.Reading;
 import net.sprocketgames.mainframe.hardware.power.PowerSystem;
 import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
 
-/** A physical sensor touching any member of the formed cube can observe its controller. */
+/** Internal CPU channels available through the computer and its authorised network. */
 public final class CpuMeasurements {
     private static final Set<Input> INPUTS=EnumSet.range(Input.CPU_TEMPERATURE,Input.CPU_FREE_ADDRESSES);
+    static { INPUTS.addAll(EnumSet.range(Input.UNREAD_NOTIFICATIONS,Input.ACTIVE_CRITICAL_FAULTS));INPUTS.add(Input.CPU_THROTTLING); }
     private CpuMeasurements() {}
-    public static void discover(ServerLevel level,BlockPos target,UUID actor,Set<Input> available) {
-        net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.discover(level,target,actor,available);
-        if(CpuLifecycle.attachedCpu(level,target,actor)!=null) available.addAll(INPUTS);
-    }
-    public static Reading read(ServerLevel level,BlockPos target,UUID actor,Input property) {
-        var cpu=CpuLifecycle.attachedCpu(level,target,actor);
-        if(cpu==null || !INPUTS.contains(property)) return Reading.missing();
-        return computer(cpu,actor,property);
-    }
     public static Reading computer(CpuEntity cpu,UUID actor,Input property){
         if(cpu.formation()==null || !INPUTS.contains(property))return Reading.missing();
         if(property==Input.CPU_FREE_STORAGE && !cpu.formation().drives().isEmpty() && !cpu.storageAccessible(actor))return Reading.missing();
         var level=cpu.getLevel();
-        var power=PowerSystem.status(cpu);
+        if(property.notification()){
+            if(!(level instanceof net.minecraft.server.level.ServerLevel world))return Reading.missing();
+            return NotificationService.measure(MaterialWorldState.at(world),cpu.computerId(),cpu.faults,property,world.getGameTime());
+        }
+        // CPU load is based on completed ticks. Sampling the current tick here would
+        // exclude the manufacturing jobs that run after dashboard and automation polling.
+        var power=property==Input.CPU_WORK?PowerSystem.displayStatus(cpu):PowerSystem.status(cpu);
+        if(property==Input.CPU_THROTTLING){
+            int rated=cpu.formation().processing();
+            return Reading.storage(property,rated-power.workLimit(),rated,level.getGameTime());
+        }
         int total=switch(property){
             case CPU_WORK -> power.workLimit();
             case CPU_FREE_RULES -> cpu.formation().memoryMb();

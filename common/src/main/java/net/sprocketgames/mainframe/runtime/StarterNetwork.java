@@ -46,6 +46,12 @@ public final class StarterNetwork implements WiredNetwork.Access {
     public void discover() { discover(true); }
 
     public void discover(boolean registerAddresses) {
+        try (var automated = AccessPolicy.automation()) {
+            discoverAsOwner(registerAddresses);
+        }
+    }
+
+    private void discoverAsOwner(boolean registerAddresses) {
         route.clear();
         physicalLinks.clear();
         attachmentRoots.clear();
@@ -107,16 +113,20 @@ public final class StarterNetwork implements WiredNetwork.Access {
     }
 
     public boolean valid() {
-        return valid(owner);
+        try (var automated = AccessPolicy.automation()) {
+            return valid(owner);
+        }
     }
     public boolean valid(UUID actor) {
         if(fabric!=null)return fabric.online() && fabric.permits(actor);
         if (status != WiredNetwork.Status.READY) return false;
         for(var link:physicalLinks)if(!link.valid(level,actor))return false;
         for(var pos:dormantAttachmentSockets){
-            if(MachineAttachment.connection(level,pos,actor)==null)continue;
+            var assembly=MachineAttachment.connection(level,pos,actor);
+            if(assembly==null)continue;
             var part=level.getBlockState(pos);
-            if(MachineAttachment.exposed(level,pos,MachineAttachment.rear(part)))return false;
+            if(MachineAttachment.exposed(level,pos,MachineAttachment.rear(part))
+                    && CableRoutes.networkSocketAvailable(level,pos,assembly.host()))return false;
         }
         for(var entry:attachmentRoots.entrySet()){
             var assembly=MachineAttachment.connection(level,entry.getKey(),actor);
@@ -124,7 +134,8 @@ public final class StarterNetwork implements WiredNetwork.Access {
             if(assembly==null || !recorded.host().equals(assembly.host()))return false;
             var part=level.getBlockState(entry.getKey());
             if(recorded.rear()!=MachineAttachment.rear(part)
-                    || !MachineAttachment.exposed(level,entry.getKey(),recorded.rear()))return false;
+                    || !MachineAttachment.exposed(level,entry.getKey(),recorded.rear())
+                    || !CableRoutes.networkSocketAvailable(level,entry.getKey(),recorded.host()))return false;
         }
         for (var entry : route.entrySet()) {
             var pos = entry.getKey();
@@ -144,7 +155,7 @@ public final class StarterNetwork implements WiredNetwork.Access {
     private boolean authorized(BlockPos pos, WiredNetwork.Node node,UUID actor) {
         if (!AccessPolicy.allowed(level, pos, actor)) return false;
         if (node == WiredNetwork.Node.CABLE || node == WiredNetwork.Node.SWITCH) return true;
-        return level.getBlockEntity(pos) instanceof WiredDevice device && AccessPolicy.teammate(device.ownerId(), actor);
+        return level.getBlockEntity(pos) instanceof WiredDevice device && AccessPolicy.canUse(device.ownerId(), actor);
     }
 
     @Override public WiredNetwork.Node node(long packed) {
@@ -216,7 +227,10 @@ public final class StarterNetwork implements WiredNetwork.Access {
             var state=level.getBlockState(destination);
             if(MachineAttachment.part(state) || MachineAttachment.host(state)){
                 var assembly=MachineAttachment.connection(level,destination,owner);
-                if(assembly==null)return null;
+                if(assembly==null || !CableRoutes.networkSocketAvailable(level,destination,assembly.host())){
+                    dormantAttachmentSockets.add(destination.immutable());
+                    return null;
+                }
                 attachmentRoots.put(destination,new AttachmentRoute(assembly.host(),MachineAttachment.rear(state)));
                 destination=assembly.host();
                 arrival=MachineAttachment.rear(level.getBlockState(destination)).ordinal();
@@ -282,11 +296,11 @@ public final class StarterNetwork implements WiredNetwork.Access {
     public ConfiguredPort linkedPort(UUID binding,UUID actor){return fabric==null?null:fabric.port(binding,actor);}
     public ControlEndpoint endpoint(UUID binding,boolean sensor,UUID actor) {
         if(binding==null)return null;
-        if(fabric!=null)return fabric.permits(actor) && fabric.online()?fabric.externalEndpoint(binding,sensor,actor):null;
+        if(fabric!=null)return fabric.permits(actor) && fabric.online()?fabric.endpoint(binding,sensor,actor):null;
         var pos=(sensor?sensors:actuators).get(binding);
         if(pos==null || !AccessPolicy.allowed(level,pos,actor)
                 || !(level.getBlockEntity(pos) instanceof ControlEndpoint end) || !binding.equals(end.deviceId())
-                || !AccessPolicy.teammate(end.ownerId(),actor))return null;
+                || !AccessPolicy.canUse(end.ownerId(),actor))return null;
         return end;
     }
 }

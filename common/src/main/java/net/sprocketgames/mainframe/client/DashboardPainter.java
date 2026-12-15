@@ -44,9 +44,11 @@ public final class DashboardPainter {
     private static String format(net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Widget widget,long value){
         var options=widget.format();
         boolean percent=widget.percentage();
-        var number=java.math.BigDecimal.valueOf(value,percent?2:0);
+        boolean temperature=widget.source()!=null && widget.source().input().circuitTemperature();
+        var number=java.math.BigDecimal.valueOf(value,percent?2:temperature?1:0);
         String units = options.units() && widget.source() != null
                 ? net.sprocketgames.mainframe.hardware.ControlRoomLibrary.units(widget.source()) : "";
+        units=net.sprocketgames.mainframe.core.NumberText.unit(units,value);
         boolean storage = units.equals("MB");
         if (storage && options.abbreviated() && value >= 1024) {
             number = number.divide(java.math.BigDecimal.valueOf(net.sprocketgames.mainframe.core.ComputingResources.MB_PER_GB));
@@ -246,15 +248,16 @@ public final class DashboardPainter {
         String value=valid?format(widget,amount):label(widget.source()==null?"unbound":sampled?"unavailable":"no_reading_yet");
         var tones=fmt.tones();
         int colour=!valid?muted(board):widget.matches(amount,true)?tones.criticalColour(board.lightSurface()):widget.matches(amount,false)?tones.warningColour(board.lightSurface()):tones.normal(board.accent());
+        long minimum=widget.sampleUnits(widget.minimum()),maximum=widget.sampleUnits(widget.maximum());
         double fraction=hardware?(reading.capacity()>0?Math.clamp(reading.stored()/(double)reading.capacity(),0,1):0):
-                valid?Math.clamp((amount-(double)widget.minimum())/(widget.maximum()-(double)widget.minimum()),0,1):0;
+                valid?Math.clamp((amount-(double)minimum)/(maximum-(double)minimum),0,1):0;
         if(kind==Kind.VALUE){fitted(target,value,left,top,width,height,colour,valid?4:1,Alignment.LEFT);return;}
         if(kind==Kind.STATUS){
             int size=Math.max(4,Math.min(24,Math.min(width,height)));
             boolean text=!fmt.has(HIDE_STATUS);
             if(text && !valid)size=Math.clamp(width-Minecraft.getInstance().font.width(value)-4,4,size);
             lamp(target,text?left:left+(width-size)/2,top+(height-size)/2,size,colour);
-            if(text)fitted(target,valid?label(reading.value()>=widget.maximum()?"threshold_met":"below_threshold"):value,left+size+4,top,width-size-4,height,valid?board.skin().text():muted(board),valid?2:1,Alignment.LEFT);
+            if(text)fitted(target,valid?label(reading.value()>=maximum?"threshold_met":"below_threshold"):value,left+size+4,top,width-size-4,height,valid?board.skin().text():muted(board),valid?2:1,Alignment.LEFT);
             return;
         }
         boolean show=!fmt.has(HIDE_VALUE) || !valid;

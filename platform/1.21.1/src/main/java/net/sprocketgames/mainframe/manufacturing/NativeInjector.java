@@ -1,7 +1,11 @@
 package net.sprocketgames.mainframe.manufacturing;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -25,8 +29,19 @@ public final class NativeInjector extends InjectorEntity {
 
     public NativeInjector(BlockPos pos,BlockState state){super(Mainframe.INJECTOR_ENTITY.get(),pos,state);}
 
-    public static final class Housing extends MachineAttachment implements EntityBlock {
+    @Override public void handleUpdateTag(CompoundTag tag,HolderLookup.Provider registries){
+        if(module==Kind.REAGENT)receiveReagentFill(tag.getFloat("reagent_fill"),tag.getBoolean("cinder_salts"));
+        else super.handleUpdateTag(tag,registries);
+    }
+
+    @Override public void onDataPacket(Connection connection,ClientboundBlockEntityDataPacket packet,HolderLookup.Provider registries){
+        if(module==Kind.REAGENT)handleUpdateTag(packet.getTag(),registries);
+        else super.onDataPacket(connection,packet,registries);
+    }
+
+    public static class Housing extends MachineAttachment implements EntityBlock {
         public Housing(Properties properties){super(properties,Kind.REAGENT);}
+        public Housing(Properties properties,Kind module){super(properties,module);}
         @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state){return new NativeInjector(pos,state);}
         @Override protected void onRemove(BlockState state,net.minecraft.world.level.Level level,BlockPos pos,BlockState next,boolean moving){
             if(state.getBlock()!=next.getBlock() && level.getBlockEntity(pos) instanceof NativeInjector injector)injector.release();
@@ -36,7 +51,27 @@ public final class NativeInjector extends InjectorEntity {
 
     public static void capabilities(RegisterCapabilitiesEvent event){
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,Mainframe.INJECTOR_ENTITY.get(),
-                (injector,face)->new net.neoforged.neoforge.items.wrapper.InvWrapper(injector.inventory));
+                (injector,face)->!injector.canAutomateItems()
+                        ?null:new net.neoforged.neoforge.items.wrapper.InvWrapper(injector.inventory){
+                            @Override public int getSlotLimit(int slot){
+                                return injector.module==Kind.DIMENSIONAL && slot==0?1:super.getSlotLimit(slot);
+                            }
+                            @Override public ItemStack extractItem(int slot,int amount,boolean simulate){
+                                return injector.canAutomateItems()?super.extractItem(slot,amount,simulate):ItemStack.EMPTY;
+                            }
+                        });
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,Mainframe.INJECTOR_ENTITY.get(),
+                (injector,face)->injector.powerFace(face)?injector.new FieldInput(face):null);
+    }
+    private final class FieldInput implements net.neoforged.neoforge.energy.IEnergyStorage {
+        private final net.minecraft.core.Direction face;
+        FieldInput(net.minecraft.core.Direction face){this.face=face;}
+        public int receiveEnergy(int count,boolean simulate){return powerFace(face)?receivePower(count,simulate):0;}
+        public int extractEnergy(int count,boolean simulate){return 0;}
+        public int getEnergyStored(){return storedPower();}
+        public int getMaxEnergyStored(){return 1;}
+        public boolean canExtract(){return false;}
+        public boolean canReceive(){return powerFace(face) && authorized();}
     }
     @Override protected void saveAdditional(net.minecraft.nbt.CompoundTag tag,net.minecraft.core.HolderLookup.Provider lookup){
         super.saveAdditional(tag,lookup);

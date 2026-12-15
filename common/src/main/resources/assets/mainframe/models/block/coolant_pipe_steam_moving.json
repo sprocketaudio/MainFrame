@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "steam": "mainframe:block/steam_flow",
+    "particle": "mainframe:block/steam_flow"
+  },
+  "elements": [
+    {
+      "from": [
+        5.65,
+        5.65,
+        2
+      ],
+      "to": [
+        10.35,
+        10.35,
+        5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#steam",
+          "rotation": 180
+        },
+        "up": {
+          "texture": "#steam",
+          "rotation": 0
+        },
+        "west": {
+          "texture": "#steam",
+          "rotation": 270
+        },
+        "east": {
+          "texture": "#steam",
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

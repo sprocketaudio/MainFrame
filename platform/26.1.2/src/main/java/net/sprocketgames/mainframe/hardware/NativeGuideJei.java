@@ -10,58 +10,103 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IModIngredientRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue;
-import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.Row;
+import net.sprocketgames.mainframe.hardware.RecoveryJeiRecipes.Display;
+import net.sprocketgames.mainframe.manufacturing.MaterialRouteSync;
+import net.sprocketgames.mainframe.manufacturing.MaterialRouteText;
 
 @JeiPlugin
 public final class NativeGuideJei extends GuideJei {
-    private static final IRecipeType<Row> FURNACE=IRecipeType.create("mainframe","induction_processing",Row.class);
-    private static final IRecipeType<Row> EXTRACTOR=IRecipeType.create("mainframe","mineral_extraction",Row.class);
+    private IJeiRuntime runtime;
+    private static final IRecipeType<MaterialRouteView.Route> SYNTHESIS=IRecipeType.create("mainframe","material_synthesis",MaterialRouteView.Route.class);
+    private static final IRecipeType<Display> FURNACE=IRecipeType.create("mainframe","induction_processing",Display.class);
+    private static final IRecipeType<Display> EXTRACTOR=IRecipeType.create("mainframe","mineral_extraction",Display.class);
 
-    private static final IRecipeType<Row> PRESS=IRecipeType.create("mainframe","industrial_pressing",Row.class);
-    private static final IRecipeType<Row> LASER=IRecipeType.create("mainframe","laser_fabrication",Row.class);
-    private static final IRecipeType<Row> SYNTHESIS=IRecipeType.create("mainframe","material_synthesis",Row.class);
+    private static final IRecipeType<Display> PRESS=IRecipeType.create("mainframe","industrial_pressing",Display.class);
+    private static final IRecipeType<Display> LASER=IRecipeType.create("mainframe","laser_fabrication",Display.class);
 
     @Override public Identifier getPluginUid() {
         return Identifier.fromNamespaceAndPath("mainframe","construction_guide");
+    }
+
+    @Override public void registerIngredients(IModIngredientRegistration registration){
+        NativeJeiSignatures.register(registration);
     }
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration){
         var gui=registration.getJeiHelpers().getGuiHelper();
         var cpu=gui.drawableBuilder(Identifier.fromNamespaceAndPath("mainframe","textures/gui/jei_cpu.png"),0,0,16,16)
                 .setTextureSize(16,16).build();
-        registration.addRecipeCategories(
-                new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace")),cpu),
-                new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor")),cpu),
-                new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press")),cpu),
-                new Category(LASER,"laser_fabricator",gui.createDrawableItemStack(stack("laser_fabricator")),cpu),
-                new Category(SYNTHESIS,"material_synthesiser",gui.createDrawableItemStack(stack("material_synthesiser")),cpu));
+        var gpu=gui.drawableBuilder(Identifier.fromNamespaceAndPath("mainframe","textures/gui/jei_gpu.png"),0,0,16,16)
+                .setTextureSize(16,16).build();
+        var synthesiser=gui.createDrawableItemStack(stack("material_synthesiser"));
+        var synthesis=new SynthesisRoute(synthesiser,cpu,gpu);
+        var synthesisLink=new RecoveryJeiRecipes.SynthesisLink(()->runtime,synthesis,synthesisButton(synthesiser));
+        registration.addRecipeCategories(synthesis,NativeJeiSignatures.category(gui,gpu),
+                new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace")),cpu,synthesisLink),
+                new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor")),cpu,synthesisLink),
+                new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press")),cpu,null),
+                new Category(LASER,"laser_fabricator",gui.createDrawableItemStack(stack("laser_fabricator")),cpu,null));
+    }
+
+    private static IDrawable synthesisButton(IDrawable icon){
+        var background=Identifier.withDefaultNamespace("widget/button");
+        return new IDrawable(){
+            @Override public int getWidth(){return RecoveryJeiRecipes.LINK_SIZE;}
+            @Override public int getHeight(){return RecoveryJeiRecipes.LINK_SIZE;}
+            @Override public void draw(GuiGraphicsExtractor graphics,int x,int y){
+                graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,background,x,y,getWidth(),getHeight());
+                icon.draw(graphics,x+1,y+1);
+            }
+        };
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){
+        registration.addCraftingStation(SYNTHESIS,stack("material_synthesiser").getItem());
+        NativeJeiSignatures.registerCatalysts(registration);
         registration.addCraftingStation(FURNACE,stack("induction_furnace").getItem());
         registration.addCraftingStation(EXTRACTOR,stack("mineral_extractor").getItem());
         registration.addCraftingStation(PRESS,stack("industrial_press").getItem());
         registration.addCraftingStation(LASER,stack("laser_fabricator").getItem());
-        registration.addCraftingStation(SYNTHESIS,stack("material_synthesiser").getItem());
+    }
+
+    @Override public void registerAdvanced(mezz.jei.api.registration.IAdvancedRegistration registration){
+        registration.addSimpleRecipeManagerPlugin(SYNTHESIS,new MaterialJeiRows.Lookup<>(
+                MaterialJeiRows::routes,MaterialJeiRows::uses,(row,ingredient)->ingredient.getItemStack()
+                        .filter(stack->MaterialJeiRows.matches(stack,row.output())).isPresent()));
+        registration.addSimpleRecipeManagerPlugin(NativeJeiSignatures.MINING,JeiSignatures.miningLookup());
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime){
         super.onRuntimeAvailable(runtime);
-        var registered=new HashSet<Row>();
+        this.runtime=runtime;
+        var registered=new HashSet<Display>();
         var manager=runtime.getRecipeManager();
         manager.createRecipeCategoryLookup().get().count();
         JeiManufacturingOrder.apply(Minecraft.getInstance().gameDirectory.toPath());
-        ProductionCatalogue.listen(rows->{
+        MaterialRouteSync.listen(view->{
+            JeiSignatures.refresh(runtime.getIngredientManager(),view);
+            if(view.families().isEmpty())manager.hideRecipeCategory(NativeJeiSignatures.MINING);
+            else manager.unhideRecipeCategory(NativeJeiSignatures.MINING);
+            if(view.routes().isEmpty()){
+                manager.hideRecipeCategory(SYNTHESIS);
+            }else{
+                manager.unhideRecipeCategory(SYNTHESIS);
+            }
+        });
+        ProductionCatalogue.listen(synced->{
+            var rows=RecoveryJeiRecipes.group(synced);
             var visible=new HashSet<>(rows);
-            for(var type:List.of(FURNACE,EXTRACTOR,PRESS,LASER,SYNTHESIS)){
+            for(var type:List.of(FURNACE,EXTRACTOR,PRESS,LASER)){
                 var selected=rows.stream().filter(r->type(r)==type).toList();
                 var additions=selected.stream().filter(r->!registered.contains(r)).toList();
                 var restored=selected.stream().filter(registered::contains).toList();
@@ -75,36 +120,120 @@ public final class NativeGuideJei extends GuideJei {
     }
 
     @Override public void onRuntimeUnavailable(){
+        runtime=null;
+        MaterialRouteSync.listen(view->{});
         ProductionCatalogue.listen(rows->{});
         super.onRuntimeUnavailable();
     }
 
-    private static IRecipeType<Row> type(Row row){
-        return switch(row.machine()){
+    private record SynthesisRoute(IDrawable icon,IDrawable cpu,IDrawable gpu) implements IRecipeCategory<MaterialRouteView.Route>{
+        @Override public IRecipeType<MaterialRouteView.Route> getRecipeType(){return SYNTHESIS;}
+        @Override public Component getTitle(){return MaterialRouteText.text("synthesis_heading");}
+        @Override public IDrawable getIcon(){return icon;}
+        @Override public int getWidth(){return SynthesisRecipeCard.WIDTH;}
+        @Override public int getHeight(){return SynthesisRecipeCard.HEIGHT;}
+        @Override public void setRecipe(IRecipeLayoutBuilder layout,MaterialRouteView.Route row,IFocusGroup focuses){
+            layout.addOutputSlot(SynthesisRecipeCard.OUTPUT_X,SynthesisRecipeCard.OUTPUT_Y)
+                    .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.yield())))
+                    .addRichTooltipCallback((slot,tip)->tip.add(MaterialRouteText.produces(row.yield())));
+            var attachments=row.setup().attachments();
+            for(int i=0;i<attachments.size();i++){
+                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,ProductionRecipeLayout.attachmentX(i,attachments.size()),ProductionRecipeLayout.ATTACHMENT_Y)
+                        .addItemStacks(List.of(stack(attachments.get(i))))
+                        .addRichTooltipCallback((slot,tip)->tip.add(Component.translatable("mainframe.jei.synthesis.installed")));
+            }
+            var content=SynthesisRecipeCard.of(row);
+            layout.addInputSlot(SynthesisRecipeCard.SIGNATURE_X,SynthesisRecipeCard.REQUIREMENT_Y)
+                    .add(JeiSignatures.TYPE,JeiSignatures.input(row))
+                    .addRichTooltipCallback((slot,tip)->tip.add(content.signatureTooltip()));
+            for(var requirement:content.requirements()){
+                var role=RecipeIngredientRole.CRAFTING_STATION;
+                layout.addSlot(role,SynthesisRecipeCard.requirementX(requirement),SynthesisRecipeCard.REQUIREMENT_Y)
+                        .addItemStacks(List.of(ProductionCatalogue.stack(requirement.id(),1)))
+                        .addRichTooltipCallback((slot,tip)->tip.add(SynthesisRecipeCard.requirementTooltip(requirement)));
+            }
+        }
+        @Override public void draw(MaterialRouteView.Route row,IRecipeSlotsView slots,GuiGraphicsExtractor graphics,double mx,double my){
+            var current=MaterialJeiRows.current(row);
+            if(current==null)return;
+            var content=SynthesisRecipeCard.of(current);
+            SynthesisRecipeCard.draw(graphics::fill,content);
+            var font=Minecraft.getInstance().font;
+            drawFitted(graphics,font,content.heading());
+            var cpuWork=content.work(font,false);
+            var gpuWork=content.work(font,true);
+            cpu.draw(graphics,cpuWork.x(),cpuWork.y());
+            gpu.draw(graphics,gpuWork.x(),gpuWork.y());
+            drawFitted(graphics,font,cpuWork.text());
+            drawFitted(graphics,font,gpuWork.text());
+            if(!current.unlocked())drawLock(graphics,SynthesisRecipeCard.OUTPUT_X+20,SynthesisRecipeCard.OUTPUT_Y+8);
+        }
+        @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip,MaterialRouteView.Route row,IRecipeSlotsView slots,double x,double y){
+            var current=MaterialJeiRows.current(row);
+            if(current==null)return;
+            var font=Minecraft.getInstance().font;
+            var content=SynthesisRecipeCard.of(current);
+            if(content.work(font,false).contains(x,y)){
+                tooltip.add(Component.translatable("mainframe.jei.synthesis.cpu"));
+                tooltip.add(Component.translatable("mainframe.jei.synthesis.cpu_hint"));
+            }else if(content.work(font,true).contains(x,y)){
+                tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu"));
+                tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu_hint"));
+            }else MaterialRouteText.tooltip(current,MaterialJeiRows.family(current)).forEach(tooltip::add);
+        }
+    }
+
+    static void drawFitted(GuiGraphicsExtractor graphics,net.minecraft.client.gui.Font font,SynthesisRecipeCard.Text line){
+        int width=font.width(line.label());
+        if(width==0)return;
+        if(width<=line.width()){
+            graphics.text(font,line.label(),line.x(),line.y(),line.colour(),false);
+            return;
+        }
+        float scale=line.width()/(float)width;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(line.x(),line.y());
+        graphics.pose().scale(scale,1);
+        graphics.text(font,line.label(),0,0,line.colour(),false);
+        graphics.pose().popMatrix();
+    }
+
+    private static void drawLock(GuiGraphicsExtractor graphics,int x,int y){
+        graphics.fill(x,y+2,x+5,y+6,0xff493719);
+        graphics.fill(x+1,y+3,x+4,y+5,0xffedc27b);
+        graphics.fill(x+1,y,x+4,y+1,0xffedc27b);
+        graphics.fill(x,y+1,x+1,y+3,0xffedc27b);
+        graphics.fill(x+4,y+1,x+5,y+3,0xffedc27b);
+    }
+
+    private static IRecipeType<Display> type(Display display){
+        return switch(display.row().machine()){
             case "industrial_press" -> PRESS;
             case "laser_fabricator" -> LASER;
-            case "material_synthesiser" -> SYNTHESIS;
             case "mineral_extractor" -> EXTRACTOR;
             default -> FURNACE;
         };
     }
     private static net.minecraft.world.item.ItemStack stack(String id){return ProductionCatalogue.stack("mainframe:"+id,1);}
 
-    private record Category(IRecipeType<Row> type,String machine,IDrawable icon,IDrawable cpu) implements IRecipeCategory<Row> {
-        @Override public IRecipeType<Row> getRecipeType(){return type;}
+    private record Category(IRecipeType<Display> type,String machine,IDrawable icon,IDrawable cpu,
+                            RecoveryJeiRecipes.SynthesisLink synthesisLink) implements IRecipeCategory<Display> {
+        @Override public IRecipeType<Display> getRecipeType(){return type;}
         @Override public Component getTitle(){return Component.translatable("block.mainframe."+machine);}
         @Override public IDrawable getIcon(){return icon;}
         @Override public int getWidth(){return ProductionRecipeLayout.WIDTH;}
         @Override public int getHeight(){return ProductionRecipeLayout.HEIGHT;}
-        @Override public void setRecipe(IRecipeLayoutBuilder layout,Row row,IFocusGroup focuses){
+        @Override public void createRecipeExtras(IRecipeExtrasBuilder extras,Display display,IFocusGroup focuses){
+            if(synthesisLink!=null)synthesisLink.add(extras,display);
+        }
+        @Override public void setRecipe(IRecipeLayoutBuilder layout,Display display,IFocusGroup focuses){
+            var row=display.row();
             var design=ProductionRecipeLayout.of(row);
             int y=ProductionRecipeLayout.SLOT_Y;
             int index=0;
-            if(row.machine().equals("material_synthesiser")){
-                index++;
-            }else if(row.ingredients().isEmpty()){
+            if(row.ingredients().isEmpty()){
                 layout.addInputSlot(design.inputX(index++),y)
-                        .addItemStacks(List.of(ProductionCatalogue.stack(row.input(),row.inputs())));
+                        .addItemStacks(display.inputs().stream().map(input->ProductionCatalogue.stack(input,row.inputs())).toList());
             }else for(var ingredient:row.ingredients()){
                 layout.addInputSlot(design.inputX(index++),y).addItemStacks(ingredient.items().stream()
                         .map(id->ProductionCatalogue.stack(id,ingredient.count())).toList());
@@ -113,49 +242,27 @@ public final class NativeGuideJei extends GuideJei {
                     .addItemStacks(List.of(ProductionCatalogue.stack(row.reagent(),row.reagents())));
             layout.addOutputSlot(ProductionRecipeLayout.OUTPUT_X,y)
                     .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.outputs())));
-            for(int i=0;i<row.attachments().size();i++)
+            for(int i=0;i<row.attachments().size();i++){
                 layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,design.attachmentX(i),ProductionRecipeLayout.ATTACHMENT_Y)
                         .addItemStacks(List.of(ProductionCatalogue.stack(row.attachments().get(i),1)));
+            }
         }
-        @Override public void draw(Row row,IRecipeSlotsView slots,GuiGraphicsExtractor graphics,double mx,double my){
+        @Override public void draw(Display display,IRecipeSlotsView slots,GuiGraphicsExtractor graphics,double mx,double my){
+            var row=display.row();
             var design=ProductionRecipeLayout.of(row);
             var font=Minecraft.getInstance().font;
             var stage=Component.translatable("mainframe.jei.production."+(row.ingredients().isEmpty()?row.stage():"standard"));
             if(!row.yield().isEmpty())stage.append(" ("+row.yield()+"×)");
-            graphics.text(font,stage,2,5,0xff333333,false);
+            graphics.text(font,stage,ProductionRecipeLayout.HEADER_X,ProductionRecipeLayout.HEADER_Y,ProductionRecipeLayout.TITLE,false);
             for(int i=0;i<design.inputs();i++)
-                slotFrame(graphics,design.inputX(i),row.machine().equals("material_synthesiser")
-                        ?ProductionRecipeLayout.SIGNATURE:design.inputColour(i,row.reagents()>0));
-            if(row.machine().equals("material_synthesiser")){
-                int ix=design.inputX(0),iy=ProductionRecipeLayout.SLOT_Y;
-                var tile=Identifier.fromNamespaceAndPath("mainframe","textures/gui/sprites/desktop/signature_tile.png");
-                var grid=Identifier.fromNamespaceAndPath("mainframe","textures/gui/sprites/desktop/signature_grid.png");
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,tile,ix+1,iy+1,0f,0f,16,16,16,16,16,16);
-                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,grid,ix+1,iy+1,0f,0f,16,16,16,16,16,16);
-                graphics.nextStratum();
-                graphics.pose().pushMatrix();
-                graphics.pose().translate(ix+3,iy+3);
-                graphics.pose().scale(.75f,.75f);
-                graphics.item(ProductionCatalogue.stack(row.input(),1),0,0);
-                graphics.pose().popMatrix();
-                graphics.nextStratum();
-                var count=Integer.toString(row.inputs());
-                graphics.text(font,count,ix+17-font.width(count),iy+8,0xffffffff,true);
-                graphics.nextStratum();
-            }
-            slotFrame(graphics,ProductionRecipeLayout.OUTPUT_X,ProductionRecipeLayout.OUTPUT);
-            for(int i=0;i<row.attachments().size();i++){
-                int accent=design.attachmentX(i)+6;
-                graphics.fill(accent,18,accent+4,19,ProductionRecipeLayout.ATTACHMENT);
-            }
-            int filled=(int)(System.nanoTime()/75_000_000L%(design.segmentCount()+1));
-            for(int i=0;i<design.segmentCount();i++){
-                int x=design.segmentX(i);
-                graphics.fill(x,29,x+4,37,i<filled?0xff648b85:0xffb3b8b3);
-            }
+                ProductionRecipeLayout.slotFrame(graphics::fill,design.inputX(i),ProductionRecipeLayout.SLOT_Y,design.inputColour(i,row.reagents()>0));
+            ProductionRecipeLayout.slotFrame(graphics::fill,ProductionRecipeLayout.OUTPUT_X,ProductionRecipeLayout.SLOT_Y,ProductionRecipeLayout.OUTPUT);
+            for(int i=0;i<row.attachments().size();i++)ProductionRecipeLayout.attachmentAccent(graphics::fill,design.attachmentX(i));
+            var bar=design.bar();
+            bar.draw(graphics::fill);
             var work=Component.translatable("mainframe.jei.production.work",
                     java.text.NumberFormat.getIntegerInstance(java.util.Locale.ROOT).format(row.work()));
-            int x=design.barCenter()-(19+font.width(work))/2;
+            int x=bar.center()-(19+font.width(work))/2;
             cpu.draw(graphics,x,ProductionRecipeLayout.WORK_Y);
             graphics.text(font,work,x+19,ProductionRecipeLayout.WORK_Y+4,0xff333333,false);
             if(row.minMips()>0){
@@ -164,26 +271,14 @@ public final class NativeGuideJei extends GuideJei {
                         ProductionRecipeLayout.MIN_MIPS_Y,0xff333333,false);
             }
         }
-        private static void slotFrame(GuiGraphicsExtractor graphics,int x,int color){
-            int y=ProductionRecipeLayout.SLOT_Y;
-            graphics.fill(x-1,y-1,x+17,y+17,color);
-            graphics.fill(x,y,x+16,y+16,0xffdeded9);
-        }
-        @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip,Row row,IRecipeSlotsView slots,double x,double y){
+        @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip,Display display,IRecipeSlotsView slots,double x,double y){
+            var row=display.row();
             var design=ProductionRecipeLayout.of(row);
-            if(row.machine().equals("material_synthesiser")
-                    && x>=design.inputX(0)-1 && x<design.inputX(0)+17
-                    && y>=ProductionRecipeLayout.SLOT_Y-1 && y<ProductionRecipeLayout.SLOT_Y+17){
-                tooltip.add(Component.translatable("mainframe.jei.production.signature_name",
-                        net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.stack(row.input(),1).getHoverName()));
-                tooltip.add(Component.translatable("mainframe.jei.production.signature_data",
-                        java.text.NumberFormat.getIntegerInstance(java.util.Locale.ROOT).format(row.inputs())));
-                tooltip.add(Component.translatable("mainframe.jei.production.signature_storage"));
-                return;
-            }
             if(y>=ProductionRecipeLayout.WORK_Y && y<ProductionRecipeLayout.WORK_Y+16 && x>=design.barStart() && x<design.barEnd()){
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint"));
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint_description"));
+                if(row.ingredients().isEmpty())
+                    tooltip.add(Component.translatable("mainframe.jei.production.mode_hint"));
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint_compare"));
             }
             if(row.minMips()>0){

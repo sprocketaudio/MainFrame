@@ -1,0 +1,34 @@
+{
+  "output": "minecraft:emerald_ore",
+  "unlock": {"type":"known"},
+  "signature_mb": 8,
+  "synthesis_work": 2350,
+  "simulation": {
+    "family": "mainframe:family/crystalline",
+    "family_signatures": 4,
+    "attachments": [
+      "compression_unit",
+      "field_modulator"
+    ],
+    "calibration": "none",
+    "cpu_work": 300,
+    "gpu_work": 8400,
+    "yield": 2
+  },
+  "old_targets": [
+    "minecraft:emerald_ore"
+  ],
+  "old_stock": [
+    "minecraft:emerald_ore",
+    "minecraft:emerald"
+  ],
+  "recovery": {
+    "machine": "mineral_extractor",
+    "output": "minecraft:emerald",
+    "modes": [
+      "standard",
+      "precision",
+      "assisted"
+    ]
+  }
+}

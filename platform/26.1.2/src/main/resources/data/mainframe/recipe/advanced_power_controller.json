@@ -8,7 +8,7 @@
   ],
   "key": {
     "I": "minecraft:iron_ingot",
-    "G": "minecraft:gold_block",
+    "G": "mainframe:advanced_power_regulator",
     "A": "mainframe:advanced_integrated_circuit",
     "C": "mainframe:power_controller"
   },

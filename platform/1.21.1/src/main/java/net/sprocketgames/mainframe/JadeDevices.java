@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe;
 
+import net.sprocketgames.mainframe.hardware.InstrumentTargets;
+import net.sprocketgames.mainframe.hardware.wiring.TrayReadout;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -20,10 +22,16 @@ public final class JadeDevices implements IWailaPlugin {
     @Override public void register(IWailaCommonRegistration registration) {
         registration.registerBlockDataProvider(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.communicationsBlockClass());
         registration.registerBlockDataProvider(GeneratorInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.GeneratorDiagnostics.entityClass());
+        registration.registerBlockDataProvider(TrayInfo.INSTANCE,TrayReadout.blockClass());
+        registration.registerBlockDataProvider(ThermalInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.blockClass());
+        registration.registerBlockDataProvider(ThermalInfo.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.conductorClass());
+        registration.registerBlockDataProvider(ThermalInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.finClass());
         registration.registerBlockDataProvider(Provider.INSTANCE,MachineEntity.class);
         registration.registerBlockDataProvider(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.DriveEntity.class);
         registration.registerBlockDataProvider(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ReservoirBlock.class);
         registration.registerBlockDataProvider(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.coolantPipeClass());
+        registration.registerBlockDataProvider(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.coolantPortClass());
+        registration.registerBlockDataProvider(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.blockClass());
         registration.registerBlockDataProvider(Discovery.INSTANCE,net.minecraft.world.level.block.Block.class);
         registration.registerBlockDataProvider(Provider.INSTANCE, DeviceEntity.class);
         registration.registerBlockDataProvider(Provider.INSTANCE, CpuEntity.class);
@@ -33,10 +41,16 @@ public final class JadeDevices implements IWailaPlugin {
     @Override public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.communicationsBlockClass());
         registration.registerBlockComponent(GeneratorInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.GeneratorDiagnostics.blockClass());
+        registration.registerBlockComponent(TrayInfo.INSTANCE,TrayReadout.blockClass());
+        registration.registerBlockComponent(ThermalInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.blockClass());
+        registration.registerBlockComponent(ThermalInfo.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.conductorClass());
+        registration.registerBlockComponent(ThermalInfo.INSTANCE,net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.finClass());
         registration.registerBlockComponent(Provider.INSTANCE,MachineBlock.class);
         registration.registerBlockComponent(Provider.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.driveBlockClass());
         registration.registerBlockComponent(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ReservoirBlock.class);
         registration.registerBlockComponent(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.coolantPipeClass());
+        registration.registerBlockComponent(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.HardwareBlocks.coolantPortClass());
+        registration.registerBlockComponent(Cooling.INSTANCE,net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.blockClass());
         registration.registerBlockComponent(Discovery.INSTANCE,net.minecraft.world.level.block.Block.class);
         registration.registerBlockComponent(Provider.INSTANCE, DeviceBlock.class);
         registration.registerBlockComponent(Provider.INSTANCE, CpuControlBlock.class);
@@ -44,11 +58,53 @@ public final class JadeDevices implements IWailaPlugin {
         registration.registerBlockComponent(Provider.INSTANCE, GraphicsNode.Controller.class);
         registration.registerBlockComponent(Provider.INSTANCE, GraphicsNode.Output.class);
     }
-    private enum GeneratorInfo implements IServerDataProvider<BlockAccessor>, IBlockComponentProvider {
+    private interface ViewerData extends IServerDataProvider<BlockAccessor> {
+        @Override default void appendServerData(CompoundTag tag,BlockAccessor accessor){
+            if(accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player){
+                try(var interaction=AccessPolicy.interaction(player)){
+                    inspect(tag,accessor);
+                }
+            }
+        }
+        void inspect(CompoundTag tag,BlockAccessor accessor);
+    }
+    private enum TrayInfo implements ViewerData,IBlockComponentProvider {
+        INSTANCE;
+        private static final ResourceLocation UID=ResourceLocation.fromNamespaceAndPath("mainframe","cable_tray_status");
+        public ResourceLocation getUid(){return UID;}
+        public void inspect(CompoundTag tag,BlockAccessor access){
+            if(access.getLevel() instanceof ServerLevel level){
+                tag.putLong("trayPos",access.getPosition().asLong());
+                tag.putIntArray("tray",TrayReadout.inspect(level,access.getPosition(),access.getPlayer()));
+            }
+        }
+        public void appendTooltip(ITooltip tip,BlockAccessor access,IPluginConfig config){
+            var data=access.getServerData();
+            if(!data.contains("trayPos") || data.getLong("trayPos")!=access.getPosition().asLong())return;
+            TrayReadout.describe(data.getIntArray("tray"),access.getSide(),tip::add);
+        }
+    }
+    private enum ThermalInfo implements ViewerData,IBlockComponentProvider {
+        INSTANCE;
+        private static final ResourceLocation UID=ResourceLocation.fromNamespaceAndPath("mainframe","thermal_station_status");
+        public ResourceLocation getUid(){return UID;}
+        public void inspect(CompoundTag tag,BlockAccessor access){
+            if(access.getLevel() instanceof ServerLevel level){
+                var values=net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.inspect(level,access.getPosition(),access.getPlayer().getUUID());
+                if(values.length>0){tag.putLong("stationPos",access.getPosition().asLong());tag.putLongArray("station",values);}
+            }
+        }
+        public void appendTooltip(ITooltip tip,BlockAccessor access,IPluginConfig config){
+            var data=access.getServerData();
+            if(!data.contains("stationPos") || data.getLong("stationPos")!=access.getPosition().asLong())return;
+            net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.lines(data.getLongArray("station")).forEach(tip::add);
+        }
+    }
+    private enum GeneratorInfo implements ViewerData, IBlockComponentProvider {
         INSTANCE;
         private static final ResourceLocation UID=ResourceLocation.fromNamespaceAndPath("mainframe","generator_status");
         public ResourceLocation getUid(){return UID;}
-        public void appendServerData(CompoundTag tag,BlockAccessor access){
+        public void inspect(CompoundTag tag,BlockAccessor access){
             if(access.getLevel() instanceof ServerLevel level){tag.putLong("generatorPos",access.getPosition().asLong());tag.putLongArray("generator",net.sprocketgames.mainframe.hardware.power.GeneratorDiagnostics.inspect(level,access.getPosition(),access.getPlayer().getUUID()));}
         }
         public void appendTooltip(ITooltip tip,BlockAccessor access,IPluginConfig config){
@@ -59,35 +115,24 @@ public final class JadeDevices implements IWailaPlugin {
                     java.math.BigDecimal.valueOf(data[1],1).stripTrailingZeros().toPlainString()));
         }
     }
-    private enum Cooling implements IServerDataProvider<BlockAccessor>,IBlockComponentProvider {
+    private enum Cooling implements ViewerData,IBlockComponentProvider {
         INSTANCE;
         private static final ResourceLocation UID=ResourceLocation.fromNamespaceAndPath("mainframe","cooling");
         public ResourceLocation getUid(){return UID;}
-        public void appendServerData(CompoundTag tag,BlockAccessor access){
+        public void inspect(CompoundTag tag,BlockAccessor access){
             if(access.getLevel() instanceof ServerLevel w){
-                var values=net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.inspect(w,access.getPosition(),access.getPlayer().getUUID());
+                var values=net.sprocketgames.mainframe.hardware.power.ReservoirNetwork.reservoirPanel(w,access.getPosition(),access.getPlayer().getUUID());
                 if(values.length>0){tag.putLong("coolingPos",access.getPosition().asLong());tag.putLongArray("cooling",values);}
             }
-        }
-        private static String decimal(long thousandths){
-            return java.math.BigDecimal.valueOf(thousandths,3).setScale(1,java.math.RoundingMode.HALF_UP).toPlainString();
         }
         public void appendTooltip(ITooltip tip,BlockAccessor access,IPluginConfig config){
             var data=access.getServerData();
             if(data.getLong("coolingPos")!=access.getPosition().asLong())return;
             long[] v=data.getLongArray("cooling");if(v.length==0)return;
-            if(v[0]==1 && v.length==7){
-                tip.add(Component.translatable("mainframe.cooling.inventory",v[1],v[2]));
-                if(v[1]>0)tip.add(Component.translatable("mainframe.cooling.temperature",decimal(v[3])));
-                tip.add(Component.translatable(v[4]>0?"mainframe.cooling.active":v[1]<v[5]?"mainframe.cooling.low":"mainframe.cooling.idle",v[4]));
-                tip.add(Component.translatable("mainframe.cooling.reserve",v[5]));
-                tip.add(Component.translatable("mainframe.cooling.export",v[6]));
-            }else if(v[0]==2 && v.length==3){
-                tip.add(Component.translatable("mainframe.cooling.water_flow",decimal(v[1]),decimal(v[2])));
-            }else tip.add(Component.translatable("mainframe.cooling.status."+v[0]));
+            net.sprocketgames.mainframe.hardware.power.ThermalStationReadout.coolingLines(v).forEach(tip::add);
         }
     }
-    private enum Discovery implements IServerDataProvider<BlockAccessor>,IBlockComponentProvider {
+    private enum Discovery implements ViewerData,IBlockComponentProvider {
         INSTANCE;
         private static final ResourceLocation UID=ResourceLocation.fromNamespaceAndPath("mainframe","attachment_hint");
         public ResourceLocation getUid(){return UID;}
@@ -99,7 +144,7 @@ public final class JadeDevices implements IWailaPlugin {
         @Override public boolean shouldRequestData(BlockAccessor access){
             return held(access).is(Mainframe.SENSOR.get().asItem()) || held(access).is(Mainframe.ACTUATOR.get().asItem());
         }
-        public void appendServerData(CompoundTag tag,BlockAccessor access){
+        public void inspect(CompoundTag tag,BlockAccessor access){
             var player=access.getPlayer();
             boolean sensor=held(access).is(Mainframe.SENSOR.get().asItem());
             if(!sensor && !held(access).is(Mainframe.ACTUATOR.get().asItem()))return;
@@ -110,9 +155,10 @@ public final class JadeDevices implements IWailaPlugin {
             var pos=hit.getBlockPos();var actor=player.getUUID();
             if(!level.hasChunkAt(pos) || !AccessPolicy.allowed(level,pos,actor) || level.isEmptyBlock(pos))return;
             if(level.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.runtime.WiredDevice device &&
-                    !AccessPolicy.teammate(device.ownerId(),actor))return;
+                    !AccessPolicy.canUse(device.ownerId(),actor))return;
             if(!MachineMeasurements.canAccessMachine(level,pos,actor))return;
-            var values=sensor?DeviceEntity.inspectFace(level,pos,hit.getDirection(),actor).stream().sorted().mapToInt(Enum::ordinal).toArray():
+            var values=InstrumentTargets.managed(level.getBlockState(pos))?new int[]{-3}:
+                    sensor?DeviceEntity.inspectFace(level,pos,hit.getDirection(),actor).stream().sorted().mapToInt(Enum::ordinal).toArray():
                     new int[]{net.sprocketgames.mainframe.runtime.PortProbe.at(level,pos,actor)!=null?-2:-1};
             if(values.length==0)return;
             tag.putLong("bc_hint_pos",pos.asLong());tag.putInt("bc_hint_face",hit.getDirection().ordinal());
@@ -124,7 +170,10 @@ public final class JadeDevices implements IWailaPlugin {
             if(hints.length==0 || tag.getLong("bc_hint_pos")!=access.getPosition().asLong() ||
                     tag.getInt("bc_hint_face")!=access.getSide().ordinal())return;
             var held=held(access);
-            if(hints[0]<0){
+            if(hints[0]==-3){
+                if(held.is(Mainframe.SENSOR.get().asItem()) || held.is(Mainframe.ACTUATOR.get().asItem()))
+                    tooltip.add(Component.translatable("gui.mainframe.peripheral.native_hint"));
+            }else if(hints[0]<0){
                 if(held.is(Mainframe.ACTUATOR.get().asItem()))
                     tooltip.add(Component.translatable(hints[0]==-2?"mainframe.help.jade_gate":"mainframe.help.jade_redstone"));
             }else if(held.is(Mainframe.SENSOR.get().asItem())){
@@ -133,10 +182,10 @@ public final class JadeDevices implements IWailaPlugin {
             }
         }
     }
-    private enum Provider implements IServerDataProvider<BlockAccessor>, IBlockComponentProvider {
+    private enum Provider implements ViewerData, IBlockComponentProvider {
         INSTANCE;
         @Override public ResourceLocation getUid() { return ResourceLocation.fromNamespaceAndPath(Mainframe.ID, "device"); }
-        @Override public void appendServerData(CompoundTag data, BlockAccessor access) {
+        @Override public void inspect(CompoundTag data, BlockAccessor access) {
             if (!(access.getPlayer() instanceof ServerPlayer actor) || !(access.getLevel() instanceof ServerLevel level)
                     || !AccessPolicy.allowed(level, access.getPosition(), actor.getUUID())) return;
             if (!level.hasChunkAt(access.getPosition()) || !AccessPolicy.allowed(level,access.getPosition(),actor.getUUID())) return;
@@ -169,7 +218,7 @@ public final class JadeDevices implements IWailaPlugin {
                 return;
             }
             if (!(access.getBlockEntity() instanceof DeviceEntity device)
-                    || !AccessPolicy.teammate(device.ownerId(), actor.getUUID())) return;
+                    || !AccessPolicy.canUse(device.ownerId(), actor.getUUID())) return;
             if (device.role() != DeviceBlock.Role.COMPUTER && !AccessPolicy.allowed(level, device.target(), actor.getUUID())) return;
             String detail = switch (device.role()) {
                 case COMPUTER -> "console."+net.sprocketgames.mainframe.runtime.BasicComputerSync.status(

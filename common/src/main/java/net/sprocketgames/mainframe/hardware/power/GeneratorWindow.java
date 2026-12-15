@@ -46,8 +46,10 @@ public final class GeneratorWindow {
     private static void tick(ServerTickEvent.Post event){
         if(WATCHERS.isEmpty() || event.getServer().getTickCount()%10!=0)return;
         var it=WATCHERS.entrySet().iterator();while(it.hasNext()){var entry=it.next();var p=event.getServer().getPlayerList().getPlayer(entry.getKey());var w=entry.getValue();
-            if(p==null || !allowed(p,w.node)){if(p!=null)PacketDistributor.sendToPlayer(p,new View(w.node.getBlockPos(),2,0,0,0,0,0,0,0,0));it.remove();continue;}
-            var v=snapshot((ServerLevel)p.level(),w.node,1);if(!v.equals(w.previous)){entry.setValue(new Watch(w.node,v));PacketDistributor.sendToPlayer(p,v);}
+            try(var interaction=AccessPolicy.interaction(p)){
+                if(p==null || !allowed(p,w.node)){if(p!=null)PacketDistributor.sendToPlayer(p,new View(w.node.getBlockPos(),2,0,0,0,0,0,0,0,0));it.remove();continue;}
+                var v=snapshot((ServerLevel)p.level(),w.node,1);if(!v.equals(w.previous)){entry.setValue(new Watch(w.node,v));PacketDistributor.sendToPlayer(p,v);}
+            }
         }
     }
 }

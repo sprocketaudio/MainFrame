@@ -1,0 +1,22 @@
+{
+  "machine": "industrial_press",
+  "work": 640,
+  "ingredients": [
+    {
+      "item": "mainframe:hardware_casing",
+      "count": 1
+    },
+    {
+      "item": "mainframe:conductive_plate",
+      "count": 1
+    },
+    {
+      "item": "mainframe:power_regulator",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:thermoelectric_output",
+    "count": 1
+  }
+}

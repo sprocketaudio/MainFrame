@@ -17,6 +17,10 @@ final class CableMesh {
             CablePreview.View view, ClientLevel world, Vec3 camera) {
         var plan=view.plan();
         var points=plan.points();
+        if(!plan.visible().isEmpty()){
+            for(var run:plan.visible())body(mesh,run,null,null,view.kind(),null,camera);
+            return;
+        }
         var block=plan.blocked();
         if(block==null || plan.blockedSegment()<0 || !world.hasChunkAt(block)){
             body(mesh,points,null,null,view.kind(),null,camera);

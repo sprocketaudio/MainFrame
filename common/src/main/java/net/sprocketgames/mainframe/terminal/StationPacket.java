@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 public final class StationPacket {
     static final int VIEW_CHARS=300_000;
     public enum Action { REFRESH, SELECT, NEW, SAVE, TOGGLE, RENAME, DEVICES, PROGRAMS, EXPORT, IMPORT, CLOSE,
-        HISTORY_SELECT, HISTORY_RECORD, PANEL, POLL, LOCATE, PORT_SELECT, PORT_EDIT, FOLDER, DELETE, SAVE_ENABLE, RESTORE, INSPECT, DIRECTORY, LOG_PAUSE, LOG_RETENTION, ARCHIVE_NEXT, ARCHIVE_SELECT, ARCHIVE_FIRST, BOARD_SELECT, BOARD_SAVE, BOARD_DELETE, DISPLAY_ASSIGN, BOARD_CONTROL, CHART_SELECT, CHART_SAVE, CHART_DELETE, CHART_RANGE, ARCHIVE_CLEAR, PROCESS_GROUP, DISPLAY_SETTINGS, DISPLAY_LOCATE, DISPLAY_SELECT, CHART_DETAILS, LOG_LIST, DISPLAY_PAGE, PRODUCTION, PRODUCTION_LIVE, ASSEMBLY_LOCATE, ASSEMBLY_RENAME, SAVE_CONFIGURATION, RESTORE_CONFIGURATION, LOG_CREATE, LOGGER_OPEN, BRIDGE_CONFIG, PORT_RENAME, DETECTION_RANGE, CONFIGURE_DEVICE }
+        HISTORY_SELECT, HISTORY_RECORD, PANEL, POLL, LOCATE, PORT_SELECT, PORT_EDIT, FOLDER, DELETE, SAVE_ENABLE, RESTORE, INSPECT, DIRECTORY, LOG_PAUSE, LOG_RETENTION, ARCHIVE_NEXT, ARCHIVE_SELECT, ARCHIVE_FIRST, BOARD_SELECT, BOARD_SAVE, BOARD_DELETE, DISPLAY_ASSIGN, BOARD_CONTROL, CHART_SELECT, CHART_SAVE, CHART_DELETE, CHART_RANGE, ARCHIVE_CLEAR, PROCESS_GROUP, DISPLAY_SETTINGS, DISPLAY_LOCATE, DISPLAY_SELECT, CHART_DETAILS, LOG_LIST, DISPLAY_PAGE, PRODUCTION, PRODUCTION_LIVE, ASSEMBLY_LOCATE, ASSEMBLY_RENAME, SAVE_CONFIGURATION, RESTORE_CONFIGURATION, LOG_CREATE, LOGGER_OPEN, BRIDGE_CONFIG, PORT_RENAME, DETECTION_RANGE, CONFIGURE_DEVICE, NOTIFICATIONS_SYNC, NOTIFICATION_READ, NOTIFICATIONS_READ_ALL, MIGRATION_REPORT, NOTIFICATIONS_CLEAR, RECIPE_TARGETS }
     public record Edit(UUID session, long revision, Action action, UUID target, int page, String text, byte[] program, int views, int windowRequest)
             implements CustomPacketPayload {
         public Edit(UUID session,long revision,Action action,UUID target,int page,String text,byte[] program,int views) {
@@ -54,9 +54,19 @@ public final class StationPacket {
                 b->new Production(b.readUUID(),b.readUtf(VIEW_CHARS)));
         @Override public Type<Production> type(){return ID;}
     }
+    record Migration(UUID session,long notice,int start,boolean done,String json) implements CustomPacketPayload {
+        static final int PAGE=16;
+        static final Type<Migration> ID=StationPlatform.type("migration_report");
+        static final StreamCodec<RegistryFriendlyByteBuf,Migration> CODEC=StreamCodec.of((b,p)->{
+            b.writeUUID(p.session);b.writeLong(p.notice);b.writeVarInt(p.start);b.writeBoolean(p.done);b.writeUtf(p.json,32767);
+        },b->new Migration(b.readUUID(),b.readLong(),b.readVarInt(),b.readBoolean(),b.readUtf(32767)));
+        @Override public Type<Migration> type(){return ID;}
+    }
     static final int FLOPPY_VIEW=1<<18;
     static final int LOGGER_VIEW=1<<19;
     static final int HELP_STORAGE_VIEW=1<<20;
+    static final int INBOX_VIEW=1<<22;
+    static final int AUTOMATION_VIEW=1<<21;
     record LoggerSource(UUID id,String name,List<Input> inputs) {}
     record LoggerSources(UUID session,boolean reset,boolean done,List<LoggerSource> sources) implements CustomPacketPayload {
         static final int BATCH=64;

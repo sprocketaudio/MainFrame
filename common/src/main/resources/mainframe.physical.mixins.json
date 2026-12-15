@@ -2,7 +2,7 @@
   "required": true,
   "package": "net.sprocketgames.mainframe.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["PhysicalChunkMixin"],
+  "mixins": ["PhysicalChunkMixin", "InventoryDiscoveryMixin"],
   "client": ["TextureAtlasAnimationMixin"],
   "injectors": { "defaultRequire": 1 }
 }
