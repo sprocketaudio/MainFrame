@@ -12,13 +12,29 @@ import net.sprocketgames.mainframe.manufacturing.MaterialRouteText;
 import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue;
 
 final class MaterialJeiRows {
-    static List<MaterialRouteView.Route> routes(){return MaterialRouteSync.view().routes();}
+    private static MaterialRouteView source;
+    private static List<MaterialRouteView.Route> visible=List.of();
+    static List<MaterialRouteView.Route> routes(){
+        var view=MaterialRouteSync.view();
+        if(source!=view){
+            var rows=new java.util.ArrayList<MaterialRouteView.Route>();
+            for(var row:view.routes())switch(row.preview()){
+                case SHOW -> rows.add(row);
+                case MYSTERY -> rows.add(row.anonymous(rows.size()));
+                case OMIT -> {}
+            }
+            visible=List.copyOf(rows);
+            source=view;
+        }
+        return visible;
+    }
 
     static MaterialRouteView.Route current(MaterialRouteView.Route row){
         return routes().stream().filter(route->route.id().equals(row.id())).findFirst().orElse(null);
     }
 
     static boolean uses(MaterialRouteView.Route route,ITypedIngredient<?> ingredient){
+        if(route.mystery())return false;
         var signature=ingredient.getIngredient(JeiSignatures.TYPE);
         return signature.isPresent()?route.family().equals(signature.get().family())
                 :ingredient.getItemStack().filter(stack->usesItem(route,stack)).isPresent();

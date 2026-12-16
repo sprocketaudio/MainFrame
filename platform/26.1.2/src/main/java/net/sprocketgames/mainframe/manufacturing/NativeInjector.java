@@ -78,7 +78,7 @@ public final class NativeInjector extends InjectorEntity {
         }
         public int extract(int count,net.neoforged.neoforge.transfer.transaction.TransactionContext tx){return 0;}
         public long getAmountAsLong(){return storedPower();}
-        public long getCapacityAsLong(){return 1;}
+        public long getCapacityAsLong(){return FieldEnergy.CAPACITY;}
     }
     @Override public void preRemoveSideEffects(BlockPos pos,BlockState state){
         release();
@@ -86,11 +86,13 @@ public final class NativeInjector extends InjectorEntity {
     }
     @Override protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput out){
         super.saveAdditional(out);
+        if(storedPower()>0)out.putInt("fieldEnergy",storedPower());
         out.store("identity",net.minecraft.core.UUIDUtil.CODEC,identity);
         out.store("reagent",ItemStack.OPTIONAL_CODEC,stack());
     }
     @Override protected void loadAdditional(net.minecraft.world.level.storage.ValueInput in){
         super.loadAdditional(in);
+        setPower(in.getIntOr("fieldEnergy",0));
         identity=in.read("identity",net.minecraft.core.UUIDUtil.CODEC).orElse(identity);
         inventory.setItem(0,in.read("reagent",ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY));
     }

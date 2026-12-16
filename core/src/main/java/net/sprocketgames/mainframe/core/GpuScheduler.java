@@ -24,7 +24,7 @@ public final class GpuScheduler {
         public Request {
             Objects.requireNonNull(key);
             boolean mining=key.kind()==Kind.MINING;
-            if(priority<0 || priority>MAX_PRIORITY || cap<1 || cap>100 || (mining?vram<1:vram!=0) || demand<1)
+            if(priority<0 || priority>MAX_PRIORITY || cap<1 || cap>100 || (mining?vram<1:vram<0) || demand<1)
                 throw new IllegalArgumentException("Invalid GPU request");
         }
     }
@@ -80,9 +80,9 @@ public final class GpuScheduler {
                 if(request.pinned()!=null && !request.pinned().equals(card.pos()))continue;
                 Kind kind=request.key().kind();
                 if(card.rated()==0){reason=later(reason,Wait.PROCESSOR);continue;}
-                if(kind==Kind.MINING && request.vram()>card.vram()){reason=later(reason,Wait.CAPACITY);continue;}
+                if(request.vram()>card.vram()){reason=later(reason,Wait.CAPACITY);continue;}
                 if(card.effective()==0){reason=later(reason,Wait.THERMAL);continue;}
-                if(kind==Kind.MINING && request.vram()>slot.free){reason=later(reason,Wait.MEMORY);continue;}
+                if(request.vram()>slot.free){reason=later(reason,Wait.MEMORY);continue;}
                 Pos preferred=old==null?request.preferred():old.card();
                 if(card.pos().equals(preferred)){selected=slot;break;}
                 if(selected==null || better(slot,selected,kind))selected=slot;
@@ -94,7 +94,7 @@ public final class GpuScheduler {
                 continue;
             }
             var card=selected.card;
-            if(request.key().kind()==Kind.MINING)selected.free-=request.vram();
+            selected.free-=request.vram();
             selected.jobs.add(new Placed(request,card,now));
             waitingSince.remove(request.key());
             if(old==null || !old.card().equals(card.pos()) || old.until()<=now || old.priority()!=request.priority())

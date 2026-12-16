@@ -1675,7 +1675,7 @@ abstract class StationScreenBase extends Screen {
         if(id==null || id.isBlank())return "";
         return net.sprocketgames.mainframe.manufacturing.MaterialRouteSync.view().routes().stream()
                 .filter(route->route.id().equals(id)).findFirst().map(route->materialName(route.output()))
-                .orElse(id.substring(id.lastIndexOf('/')+1).replace('_',' '));
+                .orElse(Component.translatable("mainframe.routes.undiscovered").getString());
     }
     private int taskFirst,taskLast,lastDesktopWidth;
     private App revealTask;
@@ -2929,7 +2929,7 @@ abstract class StationScreenBase extends Screen {
 
     private static String synthesisStatusLabel(String status){
         String key=switch(status){
-            case "cpu_power","gpu_power","field_power" -> "no_power";
+            case "cpu_power","gpu_power" -> "no_power";
             case "output_full" -> "output_full";
             case "batch_complete" -> "complete";
             case "reagent" -> "no_reagent";

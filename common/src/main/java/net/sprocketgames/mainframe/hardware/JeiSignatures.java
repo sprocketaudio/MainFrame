@@ -21,6 +21,7 @@ final class JeiSignatures {
         Component title() { return text("name", name); }
         String texture() {
             String sprite = FamilySignatureIcon.sprite(family);
+            if(sprite.contains(":"))return sprite.replace(":",":textures/gui/sprites/")+".png";
             return sprite.isEmpty() ? "textures/gui/jei_signature.png" : "textures/gui/sprites/desktop/" + sprite + ".png";
         }
         List<Component> tooltip() { return List.of(title(), text("digital")); }

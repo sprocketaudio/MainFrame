@@ -11,13 +11,13 @@ import net.sprocketgames.mainframe.manufacturing.RecoveryRecipes;
 
 /** The server's validated material definitions. A disabled or removed route never changes saved stock. */
 public final class MaterialCatalogue {
-    public record Family(String id,String name,String icon,int miningWork,int vramMb,int sizeMb) {}
+    public record Family(String id,String name,String icon,int miningWork,int vramMb,int sizeMb,String sprite) {}
     public record Simulation(String family,int signatures,Set<String> attachments,String calibration,
-                             int cpuWork,int gpuWork,int yield) {}
+                             int cpuWork,int gpuWork,int yield,int vramMb) {}
     public record Recovery(String machine,String output,Set<String> modes,Map<String,RecoveryRecipes.RouteBatch> batches) {}
     public record Material(String id,Unlock unlock,int sizeMb,
                            String output,int synthesisWork,boolean pending,Simulation simulation,Recovery recovery,
-                           List<String> oldTargets,List<String> oldStock) {}
+                           List<String> oldTargets,List<String> oldStock,DiscoveryRules rules) {}
     public record Unlock(String type,int required,Set<String> items,List<String> machines,
                          List<String> inputs,String advancement,String requirement) {}
     private record ProcessingKey(String machine,String item) {}
@@ -69,6 +69,10 @@ public final class MaterialCatalogue {
     }
     static String oldMaterial(String item){return stock.get(item);}
     public static boolean mappedLegacyStock(String item){return stock.containsKey(item);}
+    public static boolean concealed(ServerLevel level,java.util.UUID viewer,String output){
+        var route=routeForOutput(output);
+        return route!=null && !route.rules().visibility().equals("locked") && !MaterialResearch.unlocked(level,viewer,route);
+    }
     static void clear(){families=Map.of();materials=Map.of();routesByFamily=List.of();routesByOutput=Map.of();processing=Map.of();advancements=Map.of();acquisitions=Map.of();targets=Map.of();stock=Map.of();}
 
     static void refresh(ServerLevel world){
@@ -76,8 +80,10 @@ public final class MaterialCatalogue {
         families=read(world,"families","family",(id,row)->{
             String name=row.get("name").getAsString().strip();
             if(name.isEmpty() || name.length()>80)throw new IllegalArgumentException("Invalid family name");
-            return new Family(id,name,item(row,"icon",true),number(row,"mining_work",Integer.MAX_VALUE/20),
-                    number(row,"vram_mb",1_000_000),number(row,"signature_mb",SignaturePlatter.CAPACITY));
+            String sprite=row.has("sprite")?identifier(row.get("sprite").getAsString()):"";
+            String icon=sprite.isEmpty() || row.has("icon")?item(row,"icon",true):"";
+            return new Family(id,name,icon,number(row,"mining_work",Integer.MAX_VALUE/20),
+                    number(row,"vram_mb",1_000_000),number(row,"signature_mb",SignaturePlatter.CAPACITY),sprite);
         });
         var parsed=read(world,"routes","material",(id,row)->material(world,id,row));
         var output=new HashMap<String,String>();
@@ -155,7 +161,7 @@ public final class MaterialCatalogue {
         // Older packs may still supply the redundant consumables field.
         var simulation=new Simulation(family,number(plan,"family_signatures",4096),attachments,calibration,
                 number(plan,"cpu_work",1_000_000),number(plan,"gpu_work",Integer.MAX_VALUE/20),
-                number(plan,"yield",SignaturePlatter.CAPACITY));
+                number(plan,"yield",SignaturePlatter.CAPACITY),plan.has("vram_mb")?number(plan,"vram_mb",1_000_000,0):0);
         Recovery recovery=null;
         if(row.has("recovery")){
             var entry=row.getAsJsonObject("recovery");
@@ -177,7 +183,7 @@ public final class MaterialCatalogue {
         var oldStock=strings(row,"old_stock",true);
         int size=number(row,"signature_mb",SignaturePlatter.CAPACITY);
         return new Material(id,unlock,size,output,number(row,"synthesis_work",1_000_000),
-                pending,simulation,recovery,oldTargets,oldStock);
+                pending,simulation,recovery,oldTargets,oldStock,DiscoveryRules.read(row));
     }
 
     private static Unlock unlock(ServerLevel world,JsonObject row){
@@ -231,7 +237,8 @@ public final class MaterialCatalogue {
                 byte[] bytes=input.readNBytes(65_537);
                 if(bytes.length>65_536)throw new IllegalArgumentException("Definition exceeds 64 KB");
                 identifier(id);
-                result.put(id,parse.apply(id,JsonParser.parseString(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject()));
+                var row=JsonParser.parseString(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                if(DiscoveryRules.enabled(row))result.put(id,parse.apply(id,row));
             }catch(java.io.IOException | RuntimeException invalid){
                 LogUtils.getLogger().error("Ignoring material definition {} ({}) from {}: {}",file,id,resource.sourcePackId(),invalid.toString());
             }
@@ -249,11 +256,12 @@ public final class MaterialCatalogue {
         return List.copyOf(values);
     }
 
-    private static int number(JsonObject row,String key,int max){
+    private static int number(JsonObject row,String key,int max){return number(row,key,max,1);}
+    private static int number(JsonObject row,String key,int max,int min){
         var value=row.getAsJsonPrimitive(key);
         if(value==null || !value.isNumber())throw new IllegalArgumentException("Expected integer "+key);
         int number=value.getAsBigDecimal().intValueExact();
-        if(number<1 || number>max)throw new IllegalArgumentException("Invalid "+key+": "+number);
+        if(number<min || number>max)throw new IllegalArgumentException("Invalid "+key+": "+number);
         return number;
     }
 

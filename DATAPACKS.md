@@ -7,6 +7,7 @@ This guide covers MainFrame 0.3 on NeoForge for Minecraft 1.21.1 and 26.1.2. You
 | Add a material to the Synthesiser | [Make Packed Ice from a new signature family](#add-packed-ice-to-the-material-catalogue) |
 | Change the cost or yield of an existing recipe | [Override a bundled definition](#override-a-bundled-definition) |
 | Set hardware requirements or lock a recipe behind progression | [Family and route settings](#family-and-route-settings) |
+| Hide a material until discovery | [Discovery and recipe previews](#discovery-and-recipe-previews) |
 | Add an Industrial Press or Laser Fabricator recipe | [Fabrication](#fabrication) |
 | Change how ores are processed | [Metal recovery and mineral extraction](#metal-recovery-and-mineral-extraction) |
 | Update a 0.2 pack | [Upgrading an older pack](#upgrading-an-older-pack) |
@@ -126,7 +127,8 @@ Browse the [bundled families](common/src/main/resources/data/mainframe/material_
 | Field | What it controls |
 | --- | --- |
 | `name` | The family name players see in MainFrame OS, up to 80 characters. |
-| `icon` | A registered item ID for the family's icon. |
+| `icon` | A registered item ID. You can omit this when you supply `sprite`. |
+| `sprite` | An optional 16 x 16 GUI sprite ID. For `example:signature/frost`, put the artwork in `assets/example/textures/gui/sprites/signature/frost.png` in a client resource pack. MainFrame uses its own signature artwork if the file is missing. |
 | `mining_work` | Multiply by 20 to get the GPU Work needed for one signature. The largest accepted value is 107,374,182. |
 | `vram_mb` | The VRAM a mining job must reserve on a single Graphics Card, from 1 to 1,000,000 MB. |
 | `signature_mb` | The space each mined signature occupies on a Material Data platter, from 1 to 1,024 MB. |
@@ -143,6 +145,7 @@ Browse the [bundled families](common/src/main/resources/data/mainframe/material_
 | `simulation.family_signatures` | The number of signatures consumed per batch, from 1 to 4,096. |
 | `simulation.cpu_work` | CPU Work to prepare the whole batch, from 1 to 1,000,000. |
 | `simulation.gpu_work` | GPU Work for the whole batch, from 1 to 107,374,182. Enter the amount directly because the multiplier of 20 only applies to `mining_work`. |
+| `simulation.vram_mb` | Optional VRAM for the GPU phase of this recipe, from 0 to 1,000,000 MB. If you omit it, the recipe reserves no VRAM. Mining and synthesis share the memory on each card. |
 | `simulation.yield` | The number of blocks produced per batch, from 1 to 1,024. |
 | `simulation.attachments` | The exact set of modules that must be enabled on the Synthesiser. Use `[]` for a recipe that needs no modules. |
 | `simulation.calibration` | Use `none` without a Dimensional Transposer, or `nether` or `end` with one. |
@@ -151,6 +154,8 @@ Browse the [bundled families](common/src/main/resources/data/mainframe/material_
 ### Attachments and calibration
 
 The supported attachment names are `thermal_regulator`, `resonance_controller`, `compression_unit`, `field_modulator` and `dimensional_transposer`. List each one once. Players can leave extra attachments fitted if they disable them in the machine's settings.
+
+A Field Modulator uses 32 FE/t while the Synthesiser works, regardless of how many recipes you enable. It can store 4,096 FE. Once the buffer fills, an idle machine draws no more power.
 
 A Dimensional Transposer needs a Nether Star for `nether` or Dragon's Breath for `end`. The calibration item stays in the Transposer between batches. The [End Stone route](common/src/main/resources/data/mainframe/material_evolution/routes/end_stone.json) shows how to combine it with other attachments.
 
@@ -166,6 +171,75 @@ Replace the `unlock` object in a route with one of these options.
 | After processing eight Sand in an Induction Furnace | `{"type":"processing","machines":["mainframe:induction_furnace"],"inputs":["minecraft:sand"],"required":8}` |
 
 The `processing` rule counts input items processed by `mainframe:induction_furnace` or `mainframe:mineral_extractor`. The `inputs` and `items` lists accept up to 32 item IDs or item tags, such as `#minecraft:logs`. If you supply a resource pack, you can set `requirement` to a translation key of up to 160 characters. MainFrame uses the translated explanation when the key is available.
+
+## Discovery and recipe previews
+
+These settings are available from MainFrame 0.3.3 onwards. To make a rare metal more expensive, give it a higher `family_signatures` cost within Metallic. Players can spend the same stock on either metal, and the Catalogue shows the family they actually need to mine.
+
+For example, save this route as `data/example/material_evolution/routes/ringing_metal.json`. Replace the example mod and block IDs with ones from your pack. The output must be a registered block with an item. For an ore, include the [recovery definition](#metal-recovery-and-mineral-extraction) as well.
+
+```json
+{
+  "requires_mod": "example",
+  "output": "example:ringing_metal_block",
+  "visibility": "undiscovered",
+  "discovery_hint": "example.discovery.foundry",
+  "recipe_visibility": "discovered",
+  "unlock": {
+    "type": "processing",
+    "machines": ["mainframe:induction_furnace"],
+    "inputs": ["minecraft:raw_iron"],
+    "required": 8
+  },
+  "signature_mb": 4,
+  "synthesis_work": 600,
+  "simulation": {
+    "family": "mainframe:family/metallic",
+    "family_signatures": 8,
+    "attachments": ["compression_unit"],
+    "calibration": "none",
+    "cpu_work": 400,
+    "gpu_work": 6400,
+    "vram_mb": 512,
+    "yield": 1
+  }
+}
+```
+
+Add the hint to `assets/example/lang/en_us.json` in your resource pack.
+
+```json
+{
+  "example.discovery.foundry": "The foundry records mention a metal which continued to vibrate long after the last hammer had fallen."
+}
+```
+
+You can also write a sentence directly in `discovery_hint` (up to 512 characters). If a translation key is missing, the tooltip omits it to avoid giving away the answer.
+
+| `visibility` | What players see before discovery |
+| --- | --- |
+| `locked` (default) | The normal icon, lock and unlock requirements. |
+| `undiscovered` | A question mark and optional hint in the usual family and attachment row. Searching for the material will not find it. |
+| `hidden` | No catalogue entry or synthesis preview. |
+
+Personal discoveries and discoveries from the player's current research party reveal the route. If the player leaves the party, the catalogue reflects what they know personally. Mining families are public, so use an existing family to avoid revealing a secret through its name or artwork.
+
+### JEI recipes
+
+Add `recipe_visibility` at the top level of a synthesis, fabrication, mineral extraction or metal recovery file.
+
+| Value | MainFrame recipe previews |
+| --- | --- |
+| `always` (default) | Show the recipe unless it would reveal an undiscovered or hidden material. |
+| `discovered` | Show the recipe once the player discovers the material. |
+| `mystery` | Show a question mark with an optional hint until discovery. Ingredient and output lookups cannot find the anonymous card. A hidden synthesis route has no card until discovery. |
+| `never` | Omit the recipe even after discovery. |
+
+Synthesis uses the route's own unlock rule. For other machines, add `"discovery": "example:material/ringing_metal"` alongside `"recipe_visibility": "discovered"` to use the same discovery. If you omit the reference, MainFrame looks for a route matching the recovery input, then the output. Without a matching route, a discovery requirement cannot be met.
+
+Viewer settings control recipe previews only. A player may need to process an item to discover its synthesis recipe. Other mods can still list the item, its uses or their own recipes in JEI or EMI. Configure those separately in your pack.
+
+You can add `requires_mod` to a family, route, fabrication or recovery file. MainFrame skips the file when the named mod is absent. Put the condition on each dependent file so an optional route never refers to a missing family or processing recipe.
 
 ## Fabrication
 

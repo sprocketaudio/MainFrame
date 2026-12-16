@@ -9,7 +9,9 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 
 final class NullQuartzSpacing extends PlacementFilter {
     static final MapCodec<NullQuartzSpacing> CODEC = MapCodec.unit(NullQuartzSpacing::new);
-    private static final int NEIGHBOUR_RADIUS = 12;
+    private static final int REGION_SIZE = 4;
+    private static final int MARGIN = 1;
+    private static final int SPAN = REGION_SIZE - 2 * MARGIN;
 
     @Override public PlacementModifierType<?> type() {
         return Geology.NULL_QUARTZ_SPACING.get();
@@ -20,20 +22,18 @@ final class NullQuartzSpacing extends PlacementFilter {
     }
 
     static boolean isCandidate(long worldSeed, int chunkX, int chunkZ) {
-        long ownPriority = priority(worldSeed, chunkX, chunkZ);
-        // The local minimum is independent of chunk generation order and terrain availability.
-        for (int dx = -NEIGHBOUR_RADIUS; dx <= NEIGHBOUR_RADIUS; dx++) {
-            for (int dz = -NEIGHBOUR_RADIUS; dz <= NEIGHBOUR_RADIUS; dz++) {
-                if (priority(worldSeed, chunkX + dx, chunkZ + dz) < ownPriority) return false;
-            }
-        }
-        return true;
+        // Choose one chunk per region, leaving a gap between neighbouring regions' candidates.
+        int regionX = Math.floorDiv(chunkX, REGION_SIZE);
+        int regionZ = Math.floorDiv(chunkZ, REGION_SIZE);
+        int slot = Math.floorMod(regionHash(worldSeed, regionX, regionZ), SPAN * SPAN);
+        return Math.floorMod(chunkX, REGION_SIZE) == MARGIN + slot % SPAN
+                && Math.floorMod(chunkZ, REGION_SIZE) == MARGIN + slot / SPAN;
     }
 
-    private static long priority(long worldSeed, int chunkX, int chunkZ) {
-        long coordinates = ((long) chunkX << 32) | Integer.toUnsignedLong(chunkZ);
+    private static long regionHash(long worldSeed, int regionX, int regionZ) {
+        long coordinates = ((long) regionX << 32) | Integer.toUnsignedLong(regionZ);
         long value = worldSeed ^ coordinates ^ 0x4bb4c74e3d8f43a9L;
-        // SplitMix64's finalizer gives unique priorities for distinct chunk coordinates.
+        // SplitMix64 finalizer
         value = (value ^ (value >>> 30)) * 0xbf58476d1ce4e5b9L;
         value = (value ^ (value >>> 27)) * 0x94d049bb133111ebL;
         return value ^ (value >>> 31);

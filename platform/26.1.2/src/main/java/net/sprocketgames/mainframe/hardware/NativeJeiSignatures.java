@@ -78,7 +78,8 @@ final class NativeJeiSignatures {
         }
 
         private void draw(GuiGraphicsExtractor graphics, Signature signature, int x, int y) {
-            var texture = Identifier.fromNamespaceAndPath("mainframe", signature.texture());
+            var path = signature.texture();
+            var texture = Identifier.parse(path.contains(":")?path:"mainframe:"+path);
             graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, 16, 16, 16, 16);
             if (signature.count() > 1) {
                 var font = Minecraft.getInstance().font;

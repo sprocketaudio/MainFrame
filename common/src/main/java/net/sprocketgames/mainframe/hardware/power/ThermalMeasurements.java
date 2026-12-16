@@ -21,7 +21,7 @@ final class ThermalMeasurements {
     static final long NA=Long.MIN_VALUE;
     static final List<String> STATUS=List.of("forming","incomplete","disabled","two_loops","difference","full",
             "generating","no_flow","no_fuel","hot","burning","no_fluid","heating","vaporising","needs_salts",
-            "unsafe_loop","commissioning","signal");
+            "unsafe_loop","commissioning","signal","duplicate_output");
     static final int KIND=0, STATE=1;
     static final int HOT=2,COLD=3,GENERATION=4,EFFICIENCY=5,DRAWN=6,REJECTED=7,
             ACTIVE=8,INSTALLED=9,DELIVERY=10,OUTPUT=11,STORED=12,OUTPUT_LIMIT=13,BUFFER_LIMIT=14,
@@ -107,6 +107,7 @@ final class ThermalMeasurements {
         }else return new long[0];
         if(!node.permitted(viewer))return new long[0];
         var assembly=node.assembly;
+        if(assembly==null && node.duplicateOutput)return new long[]{INVALID,STATUS.indexOf("duplicate_output")};
         if(assembly==null || !ThermalStations.current(world,assembly) || !assembly.allowed(world,node.owner)
                 || !assembly.allowed(world,viewer) || node.sampleRevision!=assembly.revision())return new long[]{INVALID,1};
         int status=Math.max(0,STATUS.indexOf(node.status));
@@ -118,7 +119,7 @@ final class ThermalMeasurements {
         if(node.kind()==ThermalStationBlock.Kind.ARRAY)
             return new long[]{ARRAY,status,value(node.fluidTemperature),value(node.coldTemperature),node.generated,
                     efficiency(node.generated,node.extracted),value(node.extracted),value(node.rejected),
-                    node.activeCells,assembly.cells().size(),node.delivered,assembly.outputs().size()*ThermalPlant.OUTPUT_RATE,
+                    node.activeCells,assembly.cells().size(),node.delivered,ThermalPlant.OUTPUT_RATE,
                     node.stored,node.outputLimited?1:0,node.storageLimited?1:0,node.hotMedium,node.coldMedium,
                     node.measuredCells,node.commissioning?1:0,node.availableConversion};
 

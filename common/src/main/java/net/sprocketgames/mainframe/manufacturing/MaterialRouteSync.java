@@ -41,8 +41,14 @@ public final class MaterialRouteSync {
             if(event.getEntity() instanceof ServerPlayer player)
                 net.sprocketgames.mainframe.hardware.MainframeMilestones.deliverPending(player);
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> sent.remove(event.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> sent.clear());
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {sent.remove(event.getEntity().getUUID());ProductionCatalogue.forget(event.getEntity().getUUID());});
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> {sent.clear();ProductionCatalogue.reset();});
+    }
+
+    static void resend(ServerPlayer player){
+        sent.remove(player.getUUID());
+        ProductionCatalogue.forget(player.getUUID());
+        send(player);
     }
 
     private static void send(ServerPlayer player){
@@ -57,6 +63,7 @@ public final class MaterialRouteSync {
         MaterialResearch.reconcileAdvancements(player);
         sent.put(id,MaterialResearch.viewStamp(world,id));
         var view = MaterialRouteView.read(world,id);
+        ProductionCatalogue.sync(player,world);
         for(int index=0; index<view.families().size(); index+=BATCH){
             int end = Math.min(index+BATCH,view.families().size());
             send(player,index==0,false,new MaterialRouteView(view.families().subList(index,end),List.of()));

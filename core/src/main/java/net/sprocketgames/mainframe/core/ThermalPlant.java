@@ -2,10 +2,9 @@ package net.sprocketgames.mainframe.core;
 
 /** Balance and energy accounting for industrial contacts on closed coolant loops. */
 public final class ThermalPlant {
-    public static final int MAX_PARTS=256, OUTPUT_RATE=PowerAssembly.STANDARD_RATE;
-    // Conversion precedes export. Reserve one tick for every possible output
-    // after accounting for the controller and at least one cell.
-    public static final int BUFFER=(MAX_PARTS-2)*OUTPUT_RATE;
+    public static final int MAX_PARTS=256, OUTPUT_RATE=8_192;
+    // Keep the previous controller capacity so loading an existing array preserves stored FE.
+    public static final int BUFFER=520_192;
     public static final double HU_PER_FE=.01875;
     public static final double CHAMBER_MASS=8, CHAMBER_CONTACT=1.0;
     public static final double COAL_CONTACT=1.25, SALTS_CONTACT=2.2;

@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.manufacturing;
 
+import net.sprocketgames.mainframe.hardware.MaterialCatalogue;
+
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.*;
@@ -38,15 +40,17 @@ public final class ManufacturingService {
             var key=job.selection();
             if(wanted!=null && !wanted.contains(key))continue;
             if(m.furnace){
+                if(MaterialCatalogue.concealed(world,actor,key))continue;
                 result.add(target(m,binding,key,key,!recipes.previewInput(world,key,mode).isEmpty()));
             }else{
                 var recipe=FabricationRecipes.get(world,m.type(),key);
+                if(recipe!=null && MaterialCatalogue.concealed(world,actor,recipe.output()))continue;
                 result.add(target(m,binding,key,recipe==null?"":recipe.output(),recipe!=null));
             }
         }
     }
     private ManufacturingService() {}
-    public static void clearRecipes(){FurnaceRecipes.clear();RecoveryRecipes.clear();FabricationRecipes.clear();displayNames.clear();catalogueRevision++;}
+    public static void clearRecipes(){ProductionCatalogue.reset();FurnaceRecipes.clear();RecoveryRecipes.clear();FabricationRecipes.clear();displayNames.clear();catalogueRevision++;}
     public static int catalogueRevision(){return catalogueRevision;}
     private static MachineEntity nearby(ServerPlayer p,BlockPos pos){
         if(pos==null || !pos.closerToCenterThan(p.position(),8) || !(p.level() instanceof ServerLevel w))return null;
@@ -142,16 +146,19 @@ public final class ManufacturingService {
                     sameProcess=definition.fingerprint().equals(j.activeRecipe);
                 }
             }
+            if(MaterialCatalogue.concealed(level,viewer,item) || MaterialCatalogue.concealed(level,viewer,input)
+                    || MaterialCatalogue.concealed(level,viewer,reagent)
+                    || ingredients.stream().anyMatch(i->MaterialCatalogue.concealed(level,viewer,i.item())))return null;
             return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
                     inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount,
                     outputRate,ingredients,0,mode);
-        }).toList();
+        }).filter(java.util.Objects::nonNull).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();
         return new ProductionView.MachineDetail(summary(host==null?null:host.cpu(),m),jobs,faces,m.settings.cpuLimited,m.settings.cpuPercent,
                 host==null?-1:host.manufacturingCapacity(),m.settings.export,
                 assembly==null?"":assembly.mode(), assembly==null?List.of():attachments(level,m),
-                recipes==null?List.of():recipes.acceptedInputs(level,assembly.mode()),
+                recipes==null?List.of():recipes.acceptedInputs(level,assembly.mode()).stream().filter(id->!MaterialCatalogue.concealed(level,viewer,id)).toList(),
                 m.synthesiser==null?null:m.synthesiser.view(level,host,viewer));
     }
     private static List<String> attachments(ServerLevel level,MachineEntity machine){
@@ -173,9 +180,11 @@ public final class ManufacturingService {
         }
         return List.copyOf(ingredients);
     }
-    public static ProductionView.Choices fabricationChoices(ServerLevel world,String machine,String search,int offset){
+    public static ProductionView.Choices fabricationChoices(ServerLevel world,UUID viewer,String machine,String search,int offset){
         String term=search.toLowerCase(Locale.ROOT).strip();
         var matches=FabricationRecipes.all(world).values().stream().filter(r->r.machine().equals(machine))
+                .filter(r->!MaterialCatalogue.concealed(world,viewer,r.output()) && r.ingredients().stream()
+                        .noneMatch(i->i.items().stream().anyMatch(item->MaterialCatalogue.concealed(world,viewer,item))))
                 .filter(r->r.id().contains(term) || matchesItem(r.output(),term)
                         || r.ingredients().stream().anyMatch(i->i.items().stream().anyMatch(name->matchesItem(name,term)))).toList();
         int from=Math.clamp(offset,0,matches.size());

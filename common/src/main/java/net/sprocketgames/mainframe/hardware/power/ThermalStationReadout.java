@@ -92,7 +92,7 @@ public final class ThermalStationReadout {
         return switch(key){
             case "generating","heating","burning","heating_water","heating_steam","vaporising","replenishing","residual" -> tr(key).withStyle(ChatFormatting.GREEN);
             case "disabled","signal","hot","full","forming","commissioning" -> tr(key).withStyle(ChatFormatting.GRAY);
-            case "unsafe_loop","incomplete" -> tr(key).withStyle(ChatFormatting.RED);
+            case "unsafe_loop","incomplete","duplicate_output" -> tr(key).withStyle(ChatFormatting.RED);
             default -> warning(key);
         };
     }

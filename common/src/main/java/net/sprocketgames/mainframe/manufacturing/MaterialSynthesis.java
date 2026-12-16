@@ -91,7 +91,7 @@ final class MaterialSynthesis {
     void recipeTargets(ServerLevel level,AdvancedNetwork host,UUID binding,UUID viewer,Set<String> wanted,List<ManufacturingService.Target> result){
         var lookup=workLookup(level,host,viewer,setup(level,viewer));
         saved().runs.forEach((output,run)->{
-            if(wanted!=null && !wanted.contains(output))return;
+            if(MaterialCatalogue.concealed(level,viewer,output) || wanted!=null && !wanted.contains(output))return;
             boolean available=lookup.apply(output,run)!=null;
             result.add(ManufacturingService.target(machine,binding,output,output,available));
         });
@@ -228,6 +228,7 @@ final class MaterialSynthesis {
         for(var job:machine.settings.jobs){
             if(job!=null && !job.output.isEmpty())rows.putIfAbsent(job.id,new Available(null,false,false,List.of(),0,0));
         }
+        rows.keySet().removeIf(output->MaterialCatalogue.concealed(world,actor,output));
         return rows;
     }
     private static int legacyCount(List<Legacy> routes,Map<Signature,Integer> stock){
@@ -279,8 +280,8 @@ final class MaterialSynthesis {
         return setup.known() && !material.pending() && route.attachments().equals(setup.enabled())
                 && route.calibration().equals(setup.calibration());
     }
-    private static String needs(Setup setup,boolean powered){
-        if(setup.enabled().contains(Kind.FIELD.id) && !powered && (setup.field()==null || !setup.field().powered()))return "field_power";
+    private static String needs(Setup setup){
+        if(setup.enabled().contains(Kind.FIELD.id) && (setup.field()==null || !setup.field().powered()))return "field_power";
         return null;
     }
     private static String cardId(Pos card){return card==null?"":card.x()+","+card.y()+","+card.z();}
@@ -340,7 +341,7 @@ final class MaterialSynthesis {
                         .limit(32).map(pos->new ProductionView.SynthesisCard(cardId(pos),
                                 net.sprocketgames.mainframe.hardware.AssemblyIdentity.name(cpu,"graphics",
                                         new BlockPos(pos.x(),pos.y(),pos.z())))).toList();
-        boolean fieldPowered=setup.field()!=null && setup.field().reportingPowered(world.getGameTime());
+        boolean fieldPowered=setup.field()!=null && setup.field().powered();
         return new ProductionView.Synthesis(status,modules,fieldPowered,rows,cards,cardId(saved().card));
     }
 
@@ -423,8 +424,7 @@ final class MaterialSynthesis {
                 run.status="incompatible";continue;
             }
             var material=operation.material();
-            boolean physicalStage=operation.matches(run.recipe) && run.gpu>=operation.gpu();
-            String missing=material==null?null:needs(setup,physicalStage);
+            String missing=material==null?null:needs(setup);
             if(missing!=null){run.status=missing;continue;}
             if(planOutput(output,operation.yield())==null){run.blockedYield=operation.yield();run.status="output_full";continue;}
             var shortage=MaterialData.shortage(host.cpu(),run.operator,operation.signature(),operation.quantity());
@@ -448,8 +448,6 @@ final class MaterialSynthesis {
         UUID actor=run.operator;
         Material material=operation.material();
         Pos card=saved().card;
-        boolean physicalStage=run.gpu>=operation.gpu();
-        boolean[] fieldPaid={false};
         BooleanSupplier ready=()->!machine.monitor.paused() && !machine.monitor.recipePaused(output) && run.enabled && actor.equals(run.operator) && machine.allowed(actor)
                 && (run.batch==0 || run.completed<run.batch) && MaterialData.shortage(host.cpu(),actor,operation.signature(),operation.quantity())==null
                 && AdvancedNetwork.manufacturingHost(machine,actor)==host
@@ -457,7 +455,7 @@ final class MaterialSynthesis {
                 && planOutput(output,operation.yield())!=null
                 && (material==null?legacyUnchanged(operation,output):Objects.equals(card,saved().card)
                 && MaterialCatalogue.materials().get(material.id())==material && MaterialResearch.unlocked(world,actor,material)
-                && setup.equals(setup(world,actor)) && needs(setup,physicalStage || fieldPaid[0])==null);
+                && setup.equals(setup(world,actor)) && needs(setup)==null);
         if(!ready.getAsBoolean()){run.status="blocked";return 0;}
         long goal=run.gpu<operation.gpu()?operation.initialCpu():operation.totalCpu();
         int want=(int)Math.min(allowance,Math.max(0,goal-run.cpu));
@@ -465,7 +463,6 @@ final class MaterialSynthesis {
         if(paid>0){
             machine.monitor.paid(world.getGameTime(),paid,0,true);
             run.cpu+=paid;
-            if(material!=null && !physicalStage)consumeField(setup,fieldPaid);
             productive(world,setup,operation);
         }
         if(run.gpu>=operation.gpu()){
@@ -476,13 +473,12 @@ final class MaterialSynthesis {
         if(run.cpu<operation.initialCpu()){run.status=paid>0?"working":"cpu";return paid;}
         run.status="gpu_turn";
         host.gpu().synthesis(host,machine,output,card,run.priority-1,100,
-                operation.gpu()-run.gpu,ready,result->{
+                operation.material().simulation().vramMb(),operation.gpu()-run.gpu,ready,result->{
                     int work=result.paid().units();
                     if(work==0){run.status="gpu_"+result.state().name().toLowerCase(Locale.ROOT);return;}
                     machine.monitor.paid(world.getGameTime(),0,work,paid==0);
                     run.gpu+=work;
                     if(result.paid().matrix()>0)run.matrixContributed=true;
-                    consumeField(setup,fieldPaid);
                     productive(world,setup,operation);
                     run.status="working";
                 });
@@ -502,10 +498,7 @@ final class MaterialSynthesis {
     private void finish(ServerLevel world,AdvancedNetwork host,Run run,String output,Operation operation,Setup setup,BooleanSupplier ready){
         if(!ready.getAsBoolean()){run.status="blocked";return;}
         var material=operation.material();
-        if(material!=null){
-            String missing=needs(setup,false);
-            if(missing!=null){run.status=missing;return;}
-        }
+        // ready checks the field, including work already paid for this tick.
         var writes=planOutput(output,operation.yield());
         if(writes==null){run.blockedYield=operation.yield();run.status="output_full";return;}
         if(!MaterialData.consume(host.cpu(),run.operator,operation.signature(),operation.quantity())){run.status="no_data";return;}
@@ -567,14 +560,9 @@ final class MaterialSynthesis {
     private void productive(ServerLevel world,Setup setup,Operation operation){
         if(operation.material()!=null && setup.enabled().contains(Kind.RESONANCE.id))
             machine.resonate(world,setup.installed().get(Kind.RESONANCE));
+        if(operation.material()!=null && setup.field()!=null)setup.field().spendPower();
         lastPaid=world.getGameTime();
         machine.markProductive(world);
         machine.setChanged();
-    }
-    private static void consumeField(Setup setup,boolean[] paid){
-        if(setup.field()!=null && !paid[0]){
-            setup.field().spendPower();
-            paid[0]=true;
-        }
     }
 }

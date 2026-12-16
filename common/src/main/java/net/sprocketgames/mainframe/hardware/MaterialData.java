@@ -64,6 +64,9 @@ public final class MaterialData {
             if(platter!=null && !platter.equals(disk.identity()))continue;
             var contents=disk.signatures();
             for(var signature:contents.signatures()){
+                var route=MaterialCatalogue.materials().get(signature.id());
+                if(MaterialCatalogue.concealed((net.minecraft.server.level.ServerLevel)cpu.getLevel(),actor,
+                        route==null?signature.id():route.output()))continue;
                 var count=totals.computeIfAbsent(signature,key->new int[2]);
                 count[0]+=contents.count(signature);
                 count[1]+=contents.occupied(signature);
@@ -77,7 +80,7 @@ public final class MaterialData {
         var selected=find(disks,platter);
         var selectedStock=selection==null?null:totals.get(selection);
         return new ProductionView.MaterialPage(rows,start,totals.size(),platter,selected==null?"":selected.displayName(cpu),choices,
-                selection,selectedStock==null?null:row(selection,selectedStock));
+                selectedStock==null?null:selection,selectedStock==null?null:row(selection,selectedStock));
     }
 
     private static ProductionView.MaterialRow row(Signature signature,int[] totals){

@@ -30,6 +30,7 @@ public final class MaterialRouteText {
     private static String number(long n){return java.text.NumberFormat.getIntegerInstance().format(n);}
 
     public static Component requirement(MaterialRouteView.Requirement requirement){
+        if(requirement.type().equals("concealed"))return text("undiscovered");
         if(!requirement.text().isEmpty() && net.minecraft.locale.Language.getInstance().has(requirement.text()))
             return Component.translatable(requirement.text());
         if(requirement.type().equals("processing")){
@@ -78,7 +79,17 @@ public final class MaterialRouteText {
         return tooltip(route,family,0x8bcbbb);
     }
 
+    public static List<Component> mystery(String hint){
+        var title=text("undiscovered");
+        if(hint.isBlank())return List.of(title);
+        // An untranslated key can itself contain the name of the material.
+        if(hint.matches("[a-z0-9_:-]+[.][a-z0-9_.:/-]+"))
+            return net.minecraft.locale.Language.getInstance().has(hint)?List.of(title,Component.translatable(hint)):List.of(title);
+        return List.of(title,Component.literal(hint));
+    }
+
     public static List<Component> tooltip(MaterialRouteView.Route route,Component family,int accent){
+        if(route.mystery())return mystery(route.hint());
         var lines=new ArrayList<Component>();
         lines.add(name(route).copy().withStyle(ChatFormatting.BOLD));
         var familyLine=family.copy().withStyle(ChatFormatting.GRAY);
@@ -100,6 +111,7 @@ public final class MaterialRouteText {
         lines.add(heading("synthesis_heading",accent));
         lines.add(familyCost(route.signatures(),family));
         lines.add(text("work",number(route.totalCpuWork()),number(route.gpuWork())));
+        if(route.vramMb()>0)lines.add(text("vram",number(route.vramMb())));
         lines.add(produces(route.yield()));
         if(!route.setup().attachments().isEmpty()){
             lines.add(Component.empty());

@@ -33,8 +33,8 @@ import net.sprocketgames.mainframe.NullQuartzShape.Layer;
 public final class NullQuartzGeode extends Feature<NoneFeatureConfiguration> {
     private static final Direction[] FACES=Direction.values();
     private static final Direction[] SIDES={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
-    private static final Direction[] UNDERSIDE={Direction.DOWN};
-    private static final int MAX_DEPTH=64;
+    private static final int SITE_PROBES=16;
+    private static final int MIN_COVER=2, MAX_COVER=8;
     private static final Block[] STAGES=new Block[4];
     private static final int MATURE_STAGE=STAGES.length-1;
     private static Block lining, budding;
@@ -99,33 +99,37 @@ public final class NullQuartzGeode extends Feature<NoneFeatureConfiguration> {
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context){
         var random=context.random();
-        int radius=NullQuartzShape.MIN_RADIUS+random.nextInt(NullQuartzShape.MAX_RADIUS-NullQuartzShape.MIN_RADIUS+1);
         boolean open=random.nextInt(4)!=0;
-        return placeNearExposure(context,radius,open,SIDES)
-                || random.nextInt(4)==0 && placeNearExposure(context,radius,open,UNDERSIDE);
-    }
-
-    private static boolean placeNearExposure(FeaturePlaceContext<NoneFeatureConfiguration> context,int radius,boolean open,Direction[] faces){
         var origin=context.origin();
-        var random=context.random();
         var level=context.level();
         int chunkX=origin.getX() & ~15, chunkZ=origin.getZ() & ~15;
-        var shape=NullQuartzShape.sphere(radius);
-        for(int attempt=0;attempt<8;attempt++){
+        for(int attempt=0;attempt<SITE_PROBES;attempt++){
             // Keep the complete replacement volume in the chunk being generated.
+            int radius=NullQuartzShape.MIN_RADIUS+random.nextInt(NullQuartzShape.MAX_RADIUS-NullQuartzShape.MIN_RADIUS+1);
             int x=chunkX+radius+random.nextInt(16-2*radius), z=chunkZ+radius+random.nextInt(16-2*radius);
             int surface=level.getHeight(Heightmap.Types.WORLD_SURFACE_WG,x,z);
-            int first=random.nextInt(faces.length);
-            for(int depth=radius+4;depth<=MAX_DEPTH;depth++){
-                var center=new BlockPos(x,surface-depth,z);
-                if(level.isOutsideBuildHeight(center.below(radius)))break;
-                if(!level.getBlockState(center).is(Blocks.END_STONE) || !level.getBlockState(center.above(radius+2)).is(Blocks.END_STONE))continue;
-                for(int i=0;i<faces.length;i++){
-                    var face=faces[(first+i)%faces.length];
-                    if(!level.getBlockState(center.relative(face,NullQuartzShape.projectionStart(radius))).isAir()
+            int first=random.nextInt(SIDES.length);
+            var highest=new BlockPos(x,surface-1-radius-MIN_COVER,z);
+            if(level.isOutsideBuildHeight(highest.below(radius+1)))continue;
+            for(int i=0;i<SIDES.length;i++){
+                var face=SIDES[(first+i)%SIDES.length];
+                // Reject overhangs as well as flat ground before inspecting the shell.
+                var rim=highest.relative(face,radius+1);
+                if(!level.hasChunkAt(rim))continue;
+                int edge=level.getHeight(Heightmap.Types.WORLD_SURFACE_WG,rim.getX(),rim.getZ());
+                int lowest=Math.max(edge,surface-1-radius-MAX_COVER);
+                for(int y=highest.getY();y>=lowest;y--){
+                    var center=new BlockPos(x,y,z);
+                    if(level.isOutsideBuildHeight(center.below(radius+1)))break;
+                    if(!level.getBlockState(center.relative(face,radius-1)).isAir()
+                            || !level.getBlockState(center.below(radius+1)).is(Blocks.END_STONE)
+                            || !level.getBlockState(center.above(radius+1)).is(Blocks.END_STONE)
+                            || !level.getBlockState(center.above(radius+MIN_COVER)).is(Blocks.END_STONE)
+                            || !level.getBlockState(center).is(Blocks.END_STONE)
                             || !openAir(level,center.relative(face,radius+1),face))continue;
+                    var shape=NullQuartzShape.sphere(radius);
                     var projection=inspectHost(level,center,shape,radius);
-                    if(projection==null)break;
+                    if(projection==null)continue;
                     var fracture=open?NullQuartzShape.fracture(radius,face.getStepX(),face.getStepY(),face.getStepZ(),
                             random.nextDouble()*.44-.22,12+random.nextInt(22)):Set.<Cell>of();
                     if(open && !opensFromOutside(level,center,radius,face,projection,fracture))continue;
@@ -151,7 +155,9 @@ public final class NullQuartzGeode extends Feature<NoneFeatureConfiguration> {
             if(level.isOutsideBuildHeight(pos) || !level.ensureCanWrite(pos))return null;
             var rock=level.getBlockState(pos);
             if(!rock.is(Blocks.END_STONE)){
-                if(!rock.isAir() || cell.y()>=radius-1 && Math.abs(cell.x())+Math.abs(cell.z())<=1)return null;
+                boolean centralColumn=cell.x()==0 && cell.z()==0;
+                boolean crown=cell.y()>=radius-1 && Math.abs(cell.x())+Math.abs(cell.z())<=1;
+                if(!rock.isAir() || centralColumn || crown)return null;
                 exposed.add(cell);
                 if(exposed.size()*5>shape.size()*2)return null;
             }

@@ -25,9 +25,7 @@ public abstract class InjectorEntity extends BlockEntity {
     private boolean released;
     final SimpleContainer inventory;
     final Kind module;
-    private static final int POWER_STATUS_TICKS=20;
-    private int fieldEnergy;
-    private long lastFieldPowerUsed=-POWER_STATUS_TICKS;
+    private final FieldEnergy fieldEnergy=new FieldEnergy();
     private ReagentFill reagentFill=ReagentFill.EMPTY;
 
     protected InjectorEntity(BlockEntityType<?> type,BlockPos pos,BlockState state){
@@ -100,21 +98,19 @@ public abstract class InjectorEntity extends BlockEntity {
                 && MachineAttachment.connection(world,worldPosition,machine.ownerId())!=null?machine:null;
     }
     boolean powerFace(net.minecraft.core.Direction face){return module==Kind.FIELD && face==MachineAttachment.rear(getBlockState());}
-    public final int storedPower(){return fieldEnergy;}
+    public final int storedPower(){return fieldEnergy.stored();}
     final int receivePower(int amount,boolean simulate){
-        int received=amount>0 && fieldEnergy==0 && authorized()?1:0;
-        if(!simulate)fieldEnergy+=received;
+        if(amount<=0 || storedPower()==FieldEnergy.CAPACITY || !authorized())return 0;
+        int received=fieldEnergy.receive(amount,simulate);
+        if(!simulate && received>0)setChanged();
         return received;
     }
-    final void setPower(int amount){fieldEnergy=amount;}
-    boolean powered(){return fieldEnergy>0;}
-    boolean reportingPowered(long tick){return powered() || tick-lastFieldPowerUsed<POWER_STATUS_TICKS;}
-    long lastFieldPowerUsed(){return lastFieldPowerUsed;}
+    final void setPower(int amount){fieldEnergy.restore(amount);}
+    boolean powered(){return level!=null && fieldEnergy.ready(level.getGameTime());}
+    long lastFieldPowerUsed(){return fieldEnergy.lastPaid();}
     void spendPower(){
-        boolean spent=fieldEnergy>0;
-        fieldEnergy=0;
-        if(!spent || level==null)return;
-        lastFieldPowerUsed=level.getGameTime();
+        if(level==null || !fieldEnergy.spend(level.getGameTime()))return;
+        setChanged();
         if(level instanceof ServerLevel world && getBlockState().getBlock() instanceof FieldModulatorBlock)
             FieldModulatorBlock.glow(world,worldPosition,getBlockState());
     }

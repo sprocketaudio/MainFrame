@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.manufacturing;
 
+import net.sprocketgames.mainframe.hardware.DiscoveryRules;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
@@ -37,7 +39,9 @@ public final class FabricationRecipes {
 
     private static Map<String,Recipe> recipes;
     private FabricationRecipes(){}
-    static void clear(){recipes=null;}
+    private static final java.util.Map<String,DiscoveryRules> rules=new java.util.HashMap<>();
+    static DiscoveryRules rules(String key){return rules.get(key);}
+    static void clear(){recipes=null;rules.clear();}
     public static Recipe get(ServerLevel level,String machine,String id){
         var recipe=all(level).get(id);
         return recipe!=null && recipe.machine().equals(machine)?recipe:null;
@@ -53,6 +57,8 @@ public final class FabricationRecipes {
             String id=location.getNamespace()+":"+path.substring("fabrication/".length(),path.length()-5);
             try(var reader=entry.getValue().openAsReader()){
                 JsonObject row=JsonParser.parseReader(reader).getAsJsonObject();
+                if(!DiscoveryRules.enabled(row))return;
+                var rule=DiscoveryRules.read(row);
                 String machine=row.get("machine").getAsString();
                 if(!MachineKind.isFabrication(machine) || id.length()>256)throw new IllegalArgumentException("Invalid machine or recipe ID");
                 var entries=row.getAsJsonArray("ingredients");
@@ -76,6 +82,7 @@ public final class FabricationRecipes {
                 if(ingredients.stream().flatMap(input->input.items().stream()).mapToInt(String::length).sum()>24000)
                     throw new IllegalArgumentException("Ingredient alternatives exceed sync limits");
                 loaded.put(id,definition);
+                rules.put(id,rule);
             }catch(java.io.IOException | RuntimeException invalid){
                 LogUtils.getLogger().warn("Ignoring invalid fabrication recipe {}",id,invalid);
             }

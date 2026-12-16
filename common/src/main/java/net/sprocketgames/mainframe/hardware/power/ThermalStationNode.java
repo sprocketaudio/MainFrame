@@ -35,6 +35,7 @@ abstract class ThermalStationNode extends BlockEntity {
     double chamberTemperature=20, fluidTemperature=Double.NaN, coldTemperature=Double.NaN, heat;
     double circulation;
     ThermalPlant.Fuel burning;
+    boolean duplicateOutput;
     String status="forming";
     ThermalStations.Assembly assembly;
     CoolingPlumbing.Link route;

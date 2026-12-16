@@ -81,7 +81,7 @@ public final class NativeGuideJei extends GuideJei {
 
     @Override public void registerAdvanced(mezz.jei.api.registration.IAdvancedRegistration registration){
         registration.addTypedRecipeManagerPlugin(SYNTHESIS,new MaterialJeiRows.Lookup<>(
-                MaterialJeiRows::routes,MaterialJeiRows::uses,(row,ingredient)->ingredient.getItemStack()
+                MaterialJeiRows::routes,MaterialJeiRows::uses,(row,ingredient)->!row.mystery() && ingredient.getItemStack()
                         .filter(stack->MaterialJeiRows.matches(stack,row.output())).isPresent()));
         registration.addTypedRecipeManagerPlugin(NativeJeiSignatures.MINING,JeiSignatures.miningLookup());
     }
@@ -97,7 +97,7 @@ public final class NativeGuideJei extends GuideJei {
             JeiSignatures.refresh(runtime.getIngredientManager(),view);
             if(view.families().isEmpty())manager.hideRecipeCategory(NativeJeiSignatures.MINING);
             else manager.unhideRecipeCategory(NativeJeiSignatures.MINING);
-            if(view.routes().isEmpty()){
+            if(MaterialJeiRows.routes().isEmpty()){
                 manager.hideRecipeCategory(SYNTHESIS);
             }else{
                 manager.unhideRecipeCategory(SYNTHESIS);
@@ -133,6 +133,7 @@ public final class NativeGuideJei extends GuideJei {
         @Override public int getWidth(){return SynthesisRecipeCard.WIDTH;}
         @Override public int getHeight(){return SynthesisRecipeCard.HEIGHT;}
         @Override public void setRecipe(IRecipeLayoutBuilder layout,MaterialRouteView.Route row,IFocusGroup focuses){
+            if(row.mystery() || MaterialJeiRows.current(row)==null)return;
             layout.addOutputSlot(SynthesisRecipeCard.OUTPUT_X,SynthesisRecipeCard.OUTPUT_Y)
                     .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.yield())))
                     .addRichTooltipCallback((slot,tip)->tip.add(MaterialRouteText.produces(row.yield())));
@@ -154,6 +155,7 @@ public final class NativeGuideJei extends GuideJei {
             }
         }
         @Override public void draw(MaterialRouteView.Route row,IRecipeSlotsView slots,GuiGraphics graphics,double mx,double my){
+            if(row.mystery()){net.sprocketgames.mainframe.client.MysteryIcon.draw(graphics::fill,getWidth()/2-8,getHeight()/2-8,0xff335958);return;}
             var current=MaterialJeiRows.current(row);
             if(current==null)return;
             var content=SynthesisRecipeCard.of(current);
@@ -169,6 +171,7 @@ public final class NativeGuideJei extends GuideJei {
             if(!current.unlocked())drawLock(graphics,SynthesisRecipeCard.OUTPUT_X+20,SynthesisRecipeCard.OUTPUT_Y+8);
         }
         @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip,MaterialRouteView.Route row,IRecipeSlotsView slots,double x,double y){
+            if(row.mystery()){MaterialRouteText.mystery(row.hint()).forEach(tooltip::add);return;}
             var current=MaterialJeiRows.current(row);
             if(current==null)return;
             var font=Minecraft.getInstance().font;
@@ -179,6 +182,7 @@ public final class NativeGuideJei extends GuideJei {
             }else if(content.work(font,true).contains(x,y)){
                 tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu"));
                 tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu_hint"));
+                if(current.vramMb()>0)tooltip.add(MaterialRouteText.text("vram",current.vramMb()));
             }else MaterialRouteText.tooltip(current,MaterialJeiRows.family(current)).forEach(tooltip::add);
         }
     }
@@ -227,6 +231,7 @@ public final class NativeGuideJei extends GuideJei {
             if(synthesisLink!=null)synthesisLink.add(extras,display);
         }
         @Override public void setRecipe(IRecipeLayoutBuilder layout,Display display,IFocusGroup focuses){
+            if(display.row().stage().equals("mystery"))return;
             var row=display.row();
             var design=ProductionRecipeLayout.of(row);
             int y=ProductionRecipeLayout.SLOT_Y;
@@ -248,6 +253,7 @@ public final class NativeGuideJei extends GuideJei {
             }
         }
         @Override public void draw(Display display,IRecipeSlotsView slots,GuiGraphics graphics,double mx,double my){
+            if(display.row().stage().equals("mystery")){net.sprocketgames.mainframe.client.MysteryIcon.draw(graphics::fill,getWidth()/2-8,getHeight()/2-8,0xff335958);return;}
             var row=display.row();
             var design=ProductionRecipeLayout.of(row);
             var font=Minecraft.getInstance().font;
@@ -272,6 +278,7 @@ public final class NativeGuideJei extends GuideJei {
             }
         }
         @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tooltip,Display display,IRecipeSlotsView slots,double x,double y){
+            if(display.row().stage().equals("mystery")){MaterialRouteText.mystery(display.row().hint()).forEach(tooltip::add);return;}
             var row=display.row();
             var design=ProductionRecipeLayout.of(row);
             if(y>=ProductionRecipeLayout.WORK_Y && y<ProductionRecipeLayout.WORK_Y+16 && x>=design.barStart() && x<design.barEnd()){

@@ -128,7 +128,7 @@ final class ProductionSession {
                 choices && recipeSearch!=null && detail!=null
                         && MachineKind.isFabrication(detail.machine().type())
                         ?ManufacturingService.fabricationChoices((net.minecraft.server.level.ServerLevel)player.level(),
-                                detail.machine().type(),recipeSearch,recipeOffset):null,
+                                actor,detail.machine().type(),recipeSearch,recipeOffset):null,
                 local!=null);
     }
     private ProductionView.Choices signatureChoices(CpuEntity cpu,UUID actor){

@@ -69,17 +69,19 @@ public final class NativeInjector extends InjectorEntity {
         public int receiveEnergy(int count,boolean simulate){return powerFace(face)?receivePower(count,simulate):0;}
         public int extractEnergy(int count,boolean simulate){return 0;}
         public int getEnergyStored(){return storedPower();}
-        public int getMaxEnergyStored(){return 1;}
+        public int getMaxEnergyStored(){return FieldEnergy.CAPACITY;}
         public boolean canExtract(){return false;}
         public boolean canReceive(){return powerFace(face) && authorized();}
     }
     @Override protected void saveAdditional(net.minecraft.nbt.CompoundTag tag,net.minecraft.core.HolderLookup.Provider lookup){
         super.saveAdditional(tag,lookup);
+        if(storedPower()>0)tag.putInt("fieldEnergy",storedPower());
         tag.putUUID("identity",identity);
         if(!stack().isEmpty())tag.put("reagent",stack().save(lookup));
     }
     @Override protected void loadAdditional(net.minecraft.nbt.CompoundTag tag,net.minecraft.core.HolderLookup.Provider lookup){
         super.loadAdditional(tag,lookup);
+        setPower(tag.getInt("fieldEnergy"));
         if(tag.hasUUID("identity"))identity=tag.getUUID("identity");
         inventory.setItem(0,ItemStack.parseOptional(lookup,tag.getCompound("reagent")));
     }

@@ -19,8 +19,6 @@ final class NullQuartzShape {
 
     static List<Cell> sphere(int radius){return SPHERES.get(radius-MIN_RADIUS);}
 
-    static int projectionStart(int radius){return radius-(radius>=6?3:2);}
-
     private static List<Cell> makeSphere(int radius){
         var cells=new ArrayList<Cell>();
         for(int x=-radius;x<=radius;x++)for(int y=-radius;y<=radius;y++)for(int z=-radius;z<=radius;z++){

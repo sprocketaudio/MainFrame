@@ -60,7 +60,13 @@ public class ThermalStationBlock extends Block implements EntityBlock,MachineMen
                     :FloorPlacement.facing(placement).getOpposite();
             default -> FloorPlacement.facing(placement);
         };
-        return defaultBlockState().setValue(BlockStateProperties.FACING,front);
+        var state=defaultBlockState().setValue(BlockStateProperties.FACING,front);
+        if(kind==Kind.CELL || kind==Kind.ARRAY || kind==Kind.OUTPUT){
+            var level=placement.getLevel();
+            if(!ThermalStations.allowsPlacement(placement.getClickedPos(),state,
+                    pos->level.hasChunkAt(pos)?level.getBlockState(pos):null))return null;
+        }
+        return state;
     }
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){
         return kind==Kind.CELL?null:new NativeThermalStation(pos,state);

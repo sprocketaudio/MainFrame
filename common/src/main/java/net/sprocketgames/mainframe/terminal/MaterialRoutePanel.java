@@ -40,6 +40,7 @@ final class MaterialRoutePanel {
     }).thenComparing(setup->String.join(",",setup.attachments()));
 
     private MaterialRouteView view;
+    private List<MaterialRouteView.Family> columns=List.of();
     private List<Group> groups=List.of();
     private int xScroll,yScroll,maxX,maxY;
     private int[] columnStarts={0};
@@ -72,7 +73,7 @@ final class MaterialRoutePanel {
     private void refreshMatches(boolean retainSelection){
         String term=query.strip().toLowerCase(Locale.ROOT);
         matches=term.isEmpty()?List.of():groups.stream().flatMap(group->group.cells().stream())
-                .flatMap(List::stream).filter(route->MaterialRouteText.name(route).getString()
+                .flatMap(List::stream).filter(route->!route.mystery() && MaterialRouteText.name(route).getString()
                         .toLowerCase(Locale.ROOT).contains(term)).map(Route::id).distinct().toList();
         matchIndex=retainSelection?Math.max(0,matches.indexOf(selected)):0;
         focusMatch();
@@ -102,6 +103,8 @@ final class MaterialRoutePanel {
 
     private void layout(MaterialRouteView next,Font font){
         if(view==next)return;
+        var used=next.routes().stream().map(Route::family).collect(java.util.stream.Collectors.toSet());
+        columns=next.families().stream().filter(family->used.contains(family.id())).toList();
         attachmentColumns=Math.max(3,next.routes().stream().mapToInt(route->route.setup().attachments().size()).max().orElse(0));
         boolean calibration=next.routes().stream().anyMatch(route->!route.setup().calibration().equals("none"));
         setupWidth=2*SETUP_PADDING+AttachmentBacking.width(attachmentColumns)
@@ -114,18 +117,18 @@ final class MaterialRoutePanel {
         var built=new ArrayList<Group>();
         int y=0;
         for(var entry:index.entrySet()){
-            var cells=view.families().stream().map(family->entry.getValue().getOrDefault(family.id(),List.of())).toList();
+            var cells=columns.stream().map(family->entry.getValue().getOrDefault(family.id(),List.of())).toList();
             var setup=entry.getKey();
             var requirements=RouteRequirements.items(setup);
             built.add(new Group(setup,cells,requirements,y,ROW));
             y+=ROW;
         }
         groups=List.copyOf(built);
-        columnStarts=new int[next.families().size()+1];
-        for(int col=0;col<next.families().size();col++){
+        columnStarts=new int[columns.size()+1];
+        for(int col=0;col<columns.size();col++){
             int maxIcons=0;
             for(var group:groups)maxIcons=Math.max(maxIcons,group.cells().get(col).size());
-            var family=next.families().get(col);
+            var family=columns.get(col);
             int heading=font.width(family.name())+8;
             if(!FamilySignatureIcon.sprite(family.id()).isEmpty())heading+=FAMILY_ICON_SPACE;
             columnStarts[col+1]=columnStarts[col]+Math.max(heading,6+maxIcons*SLOT);
@@ -173,11 +176,11 @@ final class MaterialRoutePanel {
         int headingY=top-HEADER+(HEADER-font.lineHeight)/2;
         p.text(MaterialRouteText.text("setup").getString(),left+4,headingY,DesktopPalette.TEXT);
         p.clip(grid,top-HEADER,right-grid,HEADER);
-        for(int col=0;col<view.families().size();col++){
+        for(int col=0;col<columns.size();col++){
             int x=grid+columnStarts[col]-xScroll;
             int column=columnStarts[col+1]-columnStarts[col];
             if(x+column<=grid || x>=right)continue;
-            var family=view.families().get(col);
+            var family=columns.get(col);
             p.rect(x,top-HEADER,column-1,HEADER-1,hoverX>=columnStarts[col] && hoverX<columnStarts[col+1]?theme.title:DesktopPalette.CONTROL);
             String icon=FamilySignatureIcon.sprite(family.id());
             int iconSpace=icon.isEmpty()?0:FAMILY_ICON_SPACE;
@@ -237,8 +240,8 @@ final class MaterialRoutePanel {
                     if(sx+SLOT<=grid || sx>=right)continue;
                     boolean hot=mx>=grid && mx<right && my>=top && my<bottom
                             && mx>=sx && mx<sx+SLOT && my>=sy && my<sy+SLOT;
-                    boolean focus=selected.equals(route.id());
-                    var icon=DesktopResource.lookup("item",route.output());
+                    boolean focus=!route.mystery() && selected.equals(route.id());
+                    var icon=route.mystery()?null:DesktopResource.lookup("item",route.output());
                     if(hot || focus){
                         int edge=focus?DesktopPalette.AMBER.accent:theme.title;
                         p.rect(sx,sy,SLOT,1,edge);
@@ -247,11 +250,14 @@ final class MaterialRoutePanel {
                         p.rect(sx+SLOT-1,sy+1,1,SLOT-2,edge);
                     }
                     if(icon!=null)p.signature(icon,sx+1,sy+1,19);
-                    if(!route.unlocked()){
+                    if(route.mystery()){
+                        net.sprocketgames.mainframe.client.MysteryIcon.draw((a,b,r,d,colour)->p.rect(a,b,r-a,d-b,colour),
+                                sx+3,sy+3,theme.accent);
+                    }else if(!route.unlocked()){
                         p.layer();
                         lock(p,sx+15,sy+13);
                     }
-                    if(hot)tooltip=MaterialRouteText.tooltip(route,Component.literal(view.families().get(col).name()),theme.accent & 0xffffff);
+                    if(hot)tooltip=MaterialRouteText.tooltip(route,Component.literal(columns.get(col).name()),theme.accent & 0xffffff);
                 }
             }
         }

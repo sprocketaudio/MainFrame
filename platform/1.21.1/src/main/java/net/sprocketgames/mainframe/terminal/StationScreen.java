@@ -85,7 +85,7 @@ final class StationScreen extends StationScreenBase {
             public void sprite(String id,int x,int y,int w,int h){
                 var texture=BORDER_TEXTURES.get(id);
                 if(texture!=null){border(graphics,texture,id.equals("frame")?9:7,x,y,w,h);return;}
-                var sprite=SPRITES.computeIfAbsent(id,key->net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+key));
+                var sprite=SPRITES.computeIfAbsent(id,key->key.contains(":")?net.minecraft.resources.ResourceLocation.parse(key):net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+key));
                 graphics.blitSprite(sprite,x,y,w,h);
             }
             public void watermark(int x,int y,int w,int h){

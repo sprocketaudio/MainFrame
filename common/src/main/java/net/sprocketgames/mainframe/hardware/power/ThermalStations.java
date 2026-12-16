@@ -279,6 +279,7 @@ final class ThermalStations {
         outputs.values().forEach(node->node.controller=null);
         for(var node:controllers.values()){
             if(node.kind()!=Kind.ARRAY)continue;
+            node.duplicateOutput=false;
             node.assembly=node.permitted(node.owner)?array(world,node,conductors):null;
             if(node.assembly!=null){
                 var origin=node.getBlockPos();
@@ -334,7 +335,7 @@ final class ThermalStations {
         var queue=new ArrayDeque<BlockPos>();
         var seen=new HashSet<BlockPos>();
         var cells=new ArrayList<Cell>();
-        var ports=new ArrayList<ThermalStationNode>();
+        ThermalStationNode port=null;
         var claims=new HashMap<Long,BlockPos>();
         queue.add(node.getBlockPos());seen.add(node.getBlockPos());
         while(!queue.isEmpty()){
@@ -347,7 +348,8 @@ final class ThermalStations {
             if(kind==Kind.OUTPUT){
                 var output=outputs.get(pos);
                 if(output==null || !output.permitted(node.owner))return null;
-                ports.add(output);
+                if(port!=null){node.duplicateOutput=true;return null;}
+                port=output;
             }
             if(kind==Kind.CELL){
                 var face=state.getValue(BlockStateProperties.FACING);
@@ -365,9 +367,36 @@ final class ThermalStations {
                 }
             }
         }
-        ports.sort(Comparator.comparing(ThermalStationNode::getBlockPos));
-        return cells.isEmpty() || ports.isEmpty()?null:new Assembly(arraysBuilt,List.copyOf(claims.values()),List.copyOf(cells),List.copyOf(ports),null,null,null,null,null);
+        return cells.isEmpty() || port==null?null:new Assembly(arraysBuilt,List.copyOf(claims.values()),List.copyOf(cells),List.of(port),null,null,null,null,null);
     }
+    // Check the proposed graph too, since a cell can bridge two existing outputs.
+    static boolean allowsPlacement(BlockPos start,BlockState placed,java.util.function.Function<BlockPos,BlockState> states){
+        var queue=new ArrayDeque<BlockPos>();
+        var seen=new HashSet<BlockPos>();
+        queue.add(start);
+        seen.add(start);
+        boolean output=false;
+        while(!queue.isEmpty()){
+            var pos=queue.remove();
+            var state=pos.equals(start)?placed:states.apply(pos);
+            if(((ThermalStationBlock)state.getBlock()).kind==Kind.OUTPUT){
+                if(output)return false;
+                output=true;
+            }
+            for(var face:FACES){
+                if(!joins(state,face))continue;
+                var next=pos.relative(face);
+                if(seen.contains(next))continue;
+                var neighbour=states.apply(next);
+                if(neighbour==null || !joins(neighbour,face.getOpposite()))continue;
+                if(seen.size()>=ThermalPlant.MAX_PARTS)return false;
+                seen.add(next);
+                queue.add(next);
+            }
+        }
+        return true;
+    }
+
     private static boolean joins(BlockState state,Direction face){
         if(!(state.getBlock() instanceof ThermalStationBlock block))return false;
         return switch(block.kind){
@@ -510,7 +539,7 @@ final class ThermalStations {
     }
     private void convert(ServerLevel world,ThermalStationNode node,Assembly assembly,boolean enabled,double film){
         var banks=ReservoirNetwork.conductors(world);
-        int room=Math.min(ThermalPlant.BUFFER-node.stored,assembly.outputs.size()*ThermalPlant.OUTPUT_RATE);
+        int room=Math.min(ThermalPlant.BUFFER-node.stored,ThermalPlant.OUTPUT_RATE);
         int initialRoom=room;
         double hotSum=0,coldSum=0;
         int connected=0;
@@ -563,7 +592,7 @@ final class ThermalStations {
         if(!enabled)return;
         boolean full=node.stored>=ThermalPlant.BUFFER;
         if(node.availableConversion>node.generated){
-            node.outputLimited=initialRoom==assembly.outputs.size()*ThermalPlant.OUTPUT_RATE;
+            node.outputLimited=initialRoom==ThermalPlant.OUTPUT_RATE;
             node.storageLimited=full;
         }
         for(var output:assembly.outputs){

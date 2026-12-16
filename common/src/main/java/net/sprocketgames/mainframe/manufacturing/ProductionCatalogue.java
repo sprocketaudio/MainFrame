@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.manufacturing;
 
+import net.sprocketgames.mainframe.hardware.DiscoveryRules;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -21,7 +23,11 @@ public final class ProductionCatalogue {
     public record Row(String machine,String stage,String input,int inputs,String output,int outputs,
                       String reagent,int reagents,int work,String recipeId,List<FabricationRecipes.Ingredient> ingredients,
                       List<String> attachments,String yield,
-                      @com.google.gson.annotations.SerializedName("min_mips") int minMips) {
+                      @com.google.gson.annotations.SerializedName("min_mips") int minMips,String hint) {
+        public Row(String machine,String stage,String input,int inputs,String output,int outputs,String reagent,int reagents,int work,
+                   String recipeId,List<FabricationRecipes.Ingredient> ingredients,List<String> attachments,String yield,int minMips){
+            this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,recipeId,ingredients,attachments,yield,minMips,"");
+        }
         public Row {
             if(attachments==null)attachments=List.of();
             if(yield==null)yield="";
@@ -39,6 +45,39 @@ public final class ProductionCatalogue {
             this(machine,stage,input,inputs,output,outputs,reagent,reagents,work,"",List.of());
         }
     }
+    private static List<Row> definitions;
+    private static final java.util.Map<java.util.UUID,List<Row>> lastSent=new java.util.HashMap<>();
+
+    static void forget(java.util.UUID player){lastSent.remove(player);}
+    static void reset(){definitions=null;lastSent.clear();}
+
+    private static List<Row> previews(ServerLevel world,java.util.UUID viewer){
+        if(definitions==null)definitions=rows(world);
+        var hidden=new java.util.HashSet<String>();
+        for(var material:MaterialCatalogue.routesByFamily())
+            if(MaterialCatalogue.concealed(world,viewer,material.output()))hidden.add(material.output());
+        var result=new ArrayList<Row>();
+        for(var row:definitions){
+            var rules=row.recipeId().isEmpty()?RecoveryRecipes.rules(row.machine()+"/"+row.input()):FabricationRecipes.rules(row.recipeId());
+            if(rules!=null && !rules.recipe().equals("always")){
+                var discovery=rules.discovery().isEmpty()?MaterialCatalogue.routeForOutput(row.input())
+                        :MaterialCatalogue.materials().get(rules.discovery());
+                if(discovery==null && rules.discovery().isEmpty())discovery=MaterialCatalogue.routeForOutput(row.output());
+                boolean known=discovery!=null && net.sprocketgames.mainframe.hardware.MaterialResearch.unlocked(world,viewer,discovery);
+                var preview=rules.preview(known);
+                if(preview==DiscoveryRules.Preview.OMIT)continue;
+                if(preview==DiscoveryRules.Preview.MYSTERY){
+                    result.add(new Row(row.machine(),"mystery","",0,"",0,"",0,0,"?"+result.size(),List.of(),List.of(),"",0,rules.hint()));
+                    continue;
+                }
+            }
+            if(hidden.contains(row.input()) || hidden.contains(row.output()) || hidden.contains(row.reagent())
+                    || row.ingredients().stream().anyMatch(i->i.items().stream().anyMatch(hidden::contains)))continue;
+            result.add(row);
+        }
+        return List.copyOf(result);
+    }
+
     private static final int PAGE=16;
     private static final com.google.gson.Gson JSON=new com.google.gson.Gson();
     private static List<Row> visible=List.of();
@@ -67,17 +106,22 @@ public final class ProductionCatalogue {
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event)->{
             var world=event.getPlayerList().getServer().overworld();
             if(event.getPlayer()==null)MiningCatalogue.refresh(event.getPlayerList().getServer());
-            var rows=rows(world);
-            for(int i=0;i==0 || i<rows.size();){
-                int end=Math.min(i+PAGE,rows.size());
-                String json=JSON.toJson(rows.subList(i,end));
-                while(json.length()>32767 && end>i+1)json=JSON.toJson(rows.subList(i,--end));
-                var packet=new Page(i==0,end==rows.size(),json);
-                event.getRelevantPlayers().forEach(player->PacketDistributor.sendToPlayer(player,packet));
-                if(end==0)break;
-                i=end;
-            }
+            if(event.getPlayer()==null)reset();
+            event.getRelevantPlayers().forEach(MaterialRouteSync::resend);
         });
+    }
+
+    static void sync(net.minecraft.server.level.ServerPlayer player,ServerLevel world){
+        var rows=previews(world,player.getUUID());
+        if(rows.equals(lastSent.put(player.getUUID(),rows)))return;
+        for(int i=0;i==0 || i<rows.size();){
+            int end=Math.min(i+PAGE,rows.size());
+            String json=JSON.toJson(rows.subList(i,end));
+            while(json.length()>32767 && end>i+1)json=JSON.toJson(rows.subList(i,--end));
+            PacketDistributor.sendToPlayer(player,new Page(i==0,end==rows.size(),json));
+            if(end==0)break;
+            i=end;
+        }
     }
 
     static void receive(boolean first,boolean last,String json){

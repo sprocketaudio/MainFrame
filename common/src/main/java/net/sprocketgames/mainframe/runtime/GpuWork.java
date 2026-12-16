@@ -24,11 +24,11 @@ public final class GpuWork {
 
     /** Submit synthesis before the host dispatches this tick. Recheck inputs before spending FE. */
     public boolean synthesis(AdvancedNetwork network,MachineEntity machine,String route,HardwareSurvey.Pos pinned,
-                              int priority,int cap,int demand,BooleanSupplier ready,Consumer<Result> complete){
+                              int priority,int cap,int vram,int demand,BooleanSupplier ready,Consumer<Result> complete){
         if(network.cpu()==null || route.isEmpty() || route.length()>256 || !network.online()
                 || network.machine(machine.deviceId(),machine.ownerId())!=machine || !ready.getAsBoolean())return false;
         var key=new Key(Kind.SIMULATION,machine.deviceId()+"/"+route);
-        return submit(network,new Request(key,pinned,priority,cap,0,demand),()->network.online()
+        return submit(network,new Request(key,pinned,priority,cap,vram,demand),()->network.online()
                 && network.machine(machine.deviceId(),machine.ownerId())==machine && ready.getAsBoolean(),complete);
     }
 
@@ -98,7 +98,7 @@ public final class GpuWork {
             var paid=PowerSystem.requestGpuWork(cpu,card.pos(),kind,work);
             boolean powered=paid.units()>0 || work.units()==0;
             if(!powered)scheduler.release(request.key());
-            else if(kind==Kind.MINING)node.reserveMiningMemory(tick,request.vram());
+            else if(request.vram()>0)node.reserveMiningMemory(tick,request.vram());
             entry.complete().accept(new Result(card,work,paid,powered?State.GRANTED:State.POWER));
             if(kind==Kind.SIMULATION){
                 simulationPaid+=paid.units();

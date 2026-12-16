@@ -61,7 +61,7 @@ final class StationScreen extends StationScreenBase {
                 if(minecraft.player!=null)net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(graphics,minecraft.player.getSkin(),x,y,size);
             }
             public void sprite(String id,int x,int y,int w,int h){
-                var sprite=SPRITES.computeIfAbsent(id,key->net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+key));
+                var sprite=SPRITES.computeIfAbsent(id,key->key.contains(":")?net.minecraft.resources.Identifier.parse(key):net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+key));
                 graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,sprite,x,y,w,h);
             }
             public void watermark(int x,int y,int w,int h){

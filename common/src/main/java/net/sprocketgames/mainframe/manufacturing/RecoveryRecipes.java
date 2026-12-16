@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.manufacturing;
 
+import net.sprocketgames.mainframe.hardware.DiscoveryRules;
+
 import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
@@ -72,7 +74,9 @@ public final class RecoveryRecipes {
         return Map.copyOf(batches);
     }
 
-    static void clear(){recipes=null;}
+    private static final java.util.Map<String,DiscoveryRules> rules=new java.util.HashMap<>();
+    static DiscoveryRules rules(String key){return rules.get(key);}
+    static void clear(){recipes=null;rules.clear();}
     static Stages metal(ServerLevel world,ItemStack input,String output){
         if(!NativeInjector.raw(input))return null;
         if(recipes==null)load(world);
@@ -149,7 +153,10 @@ public final class RecoveryRecipes {
         var conflicts=new java.util.HashSet<String>();
         world.getServer().getResourceManager().listResources("mineral_extraction",id->id.getPath().endsWith(".json")).forEach((id,resource)->{
             try(var reader=resource.openAsReader()){
-                var entry=MachineEntity.JSON.fromJson(reader,Extraction.class);
+                var json=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                if(!DiscoveryRules.enabled(json))return;
+                var rule=DiscoveryRules.read(json);
+                var entry=MachineEntity.JSON.fromJson(json,Extraction.class);
                 if(entry==null || !NativeInjector.mineralOre(NativeMachine.itemStack(entry.input))
                         || NativeMachine.itemStack(entry.output).isEmpty()
                         || NativeInjector.mineralOre(NativeMachine.itemStack(entry.output))
@@ -158,6 +165,7 @@ public final class RecoveryRecipes {
                         || entry.base.reagent!=0 || entry.precision.reagent!=0 || entry.assisted!=null && entry.assisted.reagent<1)
                     throw new IllegalArgumentException("Invalid mineral extraction recipe");
                 var variant=new FurnaceRecipes.Variant(id.toString(),entry.output,java.util.List.of(entry.input),null,entry);
+                rules.put("mineral_extractor/"+entry.input,rule);
                 if(entries.putIfAbsent(entry.input,variant)!=null)conflicts.add(entry.input);
             }catch(java.io.IOException | RuntimeException error){
                 com.mojang.logging.LogUtils.getLogger().warn("Ignoring mineral extraction recipe {}",id,error);
@@ -172,13 +180,17 @@ public final class RecoveryRecipes {
         var conflicts=new java.util.HashSet<String>();
         world.getServer().getResourceManager().listResources("metal_recovery",id->id.getPath().endsWith(".json")).forEach((id,resource)->{
             try(var reader=resource.openAsReader()){
-                var entry=MachineEntity.JSON.fromJson(reader,Stages.class);
+                var json=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                if(!DiscoveryRules.enabled(json))return;
+                var rule=DiscoveryRules.read(json);
+                var entry=MachineEntity.JSON.fromJson(json,Stages.class);
                 if(entry==null || !NativeInjector.raw(NativeMachine.itemStack(entry.input))
                         || NativeMachine.itemStack(entry.output).isEmpty() || entry.input.equals(entry.output)
                         || !NativeInjector.reagent(NativeMachine.itemStack(entry.reagent))
                         || entry.base!=null && entry.base.reagent!=0
                         || entry.precision==null || entry.assisted==null || entry.precision.reagent!=0 || entry.assisted.reagent<1)
                     throw new IllegalArgumentException("Invalid metal recovery recipe");
+                rules.put("induction_furnace/"+entry.input,rule);
                 if(entries.putIfAbsent(entry.input,entry)!=null)conflicts.add(entry.input);
             }catch(java.io.IOException | RuntimeException error){
                 com.mojang.logging.LogUtils.getLogger().warn("Ignoring metal recovery recipe {}",id,error);
