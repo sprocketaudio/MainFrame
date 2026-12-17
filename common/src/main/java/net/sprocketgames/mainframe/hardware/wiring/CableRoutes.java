@@ -179,11 +179,11 @@ public final class CableRoutes {
             if(fixture.freestanding() && !PortGeometry.allows(target,opposite))return null;
             if(domain==Domain.NETWORK){
                 if(!rigidNetwork(source))return null;
-                if(opposite==JackFixtureBlock.front(target))return WireMap.Port.jack(pos,0);
+                if(opposite==JackFixtureBlock.front(target))return null;
                 return opposite==back(target)?new WireMap.Port(pos,opposite):null;
             }
             if(!displayPhysical(source,face))return null;
-            return JackFixtureBlock.front(target)==opposite?WireMap.Port.jack(pos,0):new WireMap.Port(pos,opposite);
+            return JackFixtureBlock.front(target)==opposite?null:new WireMap.Port(pos,opposite);
         }
         // Adjoining Basic Computers are independent until wired explicitly.
         if(domain==Domain.NETWORK && independentStarters(id(source),id(target)))return null;
@@ -203,13 +203,6 @@ public final class CableRoutes {
                 || host.equals("mainframe:network_router") && face.getAxis().isHorizontal()
                 || PortGeometry.flush(state,face);
     }
-    static boolean rigidAttached(ServerLevel level,BlockPos pos,BlockState state){
-        var front=JackFixtureBlock.front(state);
-        var adjacent=pos.relative(front);
-        if(!LoadedWorld.loaded(level,adjacent))return state.getValue(JackFixtureBlock.RIGID);
-        var target=level.getBlockState(adjacent);
-        return state.getBlock() instanceof DisplayJunctionBlock?displayPhysical(target,front.getOpposite()):rigidNetwork(target);
-    }
     private static boolean rigidBehind(ServerLevel level,BlockPos pos,BlockState state){
         var rear=pos.relative(back(state));
         return LoadedWorld.loaded(level,rear)?rigidNetwork(level.getBlockState(rear)):state.getValue(NetworkSwitchBlock.REAR_RIGID);
@@ -217,13 +210,13 @@ public final class CableRoutes {
     static boolean fixtureWired(ServerLevel level,BlockPos pos,BlockState state){
         if(state.getBlock() instanceof DisplayJunctionBlock){
             for(var face:Direction.values()){
+                if(face==JackFixtureBlock.front(state))continue;
                 var adjacent=pos.relative(face);
                 if(!LoadedWorld.loaded(level,adjacent) || displayPhysical(level.getBlockState(adjacent),face.getOpposite()))return true;
             }
             return false;
         }
-        return !LoadedWorld.loaded(level,pos.relative(JackFixtureBlock.front(state))) || rigidAttached(level,pos,state)
-                || rigidBehind(level,pos,state);
+        return rigidBehind(level,pos,state);
     }
     public static Link link(ServerLevel level,BlockPos source,Direction face,UUID actor,Domain domain) {
         return link(level,source,face,actor,domain,p->{});
@@ -271,15 +264,16 @@ public final class CableRoutes {
             }
             return concealed(level,data,port,source.relative(back(state)),domain,color,actor,observer);
         }
-        if(!direct(data,port,state,domain))return null;
+        // Front jacks are connected through routed leads, never adjacent block placement.
+        if(port.jack() || !direct(data,port,state,domain))return null;
         if(state.getBlock() instanceof JackFixtureBlock fixture && fixture.domain==Domain.NETWORK
                 && port.physical() && !rigidBehind(level,source,state))return null;
-        var face=port.jack()?JackFixtureBlock.front(state):port.face();
+        var face=port.face();
         var p=source.relative(face);
-        if(state.getBlock() instanceof DisplayJunctionBlock && (!port.jack() || port.jackIndex()==0)){
+        if(state.getBlock() instanceof DisplayJunctionBlock){
             observer.accept(p);
             if(!LoadedWorld.loaded(level,p) || !displayPhysical(level.getBlockState(p),face.getOpposite()))return null;
-        }else if(port.jack() && (port.jackIndex()!=0 || !rigidAttached(level,source,state)))return null;
+        }
         var opposite=face.getOpposite();
         var arrival=new WireMap.Port(p,opposite);
         if(LoadedWorld.loaded(level,p)){

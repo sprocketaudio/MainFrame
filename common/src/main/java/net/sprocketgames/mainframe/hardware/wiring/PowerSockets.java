@@ -50,45 +50,29 @@ public final class PowerSockets {
         return output(state)?Role.SOURCE:Role.CONSUMER;
     }
 
-    record Link(WireMap.Port first,WireMap.Port second) {
-        WireMap.Port peer(WireMap.Port port) {
-            return port.equals(first)?second:port.equals(second)?first:null;
-        }
-    }
-
-    // A distributor has one polarity: the end is an output exactly when combining.
-    static java.util.Map<BlockPos,Boolean> directions(WireMap data,WireMap.Port root,boolean combining,
-            Link proposed,java.util.function.Function<WireMap.Port,Role> roles,boolean strict) {
-        var modes=new java.util.HashMap<BlockPos,Boolean>();
+    // Walk distributor links only. Sources and consumers terminate a branch.
+    private static java.util.Set<BlockPos> component(WireMap data,BlockPos root,
+            java.util.function.Function<WireMap.Port,Role> roles) {
+        var visited=new java.util.LinkedHashSet<BlockPos>();
         var pending=new java.util.ArrayDeque<BlockPos>();
-        modes.put(root.pos(),combining);
-        pending.add(root.pos());
+        visited.add(root);
+        pending.add(root);
         while(!pending.isEmpty()){
             var pos=pending.remove();
-            if(modes.size()>256)return null;
             for(int index=WireMap.Port.POWER;index<WireMap.Port.COUNT;index++){
                 var port=new WireMap.Port(pos,index);
                 var lead=data.at(port);
-                var peer=lead!=null && lead.domain()==CableRoutes.Domain.POWER?lead.other(port):
-                        proposed==null?null:proposed.peer(port);
-                if(peer==null)continue;
-                Role peerRole=roles.apply(peer);
-                if(roles.apply(port)!=Role.DISTRIBUTOR || peerRole==Role.UNAVAILABLE){
-                    if(strict)return null;
-                    continue;
+                if(lead==null || lead.domain()!=CableRoutes.Domain.POWER)continue;
+                var peer=lead.other(port);
+                var role=roles.apply(peer);
+                if(role==Role.UNAVAILABLE)return null;
+                if(role==Role.DISTRIBUTOR && visited.add(peer.pos())){
+                    if(visited.size()>256)return null;
+                    pending.add(peer.pos());
                 }
-                boolean sends=modes.get(pos)!=top(port);
-                if(peerRole!=Role.DISTRIBUTOR){
-                    if(sends==(peerRole==Role.SOURCE))return null;
-                    continue;
-                }
-                boolean needed=!sends!=top(peer);
-                Boolean previous=modes.putIfAbsent(peer.pos(),needed);
-                if(previous==null)pending.add(peer.pos());
-                else if(previous!=needed)return null;
             }
         }
-        return modes;
+        return visited;
     }
 
     static String connectionFault(ServerLevel world,WireMap.Port a,WireMap.Port b) {
@@ -99,24 +83,17 @@ public final class PowerSockets {
                                   java.util.function.Function<WireMap.Port,Role> roles) {
         Role first=roles.apply(a),second=roles.apply(b);
         if(first==Role.UNAVAILABLE || second==Role.UNAVAILABLE)return "unavailable_route";
-        var root=first==Role.DISTRIBUTOR?a:second==Role.DISTRIBUTOR?b:null;
-        if(root==null)return first==second?"power_direction":"";
-        boolean loop=false;
-        for(boolean combining:new boolean[]{false,true}){
-            var modes=directions(data,root,combining,new Link(a,b),roles,true);
-            if(modes==null)continue;
-            boolean forward=first==Role.DISTRIBUTOR?modes.get(a.pos())!=top(a):first==Role.SOURCE;
-            var source=forward?a:b;
-            var sink=forward?b:a;
-            if(!closesLoop(data,source.pos(),sink.pos(),port->{
-                Boolean mode=modes.get(port.pos());
-                return mode!=null && mode!=top(port);
-            }))return "";
-            loop=true;
+        if(first!=Role.DISTRIBUTOR && second!=Role.DISTRIBUTOR)
+            return first==second?"power_direction":"";
+        if(first==Role.DISTRIBUTOR && second==Role.DISTRIBUTOR){
+            var left=component(data,a.pos(),roles);
+            var right=component(data,b.pos(),roles);
+            if(left==null || right==null)return "unavailable_route";
+            if(left.contains(b.pos()))return "power_loop";
+            if(left.size()+right.size()>256)return "unavailable_route";
         }
-        return loop?"power_loop":"power_direction";
+        return "";
     }
-
     static int anchor(BlockState state, WireMap.Port port) {
         return anchor(state,port,false);
     }
@@ -210,34 +187,53 @@ public final class PowerSockets {
         return new Recipient(end.pos(),PortGeometry.face(end,endAnchor));
     }
 
+    record Branch(BlockPos pos,Role role,Recipient recipient) {}
+
+    static java.util.List<Recipient> consumers(BlockPos pos,
+            java.util.function.Function<BlockPos,java.util.List<Branch>> branches) {
+        var visited=new java.util.HashSet<BlockPos>();
+        var pending=new java.util.ArrayDeque<BlockPos>();
+        var consumers=new java.util.LinkedHashSet<Recipient>();
+        visited.add(pos);
+        pending.add(pos);
+        while(!pending.isEmpty()){
+            var current=pending.remove();
+            for(var branch:branches.apply(current)){
+                if(branch.role()==Role.DISTRIBUTOR){
+                    if(visited.add(branch.pos())){
+                        if(visited.size()>256)return null;
+                        pending.add(branch.pos());
+                    }
+                }else if(branch.role()==Role.CONSUMER)consumers.add(branch.recipient());
+            }
+        }
+        return java.util.List.copyOf(consumers);
+    }
+
     static int distribute(ServerLevel world,BlockPos pos,Direction side,int offer,
-                          ToIntBiFunction<Recipient,Integer> accept){
+                          ToIntBiFunction<Recipient,Integer> accept) {
         if(offer<=0 || DISTRIBUTING.get()!=null || !world.getServer().isSameThread()
                 || !LoadedWorld.loaded(world,pos))return 0;
         var state=world.getBlockState(pos);
         if(!(state.getBlock() instanceof PowerDistributor) || !PowerDistributor.socketFace(state,side))return 0;
-        var endSocket=new WireMap.Port(pos,WireMap.Port.POWER+PowerDistributor.end(state).ordinal()*4);
-        var incoming=new WireMap.Port(pos,WireMap.Port.POWER+side.ordinal()*4);
         var data=NativeWireData.at(world);
-        if(side==Direction.UP && data.at(endSocket)==null)return 0;
-        var modes=directions(data,incoming,side==Direction.UP,null,port->role(world,port),false);
-        if(modes==null)return 0;
+        var consumers=consumers(pos,current->{
+            var branches=new java.util.ArrayList<Branch>();
+            for(int index=WireMap.Port.POWER;index<WireMap.Port.COUNT;index++){
+                var port=new WireMap.Port(current,index);
+                var lead=data.at(port);
+                if(lead==null || lead.domain()!=CableRoutes.Domain.POWER)continue;
+                var end=destination(world,data,port);
+                if(end==null)continue;
+                var peer=lead.other(port);
+                branches.add(new Branch(peer.pos(),role(world,peer),end));
+            }
+            return branches;
+        });
+        if(consumers==null)return 0;
         DISTRIBUTING.set(true);
         try{
-            return PowerFanout.send(new Recipient(pos,null),offer,world.getGameTime(),
-                    (source,slot)->{
-                        var block=world.getBlockState(source.pos());
-                        if(!(block.getBlock() instanceof PowerDistributor))return null;
-                        boolean combining=modes.get(source.pos());
-                        var endPort=new WireMap.Port(source.pos(),WireMap.Port.POWER+PowerDistributor.end(block).ordinal()*4);
-                        if(!source.pos().equals(pos) && data.at(endPort)==null)return null;
-                        var port=outputPort(source.pos(),PowerDistributor.end(block),combining,slot);
-                        if(port==null)return null;
-                        var end=destination(world,data,port);
-                        if(end==null)return null;
-                        boolean distributor=world.getBlockState(end.pos()).getBlock() instanceof PowerDistributor;
-                        return new PowerFanout.Link<>(distributor?new Recipient(end.pos(),null):end,distributor);
-                    },accept);
+            return PowerFanout.sendTo(consumers,offer,world.getGameTime(),accept);
         }finally{
             DISTRIBUTING.remove();
         }
@@ -247,34 +243,9 @@ public final class PowerSockets {
         return new WireMap.Port(pos,WireMap.Port.POWER+Direction.UP.ordinal()*4+slot);
     }
 
-    static WireMap.Port outputPort(BlockPos pos, Direction end, boolean combining, int slot) {
-        if(!combining)return outlet(pos,slot);
-        return slot==0?new WireMap.Port(pos,WireMap.Port.POWER+end.ordinal()*4):null;
-    }
-
-    static Vec3 distributorSocket(Direction input,Direction face,int slot){
-        if(face==input && slot==0)return new Vec3(.5,1.5/16,.5).add(PortGeometry.normal(input).scale(7/16d));
+    static Vec3 distributorSocket(Direction end,Direction face,int slot){
+        if(face==end && slot==0)return new Vec3(.5,1.5/16,.5).add(PortGeometry.normal(end).scale(7/16d));
         if(face!=Direction.UP || slot<0 || slot>=4)return null;
-        return new Vec3(.5,3/16d,.5).add(PortGeometry.normal(input.getOpposite()).scale((slot*3.5-5.25)/16));
-    }
-
-    /** A new source-to-sink link cannot close an existing downstream path back to the source. */
-    static boolean closesLoop(WireMap data,BlockPos from,BlockPos to,java.util.function.Predicate<WireMap.Port> outgoing){
-        var seen=new java.util.HashSet<BlockPos>();
-        var pending=new java.util.ArrayDeque<BlockPos>();
-        seen.add(to);
-        pending.add(to);
-        while(!pending.isEmpty()){
-            var current=pending.remove();
-            if(current.equals(from) || seen.size()>256)return true;
-            for(int i=WireMap.Port.POWER;i<WireMap.Port.COUNT;i++){
-                var port=new WireMap.Port(current,i);
-                var lead=data.at(port);
-                if(lead==null || lead.domain()!=CableRoutes.Domain.POWER || !outgoing.test(port))continue;
-                var next=lead.other(port).pos();
-                if(seen.add(next))pending.add(next);
-            }
-        }
-        return false;
+        return new Vec3(.5,3/16d,.5).add(PortGeometry.normal(end.getOpposite()).scale((slot*3.5-5.25)/16));
     }
 }

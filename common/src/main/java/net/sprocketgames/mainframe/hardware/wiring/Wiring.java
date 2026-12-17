@@ -681,7 +681,7 @@ public final class Wiring {
     }
 
     static boolean directNeighbour(ServerLevel world,WireMap.Port port,BlockState state,CableRoutes.Domain domain) {
-        if(port.jack())return port.jackIndex()==0 && CableRoutes.rigidAttached(world,port.pos(),state);
+        if(port.jack())return false;
         var n=port.pos().relative(port.face());
         if(!LoadedWorld.loaded(world,n))return false;
         var neighbour=world.getBlockState(n);

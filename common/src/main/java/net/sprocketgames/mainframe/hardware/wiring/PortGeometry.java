@@ -149,12 +149,12 @@ public final class PortGeometry {
             if(fixture.freestanding() && !allows(state,face))return state;
             if(fixture.domain==CableRoutes.Domain.NETWORK){
                 var front=JackFixtureBlock.front(state);
-                if(face==front)return state.setValue(JackFixtureBlock.RIGID,CableRoutes.rigidNetwork(next));
+                if(face==front)return state.setValue(JackFixtureBlock.RIGID,false);
                 if(face==front.getOpposite())return state.setValue(NetworkSwitchBlock.REAR_RIGID,CableRoutes.rigidNetwork(next));
                 return state;
             }
             boolean connected=CableRoutes.displayPhysical(next,face.getOpposite());
-            return JackFixtureBlock.front(state)==face?state.setValue(JackFixtureBlock.RIGID,connected):
+            return JackFixtureBlock.front(state)==face?state.setValue(JackFixtureBlock.RIGID,false):
                     state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(face),connected);
         }
         var domain=CableRoutes.rigidDomain(next);

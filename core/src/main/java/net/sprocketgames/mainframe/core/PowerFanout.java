@@ -16,6 +16,12 @@ public final class PowerFanout {
         if(offer<=0)return 0;
         var live=new ArrayList<T>();
         collect(root,outlets,new HashSet<>(),0,live);
+        return sendTo(live,offer,tick,sink);
+    }
+
+    public static <T> int sendTo(java.util.List<T> destinations,int offer,long tick,ToIntBiFunction<T,Integer> sink){
+        if(offer<=0)return 0;
+        var live=new ArrayList<>(destinations);
         // Rotate over connected outlets, including those behind another distributor.
         // Only the indivisible remainder depends on outlet order.
         int count=live.size(), left=offer;
