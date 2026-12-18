@@ -38,8 +38,10 @@ public final class MaterialRouteSync {
                 send(player);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event)->{
-            if(event.getEntity() instanceof ServerPlayer player)
+            if(event.getEntity() instanceof ServerPlayer player){
                 net.sprocketgames.mainframe.hardware.MainframeMilestones.deliverPending(player);
+                net.sprocketgames.mainframe.hardware.ProductionTracking.deliverPending(player);
+            }
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {sent.remove(event.getEntity().getUUID());ProductionCatalogue.forget(event.getEntity().getUUID());});
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> {sent.clear();ProductionCatalogue.reset();});

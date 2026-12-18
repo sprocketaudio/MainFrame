@@ -95,6 +95,10 @@ public final class ProductionMonitor {
         }
     }
 
+    public static boolean canBufferBatch(int buffered, int yield, int stackLimit) {
+        return (long) buffered + yield <= Math.ceilDiv((long) yield, stackLimit) * stackLimit;
+    }
+
     public static boolean waiting(Input input,String state){
         if(state==null)return false;
         Input reason=switch(state){

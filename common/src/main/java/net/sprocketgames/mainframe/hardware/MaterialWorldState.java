@@ -16,10 +16,11 @@ final class MaterialWorldState {
                            Map<UUID,List<Notice>> personalNotices,Map<UUID,List<Notice>> partyNotices,
                            Map<UUID,Set<UUID>> upgradeReports,long nextNoticeId,Map<UUID,Integer> milestones,
                            Map<UUID,Set<String>> personalProductions,Map<UUID,Set<String>> partyProductions,Map<UUID,Map<UUID,Long>> clearedParty,
-                           Map<UUID,List<Notice>> computers,Set<UUID> reportedUpgrades) {}
+                           Map<UUID,List<Notice>> computers,Set<UUID> reportedUpgrades, ProductionLedger.Archive production) {}
     private static final int NOTICE_LIMIT=64;
 
     private final Runnable dirty;
+    final ProductionLedger production;
     private final Map<String,MiningCatalogue.Resource> legacy=new TreeMap<>();
     private final Map<UUID,Set<String>> unlocked=new HashMap<>();
     private final Map<UUID,Map<String,Knowledge>> personal=new HashMap<>(),parties=new HashMap<>();
@@ -52,7 +53,7 @@ final class MaterialWorldState {
     private final Map<MaterialResearch.Scope,Long> researchRevisions=new HashMap<>();
     private byte[] unreadable;
 
-    MaterialWorldState(Runnable dirty){this.dirty=dirty;}
+    MaterialWorldState(Runnable dirty){this.dirty=dirty;this.production=new ProductionLedger(dirty);}
     static MaterialWorldState at(ServerLevel world){return NativeMaterialWorld.at(world);}
     Map<String,MiningCatalogue.Resource> legacy(){return Map.copyOf(legacy);}
     boolean unlocked(UUID owner,String material){return unlocked.getOrDefault(owner,Set.of()).contains(material);}
@@ -306,15 +307,15 @@ final class MaterialWorldState {
 
     byte[] bytes(){
         if(unreadable!=null)return unreadable;
-        return JSON.toJson(new Archive(8,legacy,unlocked,personal,parties,personalNotices,partyNotices,Map.of(),
-                nextNoticeId,milestones,personalProductions,partyProductions,clearedParty,computers,reportedUpgrades))
+        return JSON.toJson(new Archive(9,legacy,unlocked,personal,parties,personalNotices,partyNotices,Map.of(),
+                nextNoticeId,milestones,personalProductions,partyProductions,clearedParty,computers,reportedUpgrades,production.archive()))
                 .getBytes(StandardCharsets.UTF_8);
     }
 
     void load(byte[] bytes){
         try{
             var saved=JSON.fromJson(new String(bytes,StandardCharsets.UTF_8),Archive.class);
-            if(saved==null || (saved.version<1 || saved.version>8) || saved.legacy==null || saved.unlocked==null
+            if(saved==null || (saved.version<1 || saved.version>9) || saved.legacy==null || saved.unlocked==null
                     || saved.version>=2 && (saved.personal==null || saved.parties==null) || saved.legacy.size()>8192
                     || saved.legacy.entrySet().stream().anyMatch(entry->entry.getValue()==null || !entry.getKey().equals(entry.getValue().item())
                         || entry.getValue().synthesisDifficulty()<=0 || entry.getValue().synthesisDifficulty()>Integer.MAX_VALUE/20)
@@ -332,9 +333,11 @@ final class MaterialWorldState {
                 readProductions(saved.personalProductions,personalProductions);
                 readProductions(saved.partyProductions,partyProductions);
             }
+            if(saved.version>=9)production.load(saved.production);
             if(saved.milestones!=null)milestones.putAll(saved.milestones);
         }catch(RuntimeException invalid){
             unreadable=bytes;
+            production.clear();
             legacy.clear();
             unlocked.clear();
             personal.clear();

@@ -57,6 +57,7 @@ public final class Mainframe {
         net.sprocketgames.mainframe.runtime.NetworkConfig.register(container);
         net.sprocketgames.mainframe.audio.MachineSounds.install(bus,container);
         HardwareBlocks.register(bus, Mainframe::block);
+        net.sprocketgames.mainframe.hardware.SynthesisTrigger.install(bus);
         net.sprocketgames.mainframe.runtime.AdvancedNetwork.install(NetworkRuntime::classify);
         net.sprocketgames.mainframe.terminal.StationPlatform.install(bus);
         net.sprocketgames.mainframe.hardware.power.PowerRegistration.install(bus);

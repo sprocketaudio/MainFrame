@@ -182,16 +182,24 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if (profile!=null && (gate==null || profile.mode()!=net.sprocketgames.mainframe.core.TransferProfile.Mode.ANY && profileSupport(actor)<2)) { releaseOutput(computer); return false; }
         if (attachedGate!=null && attachedGate!=gate && !attachedGate.isRemoved()) attachedGate.releaseOutput(computer);
         attachedGate=gate;
+        var previousProfile = gate == null ? null : gate.limits.command();
         if (gate!=null) {
             if (!gate.command(computer,profile==null ? active : profile.open())) { releaseOutput(computer); return false; }
             gate.commandActor=manual?owner:actor;
             gate.commandActuator=worldPosition;
             gate.limits.command(profile);
         }
+        int previousSignal = inspectionSignal();
         if (!command(computer,strength)) {
             if (gate!=null) gate.releaseOutput(computer);
             return false;
         }
+        var appliedProfile = gate == null ? null : gate.limits.command();
+        net.sprocketgames.mainframe.hardware.ProductionTracking.control((ServerLevel) level, deviceId(),
+                "actuator", strength + "/" + (appliedProfile == null ? "" : appliedProfile.open() + "/"
+                        + appliedProfile.mode() + "/" + new java.util.TreeSet<>(appliedProfile.items())),
+                previousSignal != inspectionSignal() || !java.util.Objects.equals(previousProfile, appliedProfile),
+                manual, actor, ownerId());
         return true;
     }
     @Override public void releaseOutput(UUID computer) {

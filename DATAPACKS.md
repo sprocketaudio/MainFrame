@@ -10,6 +10,7 @@ This guide covers MainFrame 0.3 on NeoForge for Minecraft 1.21.1 and 26.1.2. You
 | Hide a material until discovery | [Discovery and recipe previews](#discovery-and-recipe-previews) |
 | Add an Industrial Press or Laser Fabricator recipe | [Fabrication](#fabrication) |
 | Change how ores are processed | [Metal recovery and mineral extraction](#metal-recovery-and-mineral-extraction) |
+| Track successful synthesis or production | [Production tracking](#production-tracking) |
 | Update a 0.2 pack | [Upgrading an older pack](#upgrading-an-older-pack) |
 
 ## Add Packed Ice to the Material Catalogue
@@ -346,3 +347,29 @@ An ID can occur in both lists on the same route, but two routes cannot claim the
 | The material appears in the catalogue but the Synthesiser doesn't offer it | Check the unlock condition, enabled attachments and Transposer calibration. Disable any extra modules and check that the computer can access the signatures. |
 | A manufacturing recipe is missing | Search the log for `Ignoring invalid fabrication recipe`, `Ignoring mineral extraction recipe` or `Ignoring metal recovery recipe`. Check the input tags and stack sizes. |
 | A change appears to have no effect | Check the pack order and the exact namespace and filename. Run `/reload` and reopen the machine window. |
+
+## Production tracking
+
+MainFrame 0.3.5 tracks production across all dimensions of a world. Counts are cumulative and start when the feature is installed. Pack scripts can associate UUIDs with teams and apply their own thresholds and rewards.
+
+### Advancement criterion
+
+Copy [the example advancement](examples/production-tracking/data/example/advancement/synthesise_packed_ice.json) to `data/example/advancement/synthesise_packed_ice.json` in a datapack for either target. Set `conditions.item` to the exact output item ID of your synthesis route. The criterion is `mainframe:synthesised_item`. It checks the player who operated the synthesis run, including when a machine belongs to another player. MainFrame evaluates recorded outputs again on login so a run that finished while its operator was offline can grant the criterion. Vanilla advancement progress prevents granting a completed criterion twice. An optional vanilla `player` condition is evaluated when the criterion fires.
+
+### Server API
+
+Use `net.sprocketgames.mainframe.hardware.ProductionTracking` from the logical server thread.
+
+- `hasSynthesised(ServerLevel, UUID player, String outputItem)` checks for a past successful synthesis by that operator. The player may be offline. Party mastery, discovering the material and acquiring the item through any other means are independent.
+- `count(ServerLevel, Metric, UUID operator, UUID owner, String item)` returns a Java `long`. A null filter matches every value in its column. Supplying both UUIDs selects the intersection. Sum one dimension of attribution at a time when aggregating team progress so each operation is counted once.
+
+| Metric | Unit and attribution |
+| --- | --- |
+| `CONTROL_CHANGES` | Accepted automatic changes to actuator signals or transfer profiles, machine permission or recipe permission. The operator issued the command and the owner owns the controlled endpoint. Omit the item filter. A Broadcast Hub counts the member changes it applies. |
+| `MANUFACTURED_ITEMS` | Items committed by fabrication, smelting or recovery. The operator is the last player who added or enabled the job, with machine-owner fallback for older and implicit jobs. |
+| `SYNTHESISED_ITEMS` | Items committed by the Material Synthesiser. The operator is the saved run operator and the owner owns the machine. |
+| `AUTOMATIC_EXPORT_ITEMS` | Items successfully pushed from a machine into an adjacent inventory under an active automatic machine or recipe command. The operator issued that command and the owner owns the exporting machine. Manual collection, external extraction and failed insertions earn no credit. |
+
+Copy [the optional KubeJS example](examples/production-tracking/kubejs/server_scripts/mainframe_production.js) into your instance's `kubejs/server_scripts` directory to query these counters on login. The datapack criterion and Java API are provided directly by MainFrame.
+
+Counters and machine state use Minecraft's regular world saves. The advancement history begins with outputs committed from 0.3.5 onwards. Older mastery records retain their original scope.

@@ -68,6 +68,7 @@ public final class Mainframe {
         HardwareBlocks.register(bus, (id, factory) -> block(id, factory));
         net.sprocketgames.mainframe.runtime.AdvancedNetwork.install(ComputerService::classify);
         net.sprocketgames.mainframe.terminal.StationPlatform.install(bus);
+        net.sprocketgames.mainframe.hardware.SynthesisTrigger.install(bus);
         NativeMachine.install(bus);
         bus.addListener(net.sprocketgames.mainframe.manufacturing.NativeInjector::capabilities);
         BLOCKS.register(bus);

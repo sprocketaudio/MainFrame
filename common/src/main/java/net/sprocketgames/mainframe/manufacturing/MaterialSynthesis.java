@@ -527,6 +527,10 @@ final class MaterialSynthesis {
                 .map(Material::id).findFirst().orElse(null):material.id();
         if(produced!=null)MaterialResearch.completeSynthesis(world,run.operator,produced);
         run.status="working";
+        machine.setChanged();
+        net.sprocketgames.mainframe.hardware.ProductionTracking.record(world,
+                net.sprocketgames.mainframe.hardware.ProductionTracking.Metric.SYNTHESISED_ITEMS,
+                run.operator,machine.ownerId(),output,operation.yield());
     }
 
     private List<OutputWrite> planOutput(String output,int quantity){
@@ -536,7 +540,7 @@ final class MaterialSynthesis {
         var jobs=machine.settings.jobs;
         int current=0;
         for(var job:jobs)if(job!=null && job.id.equals(output))current+=job.output.getCount();
-        if(current+quantity>Math.ceilDiv(quantity,stackLimit)*stackLimit)return null;
+        if(!net.sprocketgames.mainframe.core.ProductionMonitor.canBufferBatch(current,quantity,stackLimit))return null;
         var plan=new ArrayList<OutputWrite>();
         int remaining=quantity;
         for(int i=0;i<jobs.size() && remaining>0;i++){

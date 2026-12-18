@@ -1,0 +1,10 @@
+{
+  "criteria": {
+    "synthesised_packed_ice": {
+      "trigger": "mainframe:synthesised_item",
+      "conditions": {
+        "item": "minecraft:packed_ice"
+      }
+    }
+  }
+}

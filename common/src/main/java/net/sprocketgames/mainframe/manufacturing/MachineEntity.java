@@ -27,6 +27,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     public enum Face { FRONT, LEFT, RIGHT, TOP, BOTTOM }
     public enum Mode { INPUT, OUTPUT, BOTH, DISABLED }
     static final class Job {
+        UUID operator;
         String id;
         boolean enabled=true;
         int priority=1;
@@ -136,6 +137,10 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         long count=productionReading(input,resource,actor);
         return count<0?StarterRule.Reading.missing():StarterRule.Reading.of(count,level.getGameTime());
     }
+    private record ControlLease(UUID host, UUID operator, boolean automatic) {}
+    private ControlLease machineControl;
+    private final Map<String, ControlLease> recipeControls = new HashMap<>();
+
     @Override public boolean controlOutput(UUID actor,UUID host,boolean enabled){
         return command(actor,host,enabled,false);
     }
@@ -145,18 +150,32 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     private boolean command(UUID actor,UUID id,boolean enabled,boolean manual){
         var host=AdvancedNetwork.manufacturingHost(this,actor);
         if(host==null || !host.supervises(this,id))return false;
+        boolean changed = monitor.paused() == enabled;
         monitor.command(id,enabled,manual);
+        machineControl = new ControlLease(id, actor, !manual);
+        ProductionTracking.control((ServerLevel) level, deviceId(), "machine", Boolean.toString(enabled),
+                changed, manual, actor, ownerId());
         return true;
     }
     public boolean controlRecipe(UUID actor,UUID id,String key,boolean permit){
         var host=AdvancedNetwork.manufacturingHost(this,actor);
         if(host==null || !host.supervises(this,id))return false;
+        boolean paused = monitor.recipePaused(key);
         monitor.commandRecipe(id,key,permit);
+        recipeControls.put(key, new ControlLease(id, actor, true));
+        ProductionTracking.control((ServerLevel) level, deviceId(), "recipe/" + key, Boolean.toString(permit),
+                paused != monitor.recipePaused(key), false, actor, ownerId());
         return true;
     }
-    public void releaseRecipe(UUID host,String key){monitor.releaseRecipe(host,key);}
+    public void releaseRecipe(UUID host,String key){
+        monitor.releaseRecipe(host,key);
+        recipeControls.computeIfPresent(key, (recipe, lease) -> host.equals(lease.host()) ? null : lease);
+    }
     @Override public int inspectionSignal(){return monitor.paused()?0:15;}
-    @Override public void releaseOutput(UUID host){monitor.release(host);}
+    @Override public void releaseOutput(UUID host){
+        monitor.release(host);
+        if (machineControl != null && host.equals(machineControl.host())) machineControl = null;
+    }
     public boolean productionPaused(){return monitor.paused();}
     String pauseState(){return monitor.manualPause()?"Manual hold":"Automation paused";}
 
@@ -195,6 +214,8 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     }
     @Override public void setRemoved() {
         monitor.reset();
+        machineControl = null;
+        recipeControls.clear();
         if (level instanceof ServerLevel) net.sprocketgames.mainframe.hardware.SnowMelt.forget(this);
         super.setRemoved();
     }
@@ -704,6 +725,8 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             monitor.completed(now,count);
             configuration.produced=addCount(configuration.produced,count);
             j.progress=0;setChanged();
+            ProductionTracking.record(w, ProductionTracking.Metric.MANUFACTURED_ITEMS,
+                    configuration.operator == null ? ownerId() : configuration.operator, ownerId(), item(output), count);
             if(enhanced)net.sprocketgames.mainframe.hardware.MainframeMilestones.award(w,ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.INDUSTRIAL_REVOLUTION);
             if(processedItem!=null)net.sprocketgames.mainframe.hardware.MaterialResearch.processed(w,ownerId(),kind.id,processedItem,processedCount);
         }
@@ -755,7 +778,19 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             // permits() checked the owner and both sides of the claim boundary above.
             // Offer one legal stack. A partial insertion still ends this export pass.
             int offer=Math.min(source.getMaxStackSize(),source.getCount());
-            if(NativeMachine.push(this,w,target,direction(f).getOpposite(),slot,offer,key)>0){setChanged();break;}
+            String output = item(source);
+            var job = settings.jobs.get(key % settings.jobs.size());
+            var control = machineControl != null && !machineControl.automatic()
+                    ? machineControl : recipeControls.getOrDefault(job.selection(), machineControl);
+            int sent = NativeMachine.push(this,w,target,direction(f).getOpposite(),slot,offer,key);
+            if (sent > 0) {
+                setChanged();
+                if (control != null && control.automatic()) {
+                    ProductionTracking.record(w, ProductionTracking.Metric.AUTOMATIC_EXPORT_ITEMS,
+                            control.operator(), ownerId(), output, sent);
+                }
+                break;
+            }
         }
     }
     int destinationStart(int key,int size){return Math.floorMod(destinationOffsets[key],size);}

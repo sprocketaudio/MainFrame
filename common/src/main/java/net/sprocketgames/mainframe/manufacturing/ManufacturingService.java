@@ -211,6 +211,7 @@ public final class ManufacturingService {
                         if(FabricationRecipes.get((ServerLevel)machine.getLevel(),machine.type(),key)==null)return false;
                     }else return false;
                     int vacant=s.jobs.indexOf(null);var added=new MachineEntity.Job(key);
+                    added.operator=p.getUUID();
                     if(vacant<0){
                         if(s.jobs.size()>=256)return false;
                         s.jobs.add(added);
@@ -254,7 +255,7 @@ public final class ManufacturingService {
                 default -> {
                     if(job==null)return false;
                     switch(op){
-                        case "enabled" -> {if(!value.equals("true") && !value.equals("false"))return false;job.enabled=Boolean.parseBoolean(value);}
+                        case "enabled" -> {if(!value.equals("true") && !value.equals("false"))return false;boolean enabled=Boolean.parseBoolean(value);if(enabled && !job.enabled)job.operator=p.getUUID();job.enabled=enabled;}
                         case "priority" -> {int n=Integer.parseInt(value);if(n<0 || n>2)return false;job.priority=n;}
                         case "batch" -> {
                             long n=Long.parseLong(value);
