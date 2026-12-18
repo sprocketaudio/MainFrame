@@ -112,7 +112,7 @@ final class ComputerService {
         if(selection!=null){
             var target=network.endpoint(selection.target(),selection.sensor(),actor);
             edited=BasicComputerSync.selectable(target,actor,selection.sensor())
-                    && cpu.controller.select(selection.sensor(),selection.target(),selection.sensor()?inputs:outputs);
+                    && (selection.sensor()?cpu.controller.selectSource(selection.target(),inputs,target.measurements(actor)):cpu.controller.select(false,selection.target(),outputs));
         }else edited=numbers==null ? cpu.controller.edit(button,inputs,outputs,supported)
                 : cpu.controller.editNumbers(numbers.threshold(),numbers.margin(),numbers.strength(),numbers.enable(),inputs,outputs,supported);
         if(!edited)return false;

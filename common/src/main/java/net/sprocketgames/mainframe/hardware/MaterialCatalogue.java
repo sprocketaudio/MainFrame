@@ -13,7 +13,9 @@ import net.sprocketgames.mainframe.manufacturing.RecoveryRecipes;
 public final class MaterialCatalogue {
     public record Family(String id,String name,String icon,int miningWork,int vramMb,int sizeMb,String sprite) {}
     public record Simulation(String family,int signatures,Set<String> attachments,String calibration,
-                             int cpuWork,int gpuWork,int yield,int vramMb) {}
+                             int cpuWork,int gpuWork,int yield,int minMips) {
+        public boolean meetsMinimumMips(int ratedMips){return ratedMips>=minMips;}
+    }
     public record Recovery(String machine,String output,Set<String> modes,Map<String,RecoveryRecipes.RouteBatch> batches) {}
     public record Material(String id,Unlock unlock,int sizeMb,
                            String output,int synthesisWork,boolean pending,Simulation simulation,Recovery recovery,
@@ -159,9 +161,10 @@ public final class MaterialCatalogue {
                 || calibration.equals("none")==attachments.contains("dimensional_transposer"))
             throw new IllegalArgumentException("Calibration must match the installed Dimensional Transposer");
         // Older packs may still supply the redundant consumables field.
+        if(plan.has("vram_mb"))LogUtils.getLogger().warn("Route {} uses obsolete simulation.vram_mb. Use simulation.min_mips for a CPU requirement.",id);
         var simulation=new Simulation(family,number(plan,"family_signatures",4096),attachments,calibration,
                 number(plan,"cpu_work",1_000_000),number(plan,"gpu_work",Integer.MAX_VALUE/20),
-                number(plan,"yield",SignaturePlatter.CAPACITY),plan.has("vram_mb")?number(plan,"vram_mb",1_000_000,0):0);
+                number(plan,"yield",SignaturePlatter.CAPACITY),minimumMips(plan));
         Recovery recovery=null;
         if(row.has("recovery")){
             var entry=row.getAsJsonObject("recovery");
@@ -256,10 +259,14 @@ public final class MaterialCatalogue {
         return List.copyOf(values);
     }
 
+    static int minimumMips(JsonObject plan){
+        return plan.has("min_mips")?number(plan,"min_mips",4096):0;
+    }
+
     private static int number(JsonObject row,String key,int max){return number(row,key,max,1);}
     private static int number(JsonObject row,String key,int max,int min){
-        var value=row.getAsJsonPrimitive(key);
-        if(value==null || !value.isNumber())throw new IllegalArgumentException("Expected integer "+key);
+        var value=row.get(key);
+        if(value==null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())throw new IllegalArgumentException("Expected integer "+key);
         int number=value.getAsBigDecimal().intValueExact();
         if(number<min || number>max)throw new IllegalArgumentException("Invalid "+key+": "+number);
         return number;

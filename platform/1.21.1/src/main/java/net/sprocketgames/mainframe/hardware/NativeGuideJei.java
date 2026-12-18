@@ -182,7 +182,7 @@ public final class NativeGuideJei extends GuideJei {
             }else if(content.work(font,true).contains(x,y)){
                 tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu"));
                 tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu_hint"));
-                if(current.vramMb()>0)tooltip.add(MaterialRouteText.text("vram",current.vramMb()));
+                if(current.minMips()>0)tooltip.add(MaterialRouteText.text("min_mips",current.minMips()));
             }else MaterialRouteText.tooltip(current,MaterialJeiRows.family(current)).forEach(tooltip::add);
         }
     }

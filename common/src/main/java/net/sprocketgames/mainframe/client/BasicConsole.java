@@ -514,6 +514,7 @@ public final class BasicConsole {
         heading(ui("equipment_rules"));
         pair(ui("furnace_count",snapshot==null?unavailable:snapshot.furnaces()),
                 ui("active_jobs",snapshot==null?unavailable:snapshot.jobs()));
+        paragraph(snapshot==null?unavailable:ui("address_limit",format.format(snapshot.addressLimit())));
         pair(ui("rule_count",snapshot==null?unavailable:snapshot.configured()?1:0),
                 snapshot==null?unavailable:ui(!snapshot.configured()?"not_configured":s.enabled?"enabled_status":"disabled_status"));
     }

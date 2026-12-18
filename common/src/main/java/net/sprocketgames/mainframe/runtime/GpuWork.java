@@ -24,11 +24,11 @@ public final class GpuWork {
 
     /** Submit synthesis before the host dispatches this tick. Recheck inputs before spending FE. */
     public boolean synthesis(AdvancedNetwork network,MachineEntity machine,String route,HardwareSurvey.Pos pinned,
-                              int priority,int cap,int vram,int demand,BooleanSupplier ready,Consumer<Result> complete){
+                              int priority,int cap,int demand,BooleanSupplier ready,Consumer<Result> complete){
         if(network.cpu()==null || route.isEmpty() || route.length()>256 || !network.online()
                 || network.machine(machine.deviceId(),machine.ownerId())!=machine || !ready.getAsBoolean())return false;
         var key=new Key(Kind.SIMULATION,machine.deviceId()+"/"+route);
-        return submit(network,new Request(key,pinned,priority,cap,vram,demand),()->network.online()
+        return submit(network,new Request(key,pinned,priority,cap,0,demand),()->network.online()
                 && network.machine(machine.deviceId(),machine.ownerId())==machine && ready.getAsBoolean(),complete);
     }
 

@@ -364,7 +364,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         if(selection!=null){
             var target=network.endpoint(selection.target(),selection.sensor(),actor.getUUID());
             edited=net.sprocketgames.mainframe.runtime.BasicComputerSync.selectable(target,actor.getUUID(),selection.sensor())
-                    && rule.select(selection.sensor(),selection.target(),selection.sensor()?new ArrayList<>(inputs):new ArrayList<>(outputs));
+                    && (selection.sensor()?rule.selectSource(selection.target(),new ArrayList<>(inputs),target.measurements(actor.getUUID())):rule.select(false,selection.target(),new ArrayList<>(outputs)));
         }else edited=numbers==null ? rule.edit(button,new ArrayList<>(inputs),new ArrayList<>(outputs),supported)
                 : rule.editNumbers(numbers.threshold(),numbers.margin(),numbers.strength(),numbers.enable(),new ArrayList<>(inputs),new ArrayList<>(outputs),supported);
         if (edited) { if(!rule.enabled || button==6 || numbers!=null && numbers.enable())closeLast(); setChanged(); }

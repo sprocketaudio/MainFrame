@@ -24,8 +24,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     }
     @Override public void select(net.minecraft.server.level.ServerPlayer actor,BasicComputerSync.Selection selection){
         if(device==null || !stillValid(actor))return;
-        ComputerService.edit(device,actor.getUUID(),-1,null,selection);
-        nextSnapshot=0;
+        if(ComputerService.edit(device,actor.getUUID(),-1,null,selection))snapshot(actor);
     }
     private static final int COUNT = 12;
     final DeviceEntity device;
@@ -120,7 +119,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         nextSnapshot=device.getLevel().getGameTime()+8;
         viewNetwork=ComputerService.route(device);
         updateChoices();
-        if(device.controller.reading>=0 || device.controller.status==3)liveReading=device.controller.reading;
+        liveReading=hiddenBinding()?-1:initialReading(device,viewer,viewNetwork);
         var state=viewNetwork.console(containerId,device.deviceId(),actor.getUUID(),device.controller,
                 viewNetwork.valid(actor.getUUID()),true,device.starterPower().usage(device.getLevel().getGameTime()));
         if(!state.equals(console)){

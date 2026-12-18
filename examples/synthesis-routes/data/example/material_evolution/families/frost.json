@@ -1,0 +1,7 @@
+{
+  "name": "Frost",
+  "icon": "minecraft:snowball",
+  "mining_work": 150,
+  "vram_mb": 256,
+  "signature_mb": 1
+}

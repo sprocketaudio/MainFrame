@@ -67,6 +67,7 @@ final class MaterialSynthesis {
     record Legacy(String output,int work,Signature signature) {}
     private record Operation(Material material,Signature signature,int quantity,int initialCpu,int gpu,long finalCpu,int yield,String key) {
         long totalCpu(){return initialCpu+finalCpu;}
+        int minMips(){return material==null?0:material.simulation().minMips();}
         boolean matches(String stored){
             if(key.equals(stored))return true;
             if(material==null || stored==null)return false;
@@ -303,6 +304,16 @@ final class MaterialSynthesis {
     }
 
 
+    private static boolean meetsMinimumMips(AdvancedNetwork host,Operation operation){
+        var formation=host.cpu().formation();
+        return operation.material()==null
+                || operation.material().simulation().meetsMinimumMips(formation==null?0:formation.processing());
+    }
+
+    private static String mipsStatus(Operation operation){
+        return "Requires "+operation.minMips()+" MIPS";
+    }
+
     ProductionView.Synthesis view(ServerLevel world,AdvancedNetwork host,UUID viewer){
         importReleasedJobs();
         var setup=setup(world,viewer);
@@ -324,12 +335,14 @@ final class MaterialSynthesis {
             var material=available.material();
             boolean same=operation!=null && operation.matches(run.recipe);
             boolean locked=available.compatible() && available.locked() && !available.active();
-            String state=locked?"locked":!available.active()?"incompatible":!run.enabled?"paused":
+            String state=locked?"locked":!available.active()?"incompatible":
+                    host!=null && host.cpu()!=null && operation!=null && !meetsMinimumMips(host,operation)?mipsStatus(operation):
+                    !run.enabled?"paused":
                     run.batch>0 && run.completed>=run.batch?"batch_complete":
                     host==null || host.cpu()==null?"disconnected":host.manufacturingCapacity()==0?"cpu_power":
                     machine.monitor.paused()?machine.monitor.manualPause()?"manual_hold":"automation_paused":
                     machine.monitor.recipePaused(output)?"recipe_paused":
-                    run.status==null || !same && run.status.equals("working")?"waiting":liveStatus(output,run);
+                    run.status==null || run.status.startsWith("Requires ") || !same && run.status.equals("working")?"waiting":liveStatus(output,run);
             rows.add(new ProductionView.SynthesisRow(output,material==null?"":material.id(),available.active(),locked,run.enabled,
                     run.priority,run.batch,run.completed,same?run.cpu:0,operation==null?0:operation.totalCpu(),
                     same?run.gpu:0,operation==null?0:operation.gpu(),available.familyCount(),available.legacyCount(),
@@ -423,6 +436,7 @@ final class MaterialSynthesis {
                 run.calibrationMissing=setup.enabled().contains(Kind.DIMENSIONAL.id) && setup.calibration().equals("none");
                 run.status="incompatible";continue;
             }
+            if(!meetsMinimumMips(host,operation)){run.status=mipsStatus(operation);continue;}
             var material=operation.material();
             String missing=material==null?null:needs(setup);
             if(missing!=null){run.status=missing;continue;}
@@ -450,7 +464,7 @@ final class MaterialSynthesis {
         Pos card=saved().card;
         BooleanSupplier ready=()->!machine.monitor.paused() && !machine.monitor.recipePaused(output) && run.enabled && actor.equals(run.operator) && machine.allowed(actor)
                 && (run.batch==0 || run.completed<run.batch) && MaterialData.shortage(host.cpu(),actor,operation.signature(),operation.quantity())==null
-                && AdvancedNetwork.manufacturingHost(machine,actor)==host
+                && AdvancedNetwork.manufacturingHost(machine,actor)==host && meetsMinimumMips(host,operation)
                 && net.sprocketgames.mainframe.hardware.power.PowerSystem.canRun(world,host.cpu().getBlockPos())
                 && planOutput(output,operation.yield())!=null
                 && (material==null?legacyUnchanged(operation,output):Objects.equals(card,saved().card)
@@ -473,7 +487,7 @@ final class MaterialSynthesis {
         if(run.cpu<operation.initialCpu()){run.status=paid>0?"working":"cpu";return paid;}
         run.status="gpu_turn";
         host.gpu().synthesis(host,machine,output,card,run.priority-1,100,
-                operation.material().simulation().vramMb(),operation.gpu()-run.gpu,ready,result->{
+                operation.gpu()-run.gpu,ready,result->{
                     int work=result.paid().units();
                     if(work==0){run.status="gpu_"+result.state().name().toLowerCase(Locale.ROOT);return;}
                     machine.monitor.paid(world.getGameTime(),0,work,paid==0);

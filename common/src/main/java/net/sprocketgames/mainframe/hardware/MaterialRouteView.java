@@ -13,7 +13,7 @@ public record MaterialRouteView(List<Family> families, List<Route> routes) {
     public record Requirement(String type,int required,List<String> inputs,List<String> machines,String advancement,String text) {}
     public record Route(String family, Setup setup, boolean unlocked, String id, String output,
                         int processed, Requirement requirement, int signatures, int yield, int cpuWork, int gpuWork,
-                        int synthesisWork, int sizeMb,int vramMb,boolean mystery,String hint,DiscoveryRules.Preview preview) {
+                        int synthesisWork, int sizeMb,int minMips,boolean mystery,String hint,DiscoveryRules.Preview preview) {
         public Route anonymous(int index){
             return new Route("",new Setup(List.of(),"none"),false,"?"+index,"",0,null,0,0,0,0,0,0,0,true,hint,preview);
         }
@@ -56,6 +56,6 @@ public record MaterialRouteView(List<Family> families, List<Route> routes) {
         }
         return new Route(route.family(),setup,discovery.unlocked(),material.id(),material.output(),discovery.processed(),
                 requirement,route.signatures(),route.yield(),route.cpuWork(),route.gpuWork(),
-                material.synthesisWork(),material.sizeMb(),route.vramMb(),false,rules.hint(),preview);
+                material.synthesisWork(),material.sizeMb(),route.minMips(),false,rules.hint(),preview);
     }
 }

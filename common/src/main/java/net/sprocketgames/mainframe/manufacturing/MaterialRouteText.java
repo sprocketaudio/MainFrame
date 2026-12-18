@@ -111,7 +111,7 @@ public final class MaterialRouteText {
         lines.add(heading("synthesis_heading",accent));
         lines.add(familyCost(route.signatures(),family));
         lines.add(text("work",number(route.totalCpuWork()),number(route.gpuWork())));
-        if(route.vramMb()>0)lines.add(text("vram",number(route.vramMb())));
+        if(route.minMips()>0)lines.add(text("min_mips",number(route.minMips())));
         lines.add(produces(route.yield()));
         if(!route.setup().attachments().isEmpty()){
             lines.add(Component.empty());

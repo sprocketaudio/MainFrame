@@ -2928,6 +2928,8 @@ abstract class StationScreenBase extends Screen {
     }
 
     private static String synthesisStatusLabel(String status){
+        if(status.startsWith("Requires ") && status.endsWith(" MIPS"))
+            return MaterialRouteText.text("requires_mips",status.substring(9,status.length()-5)).getString();
         String key=switch(status){
             case "cpu_power","gpu_power" -> "no_power";
             case "output_full" -> "output_full";
@@ -7816,7 +7818,7 @@ abstract class StationScreenBase extends Screen {
             case "input" -> job.redeeming()?prod("synthesis.legacy_input",number(job.legacyCount())):route==null?null:
                     prod("synthesis.family_input",number(route.signatures()),MaterialRouteText.family(route.family()).getString(),number(job.familyCount()));
             case "status" -> job.locked() && route!=null?prod("synthesis.locked")+"\n"+MaterialRouteText.requirement(route.requirement()).getString():
-                    prod("synthesis."+job.status());
+                    job.status().startsWith("Requires ")?synthesisStatusLabel(job.status()):prod("synthesis."+job.status());
             default -> null;
         };
         if(tip!=null)tooltip(p,font,tip,mx,my,width,height);

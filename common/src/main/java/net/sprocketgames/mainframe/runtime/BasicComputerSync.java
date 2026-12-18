@@ -46,11 +46,11 @@ public final class BasicComputerSync {
     }
 
     public record Snapshot(int menu, UUID computer, boolean configured, boolean checking, int blockReason,
-                           boolean portAvailable, int furnaces, int jobs, StarterPower.Usage usage,UUID sensor,UUID actuator,int strength,boolean keepState,boolean outputOn,List<Integer> readings,List<Device> devices) implements CustomPacketPayload {
+                           boolean portAvailable, int furnaces, int jobs, int addressLimit, StarterPower.Usage usage,UUID sensor,UUID actuator,int strength,boolean keepState,boolean outputOn,List<Integer> readings,List<Device> devices) implements CustomPacketPayload {
         public static final Type<Snapshot> TYPE=NativePeripheralConfig.type("basic_status_telemetry");
         public static final StreamCodec<RegistryFriendlyByteBuf,Snapshot> CODEC=StreamCodec.of((b,p)->{
             b.writeVarInt(p.menu); b.writeUUID(p.computer); b.writeBoolean(p.configured); b.writeBoolean(p.checking);
-            b.writeVarInt(p.blockReason); b.writeBoolean(p.portAvailable); b.writeVarInt(p.furnaces); b.writeVarInt(p.jobs);
+            b.writeVarInt(p.blockReason); b.writeBoolean(p.portAvailable); b.writeVarInt(p.furnaces); b.writeVarInt(p.jobs);b.writeVarInt(p.addressLimit);
             b.writeVarInt(p.usage.received());b.writeVarInt(p.usage.consumed());
             b.writeVarInt(p.usage.smelting());b.writeVarInt(p.usage.automation());b.writeBoolean(p.usage.powered());
             optionalId(b,p.sensor);optionalId(b,p.actuator);b.writeVarInt(p.strength);b.writeBoolean(p.keepState);b.writeBoolean(p.outputOn);
@@ -60,7 +60,7 @@ public final class BasicComputerSync {
                 out.writeVarInt(d.input);out.writeVarInt(d.jobs);out.writeBoolean(d.online);out.writeLong(d.position);out.writeBoolean(d.sensor);out.writeBoolean(d.output);
             });
         },b->new Snapshot(b.readVarInt(),b.readUUID(),b.readBoolean(),b.readBoolean(),b.readVarInt(),b.readBoolean(),
-                b.readVarInt(),b.readVarInt(),new StarterPower.Usage(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean()),
+                b.readVarInt(),b.readVarInt(),b.readVarInt(),new StarterPower.Usage(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readBoolean()),
                 optionalId(b),optionalId(b),b.readVarInt(),b.readBoolean(),b.readBoolean(),List.copyOf(b.<Integer,ArrayList<Integer>>readCollection(ArrayList::new,in->in.readVarInt())),b.readCollection(ArrayList::new,in->new Device(in.readUUID(),in.readUtf(256),in.readUtf(256),
                 in.readUtf(256),in.readUtf(256),in.readVarInt(),in.readVarInt(),in.readBoolean(),in.readLong(),in.readBoolean(),in.readBoolean()))));
         @Override public Type<Snapshot> type(){return TYPE;}
@@ -159,7 +159,7 @@ public final class BasicComputerSync {
         var output=rule.enabled && reason==0 && rule.status<=2 && network!=null
                 ?network.endpoint(rule.actuator,false,actor):null;
         boolean outputOn=output!=null && output.inspectionSignal()>0;
-        return new Snapshot(menu,computer,rule.configured(),checking,reason,portAvailable,furnaces,jobs,usage,rule.sensor,rule.actuator,rule.signalStrength,rule.keepState,outputOn,readingsForRule,List.copyOf(devices));
+        return new Snapshot(menu,computer,rule.configured(),checking,reason,portAvailable,furnaces,jobs,NetworkConfig.addressLimit(),usage,rule.sensor,rule.actuator,rule.signalStrength,rule.keepState,outputOn,readingsForRule,List.copyOf(devices));
     }
 
     private static Device row(BlockEntity block,UUID id,String name,String attachment,int input,int jobs,

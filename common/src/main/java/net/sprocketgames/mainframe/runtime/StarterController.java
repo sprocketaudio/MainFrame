@@ -76,6 +76,16 @@ public final class StarterController {
         return true;
     }
 
+    public boolean selectSource(UUID device,List<UUID> choices,java.util.Set<StarterRule.Input> supported){
+        if(supported.stream().noneMatch(input->!input.percentage()) || !select(true,device,choices))return false;
+        if(!supported.contains(settings.input())){
+            var input=supported.stream().filter(value->!value.percentage())
+                    .min(java.util.Comparator.comparingInt(Enum::ordinal)).orElseThrow();
+            settings=new StarterRule.Settings(input,settings.comparison(),settings.threshold(),settings.hysteresis());
+        }
+        return true;
+    }
+
     public void fault(int code) {
         reading = -1;
         status = code;

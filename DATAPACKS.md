@@ -134,6 +134,8 @@ Browse the [bundled families](common/src/main/resources/data/mainframe/material_
 | `vram_mb` | The VRAM a mining job must reserve on a single Graphics Card, from 1 to 1,000,000 MB. |
 | `signature_mb` | The space each mined signature occupies on a Material Data platter, from 1 to 1,024 MB. |
 
+A complete [40 MIPS Packed Ice example](examples/synthesis-routes/data/example/material_evolution/routes/packed_ice.json) and its [signature family](examples/synthesis-routes/data/example/material_evolution/families/frost.json) are included for pack authors.
+
 ### Synthesis routes
 
 | Field | What it controls |
@@ -146,7 +148,7 @@ Browse the [bundled families](common/src/main/resources/data/mainframe/material_
 | `simulation.family_signatures` | The number of signatures consumed per batch, from 1 to 4,096. |
 | `simulation.cpu_work` | CPU Work to prepare the whole batch, from 1 to 1,000,000. |
 | `simulation.gpu_work` | GPU Work for the whole batch, from 1 to 107,374,182. Enter the amount directly because the multiplier of 20 only applies to `mining_work`. |
-| `simulation.vram_mb` | Optional VRAM for the GPU phase of this recipe, from 0 to 1,000,000 MB. If you omit it, the recipe reserves no VRAM. Mining and synthesis share the memory on each card. |
+| `simulation.min_mips` | Optional minimum rated CPU capacity of the connected computer, from 1 to 4,096 MIPS. Omit this field to keep the route available at its existing computer tier. |
 | `simulation.yield` | The number of blocks produced per batch, from 1 to 1,024. |
 | `simulation.attachments` | The exact set of modules that must be enabled on the Synthesiser. Use `[]` for a recipe that needs no modules. |
 | `simulation.calibration` | Use `none` without a Dimensional Transposer, or `nether` or `end` with one. |
@@ -155,6 +157,10 @@ Browse the [bundled families](common/src/main/resources/data/mainframe/material_
 ### Attachments and calibration
 
 The supported attachment names are `thermal_regulator`, `resonance_controller`, `compression_unit`, `field_modulator` and `dimensional_transposer`. List each one once. Players can leave extra attachments fitted if they disable them in the machine's settings.
+
+Synthesis still pays both CPU and GPU work and shares graphics throughput with mining. Mining still reserves VRAM on its assigned card.
+
+When updating an existing pack, remove `simulation.vram_mb` and choose a `simulation.min_mips` value if you want a CPU requirement. MainFrame logs a warning and ignores the old field. There is no conversion between MB and MIPS. Legacy signature redemption continues to use its existing rules.
 
 A Field Modulator uses 32 FE/t while the Synthesiser works, regardless of how many recipes you enable. It can store 4,096 FE. Once the buffer fills, an idle machine draws no more power.
 
@@ -201,7 +207,7 @@ For example, save this route as `data/example/material_evolution/routes/ringing_
     "calibration": "none",
     "cpu_work": 400,
     "gpu_work": 6400,
-    "vram_mb": 512,
+    "min_mips": 40,
     "yield": 1
   }
 }

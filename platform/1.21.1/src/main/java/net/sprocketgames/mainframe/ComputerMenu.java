@@ -23,8 +23,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
     @Override public void select(net.minecraft.server.level.ServerPlayer actor,BasicComputerSync.Selection selection){
         if(computer==null || !stillValid(actor) || actor.level().getGameTime()==lastEdit)return;
         lastEdit=actor.level().getGameTime();
-        computer.edit(-1,actor,null,selection);
-        nextSnapshot=0;
+        if(computer.edit(-1,actor,null,selection)){snapshot();nextSnapshot=computer.getLevel().getGameTime()+8;}
     }
     private static final int DATA_SIZE = 19;
     final ContainerData data = new SimpleContainerData(DATA_SIZE);
