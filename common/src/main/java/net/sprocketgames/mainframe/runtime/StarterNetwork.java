@@ -43,7 +43,15 @@ public final class StarterNetwork implements WiredNetwork.Access {
         this.classify = classify;
     }
 
-    public void discover() { discover(true); }
+    private long wiringRevision;
+
+    // Checking existing links alone cannot detect a cable added to an unused socket.
+    public boolean wiringChanged() { return wiringRevision != CableRoutes.networkRevision(level); }
+
+    public void discover() {
+        discover(true);
+        wiringRevision = CableRoutes.networkRevision(level);
+    }
 
     public void discover(boolean registerAddresses) {
         try (var automated = AccessPolicy.automation()) {

@@ -59,6 +59,7 @@ final class WireMap {
     private final Runnable dirty;
     final ConcealedProofs proofs;
     long revision;
+    long networkRevision;
     private byte[] unreadable;
     private String fault;
 
@@ -74,7 +75,8 @@ final class WireMap {
             if(values!=null) { values.remove(value); if(values.isEmpty()) chunks.remove(chunk); }
         }
     }
-    private void changed(BlockPos pos) {
+    private void changed(BlockPos pos,CableRoutes.Domain domain) {
+        if(domain==CableRoutes.Domain.NETWORK)networkRevision++;
         proofs.edited(pos);
         revision++; dirty.run();
         chunkRevisions.put(chunk(pos),revision);
@@ -103,12 +105,12 @@ final class WireMap {
         if(b.slot() < -1 || b.slot() >= RearSocketLayout.MAX_SLOTS
                 || b.slot() >= 0 && (b.port.physical() || rearBinding(b.port.pos(),b.slot())!=null))return false;
         if(b.color<0 || b.color>15 || bindings.containsKey(b.port) || ports.containsKey(b.port))return false;
-        bindings.put(b.port,b); mappedPorts.merge(b.port.pos,1,Integer::sum); changed(b.port.pos); return true;
+        bindings.put(b.port,b); mappedPorts.merge(b.port.pos,1,Integer::sum); changed(b.port.pos,b.domain()); return true;
     }
     boolean unbind(Binding b) {
         if(!bindings.remove(b.port,b)) return false;
         mappedPorts.computeIfPresent(b.port.pos,(pos,count)->count==1?null:count-1);
-        changed(b.port.pos); return true;
+        changed(b.port.pos,b.domain()); return true;
     }
     List<WireView.Span> bundle(BlockPos pos){
         return bundles.computeIfAbsent(pos,p->TrayBundle.build(p,leadsAt(p)));
@@ -128,19 +130,19 @@ final class WireMap {
     boolean add(Cell c) {
         if(c.color<0 || c.color>15 || c.pos==null || c.owner==null || cells.putIfAbsent(new Lane(c.pos,c.domain,c.color),c)!=null) return false;
         hosts.computeIfAbsent(c.pos,p->new HashSet<>()).add(c);
-        index(cellsByChunk,chunk(c.pos),c,true); changed(c.pos); return true;
+        index(cellsByChunk,chunk(c.pos),c,true); changed(c.pos,c.domain()); return true;
     }
     boolean remove(Cell c) {
         if(!cells.remove(new Lane(c.pos,c.domain,c.color),c)) return false;
         var set=hosts.get(c.pos);set.remove(c);if(set.isEmpty())hosts.remove(c.pos);
-        index(cellsByChunk,chunk(c.pos),c,false); changed(c.pos); return true;
+        index(cellsByChunk,chunk(c.pos),c,false); changed(c.pos,c.domain()); return true;
     }
     boolean add(Lead l) {
         if(l.path!=null && (bindings.containsKey(l.start) || bindings.containsKey(l.end)))return false;
         if(l.start.pos.equals(l.end.pos) || ports.containsKey(l.start) || ports.containsKey(l.end))return false;
         installedLeads.put(l,revision+1);
         ports.put(l.start,l); ports.put(l.end,l);
-        indexLead(l,true); changed(l.start.pos); changed(l.end.pos); return true;
+        indexLead(l,true); changed(l.start.pos,l.domain()); changed(l.end.pos,l.domain()); return true;
     }
     boolean replaceRoute(Lead existing,Lead replacement) {
         if(!existing.start.equals(replacement.start) || !existing.end.equals(replacement.end)
@@ -154,7 +156,7 @@ final class WireMap {
     boolean remove(Lead l) {
         if(installedLeads.remove(l)==null)return false;
         ports.remove(l.start,l); ports.remove(l.end,l);
-        indexLead(l,false); changed(l.start.pos); changed(l.end.pos); return true;
+        indexLead(l,false); changed(l.start.pos,l.domain()); changed(l.end.pos,l.domain()); return true;
     }
     private void indexLead(Lead l,boolean add) {
         if(l.path!=null)l.path.openings.keySet().forEach(bundles::remove);

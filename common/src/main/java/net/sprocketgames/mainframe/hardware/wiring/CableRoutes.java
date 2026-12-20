@@ -17,6 +17,7 @@ import net.sprocketgames.mainframe.runtime.WiredNetwork;
 /** A physical port has exactly one route within its dimension. Hidden lanes are identified by domain and dye. */
 public final class CableRoutes {
     public enum Domain { NETWORK, DISPLAY, POWER }
+    public static long networkRevision(ServerLevel world){return NativeWireData.at(world).networkRevision;}
     public record Link(BlockPos destination, int arrivalPort, int copperUnits, WiredNetwork.Status status,
                        List<BlockPos> path, Domain domain, int color, long revision, BlockPos start, int departurePort) {
         public boolean special() {return !path.isEmpty();}

@@ -3212,6 +3212,8 @@ abstract class StationScreenBase extends Screen {
         String connection=ProductionText.host(machine.status()).getString();
         if(recovery){
             String mode=prod("mode."+detail.process());
+            String multiplier=net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.multiplier(machine.type(),detail.process());
+            if(!multiplier.isEmpty())mode+=" ("+multiplier+")";
             int modeWidth=font.width(prod("processing_mode","").stripTrailing())+4+font.width(mode);
             int modeX=Math.max(8,w-8-modeWidth);
             productionHeading(8,28,Math.max(8,modeX-8),"connected_to",connection);

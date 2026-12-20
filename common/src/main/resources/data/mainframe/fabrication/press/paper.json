@@ -1,0 +1,14 @@
+{
+  "machine": "industrial_press",
+  "ingredients": [
+    {
+      "item": "minecraft:sugar_cane",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "minecraft:paper",
+    "count": 2
+  },
+  "work": 200
+}

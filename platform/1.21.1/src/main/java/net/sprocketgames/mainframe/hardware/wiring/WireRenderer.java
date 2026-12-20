@@ -22,6 +22,10 @@ public final class WireRenderer {
             .setDepthTestState(RenderStateShard.NO_DEPTH_TEST).setWriteMaskState(RenderStateShard.COLOR_WRITE)
             .setLineState(new RenderStateShard.LineStateShard(java.util.OptionalDouble.of(2.5)))
             .setCullState(RenderStateShard.NO_CULL).createCompositeState(false));
+    private static final RenderType CABLES=RenderType.create("mainframe_cables",DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS,1536,RenderType.CompositeState.builder()
+            .setShaderState(RenderStateShard.POSITION_COLOR_SHADER).setCullState(RenderStateShard.NO_CULL)
+            .createCompositeState(false));
     @SubscribeEvent static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
         if(cycle(event.getScrollDeltaY()))event.setCanceled(true);
     }
@@ -85,12 +89,14 @@ public final class WireRenderer {
         g.pose().popPose();
     }
     @SubscribeEvent static void draw(RenderLevelStageEvent event) {
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)return;
+        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS
+                && event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)return;
         var mc=Minecraft.getInstance();var batches=mc.renderBuffers().bufferSource();
         var camera=event.getCamera().getPosition();var pose=event.getPoseStack().last();
-        var meshes=WirePicture.surfaces(camera,event.getFrustum());
-        if(!meshes.isEmpty()){
-            var type=RenderType.debugQuads();var buffer=batches.getBuffer(type);
+        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS){
+            var meshes=WirePicture.surfaces(camera,event.getFrustum());
+            if(meshes.isEmpty())return;
+            var type=CABLES;var buffer=batches.getBuffer(type);
             for(var mesh:meshes)for(var face:mesh){
                 plugVertex(pose,buffer,face.a().subtract(camera),face.color());
                 plugVertex(pose,buffer,face.b().subtract(camera),face.color());
@@ -98,6 +104,7 @@ public final class WireRenderer {
                 plugVertex(pose,buffer,face.d().subtract(camera),face.color());
             }
             batches.endBatch(type);
+            return;
         }
         for(boolean hidden:new boolean[]{false,true}){
             var lines=new java.util.ArrayList<>(WirePicture.visible(hidden));

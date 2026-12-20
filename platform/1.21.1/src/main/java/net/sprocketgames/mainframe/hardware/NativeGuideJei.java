@@ -42,6 +42,21 @@ public final class NativeGuideJei extends GuideJei {
         NativeJeiSignatures.register(registration);
     }
 
+    @Override public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration){
+        registration.addGuiContainerHandler(net.sprocketgames.mainframe.ComputerScreen.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<net.sprocketgames.mainframe.ComputerScreen>(){
+                    @Override public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(net.sprocketgames.mainframe.ComputerScreen screen){
+                        return List.of(new net.minecraft.client.renderer.Rect2i(0,0,screen.width,screen.height));
+                    }
+                });
+        registration.addGuiContainerHandler(net.sprocketgames.mainframe.hardware.power.BoilerScreen.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<net.sprocketgames.mainframe.hardware.power.BoilerScreen>(){
+                    @Override public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(net.sprocketgames.mainframe.hardware.power.BoilerScreen screen){
+                        return List.of(new net.minecraft.client.renderer.Rect2i(0,0,screen.width,screen.height));
+                    }
+                });
+    }
+
     @Override public void registerCategories(IRecipeCategoryRegistration registration){
         var gui=registration.getJeiHelpers().getGuiHelper();
         var cpu=gui.drawableBuilder(ResourceLocation.fromNamespaceAndPath("mainframe","textures/gui/jei_cpu.png"),0,0,16,16)

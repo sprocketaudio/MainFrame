@@ -30,8 +30,6 @@ public final class BoilerScreen extends AbstractContainerScreen<BoilerMenu> {
     }
 
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float tick){
-        renderBlurredBackground(tick);
-        renderMenuBackground(g);
         renderBg(g,tick,mx,my);
     }
 

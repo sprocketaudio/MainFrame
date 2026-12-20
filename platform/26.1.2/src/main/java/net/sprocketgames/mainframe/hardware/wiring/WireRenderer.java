@@ -12,6 +12,9 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
@@ -22,8 +25,14 @@ public final class WireRenderer {
     private static final RenderPipeline PIPE=RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("mainframe","pipeline/concealed_wires"))
             .withDepthStencilState(java.util.Optional.empty()).build();
+    private static final RenderPipeline CABLE_PIPE=RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("mainframe","pipeline/cables"))
+            .withVertexShader("core/position_color").withFragmentShader("core/position_color")
+            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR,VertexFormat.Mode.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT).withCull(false).build();
     private static final RenderType OVERLAY=RenderType.create("mainframe_concealed_wires",RenderSetup.builder(PIPE).createRenderSetup());
-    @SubscribeEvent static void pipelines(RegisterRenderPipelinesEvent event){event.registerPipeline(PIPE);}
+    private static final RenderType CABLES=RenderType.create("mainframe_cables",RenderSetup.builder(CABLE_PIPE).createRenderSetup());
+    @SubscribeEvent static void pipelines(RegisterRenderPipelinesEvent event){event.registerPipeline(PIPE);event.registerPipeline(CABLE_PIPE);}
     @SubscribeEvent static void scroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
         if(cycle(event.getScrollDeltaY()))event.setCanceled(true);
     }
@@ -87,7 +96,7 @@ public final class WireRenderer {
     @SubscribeEvent static void draw(SubmitCustomGeometryEvent event) {
         var camera=event.getLevelRenderState().cameraRenderState.pos;
         var meshes=WirePicture.surfaces(camera,event.getLevelRenderState().cameraRenderState.cullFrustum);
-        if(!meshes.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),RenderTypes.debugQuads(),
+        if(!meshes.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),CABLES,
                 (pose,buffer)->{
                     for(var mesh:meshes)for(var face:mesh){
                         plugVertex(pose,buffer,face.a().subtract(camera),face.color());

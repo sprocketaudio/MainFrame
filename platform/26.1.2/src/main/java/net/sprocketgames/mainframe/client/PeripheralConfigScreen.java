@@ -10,6 +10,7 @@ import net.sprocketgames.mainframe.runtime.PeripheralConfig;
 import net.sprocketgames.mainframe.runtime.PeripheralConfig.Operation;
 
 public final class PeripheralConfigScreen extends Screen {
+    @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float tick){}
     private PeripheralConfig.View view;
     private final IntFunction<String> chemicalName;
     private PeripheralPanel panel;

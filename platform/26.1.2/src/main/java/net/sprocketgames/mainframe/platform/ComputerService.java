@@ -85,7 +85,7 @@ final class ComputerService {
     static StarterNetwork route(DeviceEntity cpu) {
         var level=(ServerLevel)cpu.getLevel();
         long revision=TOPOLOGY.getOrDefault(level,0L);
-        if (cpu.network==null || cpu.networkRevision!=revision || !cpu.network.valid()) {
+        if (cpu.network==null || cpu.networkRevision!=revision || cpu.network.wiringChanged() || !cpu.network.valid()) {
             cpu.network=new StarterNetwork(level,cpu.getBlockPos(),cpu.ownerId(),ComputerService::classify);
             cpu.network.discover();
             cpu.networkRevision=revision;

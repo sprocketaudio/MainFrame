@@ -9,7 +9,7 @@ import net.sprocketgames.mainframe.client.BasicConsole;
 import net.sprocketgames.mainframe.client.ScreenFrame;
 import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
 
-final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
+public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     private BasicConsole console;
 
     ComputerScreen(ComputerMenu menu,Inventory inventory,Component title){
@@ -50,6 +50,10 @@ final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     private BasicConsole.State state(){
         return new BasicConsole.State(value(0),value(1),value(2),value(3),
                 value(4)==1,(value(7)<<16)|(value(6)&65535),value(5),value(18)&65535);
+    }
+
+    @Override public void renderBackground(GuiGraphics graphics,int mouseX,int mouseY,float partial) {
+        renderBg(graphics,partial,mouseX,mouseY);
     }
 
     @Override protected void renderBg(GuiGraphics graphics,float tick,int mouseX,int mouseY){

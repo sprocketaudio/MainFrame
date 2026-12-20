@@ -3,6 +3,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 final class NativeGeneratorWindowScreen extends GeneratorWindowScreen {
     NativeGeneratorWindowScreen(GeneratorWindow.View view){super(view);}
+    @Override public void renderBackground(GuiGraphics g,int mx,int my,float tick){}
     protected void unsubscribe(){if(net.minecraft.client.Minecraft.getInstance().getConnection()!=null)net.neoforged.neoforge.network.PacketDistributor.sendToServer(new GeneratorWindow.Close(data.pos()));}
     @Override public void render(GuiGraphics g,int mx,int my,float tick){
         super.render(g,mx,my,tick);

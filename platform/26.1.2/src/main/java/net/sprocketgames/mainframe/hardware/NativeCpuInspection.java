@@ -6,6 +6,7 @@ import net.minecraft.resources.Identifier;
 final class NativeCpuInspection extends CpuPostScreen {
     private static final java.util.Map<String,Identifier> SPRITES=new java.util.HashMap<>();
     NativeCpuInspection(CpuInspectionPacket packet) { super(packet); }
+    @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float tick){}
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         return pageKey(event.key()) || super.keyPressed(event);
     }

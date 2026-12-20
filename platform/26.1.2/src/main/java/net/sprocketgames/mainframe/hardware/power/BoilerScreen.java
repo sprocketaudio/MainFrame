@@ -27,10 +27,7 @@ public final class BoilerScreen extends AbstractContainerScreen<BoilerMenu> {
         if(panel==null || !panel.openingHelp)super.removed();
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float tick){
-        extractBlurredBackground(g);
-        extractMenuBackground(g);
-    }
+    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float tick){}
 
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float tick){
         panel.draw(new BoilerPanel.Surface(){

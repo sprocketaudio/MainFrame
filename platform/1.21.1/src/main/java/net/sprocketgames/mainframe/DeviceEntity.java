@@ -286,7 +286,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
     boolean refresh() {
         if (!(level instanceof ServerLevel server) || owner == null) return false;
         long epoch = NetworkRuntime.epoch(server);
-        if (network == null || networkEpoch != epoch || server.getGameTime() >= rescan) {
+        if (network == null || networkEpoch != epoch || network.wiringChanged() || server.getGameTime() >= rescan) {
             network = new StarterNetwork(server, worldPosition, owner, NetworkRuntime::classify);
             network.discover();
             networkEpoch = epoch;

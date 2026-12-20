@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 final class NativeEquipmentInspection extends CpuInspectionScreen {
     private static final java.util.Map<String,ResourceLocation> SPRITES=new java.util.HashMap<>();
     NativeEquipmentInspection(CpuInspectionPacket packet) { super(packet); }
+    @Override public void renderBackground(GuiGraphics g,int x,int y,float tick){}
     @Override public boolean keyPressed(int key,int scan,int modifiers) {
         return pageKey(key) || super.keyPressed(key,scan,modifiers);
     }

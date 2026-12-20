@@ -9,8 +9,10 @@ import net.sprocketgames.mainframe.client.BasicConsole;
 import net.sprocketgames.mainframe.client.ScreenFrame;
 import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
 
-final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
+public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> {
     private BasicConsole console;
+
+    @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {}
 
     ComputerScreen(ComputerMenu menu,Inventory inventory,Component title){
         super(menu,inventory,title,BasicConsole.WIDTH,BasicConsole.HEIGHT);
