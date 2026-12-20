@@ -22,7 +22,7 @@ public final class RecoveryRecipes {
             return switch(mode){case "standard" -> base;case "precision" -> precision;case "assisted" -> assisted;default -> null;};
         }
     }
-    record Assembly(boolean known,boolean thermal,InjectorEntity injector,BlockPos resonator) {
+    record Assembly(boolean known,boolean thermal,InjectorEntity injector,BlockPos resonator,BlockPos regulator) {
         String mode(){return modeFor(known,thermal,injector!=null);}
     }
     record Process(String key,String mode,String installedMode,ItemStack output,int inputs,int work,String reagent,int amount,InjectorEntity injector) {
@@ -100,7 +100,7 @@ public final class RecoveryRecipes {
         var pos=parts.get(Kind.REAGENT);
         var injector=pos!=null && world.getBlockEntity(pos) instanceof InjectorEntity entity && !entity.isRemoved()?entity:null;
         return new Assembly(topology.known() && (pos==null || injector!=null),
-                parts.containsKey(machine.extractor?Kind.RESONANCE:Kind.THERMAL),injector,parts.get(Kind.RESONANCE));
+                parts.containsKey(machine.extractor?Kind.RESONANCE:Kind.THERMAL),injector,parts.get(Kind.RESONANCE),parts.get(Kind.THERMAL));
     }
 
     static boolean supports(ServerLevel world,FurnaceRecipes.Variant recipe,ItemStack input,String mode){

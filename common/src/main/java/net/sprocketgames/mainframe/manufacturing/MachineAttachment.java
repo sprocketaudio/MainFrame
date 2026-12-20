@@ -39,7 +39,7 @@ public class MachineAttachment extends Block {
     }
 
     public static void register(BiConsumer<String,Function<Properties,Block>> registrar) {
-        registrar.accept("thermal_regulator", p -> new MachineAttachment(p, Kind.THERMAL));
+        registrar.accept("thermal_regulator", ThermalRegulatorBlock::new);
         registrar.accept("resonance_controller", ResonanceControllerBlock::new);
         registrar.accept("attachment_connector", p -> new MachineAttachment(p, Kind.CONNECTOR));
         registrar.accept("compression_unit", p -> new MachineAttachment(p, Kind.COMPRESSION));

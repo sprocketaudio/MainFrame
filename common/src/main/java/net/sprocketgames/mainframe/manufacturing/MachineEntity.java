@@ -731,6 +731,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             if(processedItem!=null)net.sprocketgames.mainframe.hardware.MaterialResearch.processed(w,ownerId(),kind.id,processedItem,processedCount);
         }
         if(extractor && paid>0 && assembly.resonator()!=null)resonate(w,assembly.resonator());
+        if(!extractor && paid>0 && assembly.regulator()!=null)ThermalRegulatorBlock.pulse(w,assembly.regulator());
         light(w,paid);
         return paid;
     }
@@ -745,6 +746,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     long ticksSinceResonance(BlockPos pos,long now){
         return pos.equals(activeResonator)?now-lastResonance:Long.MAX_VALUE;
     }
+    long lastProductiveTick(){return lastProductive;}
 
     void markProductive(ServerLevel world){lastProductive=world.getGameTime();light(world,1);}
     private void light(ServerLevel w,int paid){

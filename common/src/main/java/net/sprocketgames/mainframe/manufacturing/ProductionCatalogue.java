@@ -107,7 +107,7 @@ public final class ProductionCatalogue {
         var format=new java.text.DecimalFormat("0.##",java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT));
         ranges.forEach((key,range)->{
             String low=format.format(range.getMin()),high=format.format(range.getMax());
-            labels.put(key,(low.equals(high)?low:low+" - "+high)+"x");
+            labels.put(key,low.equals(high)?high+"x":"up to "+high+"x");
         });
         return labels;
     }

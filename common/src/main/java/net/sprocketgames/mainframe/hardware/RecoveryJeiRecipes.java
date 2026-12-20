@@ -31,7 +31,21 @@ final class RecoveryJeiRecipes {
                     .sorted(java.util.Comparator.comparing(id->!id.equals(key.input()))).toList();
             displays.add(new Display(variants.getFirst(),inputs,key.input()));
         });
+        displays.sort(java.util.Comparator
+                .comparing((Display display)->display.row().machine())
+                .thenComparing(display->display.row().output())
+                .thenComparing(Display::canonicalInput)
+                .thenComparingInt(display->stageOrder(display.row().stage())));
         return List.copyOf(displays);
+    }
+
+    private static int stageOrder(String stage){
+        return switch(stage){
+            case "standard" -> 0;
+            case "precision" -> 1;
+            case "assisted" -> 2;
+            default -> 3;
+        };
     }
 
     private static Row groupKey(Row row){
