@@ -38,7 +38,7 @@ final class WirePicture {
     private static final double PIXEL = 1 / 16d;
     private static final double PLUG_DEPTH = CableGeometry.PLUG / PIXEL;
     private static WeakReference<ClientLevel> lastWorld=new WeakReference<>(null);
-    private static long expires;
+    private static long tracesExpireAt;
     private static List<Segment> traces=List.of();
     private static Map<WireView.Span,Mesh> meshes=Map.of();
     private static CablePreview.View lastPreview;
@@ -86,7 +86,7 @@ final class WirePicture {
         if(player==null)return;
         int selected=picture.toolState()&15;
         boolean display=(picture.toolState()&16)!=0;
-        expires=current.getGameTime()+75;
+        tracesExpireAt=current.getGameTime()+75;
         if(lastWorld.get()==current && picture.equals(cached) && emphasis==selected+(display?16:0))return;
         cached=picture;emphasis=selected+(display?16:0);
         var hidden=new ArrayList<Segment>();
@@ -129,7 +129,7 @@ final class WirePicture {
             }
             next.put(span,known);
         }
-        lastWorld=new WeakReference<>(current);expires=current.getGameTime()+75;
+        lastWorld=new WeakReference<>(current);
         traces=List.copyOf(hidden);meshes=next;
     }
 
@@ -393,7 +393,8 @@ final class WirePicture {
 
     private static boolean current() {
         var client=Minecraft.getInstance();var world=lastWorld.get();
-        return client.player!=null && world!=null && client.level==world && world.getGameTime()<expires;
+        // Physical cables persist until a replacement snapshot (including an empty one) or a level change.
+        return client.player!=null && world!=null && client.level==world;
     }
 
     static List<List<PlugFace>> surfaces(Vec3 camera,Frustum frustum) {
@@ -463,8 +464,7 @@ final class WirePicture {
     static List<Segment> obstruction() { return obstruction; }
 
     static List<Segment> visible(boolean concealed) {
-        if(!current())return List.of();
-        if(!concealed)return List.of();
+        if(!concealed || !current() || Minecraft.getInstance().level.getGameTime()>=tracesExpireAt)return List.of();
         return Minecraft.getInstance().player.getMainHandItem().is(WireRegistration.TOOL.get())
                 ? traces : List.of();
     }
