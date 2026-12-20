@@ -1,80 +1,92 @@
-{
-  "variants": {
-    "facing=north,lit=false": {
-      "model": "mainframe:block/thermal_regulator"
-    },
-    "facing=north,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit"
-    },
-    "facing=east,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "y": 90
-    },
-    "facing=east,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "y": 90
-    },
-    "facing=south,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "y": 180
-    },
-    "facing=south,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "y": 180
-    },
-    "facing=west,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "y": 270
-    },
-    "facing=west,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "y": 270
-    },
-    "facing=up,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "x": 270
-    },
-    "facing=up,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "x": 270
-    },
-    "facing=down,top_rotation=0,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "x": 90
-    },
-    "facing=down,top_rotation=0,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "x": 90
-    },
-    "facing=down,top_rotation=1,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "x": 90,
-      "y": 90
-    },
-    "facing=down,top_rotation=1,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "x": 90,
-      "y": 90
-    },
-    "facing=down,top_rotation=2,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "x": 90,
-      "y": 180
-    },
-    "facing=down,top_rotation=2,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "x": 90,
-      "y": 180
-    },
-    "facing=down,top_rotation=3,lit=false": {
-      "model": "mainframe:block/thermal_regulator",
-      "x": 90,
-      "y": 270
-    },
-    "facing=down,top_rotation=3,lit=true": {
-      "model": "mainframe:block/thermal_regulator_lit",
-      "x": 90,
-      "y": 270
-    }
-  }
-}
+{"multipart": [
+  {"when": {"facing": "north", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator"}},
+  {"when": {"facing": "north", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body"}},
+  {"when": {"facing": "north", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1"}},
+  {"when": {"facing": "north", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2"}},
+  {"when": {"facing": "north", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3"}},
+  {"when": {"facing": "north", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4"}},
+  {"when": {"facing": "north", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5"}},
+  {"when": {"facing": "north", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6"}},
+  {"when": {"facing": "north", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7"}},
+  {"when": {"facing": "north", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit"}},
+  {"when": {"facing": "east", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "y": 90}},
+  {"when": {"facing": "east", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "y": 90}},
+  {"when": {"facing": "south", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "y": 180}},
+  {"when": {"facing": "south", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "y": 180}},
+  {"when": {"facing": "west", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "y": 270}},
+  {"when": {"facing": "west", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "y": 270}},
+  {"when": {"facing": "up", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "x": 270}},
+  {"when": {"facing": "up", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "x": 270}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "0", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "x": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "1", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "x": 90, "y": 90}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "2", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "x": 90, "y": 180}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "0"}, "apply": {"model": "mainframe:block/thermal_regulator", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "1|2|3|4|5|6|7|8"}, "apply": {"model": "mainframe:block/thermal_regulator_body", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "1"}, "apply": {"model": "mainframe:block/thermal_fin_1", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "2"}, "apply": {"model": "mainframe:block/thermal_fin_2", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "3"}, "apply": {"model": "mainframe:block/thermal_fin_3", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "4"}, "apply": {"model": "mainframe:block/thermal_fin_4", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "5"}, "apply": {"model": "mainframe:block/thermal_fin_5", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "6"}, "apply": {"model": "mainframe:block/thermal_fin_6", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "7"}, "apply": {"model": "mainframe:block/thermal_fin_7", "x": 90, "y": 270}},
+  {"when": {"facing": "down", "top_rotation": "3", "fin_heat": "8"}, "apply": {"model": "mainframe:block/thermal_regulator_lit", "x": 90, "y": 270}}
+]}
