@@ -148,6 +148,7 @@ public final class MachineInventory extends FlyoverMenu {
         if(!stillValid(player) || buffer<0 || job.isEmpty())return;
         if(job.equals(SUPPLY_SLOT)){
             if(!machine.hasSupply() || targets.stream().anyMatch(i->i==0 || i>=slots.size()))return;
+            if(action==InventoryAction.QUICK_MOVE && targets.stream().anyMatch(i->i<37))return;
             gesture(action,button,targets);
             return;
         }
@@ -176,6 +177,7 @@ public final class MachineInventory extends FlyoverMenu {
 
     public void interactIntake(InventoryAction action,int button,List<Integer> targets){
         if(!stillValid(player) || button<0 || button>1 || targets.isEmpty())return;
+        if(targets.stream().anyMatch(i->i<0 || i>36))return;
         if(machine.synthesiser!=null){
             if(targets.contains(0))return;
             if(action==InventoryAction.QUICK_MOVE && targets.size()==1 && targets.getFirst()>0 && targets.getFirst()<slots.size()){

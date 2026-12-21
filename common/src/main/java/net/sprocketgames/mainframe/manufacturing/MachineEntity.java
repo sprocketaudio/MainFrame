@@ -783,6 +783,9 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             ItemStack effective=j.input;
             if(batchPlan!=null && furnace && !batchPlan.additions()[0].isEmpty())
                 effective=batchPlan.additions()[0].copyWithCount(j.input.getCount()+batchPlan.additions()[0].getCount());
+            if(furnace && effective.isEmpty())for(var stored:supply){
+                if(!stored.isEmpty() && recipes.match(w,j.selection(),stored)!=null){effective=stored;break;}
+            }
             ItemStack output;long goal;
             if(furnace){
                 var variant=recipes.match(w,j.selection(),effective);
