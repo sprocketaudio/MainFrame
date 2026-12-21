@@ -1494,7 +1494,8 @@ public final class StationRoom {
             return;
         }
         if(s.lastMachineSlots==null || s.lastMachineSlots.rows().stream().noneMatch(row->
-                row.job().equals(click.job()) && row.hasSlot(click.buffer())))return;
+                (row.job().equals(click.job()) || click.job().equals(net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT) &&
+                        row.job().startsWith(net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT)) && row.hasSlot(click.buffer())))return;
         s.inventory.interact(click.job(),click.buffer(),click.action(),click.button(),click.slots());
         sendProduction(player,s,null,4096);
     }

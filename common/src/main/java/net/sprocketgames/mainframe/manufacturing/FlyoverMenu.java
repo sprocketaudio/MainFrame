@@ -24,7 +24,7 @@ public abstract class FlyoverMenu extends AbstractContainerMenu {
 
     public final void gesture(InventoryAction action,int button,List<Integer> targets){
         if(!stillValid(player) || button<0 || button>1 || targets.isEmpty()
-                || targets.size()>37 || targets.stream().anyMatch(id->id<0 || id>36)
+                || targets.size()>slots.size() || targets.stream().anyMatch(id->id<0 || id>=slots.size())
                 || targets.stream().distinct().count()!=targets.size())return;
         if(action==InventoryAction.DRAG){
             var destinations=targets;
@@ -47,7 +47,7 @@ public abstract class FlyoverMenu extends AbstractContainerMenu {
         var stack=slot.getItem();
         if(stack.isEmpty())return ItemStack.EMPTY;
         var original=stack.copy();
-        if(index==0){
+        if(index==0 || index>=37){
             moveItemStackTo(stack,10,37,false);
             if(!stack.isEmpty())moveItemStackTo(stack,1,10,false);
         }else if(slots.getFirst().mayPlace(stack)){

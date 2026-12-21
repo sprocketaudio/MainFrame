@@ -87,11 +87,18 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         int turn,phase,exportCursor;
         MaterialSynthesis.Saved synthesis;
     }
-    public record Snapshot(String config,List<ItemStack> stacks){
+    public record Snapshot(String config,List<ItemStack> stacks,List<ItemStack> supply){
+        public Snapshot(String config,List<ItemStack> stacks){this(config,stacks,List.of());}
         static final Codec<Snapshot> CODEC=RecordCodecBuilder.create(i->i.group(
                 Codec.STRING.fieldOf("config").forGetter(Snapshot::config),
-                ItemStack.OPTIONAL_CODEC.listOf().fieldOf("stacks").forGetter(Snapshot::stacks)).apply(i,Snapshot::new));
+                ItemStack.OPTIONAL_CODEC.listOf().fieldOf("stacks").forGetter(Snapshot::stacks),
+                ItemStack.OPTIONAL_CODEC.listOf().optionalFieldOf("supply",List.of()).forGetter(Snapshot::supply)).apply(i,Snapshot::new));
     }
+    static final int SUPPLY_BASE=1024;
+    static final int SUPPLY_SLOTS=16;
+    final List<ItemStack> supply=new ArrayList<>(Collections.nCopies(SUPPLY_SLOTS,ItemStack.EMPTY));
+    boolean hasSupply(){return furnace || kind.fabrication();}
+    boolean supplySlot(int slot){return hasSupply() && slot>=SUPPLY_BASE && slot<SUPPLY_BASE+SUPPLY_SLOTS;}
     static final Gson JSON=new Gson();
     Settings settings=new Settings();
     private FurnaceRecipes.Index preparedRecipes;
@@ -132,6 +139,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         return readMeasurement(actor,input,"");
     }
     @Override public StarterRule.Reading readMeasurement(UUID actor,StarterRule.Input input,String resource){
+        if(input==StarterRule.Input.SUPPLY_ITEM_COUNT)return readSupply(actor,resource);
         if(!measurements(actor).contains(input) || !resource.isEmpty() && !input.selectable() ||
                 !AdvancedNetwork.operating(this))return StarterRule.Reading.missing();
         long count=productionReading(input,resource,actor);
@@ -258,7 +266,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     Snapshot snapshot(){
         var stacks=new ArrayList<ItemStack>(size());
         for(int slot=0;slot<size();slot++)stacks.add(stack(slot));
-        return new Snapshot(JSON.toJson(settings),stacks);
+        return new Snapshot(JSON.toJson(settings),stacks,hasSupply()?supply.stream().map(ItemStack::copy).toList():List.of());
     }
     void restore(Snapshot saved){
         var config=com.google.gson.JsonParser.parseString(saved.config).getAsJsonObject();
@@ -283,6 +291,9 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
                 throw new IllegalArgumentException("Invalid manufacturing job");
             j.restoreBuffers(saved.stacks,i*slotsPerRow(),slotsPerRow());
         }
+        if(!saved.supply().isEmpty() && (!hasSupply() || saved.supply().size()!=SUPPLY_SLOTS))
+            throw new IllegalArgumentException("Invalid supply inventory");
+        for(int i=0;i<SUPPLY_SLOTS;i++)supply.set(i,saved.supply().isEmpty()?ItemStack.EMPTY:saved.supply().get(i).copy());
         settings=loaded;
         jobsChanged();
     }
@@ -343,9 +354,14 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     private static int quantity(ItemStack stack,String resource){
         return !stack.isEmpty() && (resource.isEmpty() || item(stack).equals(resource))?stack.getCount():0;
     }
+    public StarterRule.Reading readSupply(UUID actor,String resource){
+        if(!hasSupply() || !allowed(actor) || !(getLevel() instanceof ServerLevel world))return StarterRule.Reading.missing();
+        return StarterRule.Reading.of(supply.stream().mapToLong(s->quantity(s,resource)).sum(),world.getGameTime());
+    }
     private long productionReading(StarterRule.Input input,String resource,UUID actor){
         long now=level.getGameTime();
         switch(input){
+            case SUPPLY_ITEM_COUNT: return supply.stream().mapToLong(s->quantity(s,resource)).sum();
             case MANUFACTURING_CONFIGURED: return configuredJobs();
             case MANUFACTURING_ENABLED: return monitor.paused()?0:1;
             case MANUFACTURING_RATE: return monitor.rate(now);
@@ -407,19 +423,21 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     }
     int slotsPerRow(){return kind.fabrication()?4:2;}
     int role(int slot){return slot%slotsPerRow();}
-    boolean isInput(int slot){return slot>=0 && role(slot)<slotsPerRow()-1;}
+    boolean isInput(int slot){return supplySlot(slot) || slot>=0 && slot<SUPPLY_BASE && role(slot)<slotsPerRow()-1;}
     int outputSlot(int row){return row*slotsPerRow()+slotsPerRow()-1;}
     int size(){return settings.jobs.size()*slotsPerRow();}
     Job at(int slot){return slot>=0 && slot<size()?settings.jobs.get(slot/slotsPerRow()):null;}
     ItemStack stack(int slot){
+        if(supplySlot(slot))return supply.get(slot-SUPPLY_BASE);
         Job j=at(slot);return j==null?ItemStack.EMPTY:isInput(slot)?j.ingredient(role(slot)):j.output;
     }
     void set(int slot,ItemStack s){
+        if(supplySlot(slot)){supply.set(slot-SUPPLY_BASE,s);return;}
         Job j=at(slot);if(j!=null){if(isInput(slot))j.ingredient(role(slot),s);else j.output=s;}
     }
-    boolean hasSlot(int slot){return at(slot)!=null;}
+    boolean hasSlot(int slot){return supplySlot(slot) || at(slot)!=null;}
     void inputChanged(int slot,ItemStack before){
-        if(!kind.hasInputs() || !isInput(slot) || before.isEmpty())return;
+        if(supplySlot(slot) || !kind.hasInputs() || !isInput(slot) || before.isEmpty())return;
         var job=at(slot);
         if(job==null)return;
         var after=stack(slot);
@@ -485,10 +503,55 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         int space=room(j.input,stack);
         return space>0 && acceptsRecipe(world,index,j.selection(),stack,RecoveryRecipes.assembly(this,ownerId()).mode())?space:0;
     }
+    boolean acceptsSupply(ItemStack stack){
+        if(!hasSupply() || stack.isEmpty() || !(level instanceof ServerLevel world))return false;
+        if(kind.fabrication())return FabricationRecipes.acceptsIngredient(world,type(),stack);
+        return supplyTarget(stack)!=null;
+    }
+    FurnaceIntake supplyTarget(ItemStack stack){
+        // Row fullness and enablement do not restrict storage. Existing configuration wins.
+        if(!furnace || stack.isEmpty() || !(level instanceof ServerLevel world))return null;
+        var index=prepareFurnace(world);
+        String process=RecoveryRecipes.assembly(this,ownerId()).mode();
+        for(int i=0;i<settings.jobs.size();i++){
+            var job=settings.jobs.get(i);
+            if(job!=null && job.primary==null && acceptsRecipe(world,index,job.selection(),stack,process))
+                return new FurnaceIntake(i*2,job.selection(),stack.getMaxStackSize());
+        }
+        return intake(stack,false);
+    }
+    void ensureSupplyRow(ItemStack stack){
+        if(!furnace)return;
+        var target=supplyTarget(stack);
+        if(target==null || at(target.slot())!=null)return;
+        var job=new Job(target.output());job.smeltingOutput=target.output();
+        if(target.slot()==size())settings.jobs.add(job);else settings.jobs.set(target.slot()/2,job);
+        jobsChanged();
+    }
+    int supplyCapacity(int slot,ItemStack stack){
+        if(!supplySlot(slot) || !acceptsSupply(stack))return 0;
+        var prior=stack(slot);
+        if(prior.isEmpty() && supply.stream().anyMatch(s->!s.isEmpty() && room(s,stack)>0))return 0;
+        return room(prior,stack);
+    }
+    int intakeItems(ItemStack stack,int requested){
+        if(!acceptsSupply(stack))return 0;
+        int remaining=Math.min(requested,stack.getCount());
+        int original=remaining;
+        for(int pass=0;pass<2 && remaining>0;pass++)for(int i=0;i<SUPPLY_SLOTS && remaining>0;i++){
+            var prior=supply.get(i);
+            if(prior.isEmpty()!=(pass==1))continue;
+            int n=Math.min(remaining,room(prior,stack));
+            if(n>0){supply.set(i,stack.copyWithCount(prior.getCount()+n));remaining-=n;}
+        }
+        if(remaining!=original){ensureSupplyRow(stack);setChanged();}
+        return original-remaining;
+    }
+    int externalSlot(int i){return hasSupply() && i>=size()?SUPPLY_BASE+i-size():i;}
     boolean hasIntake(Face face){
         return furnace && openFace(face) && (mode(face)==Mode.INPUT || mode(face)==Mode.BOTH);
     }
-    int exposedSlots(Face face){return openFace(face)?size()+(hasIntake(face)?1:0):0;}
+    int exposedSlots(Face face){return openFace(face)?size()+(hasSupply()?SUPPLY_SLOTS:hasIntake(face)?1:0):0;}
 
     FurnaceIntake intake(ItemStack stack,boolean automated){
         if(!furnace || stack.isEmpty() || !(level instanceof ServerLevel world))return null;
@@ -505,7 +568,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         return FurnaceIntake.choose(buffers,index.outputs().keySet(),out->acceptsRecipe(world,index,out,stack,process),
                 vacantSlot,stack.getMaxStackSize(),NetworkConfig.MACHINE_RECIPES.get(),automated);
     }
-    int intakeItems(ItemStack stack,int requested){
+    int legacyIntakeItems(ItemStack stack,int requested){
         var target=intake(stack,false);
         if(target==null)return 0;
         int amount=target.accepted(Math.min(requested,stack.getCount()));
@@ -526,6 +589,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         job.input=stack.copyWithCount(job.input.getCount()+amount);
     }
     boolean acceptsManual(int slot,ItemStack stack){
+        if(supplySlot(slot))return acceptsSupply(stack);
         if(kind.fabrication()){
             var job=at(slot);
             if(job==null || !isInput(slot) || !(level instanceof ServerLevel world))return false;
@@ -543,6 +607,10 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         return recipe!=null && RecoveryRecipes.supports(world,recipe,stack,mode);
     }
     void dropCreativeContents(ServerLevel world){
+        for(int i=0;i<SUPPLY_SLOTS;i++){
+            var stored=supply.set(i,ItemStack.EMPTY);
+            if(!stored.isEmpty())Block.popResource(world,getBlockPos(),stored);
+        }
         for(int slot=0;slot<size();slot++){
             var stack=stack(slot);
             if(stack.isEmpty())continue;
@@ -564,6 +632,95 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         }
         if(recipe==null)job.status="Recipe unavailable";
         return recipe;
+    }
+    private record SupplyBatch(ItemStack[] additions,int[][] take) {}
+    private SupplyBatch planSupply(Job job,List<FabricationRecipes.Ingredient> ingredients){
+        int[] available=supply.stream().mapToInt(ItemStack::getCount).toArray();
+        int[] required=new int[ingredients.size()];
+        boolean[][] accepts=new boolean[ingredients.size()][SUPPLY_SLOTS];
+        for(int i=0;i<ingredients.size();i++){
+            var manual=job.ingredient(i);var ingredient=ingredients.get(i);
+            if(!manual.isEmpty() && !ingredient.accepts(manual))return null;
+            required[i]=Math.max(0,ingredient.count()-manual.getCount());
+            for(int s=0;s<SUPPLY_SLOTS;s++)accepts[i][s]=ingredient.accepts(supply.get(s)) &&
+                    (manual.isEmpty() || ItemStack.isSameItemSameComponents(manual,supply.get(s)));
+        }
+        if(SupplyAllocation.plan(available,required,accepts)==null)return null;
+        var additions=new ItemStack[ingredients.size()];
+        int[][] take=new int[ingredients.size()][SUPPLY_SLOTS];
+        return matchSupply(job,ingredients,0,available,additions,take)?new SupplyBatch(additions,take):null;
+    }
+    private boolean matchSupply(Job job,List<FabricationRecipes.Ingredient> ingredients,int index,int[] available,
+                                ItemStack[] additions,int[][] take){
+        if(index==ingredients.size())return true;
+        var ingredient=ingredients.get(index);var manual=job.ingredient(index);
+        if(!manual.isEmpty() && !ingredient.accepts(manual))return false;
+        int need=Math.max(0,ingredient.count()-manual.getCount());
+        if(need==0){additions[index]=ItemStack.EMPTY;return matchSupply(job,ingredients,index+1,available,additions,take);}
+        var tried=new ArrayList<ItemStack>();
+        for(int candidate=0;candidate<SUPPLY_SLOTS;candidate++){
+            var selected=supply.get(candidate);
+            if(selected.isEmpty() || !ingredient.accepts(selected) ||
+                    !manual.isEmpty() && !ItemStack.isSameItemSameComponents(manual,selected) ||
+                    tried.stream().anyMatch(s->ItemStack.isSameItemSameComponents(s,selected)))continue;
+            tried.add(selected);
+            int left=need;
+            for(int slot=0;slot<SUPPLY_SLOTS && left>0;slot++)if(ItemStack.isSameItemSameComponents(selected,supply.get(slot))){
+                int n=Math.min(left,available[slot]);take[index][slot]=n;available[slot]-=n;left-=n;
+            }
+            additions[index]=selected.copyWithCount(need);
+            if(left==0 && matchSupply(job,ingredients,index+1,available,additions,take))return true;
+            for(int slot=0;slot<SUPPLY_SLOTS;slot++){available[slot]+=take[index][slot];take[index][slot]=0;}
+        }
+        return false;
+    }
+    private void allocateSupply(Job job,SupplyBatch batch){
+        for(int i=0;i<batch.additions().length;i++){
+            var extra=batch.additions()[i];if(extra.isEmpty())continue;
+            job.ingredient(i,extra.copyWithCount(extra.getCount()+job.ingredient(i).getCount()));
+            for(int s=0;s<SUPPLY_SLOTS;s++)supply.get(s).shrink(batch.take()[i][s]);
+        }
+        setChanged();
+    }
+    private static boolean needsSupply(SupplyBatch plan){
+        return Arrays.stream(plan.additions()).anyMatch(s->!s.isEmpty());
+    }
+    private boolean higherSupplyReady(ServerLevel world,Job current,RecoveryRecipes.Assembly assembly,CpuEntity cpu,int lanes){
+        if(current.configuration().priority==2)return false;
+        for(var job:settings.jobs){
+            if(job==null || job==current)continue;
+            var config=job.configuration();
+            if(!config.enabled || config.priority<=current.configuration().priority || settings.phase>=(1<<config.priority) ||
+                    config.batch>0 && config.produced>=config.batch || monitor.recipePaused(config.selection()) || alreadyScheduled(config,lanes))continue;
+            if(kind.fabrication()){
+                var recipe=FabricationRecipes.get(world,type(),job.id);
+                if(recipe==null || room(job.output,recipe.result())<recipe.count() || recipe.minMips()>0 &&
+                        (cpu==null || cpu.formation()==null || cpu.formation().processing()<recipe.minMips()))continue;
+            }
+            var plan=readySupply(world,job,assembly);
+            if(plan!=null && needsSupply(plan))return true;
+        }
+        return false;
+    }
+    private SupplyBatch readySupply(ServerLevel world,Job job,RecoveryRecipes.Assembly assembly){
+        if(kind.fabrication()){
+            var recipe=FabricationRecipes.get(world,type(),job.id);
+            return recipe==null?null:planSupply(job,recipe.ingredients());
+        }
+        var recipes=prepareFurnace(world);
+        var choices=new ArrayList<ItemStack>();
+        if(!job.input.isEmpty())choices.add(job.input);
+        else choices.addAll(supply);
+        for(var stack:choices){
+            if(stack.isEmpty())continue;
+            var variant=recipes.match(world,job.selection(),stack);if(variant==null)continue;
+            var process=RecoveryRecipes.process(world,variant,stack,assembly,job);if(process==null)continue;
+            // Reagent and output requirements must already be satisfied before drawing shared stock.
+            if(process.waiting(stack.copyWithCount(process.inputs()),job.output)!=null)continue;
+            var plan=planSupply(job,List.of(new FabricationRecipes.Ingredient(List.of(item(stack)),process.inputs())));
+            if(plan!=null)return plan;
+        }
+        return null;
     }
     private static String fabricationWaiting(Job job,FabricationRecipes.Recipe recipe){
         return recipe.waiting(index->{
@@ -606,24 +763,34 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         var assembly=furnace?RecoveryRecipes.assembly(this,ownerId()):null;
         exportIfDue(w,now);
         if(synthesiser!=null)return synthesiser.visit(w,AdvancedNetwork.forCpu(cpu),cpuAllowance(capacity,allowance),fund,admit);
+        Set<Job> dedicated=Collections.newSetFromMap(new IdentityHashMap<>());
+        if(furnace)for(var buffer:settings.jobs)if(buffer!=null && !buffer.input.isEmpty() && readySupply(w,buffer,assembly)!=null)
+            dedicated.add(buffer.configuration());
         int n=settings.jobs.size(),paid=0,lanes=0;
         int max=cpuAllowance(capacity,allowance);
         for(int checked=0;n>0 && checked<Math.min(furnace?n*4:32,lanes==0?n*4:n)
-                && lanes<Math.min(furnace?active.length:4,Math.max(1,max));checked++){
+                && lanes<Math.min(furnace?active.length:4,Math.max(0,max));checked++){
             if(settings.turn>=n){settings.turn=0;settings.phase=(settings.phase+1)%4;}
-            Job j=settings.jobs.get(settings.turn++);
+            int selected=settings.turn++;
+            Job j=settings.jobs.get(selected);
             if(j==null)continue;
             Job configuration=j.configuration();
             if(!configuration.enabled || configuration.batch>0 && configuration.produced>=configuration.batch ||
                     monitor.recipePaused(configuration.selection()) || settings.phase>=(1<<configuration.priority) || alreadyScheduled(configuration,lanes))continue;
+            if(furnace && j.input.isEmpty() && dedicated.contains(configuration))continue;
+            var batchPlan=readySupply(w,j,assembly);
+            if(batchPlan!=null && needsSupply(batchPlan) && higherSupplyReady(w,j,assembly,cpu,lanes))continue;
+            ItemStack effective=j.input;
+            if(batchPlan!=null && furnace && !batchPlan.additions()[0].isEmpty())
+                effective=batchPlan.additions()[0].copyWithCount(j.input.getCount()+batchPlan.additions()[0].getCount());
             ItemStack output;long goal;
             if(furnace){
-                var variant=recipes.match(w,j.selection(),j.input);
+                var variant=recipes.match(w,j.selection(),effective);
                 if(variant==null){
                     j.status=recipes.outputs().containsKey(j.selection())?"Missing input":"Recipe unavailable";
                     continue;
                 }
-                var process=RecoveryRecipes.process(w,variant,j.input,assembly,j);
+                var process=RecoveryRecipes.process(w,variant,effective,assembly,j);
                 if(process==null){
                     if(assembly.known())j.throughputFor(null);
                     j.status=assembly.known()?"Incompatible mode":"Waiting for attachments";
@@ -635,7 +802,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
                     j.progress=0;
                     setChanged();
                 }
-                var waiting=process.waiting(j.input,j.output);
+                var waiting=process.waiting(effective,j.output);
                 if(waiting!=null){j.waiting(waiting,process.output());continue;}
                 output=process.output();goal=process.work();
             }else if(kind.fabrication()){
@@ -646,7 +813,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
                     j.status="Requires "+recipe.minMips()+" MIPS";
                     continue;
                 }
-                var waiting=fabricationWaiting(j,recipe);
+                var waiting=room(j.output,recipe.result())<recipe.count()?"Output full":batchPlan==null?"Missing input":null;
                 if(waiting!=null){j.waiting(waiting,recipe.result());continue;}
                 output=recipe.result();
                 goal=recipe.work();
@@ -654,7 +821,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             int count=output.getCount();
             if(count<1){j.status="Recipe unavailable";continue;}
             if(room(j.output,output)<count){j.waiting("Output full",output);continue;}
-            cursorAtLane[lanes]=settings.turn-1;phaseAtLane[lanes]=settings.phase;
+            cursorAtLane[lanes]=selected;phaseAtLane[lanes]=settings.phase;
             active[lanes]=j;results[lanes]=output;goals[lanes++]=goal;
         }
         boolean admitted=lanes>0 && admit.getAsBoolean();
@@ -663,12 +830,15 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             Job j=active[lane];ItemStack output=results[lane];long goal=goals[lane];
             active[lane]=null;results[lane]=null;
             if(!admitted){j.status="Waiting for RAM";continue;}
+            var batchPlan=readySupply(w,j,assembly);
+            if(batchPlan==null){j.status="Missing input";continue;}
             long needed=Math.max(0,goal-j.progress);
             int want=ProductionWork.share(max-paid,lanes-lane,needed);
             int work=want==0?0:fund.applyAsInt(want);
             if(work==0 && want>0 && !postponed){
                 settings.turn=cursorAtLane[lane];settings.phase=phaseAtLane[lane];postponed=true;
             }
+            if(work>0 || needed==0)allocateSupply(j,batchPlan);
             if(work>0){
                 monitor.paid(now,work,0,true);
                 paid+=work;j.progress+=work;setChanged();lastProductive=now;j.lastWork=now;
@@ -731,7 +901,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             if(processedItem!=null)net.sprocketgames.mainframe.hardware.MaterialResearch.processed(w,ownerId(),kind.id,processedItem,processedCount);
         }
         if(extractor && paid>0 && assembly.resonator()!=null)resonate(w,assembly.resonator());
-        if(!extractor && paid>0 && assembly.regulator()!=null)ThermalRegulatorBlock.pulse(w,assembly.regulator());
+        if(furnace && !extractor && paid>0 && assembly.regulator()!=null)ThermalRegulatorBlock.pulse(w,assembly.regulator());
         light(w,paid);
         return paid;
     }

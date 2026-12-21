@@ -135,6 +135,7 @@ public final class DesktopReference {
             case MINING_WORK -> "mining_work";
             case MINING_STORAGE -> "stored_signatures";
             case MANUFACTURING_WORKING -> "manufacturing_jobs";
+            case SUPPLY_ITEM_COUNT -> "supply_inventory";
             case MANUFACTURING_INPUT -> "manufacturing_inputs";
             case MANUFACTURING_OUTPUT -> "manufacturing_outputs";
             default -> key(input);
@@ -158,7 +159,7 @@ public final class DesktopReference {
                     THERMAL_EXTRACTED,THERMAL_REJECTED,COMBUSTION_FIRED,COMBUSTION_HEAT,BANK_RECEIVED,BANK_RETURNED,BANK_REJECTION,
                     STORED_FE,FE_CAPACITY,FE_PERCENT,ENERGY_FLOW,MEKANISM_JOULES -> "energy";
             case PORT_TEMPERATURE,PORT_CIRCULATION,CHAMBER_INLET,CHAMBER_OUTLET,FEED_ACTIVE,FEED_WATER,FEED_ROOM,STEAM_PRODUCTION,STEAM_PROGRESS,CONDENSATION_PROGRESS,PHASE_TRANSITION,COOLANT_STEAM -> "fluids";
-            case ITEM_COUNT,ITEM_FLOW,AE2_MONITOR_ITEMS -> "items";
+            case ITEM_COUNT,ITEM_FLOW,AE2_MONITOR_ITEMS,SUPPLY_ITEM_COUNT -> "items";
             case STORED_FLUID,FLUID_CAPACITY,FLUID_PERCENT,FLUID_FLOW,COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_TEMPERATURE,COOLANT_CIRCULATION,COOLANT_HEAT -> "fluids";
             case MEKANISM_CHEMICAL,MEKANISM_CHEMICAL_FLOW,CHEMICAL_CAPACITY,CHEMICAL_PERCENT -> "chemicals";
             case PLAYER_NEARBY,REDSTONE_INPUT -> "environment";
@@ -168,6 +169,7 @@ public final class DesktopReference {
     }
     private static List<String> equipment(Input input,List<String> providers){
         return switch(input){
+            case SUPPLY_ITEM_COUNT -> List.of("mainframe:industrial_press","mainframe:laser_fabricator","mainframe:induction_furnace","mainframe:mineral_extractor");
             case ITEM_COUNT -> providers.contains("mekanism")?List.of("minecraft:chest","minecraft:barrel","mekanism:basic_energy_cube"):List.of("minecraft:chest","minecraft:barrel");
             case STORED_FE,FE_CAPACITY,FE_PERCENT -> providers.contains("mekanism")?List.of("mainframe:thermoelectric_generator","mekanism:basic_energy_cube"):List.of("mainframe:thermoelectric_generator");
             case MEKANISM_JOULES -> List.of("mekanism:basic_energy_cube");
@@ -196,6 +198,7 @@ public final class DesktopReference {
     }
     private static String equipmentText(Input input){
         return switch(input){
+            case SUPPLY_ITEM_COUNT -> "manufacturing_supply";
             case ITEM_FLOW,FLUID_FLOW,ENERGY_FLOW,MEKANISM_CHEMICAL_FLOW -> "flow";
             case COOLANT_TEMPERATURE,COOLANT_CIRCULATION -> "circuit";
             case COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_HEAT -> "reservoir";
@@ -253,6 +256,7 @@ public final class DesktopReference {
         parts.add(part("compatible","works."+equipmentText(input)));
         if(input==Input.ITEM_COUNT && providers.contains("mekanism"))parts.add(part("cube","cube.body"));
         String instructions=switch(input){
+            case SUPPLY_ITEM_COUNT -> "input.supply_inventory.how";
             case STORED_FE,FE_CAPACITY,FE_PERCENT -> "use.energy";
             default -> input.selectable()?"use.select":"use.sensor";
         };

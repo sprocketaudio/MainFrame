@@ -117,7 +117,7 @@ public final class StationPacket {
         },b->{
             var session=b.readUUID();var machine=b.readUUID();String job=b.readUtf(256);int buffer=b.readVarInt();
             var action=b.readEnum(InventoryAction.class);int button=b.readUnsignedByte(),n=b.readUnsignedByte();
-            if(n>37)throw new IllegalArgumentException("Too many inventory slots");
+            if(n>53)throw new IllegalArgumentException("Too many inventory slots");
             var slots=new ArrayList<Integer>(n);
             for(int i=0;i<n;i++)slots.add((int)b.readUnsignedByte());
             return new InventoryClick(session,machine,job,buffer,action,button,List.copyOf(slots));

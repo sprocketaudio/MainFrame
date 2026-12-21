@@ -299,7 +299,7 @@ final class AutomationPresentation {
         boolean count=switch(sensor.input()){
             case UNREAD_NOTIFICATIONS,UNREAD_INFORMATION,UNREAD_WARNINGS,UNREAD_CRITICAL_ALERTS,ACTIVE_WARNINGS,ACTIVE_CRITICAL_FAULTS,
                     PLAYER_NEARBY,CPU_FREE_ADDRESSES,ACTIVE_CELLS,MANUFACTURING_WORKING,MANUFACTURING_CONFIGURED,
-                    MANUFACTURING_PAUSED,MANUFACTURING_INPUT,MANUFACTURING_OUTPUT->true;
+                    MANUFACTURING_PAUSED,MANUFACTURING_INPUT,MANUFACTURING_OUTPUT,SUPPLY_ITEM_COUNT->true;
             default->false;
         };
         if(count && sensor.kind()==Kind.SENSOR)return ui(up?"count_high":"count_low",reading,device(sensor),test.value());

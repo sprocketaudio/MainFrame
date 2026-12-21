@@ -26,7 +26,7 @@ public final class StarterRule {
         CELL_GENERATION, CELL_HOT, CELL_COLD, CELL_DELTA, CELL_EFFICIENCY, CELL_EXTRACTED, CELL_REJECTED,
         PORT_TEMPERATURE, PORT_CIRCULATION,
         UNREAD_NOTIFICATIONS, UNREAD_INFORMATION, UNREAD_WARNINGS, UNREAD_CRITICAL_ALERTS,
-        ACTIVE_WARNINGS, ACTIVE_CRITICAL_FAULTS;
+        ACTIVE_WARNINGS, ACTIVE_CRITICAL_FAULTS, SUPPLY_ITEM_COUNT;
 
         public boolean notification(){return ordinal()>=UNREAD_NOTIFICATIONS.ordinal() && ordinal()<=ACTIVE_CRITICAL_FAULTS.ordinal();}
 
@@ -49,13 +49,13 @@ public final class StarterRule {
             };
         }
         public boolean production(){
-            return this==MANUFACTURING_WORKING || this==MANUFACTURING_INPUT || this==MANUFACTURING_OUTPUT
+            return this==SUPPLY_ITEM_COUNT || this==MANUFACTURING_WORKING || this==MANUFACTURING_INPUT || this==MANUFACTURING_OUTPUT
                     || ordinal()>=MANUFACTURING_CONFIGURED.ordinal() && ordinal()<=MANUFACTURING_BLOCKED.ordinal();
         }
         public String productionUnit(){
             return switch(this){
                 case MANUFACTURING_WORKING, MANUFACTURING_CONFIGURED, MANUFACTURING_PAUSED -> "jobs";
-                case MANUFACTURING_INPUT, MANUFACTURING_OUTPUT -> "items";
+                case MANUFACTURING_INPUT, MANUFACTURING_OUTPUT, SUPPLY_ITEM_COUNT -> "items";
                 case MANUFACTURING_RATE -> "items/min";
                 default -> production()?"":null;
             };
@@ -82,7 +82,7 @@ public final class StarterRule {
                     || ordinal()>=CPU_UTILISATION.ordinal() && ordinal()<THERMAL_GENERATION.ordinal();
         }
         public boolean percentage() { return this==CELL_EFFICIENCY || this==THERMAL_EFFICIENCY || this==STEAM_PROGRESS || this==CONDENSATION_PROGRESS || this==CPU_THROTTLING || this==CPU_UTILISATION || this==GPU_UTILISATION || this==GPU_THROTTLING || this == COOLANT_FILL || this == FE_PERCENT || this == FLUID_PERCENT || this == CHEMICAL_PERCENT; }
-        public boolean selectable() { return this == MANUFACTURING_INPUT || this == MANUFACTURING_OUTPUT || this == ITEM_COUNT || this == STORED_FLUID || this == FLUID_CAPACITY || this == FLUID_PERCENT
+        public boolean selectable() { return this == SUPPLY_ITEM_COUNT || this == MANUFACTURING_INPUT || this == MANUFACTURING_OUTPUT || this == ITEM_COUNT || this == STORED_FLUID || this == FLUID_CAPACITY || this == FLUID_PERCENT
                 || this == MEKANISM_CHEMICAL || this == CHEMICAL_CAPACITY || this == CHEMICAL_PERCENT; }
         public boolean fluid() { return this==STORED_FLUID || this==FLUID_CAPACITY || this==FLUID_PERCENT; }
         public boolean chemical() { return this==MEKANISM_CHEMICAL || this==CHEMICAL_CAPACITY || this==CHEMICAL_PERCENT; }

@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 /** Uses vanilla slot transactions within the physical machine's station session. */
 public final class MachineInventory extends FlyoverMenu {
     public static final String REAGENT_SLOT=":reagent";
+    public static final String SUPPLY_SLOT=":supply";
     private static final int REAGENT_BUFFER=0;
     public record Buffer(int slot,ItemStack stack) {}
     public record Row(String job,Buffer input,Buffer output,List<Buffer> extraInputs) {
@@ -51,6 +52,22 @@ public final class MachineInventory extends FlyoverMenu {
             }
             @Override public void setChanged(){if(moduleSlot==null)machine.setChanged();else moduleSlot.module().setChanged();}
         });
+        if(machine.hasSupply())for(int i=0;i<MachineEntity.SUPPLY_SLOTS;i++){
+            final int buffer=MachineEntity.SUPPLY_BASE+i;
+            addSlot(new Slot(new SimpleContainer(1),0,0,0){
+                @Override public ItemStack getItem(){return machine.stack(buffer);}
+                @Override public boolean mayPlace(ItemStack stack){return machine.acceptsSupply(stack);}
+                @Override public void set(ItemStack stack){
+                    machine.set(buffer,stack);
+                    if(!stack.isEmpty())machine.ensureSupplyRow(stack);
+                    machine.setChanged();
+                }
+                @Override public ItemStack remove(int count){
+                    var stored=getItem();var removed=stored.split(count);set(stored);return removed;
+                }
+                @Override public void setChanged(){machine.setChanged();}
+            });
+        }
     }
 
     public UUID machineId(){return machine.deviceId();}
@@ -73,6 +90,8 @@ public final class MachineInventory extends FlyoverMenu {
         }
         if(machine.furnace)machine.prepareFurnace((ServerLevel)machine.getLevel());
         var rows=new ArrayList<Row>(jobs.size());
+        if(machine.hasSupply())for(int i=0;i<MachineEntity.SUPPLY_SLOTS;i++)
+            rows.add(new Row(SUPPLY_SLOT+i,buffer(machine,MachineEntity.SUPPLY_BASE+i),new Buffer(-1,ItemStack.EMPTY)));
         if(machine.kind.fabrication()){
             for(int slot=0;slot<machine.size();slot+=machine.slotsPerRow()){
                 var job=machine.at(slot);
@@ -127,6 +146,11 @@ public final class MachineInventory extends FlyoverMenu {
 
     public void interact(String job,int buffer,InventoryAction action,int button,List<Integer> targets){
         if(!stillValid(player) || buffer<0 || job.isEmpty())return;
+        if(job.equals(SUPPLY_SLOT)){
+            if(!machine.hasSupply() || targets.stream().anyMatch(i->i==0 || i>=slots.size()))return;
+            gesture(action,button,targets);
+            return;
+        }
         if(REAGENT_SLOT.equals(job)){
             var slot=reagentSlot(machine,player.getUUID());
             if(slot!=null && slot.index()==buffer)interactAttachment(slot,action,button,targets);
@@ -177,7 +201,7 @@ public final class MachineInventory extends FlyoverMenu {
                 interactAttachment(reagent,action,button,targets);
                 return;
             }
-            int accepted=machine.kind.fabrication()?fillConfigured(stack):machine.intakeItems(stack,stack.getCount());
+            int accepted=machine.intakeItems(stack,stack.getCount());
             if(accepted==0)return;
             stack.shrink(accepted);
             if(stack.isEmpty())slot.set(ItemStack.EMPTY);

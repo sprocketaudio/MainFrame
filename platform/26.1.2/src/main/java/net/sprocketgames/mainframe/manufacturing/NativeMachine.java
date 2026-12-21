@@ -114,38 +114,26 @@ public final class NativeMachine extends MachineEntity {
     private final class Handler implements ResourceHandler<ItemResource>{
         final Direction side;Handler(Direction side){this.side=side;}
         public int size(){return exposedSlots(face(side));}
-        public ItemResource getResource(int i){return ItemResource.of(visible(side,i));}
-        public long getAmountAsLong(int i){return visible(side,i).getCount();}
-        public long getCapacityAsLong(int i,ItemResource r){
-            if(i==NativeMachine.this.size() && hasIntake(face(side)))return r.isEmpty()?64:r.toStack().getMaxStackSize();
-            return !openFace(face(side)) || !hasSlot(i)?0:r.isEmpty()?64:r.toStack().getMaxStackSize();
-        }
-        public boolean isValid(int i,ItemResource r){
-            if(r.isEmpty())return false;
-            var stack=r.toStack();
-            if(!permits(face(side),stack,true))return false;
-            return i==NativeMachine.this.size() && hasIntake(face(side))?intake(stack,true)!=null:accepts(i,stack)>0;
-        }
+        private boolean valid(int i){return i>=0 && i<size();}
+        public ItemResource getResource(int i){return ItemResource.of(valid(i)?visible(side,externalSlot(i)):ItemStack.EMPTY);}
+        public long getAmountAsLong(int i){return valid(i)?visible(side,externalSlot(i)).getCount():0;}
+        public long getCapacityAsLong(int i,ItemResource r){return valid(i)?r.isEmpty()?64:r.toStack().getMaxStackSize():0;}
+        public boolean isValid(int i,ItemResource r){return valid(i) && !r.isEmpty() && supplySlot(externalSlot(i)) && permits(face(side),r.toStack(),true) && acceptsSupply(r.toStack());}
         public int insert(int i,ItemResource r,int count,TransactionContext tx){
-            if(count<=0 || r.isEmpty() || !permits(face(side),r.toStack(),true))return 0;
-            if(i==NativeMachine.this.size() && hasIntake(face(side))){
-                var stack=r.toStack();
-                var target=intake(stack,true);
-                if(target==null)return 0;
-                int n=target.accepted(count);
-                if(at(target.slot())==null)jobJournal.record(tx);
-                else journals.computeIfAbsent(target.slot(),SlotJournal::new).record(tx);
-                insertIntake(target,stack,n);
-                return n;
-            }
-            int n=Math.min(count,accepts(i,r.toStack()));if(n<=0)return 0;
-            journals.computeIfAbsent(i,SlotJournal::new).record(tx);
-            set(i,r.toStack(stack(i).getCount()+n));return n;
+            if(count<=0 || !isValid(i,r))return 0;
+            int slot=externalSlot(i);var incoming=r.toStack();
+            int n=Math.min(count,supplyCapacity(slot,incoming));if(n<=0)return 0;
+            jobJournal.record(tx);
+            journals.computeIfAbsent(slot,SlotJournal::new).record(tx);
+            ensureSupplyRow(incoming);
+            set(slot,r.toStack(stack(slot).getCount()+n));return n;
         }
         public int extract(int i,ItemResource r,int count,TransactionContext tx){
-            var prev=stack(i);if(count<=0 || isInput(i) && !canExtractInput(i) || !permits(face(side),prev,false) || !r.equals(ItemResource.of(prev)))return 0;
-            int n=Math.min(count,prev.getCount());
-            journals.computeIfAbsent(i,SlotJournal::new).record(tx);set(i,prev.copyWithCount(prev.getCount()-n));return n;
+            if(!valid(i))return 0;
+            int slot=externalSlot(i);var prior=stack(slot);
+            if(count<=0 || isInput(slot) || !permits(face(side),prior,false) || !r.equals(ItemResource.of(prior)))return 0;
+            int n=Math.min(count,prior.getCount());if(n<=0)return 0;
+            journals.computeIfAbsent(slot,SlotJournal::new).record(tx);set(slot,prior.copyWithCount(prior.getCount()-n));return n;
         }
     }
     static int push(MachineEntity machine,ServerLevel w,BlockPos dest,Direction side,int slot,int limit,int key){

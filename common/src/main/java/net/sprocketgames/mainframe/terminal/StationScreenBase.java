@@ -3234,11 +3234,7 @@ abstract class StationScreenBase extends Screen {
         win.inlineJobs=inline;
         boolean integratedInventory=inline && localMachine();
         if(integratedInventory){
-            float scale=FurnaceLayout.guidanceScale(w);
-            int guideWidth=Math.max(1,(int)(((w-FurnaceLayout.GRID_WIDTH)/2-19)/scale));
-            int guidance=(font.split(Component.literal(prod("upgrade_production")),guideWidth).size()
-                    +font.split(Component.literal(prod("upgrade_production_hint")),guideWidth).size())*(font.lineHeight+2)+4;
-            win.furnaceLayout=FurnaceLayout.fit(w,h,(int)Math.ceil(guidance*scale),fabrication?45:74);
+            win.furnaceLayout=FurnaceLayout.fit(w,h,0,fabrication?45:74);
         }
         int preferredSettings=Math.max(68,font.width(tr("settings"))+16);
         int setW=integratedInventory?win.furnaceLayout.settingsWidth(preferredSettings):preferredSettings;
@@ -3838,6 +3834,15 @@ abstract class StationScreenBase extends Screen {
                 }
             }
         }
+        if(localMachine() && detail!=null && detail.synthesis()==null && win.furnaceLayout!=null){
+            for(int i=0;i<16;i++){
+                String key=net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT+i;
+                var row=machineBuffers.get(key);if(row==null)continue;
+                var b=win.furnaceLayout.supplySlot(i);
+                slots.add(new InventorySlot(new Bounds(win.x+b.x,win.y+b.y,b.w,b.h),net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT,row.input().slot(),
+                        row.input().stack(),prod("supply_slot"),"",net.sprocketgames.mainframe.hardware.ManufacturingSlotColors.INPUT));
+            }
+        }
         return slots;
     }
     private static final class InventoryGesture {
@@ -3943,22 +3948,16 @@ abstract class StationScreenBase extends Screen {
     private void paintManufacturingGuidance(Paint p,Window win,FurnaceLayout layout){
         int x=win.x,y=win.y;
         var theme=positions.chrome;
-        int guideWidth=layout.guidanceWidth();
-        int guideY=y+layout.inventoryY()-11;
-        float scale=FurnaceLayout.guidanceScale(win.width);
-        int textWidth=Math.max(1,(int)(guideWidth/scale));
-        p.clip(x+9,guideY,guideWidth,Math.max(0,y+layout.height()-7-guideY));
         var reagent=machineBuffers.get(net.sprocketgames.mainframe.manufacturing.MachineInventory.REAGENT_SLOT);
-        p.canvas(x+9,guideY,scale);
-        int lineY=0;
-        for(var line:font.split(Component.literal(prod("upgrade_production")),textWidth)){
-            p.nodeText(line,0,lineY,theme.accent);lineY+=font.lineHeight+2;
+        var supplyPanel=layout.attachmentPanel(1,2);
+        paintAttachmentPanel(p,supplyPanel,prod("supply_inventory"));
+        for(int i=0;i<16;i++){
+            var row=machineBuffers.get(net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT+i);
+            var slot=layout.supplySlot(i);
+            paintSlot(p,new Bounds(x+slot.x,y+slot.y,slot.w,slot.h),
+                    row==null?net.minecraft.world.item.ItemStack.EMPTY:row.input().stack(),false,
+                    net.sprocketgames.mainframe.hardware.ManufacturingSlotColors.INPUT);
         }
-        lineY+=3;
-        for(var line:font.split(Component.literal(prod("upgrade_production_hint")),textWidth)){
-            p.nodeText(line,0,lineY,DesktopPalette.MUTED);lineY+=font.lineHeight+2;
-        }
-        p.endCanvas();p.unclip();
         if(reagent!=null){
             var panel=layout.attachmentPanel(0,1);
             paintAttachmentPanel(p,panel,prod("injector"));
@@ -4071,6 +4070,7 @@ abstract class StationScreenBase extends Screen {
     }
     private void paintInventorySlots(Paint p,Window win){
         for(var slot:visibleInventorySlots(win)){
+            if(slot.job.equals(net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT))continue;
             paintSlot(p,slot.bounds,slot.stack,app==focused && confirmation==null &&
                     openDropdown==null && slot.bounds.contains(chartMouseX,chartMouseY),slot.colour);
             if(slot.signature){
@@ -4096,7 +4096,8 @@ abstract class StationScreenBase extends Screen {
         if(slot==null)return false;
         if(button<=1 && slot.index>=0 && win.furnaceLayout!=null &&
                 (app==App.SETTINGS?floppySlots!=null:localMachine() && machineSlots!=null)){
-            startFurnaceGesture(slot.job,slot.index,0,button,shift);
+            startFurnaceGesture(slot.job,slot.index,
+                    slot.job.equals(net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT)?37+slot.index-1024:0,button,shift);
         }
         return true;
     }
@@ -8788,13 +8789,14 @@ abstract class StationScreenBase extends Screen {
                 if(slot>=0)furnaceGesture.gesture.add(slot);
                 else{
                     var input=furnaceGesture.app==App.SETTINGS || unifiedSynthesisWindow()?inventorySlotAt(win,mouseX,mouseY)
-                            :reagentInventorySlot(win);
+                            :inventorySlotAt(win,mouseX,mouseY);
                     if(input!=null && input.index>=0 && input.bounds.contains(mouseX,mouseY)){
                         if(furnaceGesture.job.equals(StationPacket.FURNACE_INTAKE)){
                             furnaceGesture.job=input.job;
                             furnaceGesture.buffer=input.index;
                         }
-                        if(furnaceGesture.job.equals(input.job))furnaceGesture.gesture.add(0);
+                        if(furnaceGesture.job.equals(input.job))furnaceGesture.gesture.add(
+                                input.job.equals(net.sprocketgames.mainframe.manufacturing.MachineInventory.SUPPLY_SLOT)?37+input.index-1024:0);
                     }
                 }
             }

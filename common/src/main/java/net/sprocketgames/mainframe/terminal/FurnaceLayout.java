@@ -29,6 +29,11 @@ record FurnaceLayout(int width,int height,int divider,int inventoryX,int invento
         int share=Math.max(CELL,(end-left)/count);
         return new Bounds(left+(index/2)*share,inventoryY,share,3*CELL);
     }
+    Bounds supplySlot(int index){
+        var panel=attachmentPanel(1,2);
+        return new Bounds(panel.x()+(panel.w()-8*CELL)/2+(index%8)*CELL,
+                panel.y()+(panel.h()-2*CELL)/2+(index/8)*CELL,CELL,CELL);
+    }
     int rowHeight(){return compact()?18:20;}
     int intakeHeight(){return compact()?24:26;}
     int intakeTop(){return divider-intakeHeight()-(compact()?3:5);}

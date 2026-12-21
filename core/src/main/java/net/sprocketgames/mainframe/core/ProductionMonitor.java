@@ -13,7 +13,7 @@ public final class ProductionMonitor {
     private static Set<Input> channels(boolean synthesis){
         var inputs=EnumSet.of(CPU_WORK);
         for(var input:Input.values())if(input.production())inputs.add(input);
-        if(synthesis)inputs.add(GPU_WORK);
+        if(synthesis){inputs.add(GPU_WORK);inputs.remove(SUPPLY_ITEM_COUNT);}
         return java.util.Collections.unmodifiableSet(inputs);
     }
     public static Set<Input> inputs(boolean synthesis){return synthesis?SYNTHESIS:ORDINARY;}

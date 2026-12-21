@@ -38,10 +38,17 @@ public final class FabricationRecipes {
     }
 
     private static Map<String,Recipe> recipes;
+    private static final Map<String,java.util.Set<String>> acceptedIngredients=new HashMap<>();
     private FabricationRecipes(){}
     private static final java.util.Map<String,DiscoveryRules> rules=new java.util.HashMap<>();
     static DiscoveryRules rules(String key){return rules.get(key);}
-    static void clear(){recipes=null;rules.clear();}
+    static void clear(){recipes=null;rules.clear();acceptedIngredients.clear();}
+    static boolean acceptsIngredient(ServerLevel level,String machine,ItemStack stack){
+        var catalogue=all(level);
+        return acceptedIngredients.computeIfAbsent(machine,key->catalogue.values().stream()
+                .filter(r->r.machine().equals(key)).flatMap(r->r.ingredients().stream()).flatMap(i->i.items().stream())
+                .collect(java.util.stream.Collectors.toUnmodifiableSet())).contains(MachineEntity.item(stack));
+    }
     public static Recipe get(ServerLevel level,String machine,String id){
         var recipe=all(level).get(id);
         return recipe!=null && recipe.machine().equals(machine)?recipe:null;
