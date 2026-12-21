@@ -89,11 +89,14 @@ public final class WireRenderer {
         g.pose().popPose();
     }
     @SubscribeEvent static void draw(RenderLevelStageEvent event) {
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS
+        // In 1.21.1 the solid terrain pass runs before the camera rotation is applied
+        // to the shared model-view stack. Draw opaque cables before outlines and water.
+        boolean drawCables=event.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES;
+        if(!drawCables
                 && event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)return;
         var mc=Minecraft.getInstance();var batches=mc.renderBuffers().bufferSource();
         var camera=event.getCamera().getPosition();var pose=event.getPoseStack().last();
-        if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS){
+        if(drawCables){
             var meshes=WirePicture.surfaces(camera,event.getFrustum());
             if(meshes.isEmpty())return;
             var type=CABLES;var buffer=batches.getBuffer(type);
