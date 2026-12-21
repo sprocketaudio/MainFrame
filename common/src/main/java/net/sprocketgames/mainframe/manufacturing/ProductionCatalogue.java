@@ -82,34 +82,14 @@ public final class ProductionCatalogue {
     private static final com.google.gson.Gson JSON=new com.google.gson.Gson();
     private static List<Row> visible=List.of();
     private static List<Row> incoming;
-    private static java.util.Map<String,String> multipliers=java.util.Map.of();
-
     public static String multiplier(String machine,String stage){
-        return multipliers.getOrDefault(machine+"/"+stage,"");
-    }
-
-    static java.util.Map<String,String> modeYields(List<Row> rows){
-        record Recipe(String machine,String input,String output){}
-        var standard=new java.util.HashMap<Recipe,Row>();
-        for(var row:rows){
-            if(row.stage.equals("standard") && row.inputs>0 && row.outputs>0)
-                standard.put(new Recipe(row.machine,row.input,row.output),row);
-        }
-        var ranges=new java.util.HashMap<String,java.util.DoubleSummaryStatistics>();
-        for(var row:rows){
-            if(row.inputs<=0 || row.outputs<=0)continue;
-            var base=standard.get(new Recipe(row.machine,row.input,row.output));
-            if(base==null)continue;
-            double ratio=((double)row.outputs*base.inputs)/((double)row.inputs*base.outputs);
-            ranges.computeIfAbsent(row.machine+"/"+row.stage,key->new java.util.DoubleSummaryStatistics()).accept(ratio);
-        }
-        var labels=new java.util.HashMap<String,String>();
-        var format=new java.text.DecimalFormat("0.##",java.text.DecimalFormatSymbols.getInstance(java.util.Locale.ROOT));
-        ranges.forEach((key,range)->{
-            String low=format.format(range.getMin()),high=format.format(range.getMax());
-            labels.put(key,low.equals(high)?high+"x":"up to "+high+"x");
-        });
-        return labels;
+        if(!machine.equals("induction_furnace") && !machine.equals("mineral_extractor"))return "";
+        return switch(stage){
+            case "standard" -> "1x";
+            case "precision" -> "1.5x";
+            case "assisted" -> "2x";
+            default -> "";
+        };
     }
     private static Consumer<List<Row>> listener=rows->{};
     private ProductionCatalogue() {}
@@ -122,7 +102,6 @@ public final class ProductionCatalogue {
     public static void clearClient(){
         incoming=null;
         visible=List.of();
-        multipliers=java.util.Map.of();
         listener.accept(visible);
     }
 
@@ -165,7 +144,6 @@ public final class ProductionCatalogue {
         incoming.addAll(List.of(rows));
         if(last){
             visible=List.copyOf(incoming);
-            multipliers=modeYields(visible);
             incoming=null;
             listener.accept(visible);
         }

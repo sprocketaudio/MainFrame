@@ -198,7 +198,6 @@ public final class DesktopReference {
     }
     private static String equipmentText(Input input){
         return switch(input){
-            case SUPPLY_ITEM_COUNT -> "manufacturing_supply";
             case ITEM_FLOW,FLUID_FLOW,ENERGY_FLOW,MEKANISM_CHEMICAL_FLOW -> "flow";
             case COOLANT_TEMPERATURE,COOLANT_CIRCULATION -> "circuit";
             case COOLANT_VOLUME,COOLANT_CAPACITY,COOLANT_FILL,COOLANT_HEAT -> "reservoir";
@@ -253,7 +252,7 @@ public final class DesktopReference {
         String mod=provider(input);
         String id="input."+key(input), group=group(input);
         var parts=new ArrayList<Part>();
-        parts.add(part("compatible","works."+equipmentText(input)));
+        if(input!=Input.SUPPLY_ITEM_COUNT)parts.add(part("compatible","works."+equipmentText(input)));
         if(input==Input.ITEM_COUNT && providers.contains("mekanism"))parts.add(part("cube","cube.body"));
         String instructions=switch(input){
             case SUPPLY_ITEM_COUNT -> "input.supply_inventory.how";
