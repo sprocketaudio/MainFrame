@@ -234,7 +234,7 @@ public final class CpuInspection {
             var watch=entry.getValue();
             var pos=watch.view.control();
             var player=event.getServer().getPlayerList().getPlayer(entry.getKey());
-            try(var interaction=AccessPolicy.interaction(player)){
+            try(var interaction=AccessPolicy.inspection(player)){
                 CpuInspectionPacket next=null;
                 if(player!=null && equipmentAllowed(player,watch.world,pos)
                         && watch.world.getBlockState(pos).getBlock()==watch.block
@@ -298,7 +298,7 @@ public final class CpuInspection {
         while (it.hasNext()) {
             var entry = it.next();
             var player = event.getServer().getPlayerList().getPlayer(entry.getKey());
-            try(var interaction=AccessPolicy.interaction(player)){
+            try(var interaction=AccessPolicy.inspection(player)){
                 var watch = entry.getValue();
                 var pos = watch.cpu.getBlockPos();
                 if (player == null || !allowed(player,watch.cpu)) {

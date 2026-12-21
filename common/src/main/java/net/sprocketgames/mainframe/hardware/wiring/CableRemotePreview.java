@@ -92,7 +92,7 @@ final class CableRemotePreview {
     }
     static void logout(UUID actor){lastRequest.remove(actor);}
     private static void request(ServerPlayer actor,Ask ask) {
-        try(var access=AccessPolicy.interaction(actor)){
+        try(var access=AccessPolicy.inspection(actor)){
             preview(actor,ask);
         }
     }

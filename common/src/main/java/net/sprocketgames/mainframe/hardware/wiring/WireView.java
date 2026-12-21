@@ -181,14 +181,14 @@ final class WireView {
         int tick=actor.tickCount+actor.getId();
         boolean edited=changed.remove(id);
         var hand=CableDraft.hand(actor);
-        if(hand!=null && !actor.isSpectator())try(var access=AccessPolicy.interaction(actor)){
+        if(hand!=null && !actor.isSpectator())try(var access=AccessPolicy.inspection(actor)){
             CableTerrain.observe(actor.level(),actor,CableDraft.active(actor,actor.getItemInHand(hand)));
         }
         boolean inspect=!actor.isSpectator() && actor.getMainHandItem().is(WireRegistration.TOOL.get());
         boolean selecting=!actor.isSpectator() && cableContext(actor)!=0;
         if((inspect || selecting) && (edited || tick%2==0)){
             Aim aim;
-            try(var access=AccessPolicy.interaction(actor)){aim=aim(actor);}
+            try(var access=AccessPolicy.inspection(actor)){aim=aim(actor);}
             var previous=previousAim.put(id,aim);
             if(!aim.equals(previous) || tick%10==0)PacketDistributor.sendToPlayer(actor,aim);
         }else if(!inspect && !selecting)previousAim.remove(id);
@@ -331,7 +331,7 @@ final class WireView {
     static Snapshot snapshot(ServerPlayer actor){
         boolean inspect=!actor.isSpectator() && actor.getMainHandItem().is(WireRegistration.TOOL.get());
         if(!inspect)return snapshot(actor,false);
-        try(var access=AccessPolicy.interaction(actor)){return snapshot(actor,true);}
+        try(var access=AccessPolicy.inspection(actor)){return snapshot(actor,true);}
     }
     private static Snapshot snapshot(ServerPlayer actor,boolean inspect){
         ServerLevel world=(ServerLevel)actor.level(); var data=NativeWireData.at(world);

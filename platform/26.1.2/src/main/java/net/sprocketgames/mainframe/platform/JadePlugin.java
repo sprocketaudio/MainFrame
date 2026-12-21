@@ -69,7 +69,7 @@ public final class JadePlugin implements IWailaPlugin {
     private interface ViewerData extends IServerDataProvider<BlockAccessor> {
         @Override default void appendServerData(CompoundTag tag,BlockAccessor accessor){
             if(accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer player){
-                try(var interaction=AccessPolicy.interaction(player)){
+                try(var interaction=AccessPolicy.inspection(player)){
                     inspect(tag,accessor);
                 }
             }
