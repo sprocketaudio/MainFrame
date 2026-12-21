@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:water_bucket",
+    "mainframe:silverspar",
+    "minecraft:redstone",
+    "minecraft:slime_ball"
+  ],
+  "result": {
+    "id": "mainframe:synaptic_cell",
+    "count": 1
+  }
+}

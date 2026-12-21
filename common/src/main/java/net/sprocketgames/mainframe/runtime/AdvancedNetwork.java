@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.runtime;
 
+import net.sprocketgames.mainframe.hardware.BioNode;
 import net.sprocketgames.mainframe.hardware.ControlRoomLibrary;
 import net.sprocketgames.mainframe.hardware.ControlRoomLibrary.Board;
 import net.sprocketgames.mainframe.runtime.AccessPolicy.Requester;
@@ -78,6 +79,38 @@ public final class AdvancedNetwork {
     private final List<StarterNetwork> routes = new ArrayList<>();
     private final Map<UUID,BlockPos> sensors = new LinkedHashMap<>(), actuators = new LinkedHashMap<>(), terminals = new LinkedHashMap<>();
     private final Map<UUID,ServerLevel> worlds=new HashMap<>();
+    private final Map<UUID,Terminal> simulationPorts=new LinkedHashMap<>();
+    private List<UUID> simulationIds=List.of();
+
+    List<UUID> simulationIds(){return simulationIds;}
+    BioNode chamber(UUID id,UUID actor){
+        var port=simulationPorts.get(id);
+        if(port==null || !valid() || !permits(actor))return null;
+        return resolveChamber(id,port,actor);
+    }
+    private BioNode resolveChamber(UUID id,Terminal port,UUID actor){
+        var hosts=productionHosts.get(port);
+        if(cpu==null || hosts==null || hosts.size()!=1
+                || !(LoadedWorld.blockEntity(port.level,port.pos) instanceof CpuEntity endpoint)
+                || !endpoint.deviceId().equals(id) || !AccessPolicy.allowed(port.level,port.pos,actor))return null;
+        BioNode node;
+        try(var automatic=AccessPolicy.automation()){
+            if(!AccessPolicy.teammate(endpoint.ownerId(),owner()) || !AccessPolicy.automationAllowed(port.level,port.pos,owner()))return null;
+            node=BioNode.fromPort(endpoint,owner());
+        }
+        return node!=null && AccessPolicy.allowed(port.level,node.getBlockPos(),actor)?node:null;
+    }
+    public List<BioNode> chambers(UUID actor){
+        var result=new ArrayList<BioNode>();
+        if(!simulationPorts.isEmpty() && valid() && permits(actor)){
+            simulationPorts.forEach((id,port)->{
+                var node=resolveChamber(id,port,actor);
+                if(node!=null)result.add(node);
+            });
+        }
+        return result;
+    }
+
     private final Map<UUID,Terminal> producers=new LinkedHashMap<>();
     private static final Map<Terminal,Set<AdvancedNetwork>> productionHosts=new HashMap<>();
     private final Map<UUID,Terminal> routers=new LinkedHashMap<>();
@@ -345,7 +378,7 @@ public final class AdvancedNetwork {
         currentRates=List.copyOf(next);sampledAt=now;
         return currentRates;
     }
-    private int productionMemoryMb;
+    private int productionMemoryMb,simulationMemoryMb;
     private final GpuWork gpu=new GpuWork();
     public GpuWork gpu(){return gpu;}
     public int productionRam(){
@@ -353,7 +386,10 @@ public final class AdvancedNetwork {
     }
     public boolean reserveProduction(Job job,int amount){
         boolean admitted=amount>=0 && amount<=productionRam();
-        if(admitted)productionMemoryMb+=amount;
+        if(admitted){
+            productionMemoryMb+=amount;
+            if(job.service()==Service.SIMULATION)simulationMemoryMb+=amount;
+        }
         scheduler.reserve(job,admitted?amount:0,admitted?Wait.NONE:Wait.RAM);
         return admitted;
     }
@@ -557,10 +593,13 @@ public final class AdvancedNetwork {
                 network.revision = network.cpu.programs().revision();
             }
             network.productionMemoryMb=0;
+            network.simulationMemoryMb=0;
             network.admit(storage);
             network.scheduler.visit(now);
             net.sprocketgames.mainframe.hardware.MiningService.collect(network,now);
+            if((now&1)==0)net.sprocketgames.mainframe.hardware.BioNode.process(network,now);
             network.runManufacturing();
+            if((now&1)!=0)net.sprocketgames.mainframe.hardware.BioNode.process(network,now);
             network.gpu.dispatch(network,now);
             network.monitoring.tick(now);
         }
@@ -571,11 +610,12 @@ public final class AdvancedNetwork {
         }
     }
     private void unindex() {
-        for(var endpoint:producers.values()){
+        for(var endpoints:List.of(producers,simulationPorts))for(var endpoint:endpoints.values()){
             var hosts=productionHosts.get(endpoint);
             if(hosts!=null){hosts.remove(this);if(hosts.isEmpty())productionHosts.remove(endpoint);}
         }
         producers.clear();productionDevices=List.of();
+        simulationPorts.clear();simulationIds=List.of();
         for (var e : terminals.entrySet()) {
             Terminal key = new Terminal(worlds.get(e.getKey()),e.getValue());
             var owners = DESKS.get(key);
@@ -650,6 +690,10 @@ public final class AdvancedNetwork {
             for (var e : route.infrastructure().entrySet()) {
                 if (e.getValue()==WiredNetwork.Node.HUB && LoadedWorld.blockEntity(world,e.getKey()) instanceof CpuEntity hub)
                     hubs.add(hub.deviceId());
+                if(e.getValue()==WiredNetwork.Node.MACHINE && LoadedWorld.blockEntity(world,e.getKey()) instanceof CpuEntity port){
+                    if(!seen.add(port.deviceId())){fail(WiredNetwork.Status.CONFLICT);return;}
+                    simulationPorts.put(port.deviceId(),new Terminal(world,e.getKey()));
+                }
                 if(e.getValue()==WiredNetwork.Node.MACHINE && LoadedWorld.blockEntity(world,e.getKey()) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity m){
                     if(!seen.add(m.deviceId())){fail(WiredNetwork.Status.CONFLICT);return;}
                     producers.put(m.deviceId(),new Terminal(world,e.getKey()));
@@ -666,10 +710,13 @@ public final class AdvancedNetwork {
         if (book.reconcile(seen, Math.max(1,capacity))) hostBlock.setChanged();
         for (var devices : List.of(sensors,actuators,terminals)) devices.keySet().removeIf(id -> !hubs.contains(id) && book.address(id) == 0);
         producers.keySet().removeIf(id->book.address(id)==0);
+        simulationPorts.keySet().removeIf(id->book.address(id)==0);
+        simulationIds=List.copyOf(simulationPorts.keySet());
         productionDevices=List.copyOf(producers.keySet());
         rebuildProduction();
         scheduler.retain(Service.MANUFACTURING,producers.keySet());
-        for(var endpoint:producers.values())productionHosts.computeIfAbsent(endpoint,k->new HashSet<>()).add(this);
+        for(var endpoints:List.of(producers,simulationPorts))for(var endpoint:endpoints.values())
+            productionHosts.computeIfAbsent(endpoint,k->new HashSet<>()).add(this);
         routers.keySet().removeIf(id->book.address(id)==0);
         waiting=(int)seen.stream().filter(id->book.address(id)==0).count();
         if(cpu!=null){
@@ -771,7 +818,8 @@ public final class AdvancedNetwork {
         reserved.putAll(admittedMemory);
         reserved.put(Service.HISTORY, queryMemoryMb);
         reserved.put(Service.DASHBOARD, dashboardMemoryMb);
-        reserved.put(Service.MANUFACTURING, productionMemoryMb);
+        reserved.put(Service.MANUFACTURING, productionMemoryMb-simulationMemoryMb);
+        reserved.merge(Service.SIMULATION,simulationMemoryMb,Integer::sum);
         return reserved;
     }
     public static int usedMemoryMb(CpuEntity cpu) {
@@ -916,7 +964,7 @@ public final class AdvancedNetwork {
     }
     public record Entry(UUID id,String role,BlockPos pos,String dimension,int address,boolean routed) {
         public boolean readable(){
-            return role.equals("sensor") || role.equals("system") || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(role);
+            return role.equals("sensor") || role.equals("system") || role.equals("bio_simulation_controller") || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(role);
         }
     }
     public List<Entry> devices(UUID actor){

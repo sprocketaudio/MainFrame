@@ -41,6 +41,7 @@ public final class Mainframe {
         return block;
     }
 
+    static final DeferredBlock<MachineBlock> BIO_SYNTHESISER = block("bio_synthesiser", p -> new MachineBlock(p,net.sprocketgames.mainframe.manufacturing.MachineKind.BIO_SYNTHESISER));
     static final DeferredBlock<MachineBlock> SYNTHESISER = block("material_synthesiser", p -> new MachineBlock(p,false));
     static final DeferredBlock<MachineBlock> FURNACE = block("induction_furnace", p -> new MachineBlock(p,true));
     private static final DeferredBlock<Block> INJECTOR = block("reagent_injector",
@@ -58,7 +59,7 @@ public final class Mainframe {
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<net.sprocketgames.mainframe.manufacturing.NativeInjector>> INJECTOR_ENTITY =
             ENTITIES.register("reagent_injector", () -> new BlockEntityType<>(net.sprocketgames.mainframe.manufacturing.NativeInjector::new,true,INJECTOR.get(),FIELD.get(),TRANSPOSER.get()));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeMachine>> MACHINES = ENTITIES.register(
-            "manufacturing", () -> new BlockEntityType<>(NativeMachine::new,true,SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get(),PRESS.get(),LASER.get()));
+            "manufacturing", () -> new BlockEntityType<>(NativeMachine::new,true,SYNTHESISER.get(),BIO_SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get(),PRESS.get(),LASER.get()));
     public Mainframe(IEventBus bus, ModContainer container) {
         net.sprocketgames.mainframe.runtime.NetworkConfig.register(container);
         net.sprocketgames.mainframe.audio.MachineSounds.install(bus,container);
@@ -75,6 +76,19 @@ public final class Mainframe {
         net.sprocketgames.mainframe.Geology.register(bus, (id, factory) -> block(id, factory), ITEMS,
                 net.minecraft.world.level.block.AmethystClusterBlock::new);
         net.sprocketgames.mainframe.ElectronicsComponents.register(ITEMS);
+        net.sprocketgames.mainframe.hardware.BiologicalScanner.install(bus);
+        var scanner=ITEMS.registerItem("biological_scanner", properties -> new net.sprocketgames.mainframe.hardware.BiologicalScanner(properties) {
+            @Override public net.minecraft.world.InteractionResult use(net.minecraft.world.level.Level world,
+                    net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){
+                player.startUsingItem(hand);
+                return net.minecraft.world.InteractionResult.CONSUME;
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event)->
+                event.registerItem(net.neoforged.neoforge.capabilities.Capabilities.Energy.ITEM,
+                        (stack,access)->new net.neoforged.neoforge.transfer.energy.ItemAccessEnergyHandler(access,
+                                net.sprocketgames.mainframe.hardware.BiologicalScanner.ENERGY.get(),
+                                net.sprocketgames.mainframe.hardware.BiologicalScanner.CAPACITY,512,0),scanner.get()));
         ITEMS.registerItem("precision_pickaxe", properties -> new net.minecraft.world.item.Item(properties
                 .pickaxe(net.minecraft.world.item.ToolMaterial.DIAMOND, 1.0F, -2.8F)
                 .delayedComponent(net.minecraft.core.component.DataComponents.ENCHANTMENTS,

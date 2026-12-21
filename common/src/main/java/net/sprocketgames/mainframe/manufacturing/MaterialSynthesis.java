@@ -14,6 +14,7 @@ import net.sprocketgames.mainframe.core.MaterialDataStorage.Signature;
 import net.sprocketgames.mainframe.core.ProductionMonitor.MinuteOutput;
 import net.sprocketgames.mainframe.hardware.MaterialCatalogue;
 import net.sprocketgames.mainframe.hardware.MaterialCatalogue.Material;
+import net.sprocketgames.mainframe.hardware.BiologicalCatalogue;
 import net.sprocketgames.mainframe.hardware.MaterialData;
 import net.sprocketgames.mainframe.hardware.MaterialResearch;
 import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
@@ -183,6 +184,12 @@ final class MaterialSynthesis {
     }
 
     private BiFunction<String,Run,Operation> workLookup(ServerLevel world,AdvancedNetwork host,UUID actor,Setup setup){
+        if(machine.biological())return (output,run)->{
+            var recipe=BiologicalCatalogue.unlocked(world,actor,output);
+            if(recipe==null)return null;
+            var route=BiologicalCatalogue.route(recipe);
+            return matches(route,setup)?familyOperation(route):null;
+        };
         var stock=MaterialData.redemptionStock(host.cpu(),actor);
         if(!stock.isEmpty()){
             var rows=available(world,actor,setup,stock);
@@ -200,6 +207,19 @@ final class MaterialSynthesis {
     }
 
     private Map<String,Available> available(ServerLevel world,AdvancedNetwork host,UUID actor,Setup setup){
+        if(machine.biological()){
+            var rows=new TreeMap<String,Available>();
+            var stock=MaterialData.biologicalStock(host==null?null:host.cpu(),actor);
+            for(var display:BiologicalCatalogue.visible(world,actor)){
+                var route=BiologicalCatalogue.route(display.recipe());
+                // Keep the same first discovered route that unlocked() uses for processing.
+                var previous=rows.get(route.output());
+                if(previous!=null && (!previous.locked() || !display.known()))continue;
+                rows.put(route.output(),new Available(route,matches(route,setup),!display.known(),List.of(),
+                        stock.getOrDefault(input(route),0),0));
+            }
+            return rows;
+        }
         return available(world,actor,setup,MaterialData.stock(host==null?null:host.cpu(),actor));
     }
 
@@ -441,7 +461,8 @@ final class MaterialSynthesis {
             String missing=material==null?null:needs(setup);
             if(missing!=null){run.status=missing;continue;}
             if(planOutput(output,operation.yield())==null){run.blockedYield=operation.yield();run.status="output_full";continue;}
-            var shortage=MaterialData.shortage(host.cpu(),run.operator,operation.signature(),operation.quantity());
+            if(machine.biological() && !ingredient(world,run.operator,output,false)){run.status="no_input";continue;}
+            var shortage=MaterialData.shortage(host.cpu(),run.operator,operation.signature(),operation.quantity(),machine.biological());
             if(shortage!=null){run.status=shortage;continue;}
             return advance(world,host,allowance,fund,admit,run,output,operation,setup);
         }
@@ -463,12 +484,13 @@ final class MaterialSynthesis {
         Material material=operation.material();
         Pos card=saved().card;
         BooleanSupplier ready=()->!machine.monitor.paused() && !machine.monitor.recipePaused(output) && run.enabled && actor.equals(run.operator) && machine.allowed(actor)
-                && (run.batch==0 || run.completed<run.batch) && MaterialData.shortage(host.cpu(),actor,operation.signature(),operation.quantity())==null
+                && (run.batch==0 || run.completed<run.batch) && MaterialData.shortage(host.cpu(),actor,operation.signature(),operation.quantity(),machine.biological())==null
                 && AdvancedNetwork.manufacturingHost(machine,actor)==host && meetsMinimumMips(host,operation)
                 && net.sprocketgames.mainframe.hardware.power.PowerSystem.canRun(world,host.cpu().getBlockPos())
                 && planOutput(output,operation.yield())!=null
                 && (material==null?legacyUnchanged(operation,output):Objects.equals(card,saved().card)
-                && MaterialCatalogue.materials().get(material.id())==material && MaterialResearch.unlocked(world,actor,material)
+                && (machine.biological()?ingredient(world,actor,output,false)
+                :MaterialCatalogue.materials().get(material.id())==material && MaterialResearch.unlocked(world,actor,material))
                 && setup.equals(setup(world,actor)) && needs(setup)==null);
         if(!ready.getAsBoolean()){run.status="blocked";return 0;}
         long goal=run.gpu<operation.gpu()?operation.initialCpu():operation.totalCpu();
@@ -509,13 +531,30 @@ final class MaterialSynthesis {
         return entry!=null && entry.available() && output.equals(entry.item()) && operation.finalCpu()==entry.synthesisSteps();
     }
 
+    private boolean ingredient(ServerLevel world,UUID actor,String output,boolean take){
+        var recipe=BiologicalCatalogue.unlocked(world,actor,output);
+        if(recipe==null)return false;
+        if(recipe.input().isEmpty())return true;
+        var item=ProductionCatalogue.stack(recipe.input(),1).getItem();
+        int remaining=recipe.inputCount();
+        for(var stack:machine.supply){
+            if(!stack.is(item))continue;
+            int count=Math.min(remaining,stack.getCount());
+            remaining-=count;
+            if(take)stack.shrink(count);
+            if(remaining==0)return true;
+        }
+        return false;
+    }
+
     private void finish(ServerLevel world,AdvancedNetwork host,Run run,String output,Operation operation,Setup setup,BooleanSupplier ready){
         if(!ready.getAsBoolean()){run.status="blocked";return;}
         var material=operation.material();
         // ready checks the field, including work already paid for this tick.
         var writes=planOutput(output,operation.yield());
         if(writes==null){run.blockedYield=operation.yield();run.status="output_full";return;}
-        if(!MaterialData.consume(host.cpu(),run.operator,operation.signature(),operation.quantity())){run.status="no_data";return;}
+        if(!MaterialData.consume(host.cpu(),run.operator,operation.signature(),operation.quantity(),machine.biological())){run.status="no_data";return;}
+        if(machine.biological())ingredient(world,run.operator,output,true);
         for(var write:writes){
             var jobs=machine.settings.jobs;
             if(write.index()==jobs.size())jobs.add(new MachineEntity.Job(output));
@@ -529,6 +568,7 @@ final class MaterialSynthesis {
         run.completed=Math.min(Long.MAX_VALUE-operation.yield(),run.completed)+operation.yield();
         run.produced(world.getGameTime(),operation.yield());
         productive(world,setup,operation);
+        if(!machine.biological()){
         net.sprocketgames.mainframe.hardware.MainframeMilestones.award(world,run.operator,net.sprocketgames.mainframe.hardware.MainframeMilestones.MATTER_OF_FACT);
         if(output.equals("minecraft:diamond_ore"))
             net.sprocketgames.mainframe.hardware.MainframeMilestones.award(world,run.operator,net.sprocketgames.mainframe.hardware.MainframeMilestones.DIAMONDS_FROM_DATA);
@@ -540,6 +580,7 @@ final class MaterialSynthesis {
         String produced=material==null?MaterialCatalogue.routesByFamily().stream().filter(route->route.output().equals(output))
                 .map(Material::id).findFirst().orElse(null):material.id();
         if(produced!=null)MaterialResearch.completeSynthesis(world,run.operator,produced);
+        }
         run.status="working";
         machine.setChanged();
         net.sprocketgames.mainframe.hardware.ProductionTracking.record(world,

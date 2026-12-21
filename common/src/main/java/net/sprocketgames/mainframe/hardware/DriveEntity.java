@@ -20,12 +20,14 @@ public abstract class DriveEntity extends BlockEntity {
     private SignaturePlatter signatures;
     private UUID legacyResearchOwner;
     private boolean signatureDirty;
-    public boolean mining(){return signatures!=null;}
+    public boolean mining(){return signatures!=null && !signatures.biological();}
+    public boolean biological(){return signatures!=null && signatures.biological();}
     public net.sprocketgames.mainframe.core.StorageUsage.Assignment assignment() {
+        if(biological())return net.sprocketgames.mainframe.core.StorageUsage.Assignment.BIOLOGICAL;
         return mining() ? net.sprocketgames.mainframe.core.StorageUsage.Assignment.MINING
                 : net.sprocketgames.mainframe.core.StorageUsage.Assignment.REPORTING;
     }
-    public int usedMb(){return mining()?signatures.used():data.count();}
+    public int usedMb(){return signatures!=null?signatures.used():data.count();}
     SignaturePlatter signatures(){return signatures;}
     void signaturesChanged(){signatureDirty=true;setChanged();}
     @Override public void onLoad(){
@@ -46,8 +48,11 @@ public abstract class DriveEntity extends BlockEntity {
         DriveMounts.changed(this);
     }
     boolean partition(boolean mining,boolean clear){
-        if(!readable || ejected || mining() && signatures.reserved() || !clear && usedMb()!=0)return false;
-        signatures=mining?new SignaturePlatter():null;
+        return partition(mining,false,clear);
+    }
+    boolean partition(boolean mining,boolean biological,boolean clear){
+        if(!readable || ejected || signatures!=null && signatures.reserved() || !clear && usedMb()!=0)return false;
+        signatures=mining || biological?new SignaturePlatter(biological):null;
         data=new HistoryLog();data.onChanged(this::setChanged);
         encoded=new byte[0];encodedRevision=data.revision();
         signaturesChanged();DriveMounts.changed(this);return true;
@@ -65,8 +70,8 @@ public abstract class DriveEntity extends BlockEntity {
     boolean initialized(){return initialized;}
     boolean ejected(){return ejected;}
     public boolean allows(UUID actor){return !isRemoved() && readable && !ejected && AccessPolicy.canUse(owner,actor);}
-    boolean blank(){return readable && !mining() && data.empty() && imported==null;}
-    boolean unownedMaterial(){return !isRemoved() && !ejected && readable && owner==null && mining();}
+    boolean blank(){return readable && signatures==null && data.empty() && imported==null;}
+    boolean unownedMaterial(){return !isRemoved() && !ejected && readable && owner==null && signatures!=null;}
     HistoryLog history(){return data;}
     void place(UUID actor,Archive archive) {
         var inherited=collectComponents();
@@ -93,8 +98,8 @@ public abstract class DriveEntity extends BlockEntity {
         }
     }
     Archive snapshot() {
-        if(readable && mining() && signatureDirty){encoded=signatures.bytes();signatureDirty=false;}
-        if(readable && !mining() && encodedRevision!=data.revision()){encoded=data.bytes();encodedRevision=data.revision();}
+        if(readable && signatures!=null && signatureDirty){encoded=signatures.bytes();signatureDirty=false;}
+        if(readable && signatures==null && encodedRevision!=data.revision()){encoded=data.bytes();encodedRevision=data.revision();}
         return new Archive(drive,owner,imported,encoded);
     }
     Archive eject(){

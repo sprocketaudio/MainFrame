@@ -36,7 +36,7 @@ public final class LegacySockets {
         return switch(CableRoutes.id(state)) {
             case "mainframe:basic_computer","mainframe:terminal","mainframe:sensor","mainframe:actuator",
                     "mainframe:wireless_bridge","mainframe:group_hub","mainframe:display_panel",
-                    "mainframe:graphics_output","mainframe:network_controller","mainframe:network_router" -> true;
+                    "mainframe:graphics_output","mainframe:network_controller","mainframe:simulation_network_port","mainframe:network_router" -> true;
             default -> false;
         };
     }
@@ -52,7 +52,7 @@ public final class LegacySockets {
                 yield domain==CableRoutes.Domain.DISPLAY && (joins==0 || ((joins-1)&(1<<face.ordinal()))==0);
             }
             case "mainframe:network_router" -> routerSocket(face,domain);
-            case "mainframe:group_hub","mainframe:network_controller" -> domain==CableRoutes.Domain.NETWORK;
+            case "mainframe:group_hub","mainframe:network_controller","mainframe:simulation_network_port" -> domain==CableRoutes.Domain.NETWORK;
             default -> true;
         };
     }
@@ -86,7 +86,7 @@ public final class LegacySockets {
     static Vec3 housingSocket(BlockState state,Direction face) {
         String id=CableRoutes.id(state);
         if(id.equals("mainframe:graphics_output"))return graphicsOutputSocket(face);
-        if(id.equals("mainframe:network_controller"))return new Vec3(.5,.5,.5).add(PortGeometry.normal(face).scale(.5));
+        if(id.equals("mainframe:network_controller") || id.equals("mainframe:simulation_network_port"))return new Vec3(.5,.5,.5).add(PortGeometry.normal(face).scale(.5));
         if(id.equals("mainframe:network_router") && face.getAxis().isHorizontal())return routerSocketCentre(face);
         boolean computer=id.equals("mainframe:basic_computer");
         boolean terminal=id.equals("mainframe:terminal");

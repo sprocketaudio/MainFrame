@@ -1,0 +1,13 @@
+{
+  "side": 5,
+  "height": 5,
+  "ram_mb": 384,
+  "work": 1500,
+  "fluid_mb": 120,
+  "signature_mb": 12,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "sprite": "mainframe:desktop/bio_signature/wither",
+  "environment": "minecraft:soul_soil",
+  "fluid": "mainframe:synaptic_fluid"
+}

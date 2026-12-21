@@ -12,6 +12,7 @@ public final class NetworkHardware {
     private static final Map<Block,Node> BLOCKS=new LinkedHashMap<>();
     private NetworkHardware() {}
     static void register(BiConsumer<String,Function<BlockBehaviour.Properties,Block>> registrar) {
+        register(registrar,"simulation_network_port",Node.MACHINE);
         register(registrar,"group_hub",Node.HUB);
         register(registrar,"wireless_access_point",Node.EMPTY);
         register(registrar,"network_router",Node.ROUTER);

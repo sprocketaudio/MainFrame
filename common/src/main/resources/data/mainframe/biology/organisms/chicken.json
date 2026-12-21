@@ -1,0 +1,26 @@
+{
+  "family": "mainframe:bio_family/livestock",
+  "entity": "minecraft:chicken",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:feather",
+      "count": 1,
+      "signatures": 1,
+      "work": 120
+    },
+    {
+      "item": "minecraft:egg",
+      "count": 1,
+      "signatures": 1,
+      "work": 120
+    },
+    {
+      "item": "minecraft:chicken",
+      "count": 1,
+      "signatures": 1,
+      "work": 120
+    }
+  ]
+}

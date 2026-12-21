@@ -1,0 +1,14 @@
+{
+  "family": "mainframe:bio_family/hostile",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:gunpowder",
+      "count": 1,
+      "signatures": 2,
+      "work": 160
+    }
+  ],
+  "entity": "minecraft:creeper"
+}

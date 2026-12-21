@@ -1,0 +1,13 @@
+{
+  "side": 9,
+  "height": 6,
+  "ram_mb": 512,
+  "work": 2000,
+  "fluid_mb": 160,
+  "signature_mb": 16,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "sprite": "mainframe:desktop/bio_signature/draconic",
+  "environment": "minecraft:end_stone",
+  "fluid": "mainframe:synaptic_fluid"
+}

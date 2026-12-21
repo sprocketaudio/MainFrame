@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mainframe:block/simulation_network_port"
+    }
+  }
+}

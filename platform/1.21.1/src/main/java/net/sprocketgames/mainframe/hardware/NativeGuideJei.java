@@ -28,6 +28,7 @@ import net.sprocketgames.mainframe.manufacturing.MaterialRouteText;
 public final class NativeGuideJei extends GuideJei {
     private IJeiRuntime runtime;
     private static final RecipeType<MaterialRouteView.Route> SYNTHESIS=RecipeType.create("mainframe","material_synthesis",MaterialRouteView.Route.class);
+    private static final RecipeType<BiologicalCatalogue.Display> BIO=RecipeType.create("mainframe","bio_synthesis",BiologicalCatalogue.Display.class);
     private static final RecipeType<Display> FURNACE=RecipeType.create("mainframe","induction_processing",Display.class);
     private static final RecipeType<Display> EXTRACTOR=RecipeType.create("mainframe","mineral_extraction",Display.class);
 
@@ -67,6 +68,7 @@ public final class NativeGuideJei extends GuideJei {
         var synthesis=new SynthesisRoute(synthesiser,cpu,gpu);
         var synthesisLink=new RecoveryJeiRecipes.SynthesisLink(()->runtime,synthesis,synthesisButton(synthesiser));
         registration.addRecipeCategories(synthesis,NativeJeiSignatures.category(gui,gpu),
+                new BioCategory(gui.createDrawableItemStack(stack("bio_synthesiser"))),
                 new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace")),cpu,synthesisLink),
                 new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor")),cpu,synthesisLink),
                 new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press")),cpu,null),
@@ -87,6 +89,7 @@ public final class NativeGuideJei extends GuideJei {
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){
         registration.addRecipeCatalysts(SYNTHESIS,stack("material_synthesiser").getItem());
+        registration.addRecipeCatalysts(BIO,stack("bio_synthesiser").getItem());
         NativeJeiSignatures.registerCatalysts(registration);
         registration.addRecipeCatalysts(FURNACE,stack("induction_furnace").getItem());
         registration.addRecipeCatalysts(EXTRACTOR,stack("mineral_extractor").getItem());
@@ -99,6 +102,7 @@ public final class NativeGuideJei extends GuideJei {
                 MaterialJeiRows::routes,MaterialJeiRows::uses,(row,ingredient)->!row.mystery() && ingredient.getItemStack()
                         .filter(stack->MaterialJeiRows.matches(stack,row.output())).isPresent()));
         registration.addTypedRecipeManagerPlugin(NativeJeiSignatures.MINING,JeiSignatures.miningLookup());
+        registration.addTypedRecipeManagerPlugin(BIO,BioJei.lookup());
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime){
@@ -112,6 +116,8 @@ public final class NativeGuideJei extends GuideJei {
             JeiSignatures.refresh(runtime.getIngredientManager(),view);
             if(view.families().isEmpty())manager.hideRecipeCategory(NativeJeiSignatures.MINING);
             else manager.unhideRecipeCategory(NativeJeiSignatures.MINING);
+            if(view.biology().isEmpty())manager.hideRecipeCategory(BIO);
+            else manager.unhideRecipeCategory(BIO);
             if(MaterialJeiRows.routes().isEmpty()){
                 manager.hideRecipeCategory(SYNTHESIS);
             }else{
@@ -139,6 +145,37 @@ public final class NativeGuideJei extends GuideJei {
         MaterialRouteSync.listen(view->{});
         ProductionCatalogue.listen(rows->{});
         super.onRuntimeUnavailable();
+    }
+
+    private record BioCategory(IDrawable icon) implements IRecipeCategory<BiologicalCatalogue.Display> {
+        @Override public RecipeType<BiologicalCatalogue.Display> getRecipeType(){return BIO;}
+        @Override public Component getTitle(){return Component.translatable("mainframe.bio.title");}
+        @Override public IDrawable getIcon(){return icon;}
+        @Override public int getWidth(){return 176;}
+        @Override public int getHeight(){return 64;}
+        @Override public void setRecipe(IRecipeLayoutBuilder layout,BiologicalCatalogue.Display row,IFocusGroup focuses){
+            if(!MaterialRouteSync.view().biology().contains(row))return;
+            var recipe=row.recipe();
+            var product=recipe.product();
+            layout.addSlot(RecipeIngredientRole.CATALYST,4,6).addItemStacks(List.of(stack("biological_scanner")));
+            if(!recipe.input().isEmpty())layout.addInputSlot(4,38).addItemStacks(List.of(ProductionCatalogue.stack(recipe.input(),recipe.inputCount())));
+            int x=154;
+            for(var module:product.attachments()){
+                layout.addSlot(RecipeIngredientRole.CATALYST,x,6).addItemStacks(List.of(stack(module.id)));
+                x-=19;
+            }
+            layout.addOutputSlot(154,38).addItemStacks(List.of(ProductionCatalogue.stack(product.item(),product.quantity())));
+        }
+        @Override public void draw(BiologicalCatalogue.Display row,IRecipeSlotsView slots,GuiGraphics graphics,double mx,double my){
+            if(!MaterialRouteSync.view().biology().contains(row))return;
+            var font=Minecraft.getInstance().font;
+            var lines=BioJei.lines(row);
+            int topWidth=126-19*row.recipe().product().attachments().size();
+            for(int i=0;i<lines.size();i++){
+                var text=font.plainSubstrByWidth(lines.get(i).getString(),i<2?topWidth:126);
+                graphics.drawString(font,text,25,4+i*12+(i>=2?8:0),i==0?0xff513568:0xff383838,false);
+            }
+        }
     }
 
     private record SynthesisRoute(IDrawable icon,IDrawable cpu,IDrawable gpu) implements IRecipeCategory<MaterialRouteView.Route>{

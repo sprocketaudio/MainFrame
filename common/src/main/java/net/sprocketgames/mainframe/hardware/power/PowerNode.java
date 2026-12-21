@@ -223,6 +223,10 @@ public abstract class PowerNode extends BlockEntity {
         return StarterRule.Reading.storage(input,
                 assembly.storage(false), assembly.storage(true), tick);
     }
+    public int chargeScanner(UUID actor, int request) {
+        return canReadBackupCharge(actor) ? drain(Math.min(32000, request)) : 0;
+    }
+
     public int stored() { return amount; }
     public boolean canReadBackupCharge(UUID actor) { return role().battery() && permits(actor); }
     public void place(UUID placer) {

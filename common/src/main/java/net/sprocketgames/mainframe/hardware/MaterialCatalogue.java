@@ -227,7 +227,10 @@ public final class MaterialCatalogue {
     }
 
     private static <T> Map<String,T> read(ServerLevel world,String folder,String kind,BiFunction<String,JsonObject,T> parse){
-        String directory=ROOT+folder;
+        return definitions(world,ROOT+folder,kind,parse);
+    }
+
+    static <T> Map<String,T> definitions(ServerLevel world,String directory,String kind,BiFunction<String,JsonObject,T> parse){
         var files=new TreeMap<>(world.getServer().getResourceManager().listResources(directory,id->id.getPath().endsWith(".json")));
         var result=new TreeMap<String,T>();
         if(files.size()>4096){
@@ -243,7 +246,7 @@ public final class MaterialCatalogue {
                 var row=JsonParser.parseString(new String(bytes,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
                 if(DiscoveryRules.enabled(row))result.put(id,parse.apply(id,row));
             }catch(java.io.IOException | RuntimeException invalid){
-                LogUtils.getLogger().error("Ignoring material definition {} ({}) from {}: {}",file,id,resource.sourcePackId(),invalid.toString());
+                LogUtils.getLogger().error("Ignoring definition {} ({}) from {}: {}",file,id,resource.sourcePackId(),invalid.toString());
             }
         });
         return Collections.unmodifiableMap(result);
@@ -264,7 +267,7 @@ public final class MaterialCatalogue {
     }
 
     private static int number(JsonObject row,String key,int max){return number(row,key,max,1);}
-    private static int number(JsonObject row,String key,int max,int min){
+    static int number(JsonObject row,String key,int max,int min){
         var value=row.get(key);
         if(value==null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())throw new IllegalArgumentException("Expected integer "+key);
         int number=value.getAsBigDecimal().intValueExact();
@@ -273,13 +276,13 @@ public final class MaterialCatalogue {
     }
 
     private static String item(JsonObject row,String key,boolean installed){return requireItem(row.get(key).getAsString(),installed);}
-    private static String requireItem(String item,boolean installed){
+    static String requireItem(String item,boolean installed){
         identifier(item);
         if(item.equals("minecraft:air") || installed && MiningPlatform.item(item).isEmpty())
             throw new IllegalArgumentException("Unknown item "+item);
         return item;
     }
-    private static String identifier(String key){
+    static String identifier(String key){
         if(key.length()>256 || !MiningPlatform.id(key).toString().equals(key))throw new IllegalArgumentException("Invalid ID "+key);
         return key;
     }

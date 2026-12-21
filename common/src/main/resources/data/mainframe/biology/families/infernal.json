@@ -1,0 +1,13 @@
+{
+  "side": 3,
+  "height": 3,
+  "ram_mb": 128,
+  "work": 520,
+  "fluid_mb": 45,
+  "signature_mb": 4,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "sprite": "mainframe:desktop/bio_signature/infernal",
+  "environment": "minecraft:netherrack",
+  "fluid": "mainframe:synaptic_fluid"
+}

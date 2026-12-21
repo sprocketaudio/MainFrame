@@ -35,16 +35,16 @@ public final class SystemTelemetry {
         TOTALS.addAll(BATTERY);
         TOTALS.addAll(COOLING);
     }
-    enum Kind { SYSTEM, CPU, CARD, BANK, DISK, POWER, MACHINE, OTHER }
+    enum Kind { SYSTEM, CPU, CARD, BANK, DISK, POWER, MACHINE, OTHER, BIO }
     private final AdvancedNetwork network;
     private final CpuEntity cpu;
     private final Map<UUID,Source> sources=new LinkedHashMap<>();
     private HardwareSurvey.Result formation;
-    private List<UUID> machines;
+    private List<UUID> machines,ports;
 
     SystemTelemetry(AdvancedNetwork network,CpuEntity cpu){this.network=network;this.cpu=cpu;}
     private void refresh(){
-        if(formation==cpu.formation() && Objects.equals(machines,network.machineIds())){
+        if(formation==cpu.formation() && Objects.equals(ports,network.simulationIds()) && Objects.equals(machines,network.machineIds())){
             machines=network.machineIds();
             return;
         }
@@ -56,6 +56,11 @@ public final class SystemTelemetry {
         formation.bankMemoryMb().keySet().forEach(p->add(Kind.BANK,block(p),null));
         formation.powerControllers().forEach(p->add(Kind.POWER,block(p),null));
         formation.platters().forEach(p->add(Kind.DISK,block(p),null));
+        ports=network.simulationIds();
+        for(var port:ports){
+            UUID binding=cpu.bindingId("BIO/"+port);
+            sources.put(binding,new Source(binding,Kind.BIO,null,port));
+        }
         machines.forEach(id->add(Kind.MACHINE,null,id));
         add(Kind.OTHER,cpu.getBlockPos(),null);
     }
@@ -66,10 +71,11 @@ public final class SystemTelemetry {
     public static UUID productionId(UUID computer,UUID machine){
         return net.sprocketgames.mainframe.hardware.ComputerConfiguration.bindingId(computer,productionPath(machine));
     }
-    net.sprocketgames.mainframe.manufacturing.MachineEntity production(UUID id,UUID actor){
+    ControlEndpoint production(UUID id,UUID actor){
         if(id==null || id.version()!=3)return null;
         refresh();
         var source=sources.get(id);
+        if(source!=null && source.kind==Kind.BIO && source.visible(actor))return source;
         return source!=null && source.kind==Kind.MACHINE?network.machine(source.machineId,actor):null;
     }
     private void add(Kind kind,BlockPos pos,UUID machine){
@@ -91,6 +97,12 @@ public final class SystemTelemetry {
             if(source.kind==Kind.SYSTEM || source.kind==Kind.MACHINE && (routed || !devices.isEmpty()))continue;
             if(source.kind==Kind.OTHER)result.addAll(devices);
             if(!source.hardwareVisible(actor))continue;
+            if(source.kind==Kind.BIO){
+                var node=network.chamber(source.machineId,actor);
+                if(node!=null)result.add(new AdvancedNetwork.Entry(source.id,"bio_simulation_controller",node.getBlockPos(),
+                        StationPlatform.dimension((ServerLevel)node.getLevel()),cpu.addressBook().address(source.machineId),routed));
+                continue;
+            }
             var machine=source.kind==Kind.MACHINE?network.machine(source.machineId,actor):null;
             result.add(new AdvancedNetwork.Entry(source.id,"system",machine==null?source.pos:machine.getBlockPos(),
                     StationPlatform.dimension(machine==null?world():(ServerLevel)machine.getLevel()),0,routed));
@@ -110,6 +122,7 @@ public final class SystemTelemetry {
         Object target(UUID actor){
             return switch(kind){
                 case MACHINE -> network.machine(machineId,actor);
+                case BIO -> network.chamber(machineId,actor);
                 case POWER, CARD, DISK -> LoadedWorld.blockEntity(world(),pos);
                 case BANK -> world().getBlockState(pos);
                 case CPU, SYSTEM, OTHER -> cpu;
@@ -120,11 +133,16 @@ public final class SystemTelemetry {
             return hardwareVisible(actor);
         }
         boolean hardwareVisible(UUID actor){
+            if(kind==Kind.BIO)return network.chamber(machineId,actor)!=null;
             if(kind==Kind.MACHINE)return network.machine(machineId,actor)!=null;
             if(kind==Kind.CARD){var card=GraphicsNode.at(world(),point(pos));return card!=null && card.shape()!=null && card.shape().valid() && card.permitted(actor);}
             return kind==Kind.SYSTEM || LoadedWorld.loaded(world(),pos) && AccessPolicy.allowed(world(),pos,actor);
         }
+        private BioNode chamber(){
+            return kind==Kind.BIO?network.chamber(machineId,cpu.ownerId()):null;
+        }
         public String name(UUID actor){
+            if(kind==Kind.BIO){var n=chamber();return n==null?"":n.label();}
             if(kind==Kind.SYSTEM)return "System";
             if(kind==Kind.OTHER)return net.minecraft.network.chat.Component.translatable("mainframe.station.telemetry_other").getString();
             if(kind==Kind.MACHINE){
@@ -139,11 +157,14 @@ public final class SystemTelemetry {
         }
         @Override public UUID deviceId(){return id;}
         @Override public UUID ownerId(){return cpu.ownerId();}
-        @Override public boolean canAct(UUID actor){return false;}
-        @Override public boolean controlOutput(UUID actor,UUID host,boolean on){return false;}
-        @Override public void releaseOutput(UUID host){}
+        @Override public boolean canAct(UUID actor){return kind==Kind.BIO && visible(actor) && chamber()!=null;}
+        @Override public boolean controlOutput(UUID actor,UUID host,boolean on){
+            return canAct(actor) && cpu.computerId().equals(host) && chamber().allowWork(host,on);
+        }
+        @Override public void releaseOutput(UUID host){var n=chamber();if(n!=null)n.release(host);}
         @Override public Set<Input> measurements(UUID actor){
             return switch(kind){
+                case BIO->Set.of(STORED_FLUID,FLUID_CAPACITY,FLUID_PERCENT,MANUFACTURING_WORKING,MANUFACTURING_PAUSED,MANUFACTURING_BLOCKED);
                 case SYSTEM->TOTALS;case OTHER->OTHER;case CPU->CPU_CHANNELS;case CARD->CARD_CHANNELS;case BANK->Set.of(RAM_CAPACITY);
                 case DISK->STORAGE;case POWER->BATTERY;case MACHINE->{
                     var m=network.machine(machineId,actor);
@@ -159,6 +180,7 @@ public final class SystemTelemetry {
             if(kind==Kind.MACHINE)return network.machine(machineId,actor).readMeasurement(actor,input,resource);
             if(!measurements(actor).contains(input) || !resource.isEmpty())return Reading.missing();
             long now=world().getGameTime();
+            if(kind==Kind.BIO){var n=chamber();return n==null?Reading.missing():n.reading(input,actor,now);}
             if(kind==Kind.BANK)return Reading.of(formation.bankMemoryMb().get(point(pos)),now);
             if(kind==Kind.POWER)return LoadedWorld.blockEntity(world(),pos) instanceof PowerNode node?node.readStorage(actor,input,now):Reading.missing();
             if(PRODUCTION.contains(input)){

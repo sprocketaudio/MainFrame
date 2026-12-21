@@ -144,10 +144,11 @@ public final class MiningService {
         if(!allowed(cpu,actor))return false;
         for(var disk:cpu.mounts.mounted(actor))if(disk.identity().equals(id)){
             var assignment = net.sprocketgames.mainframe.core.StorageUsage.Assignment.byId(action);
-            boolean changed = action.equals("clear") ? disk.partition(disk.mining(),true)
+            boolean changed = action.equals("clear") ? disk.partition(disk.mining(),disk.biological(),true)
                     : assignment != null && switch (assignment) {
                         case REPORTING -> disk.partition(false,false);
                         case MINING -> disk.partition(true,false);
+                        case BIOLOGICAL -> disk.partition(false,true,false);
                     };
             if(changed)cpu.mounts.repartition();
             return changed;

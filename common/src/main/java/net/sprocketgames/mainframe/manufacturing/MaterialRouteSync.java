@@ -24,6 +24,7 @@ public final class MaterialRouteSync {
     private static MaterialRouteView visible = MaterialRouteView.EMPTY;
     private static List<MaterialRouteView.Family> families;
     private static List<MaterialRouteView.Route> routes;
+    private static List<net.sprocketgames.mainframe.hardware.BiologicalCatalogue.Display> biology;
     private static Consumer<MaterialRouteView> listener = view -> {};
 
     private MaterialRouteSync(){}
@@ -70,11 +71,22 @@ public final class MaterialRouteSync {
             int end = Math.min(index+BATCH,view.families().size());
             send(player,index==0,false,new MaterialRouteView(view.families().subList(index,end),List.of()));
         }
+        for(int index=0;index<view.biology().size();){
+            int end=Math.min(index+BATCH,view.biology().size());
+            String json;
+            while(true){
+                json=JSON.toJson(new MaterialRouteView(List.of(),List.of(),view.biology().subList(index,end)));
+                if(json.length()<=32767 || end==index+1)break;
+                end--;
+            }
+            PacketDistributor.sendToPlayer(player,new Page(index==0 && view.families().isEmpty(),false,json));
+            index=end;
+        }
         for(int index=0;;){
             int end=Math.min(index+BATCH,view.routes().size());
             String json=routePage(view,index,end);
             while(json.length()>32767 && end>index+1)json=routePage(view,index,--end);
-            PacketDistributor.sendToPlayer(player,new Page(index==0 && view.families().isEmpty(),
+            PacketDistributor.sendToPlayer(player,new Page(index==0 && view.families().isEmpty() && view.biology().isEmpty(),
                     end==view.routes().size(),json));
             if(end==view.routes().size())break;
             index=end;
@@ -97,6 +109,7 @@ public final class MaterialRouteSync {
     }
 
     static void clearClient(){
+        biology=null;
         families = null;
         routes = null;
         visible = MaterialRouteView.EMPTY;
@@ -105,21 +118,25 @@ public final class MaterialRouteSync {
 
     static void receive(Page page){
         if(page.first){
+            biology=new ArrayList<>();
             families = new ArrayList<>();
             routes = new ArrayList<>();
         }
         if(routes==null)return;
         try{
             var data = JSON.fromJson(page.json,MaterialRouteView.class);
-            if(data==null || data.families().size()+data.routes().size()>BATCH
+            if(data==null || data.families().size()+data.routes().size()+data.biology().size()>BATCH
+                    || biology.size()+data.biology().size()>8192
                     || families.size()+data.families().size()>8192 || routes.size()+data.routes().size()>8192){
                 clearClient();
                 return;
             }
             families.addAll(data.families());
+            biology.addAll(data.biology());
             routes.addAll(data.routes());
             if(page.last){
-                visible = new MaterialRouteView(List.copyOf(families),List.copyOf(routes));
+                visible = new MaterialRouteView(List.copyOf(families),List.copyOf(routes),List.copyOf(biology));
+                biology=null;
                 families = null;
                 routes = null;
                 listener.accept(visible);

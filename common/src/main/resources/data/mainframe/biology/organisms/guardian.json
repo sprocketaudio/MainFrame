@@ -1,0 +1,20 @@
+{
+  "family": "mainframe:bio_family/aquatic",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:prismarine_shard",
+      "count": 1,
+      "signatures": 1,
+      "work": 110
+    },
+    {
+      "item": "minecraft:prismarine_crystals",
+      "count": 1,
+      "signatures": 2,
+      "work": 110
+    }
+  ],
+  "entity": "minecraft:guardian"
+}

@@ -1,0 +1,19 @@
+{
+  "family": "mainframe:bio_family/draconic",
+  "scan_ticks": 100,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:end_stone",
+      "count": 1,
+      "signatures": 2,
+      "work": 1000,
+      "attachments": [
+        "compression_unit",
+        "field_modulator"
+      ]
+    }
+  ],
+  "entity": "minecraft:ender_dragon",
+  "scale": 0.45
+}

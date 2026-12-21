@@ -32,9 +32,11 @@ public class MachineBlock extends Block implements EntityBlock {
         registerDefaultState(defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH)
                 .setValue(BlockStateProperties.LIT,false));
     }
-    boolean attachmentHost() { return furnace || kind==MachineKind.SYNTHESISER; }
+    boolean attachmentHost() { return furnace || kind.synthesis(); }
 
     boolean supportsAttachment(net.sprocketgames.mainframe.core.AttachmentTopology.Kind kind) {
+        if(this.kind==MachineKind.BIO_SYNTHESISER)return kind==net.sprocketgames.mainframe.core.AttachmentTopology.Kind.COMPRESSION
+                || kind==net.sprocketgames.mainframe.core.AttachmentTopology.Kind.FIELD;
         if(this.kind==MachineKind.SYNTHESISER)return kind!=net.sprocketgames.mainframe.core.AttachmentTopology.Kind.HOST
                 && kind!=net.sprocketgames.mainframe.core.AttachmentTopology.Kind.CONNECTOR
                 && kind!=net.sprocketgames.mainframe.core.AttachmentTopology.Kind.REAGENT;

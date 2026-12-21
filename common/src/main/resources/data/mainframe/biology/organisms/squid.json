@@ -1,0 +1,14 @@
+{
+  "family": "mainframe:bio_family/aquatic",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:ink_sac",
+      "count": 1,
+      "signatures": 1,
+      "work": 110
+    }
+  ],
+  "entity": "minecraft:squid"
+}

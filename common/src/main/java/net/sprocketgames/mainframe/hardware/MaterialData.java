@@ -13,6 +13,12 @@ public final class MaterialData {
         return MiningService.allowed(cpu,actor)?cpu.mounts.mounted(actor).stream().filter(DriveEntity::mining).toList():List.of();
     }
 
+    public static List<DriveEntity> biological(CpuEntity cpu,UUID actor){
+        return MiningService.allowed(cpu,actor)?cpu.mounts.mounted(actor).stream().filter(DriveEntity::biological).toList():List.of();
+    }
+    public static Map<Signature,Integer> biologicalStock(CpuEntity cpu,UUID actor){
+        return stock(biological(cpu,actor));
+    }
     public static int count(CpuEntity cpu,UUID actor,Signature signature){
         return mounted(cpu,actor).stream().mapToInt(disk->disk.signatures().count(signature)).sum();
     }
@@ -35,7 +41,10 @@ public final class MaterialData {
     }
 
     public static String shortage(CpuEntity cpu,UUID actor,Signature input,int quantity){
-        var disks=mounted(cpu,actor);
+        return shortage(cpu,actor,input,quantity,false);
+    }
+    public static String shortage(CpuEntity cpu,UUID actor,Signature input,int quantity,boolean bio){
+        var disks=bio?biological(cpu,actor):mounted(cpu,actor);
         if(disks.isEmpty())return "no_storage";
         int stock=0,available=0;
         for(var disk:disks){
@@ -57,7 +66,8 @@ public final class MaterialData {
     }
 
     public static ProductionView.MaterialPage view(CpuEntity cpu,UUID actor,UUID platter,int offset,Signature selection){
-        var disks=MiningService.orderedPlatters(cpu,mounted(cpu,actor));
+        var biological=platter==null?List.<DriveEntity>of():biological(cpu,actor);
+        var disks=MiningService.orderedPlatters(cpu,find(biological,platter)==null?mounted(cpu,actor):biological);
         var totals=new TreeMap<Signature,int[]>(Comparator.comparing(Signature::kind)
                 .thenComparing(Signature::id,MaterialCatalogue::compareFamilies));
         for(var disk:disks){
@@ -96,6 +106,7 @@ public final class MaterialData {
 
     public static boolean edit(CpuEntity cpu,UUID actor,UUID source,UUID destination,Signature signature,int count){
         var disks=mounted(cpu,actor);
+        if(find(disks,source)==null)disks=biological(cpu,actor);
         var from=find(disks,source);
         var to=destination==null?null:find(disks,destination);
         if(from==null || destination!=null && to==null)return false;
@@ -111,7 +122,10 @@ public final class MaterialData {
 
     /** Recheck mount authority immediately before the synchronous output commit. */
     public static boolean consume(CpuEntity cpu,UUID actor,Signature signature,int quantity){
-        var disks=mounted(cpu,actor);
+        return consume(cpu,actor,signature,quantity,false);
+    }
+    public static boolean consume(CpuEntity cpu,UUID actor,Signature signature,int quantity,boolean bio){
+        var disks=bio?biological(cpu,actor):mounted(cpu,actor);
         var spent=SignaturePlatter.consume(disks.stream().map(DriveEntity::signatures).toList(),signature,quantity);
         if(spent.isEmpty())return false;
         for(var disk:disks)if(spent.contains(disk.signatures()))changed(cpu,disk,signature);

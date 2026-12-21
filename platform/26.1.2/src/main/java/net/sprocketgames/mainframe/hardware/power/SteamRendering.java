@@ -14,5 +14,8 @@ final class SteamRendering {
         event.register(new FluidModel.Unbaked(
                 new Material(Identifier.fromNamespaceAndPath("mainframe","block/steam_still")),
                 new Material(Identifier.fromNamespaceAndPath("mainframe","block/steam_flow")),null,null,null),SteamFluid.STEAM.get());
+        event.register(new FluidModel.Unbaked(
+                new Material(Identifier.fromNamespaceAndPath("mainframe","block/synaptic_fluid")),
+                new Material(Identifier.fromNamespaceAndPath("mainframe","block/synaptic_fluid")),null,null,null),SteamFluid.SYNAPTIC.get());
     }
 }

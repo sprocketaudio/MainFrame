@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mainframe:simulation_frame",
+    "mainframe:integrated_circuit",
+    "mainframe:optical_lens"
+  ],
+  "result": {
+    "id": "mainframe:bio_simulation_controller",
+    "count": 1
+  }
+}

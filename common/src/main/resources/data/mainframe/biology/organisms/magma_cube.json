@@ -1,0 +1,18 @@
+{
+  "family": "mainframe:bio_family/infernal",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:magma_cream",
+      "count": 1,
+      "signatures": 2,
+      "work": 260,
+      "attachments": [
+        "compression_unit",
+        "field_modulator"
+      ]
+    }
+  ],
+  "entity": "minecraft:magma_cube"
+}

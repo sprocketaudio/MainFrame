@@ -55,7 +55,7 @@ public record StationView(UUID session, UUID worldId, UUID computerId, long revi
                          List<StarterRule.Input> inputs, long live,boolean available,boolean routed,String dimension,
                          int pollTicks,String authority,boolean hasPort,int profileSupport,String block,String blockName,String face,boolean group,boolean connected,
                          String targetName,UUID targetPort) {
-        public boolean machine(){return net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(role);}
+        public boolean machine(){return role.equals("bio_simulation_controller") || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(role);}
         public boolean controllable(){return role.equals("actuator") || machine();}
         public Device(UUID id,String role,int address,String name,int x,int y,int z,List<StarterRule.Input> inputs,long live,
                       boolean available,boolean routed,String dimension,int pollTicks,String authority,boolean hasPort,int profileSupport){

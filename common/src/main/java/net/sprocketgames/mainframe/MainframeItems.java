@@ -22,7 +22,7 @@ public final class MainframeItems {
             "material_synthesiser", "thermoelectric_generator", "combustion_controller", "combustion_casing", "combustion_fuel_input",
             "combustion_water_feed","combustion_fluid_input", "combustion_fluid_output",
             "thermoelectric_controller", "thermoelectric_cell", "thermoelectric_output", "thermal_regulator", "reagent_injector", "resonance_controller", "attachment_connector",
-            "compression_unit", "field_modulator", "dimensional_transposer",
+            "compression_unit", "field_modulator", "dimensional_transposer", "biological_scanner", "synaptic_cell", "bio_synthesiser", "bio_simulation_controller", "simulation_network_port", "simulation_frame", "simulation_floor", "simulation_glass", "simulation_fluid_hatch",
             "sensor", "actuator", "resource_interface", "terminal", "display_panel", "tablet", "configuration_floppy", "wiring_tool", "precision_pickaxe",
 
             "power_cable", "power_distributor", "cable_clip", "cable_tray", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",

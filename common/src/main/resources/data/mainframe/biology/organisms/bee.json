@@ -1,0 +1,14 @@
+{
+  "family": "mainframe:bio_family/arthropod",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:honeycomb",
+      "count": 1,
+      "signatures": 2,
+      "work": 100
+    }
+  ],
+  "entity": "minecraft:bee"
+}

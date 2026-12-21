@@ -1,0 +1,13 @@
+{
+  "side": 2,
+  "height": 2,
+  "ram_mb": 48,
+  "work": 200,
+  "fluid_mb": 18,
+  "signature_mb": 1,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "sprite": "mainframe:desktop/bio_signature/arthropod",
+  "environment": "minecraft:moss_block",
+  "fluid": "mainframe:synaptic_fluid"
+}

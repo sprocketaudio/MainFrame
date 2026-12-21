@@ -21,6 +21,14 @@ public final class SteamFluid {
                     .canConvertToSource(false).canSwim(false).supportsBoating(false).canHydrate(false)));
     public static final DeferredHolder<Fluid,BaseFlowingFluid.Source> STEAM=FLUIDS.register("steam",SteamFluid::create);
 
+    static final DeferredHolder<FluidType,FluidType> SYNAPTIC_TYPE=TYPES.register("synaptic_fluid",()->new FluidType(
+            FluidType.Properties.create().descriptionId("fluid.mainframe.synaptic_fluid").lightLevel(7)
+                    .canConvertToSource(false).canSwim(false).supportsBoating(false).canHydrate(false)));
+    public static final DeferredHolder<Fluid,BaseFlowingFluid.Source> SYNAPTIC=FLUIDS.register("synaptic_fluid",SteamFluid::synaptic);
+    private static BaseFlowingFluid.Source synaptic(){
+        return new BaseFlowingFluid.Source(new BaseFlowingFluid.Properties(SYNAPTIC_TYPE,SYNAPTIC,SYNAPTIC));
+    }
+
     private static BaseFlowingFluid.Source create(){
         return new BaseFlowingFluid.Source(new BaseFlowingFluid.Properties(TYPE,STEAM,STEAM));
     }

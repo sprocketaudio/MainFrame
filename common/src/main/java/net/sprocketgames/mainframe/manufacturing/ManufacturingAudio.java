@@ -49,7 +49,7 @@ public final class ManufacturingAudio {
                 float focus = 4 * scan * (1 - scan);
                 yield new Cue(Voice.LASER, lit ? .74f + .22f * focus : 0, 1 + .012f * focus, false);
             }
-            case FURNACE, SYNTHESISER -> {
+            case FURNACE, SYNTHESISER, BIO_SYNTHESISER -> {
                 // generate_manufacturing.py uses this envelope for furnace glow and the synthesis emitters.
                 int period = 24 * 3;
                 float phase = (float) (.5 - .5 * Math.cos(Math.TAU * (ticks % period) / period));

@@ -1,0 +1,14 @@
+{
+  "family": "mainframe:bio_family/infernal",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:porkchop",
+      "count": 1,
+      "signatures": 1,
+      "work": 260
+    }
+  ],
+  "entity": "minecraft:hoglin"
+}

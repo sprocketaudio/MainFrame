@@ -1,0 +1,13 @@
+{
+  "side": 1,
+  "height": 2,
+  "ram_mb": 16,
+  "work": 60,
+  "fluid_mb": 5,
+  "signature_mb": 1,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "sprite": "mainframe:desktop/bio_signature/agricultural",
+  "environment": "minecraft:farmland",
+  "fluid": "mainframe:synaptic_fluid"
+}

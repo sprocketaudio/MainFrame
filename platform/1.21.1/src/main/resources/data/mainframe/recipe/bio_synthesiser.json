@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mainframe:material_synthesiser"
+    },
+    {
+      "item": "mainframe:optical_lens"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "id": "mainframe:bio_synthesiser",
+    "count": 1
+  }
+}

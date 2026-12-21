@@ -7,6 +7,11 @@ import java.util.*;
 public final class SignaturePlatter implements MaterialDataStorage {
     private static final int LEGACY_MAGIC = 0x4d465331;
     private static final int MAGIC = 0x4d465332;
+    private static final int BIO_MAGIC = 0x4d464231;
+    private final boolean biological;
+    public SignaturePlatter(){this(false);}
+    public SignaturePlatter(boolean biological){this.biological=biological;}
+    public boolean biological(){return biological;}
     public static final int CAPACITY = RecordingPool.PER_PLATTER * ComputingResources.RECORD_MB;
     private static final String FAMILY_PREFIX = "#f/";
     private final SortedMap<String,TreeMap<Integer,Integer>> lots = new TreeMap<>();
@@ -76,7 +81,7 @@ public final class SignaturePlatter implements MaterialDataStorage {
         return sizes==null?0:sizes.entrySet().stream().mapToInt(lot->lot.getKey()*lot.getValue()).sum();
     }
     public Output reserveOutput(Reservation input,Signature signature,int count,int size){
-        if(outputHold!=null || signature==null || count<1 || size<1 || input!=null && held!=input)return null;
+        if(outputHold!=null || signature==null || biological && signature.kind()!=Kind.FAMILY || count<1 || size<1 || input!=null && held!=input)return null;
         Held credit=input==null?null:held;
         if((long)count*size>free()+(credit==null?0:credit.mb))return null;
         return outputHold=new Output(credit,signature,count,size);
@@ -116,11 +121,16 @@ public final class SignaturePlatter implements MaterialDataStorage {
     }
     @Override public int count(Signature signature){return count(key(signature));}
     public boolean add(Signature signature,int size){return addKey(key(signature),size);}
+    boolean addBatch(Signature signature,int size,int count){
+        if(!biological || signature.kind()!=Kind.FAMILY || reserved() || size<1 || count<1 || (long)size*count>free())return false;
+        put(key(signature),size,count);
+        return true;
+    }
     public boolean add(String item,int size) {
         return validId(item) && addKey(item,size);
     }
     private boolean addKey(String item,int size){
-        if(size<1 || size>free())return false;
+        if(size<1 || size>free() || biological && !item.startsWith(FAMILY_PREFIX))return false;
         put(item,size,1);
         return true;
     }
@@ -162,7 +172,7 @@ public final class SignaturePlatter implements MaterialDataStorage {
     }
     @Override public boolean move(Reservation input,MaterialDataStorage destination){
         if(held==null || held!=input || outputHold!=null && outputHold.input==held
-                || !(destination instanceof SignaturePlatter disk) || disk==this || disk.free()<held.mb)
+                || !(destination instanceof SignaturePlatter disk) || disk.biological!=biological || disk==this || disk.free()<held.mb)
             return false;
         var moving=held;
         delete(input);
@@ -172,7 +182,7 @@ public final class SignaturePlatter implements MaterialDataStorage {
     public static boolean encoded(byte[] bytes) {
         if(bytes.length<4)return false;
         int version=java.nio.ByteBuffer.wrap(bytes).getInt();
-        return version==MAGIC || version==LEGACY_MAGIC;
+        return version==MAGIC || version==LEGACY_MAGIC || version==BIO_MAGIC;
     }
     public static boolean legacyEncoding(byte[] bytes){
         return bytes.length>=4 && java.nio.ByteBuffer.wrap(bytes).getInt()==LEGACY_MAGIC;
@@ -181,7 +191,7 @@ public final class SignaturePlatter implements MaterialDataStorage {
         try {
             var buffer=new ByteArrayOutputStream();
             try(var out=new DataOutputStream(buffer)){
-                out.writeInt(MAGIC);out.writeInt(lots.size());
+                out.writeInt(biological?BIO_MAGIC:MAGIC);out.writeInt(lots.size());
                 for(var entry:lots.entrySet()){
                     out.writeUTF(entry.getKey());out.writeInt(entry.getValue().size());
                     for(var lot:entry.getValue().entrySet()){out.writeInt(lot.getKey());out.writeInt(lot.getValue());}
@@ -191,16 +201,17 @@ public final class SignaturePlatter implements MaterialDataStorage {
         } catch(IOException e){throw new IllegalStateException(e);}
     }
     public static SignaturePlatter read(byte[] bytes) {
-        var disk=new SignaturePlatter();
         try(var in=new DataInputStream(new ByteArrayInputStream(bytes))){
             int version=in.readInt();
-            if(version!=MAGIC && version!=LEGACY_MAGIC)throw new IOException();
+            var disk=new SignaturePlatter(version==BIO_MAGIC);
+            if(!disk.biological && version!=MAGIC && version!=LEGACY_MAGIC)throw new IOException();
             int kinds=in.readInt();
             if(kinds<0 || kinds>CAPACITY)throw new IOException();
             for(int i=0;i<kinds;i++){
                 String item=in.readUTF();
                 int n=in.readInt();
-                boolean typed=version==MAGIC && (item.startsWith(FAMILY_PREFIX) || item.startsWith("#m/")) && validId(item.substring(3));
+                boolean typed=version!=LEGACY_MAGIC && (item.startsWith(FAMILY_PREFIX) || item.startsWith("#m/")) && validId(item.substring(3));
+                if(disk.biological && !item.startsWith(FAMILY_PREFIX))throw new IOException();
                 if(!(typed || validId(item)) || disk.lots.containsKey(item) || n<1 || n>CAPACITY)throw new IOException();
                 var sizes=new TreeMap<Integer,Integer>();
                 for(int j=0;j<n;j++){

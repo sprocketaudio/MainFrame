@@ -1,0 +1,19 @@
+{
+  "family": "mainframe:bio_family/infernal",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:ghast_tear",
+      "count": 1,
+      "signatures": 4,
+      "work": 260,
+      "attachments": [
+        "compression_unit",
+        "field_modulator"
+      ]
+    }
+  ],
+  "entity": "minecraft:ghast",
+  "scale": 0.45
+}

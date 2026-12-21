@@ -5,7 +5,7 @@ import java.util.UUID;
 
 /** Bounded production pages carried in an authorised station session. */
 public record ProductionView(Mining mining, PlatterPage platters, MachineDirectory machines, MachineDetail detail,
-                             Choices miningChoices, Choices recipeChoices, boolean local) {
+                             Choices miningChoices, Choices recipeChoices, boolean local, List<net.sprocketgames.mainframe.hardware.BioNode.View> chambers) {
     public record Target(String id, boolean enabled, int priority, long progress, long goal, int vramMb,
                          int signatureMb, long stored, double rate, String status, String card, String cardName,
                          int cap, int additionalVramMb, String name, String icon,int stockLimit) {}

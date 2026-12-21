@@ -1237,7 +1237,7 @@ public final class StationRoom {
         var endpoint = network.endpoint(id,sensor,player.getUUID());
         if(endpoint==null || !endpoint.inspectionVisible(player.getUUID()))return null;
         var pos = entry.pos();
-        boolean nativeMachine=endpoint instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity;
+        boolean nativeMachine=entry.role().equals("bio_simulation_controller") || endpoint instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity;
         var inputs = sensor || nativeMachine ? endpoint.measurements(player.getUUID()).stream().sorted().toList() : List.<StarterRule.Input>of();
         boolean usable=sensor?!inputs.isEmpty():endpoint.canAct(player.getUUID());
         boolean group=endpoint instanceof CpuEntity;
@@ -1630,7 +1630,7 @@ public final class StationRoom {
         if(inspectedWireless!=null)inspectedDevice=bridgeRow(inspectedWireless);
         if(s.inspected!=null){
             var entry=ids.stream().filter(e->e.id().equals(s.inspected) && (e.role().equals(s.inspectingSensor?"sensor":"actuator")
-                    || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(e.role()))).findFirst();
+                    || e.role().equals("bio_simulation_controller") || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(e.role()))).findFirst();
             var row=entry.map(e->seen.computeIfAbsent(e,k->describe(player,network,k))).orElse(null);
             if(row!=null){inspectedDevice=row;inspection=inspect(player,network,s,row);}
         }
@@ -1640,7 +1640,7 @@ public final class StationRoom {
         int programPages = 1;
         s.programPage = 0;
         var outputs = new java.util.HashSet<UUID>();
-        for (var entry : ids) if (entry.role().equals("actuator") || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(entry.role()))
+        for (var entry : ids) if (entry.role().equals("actuator") || entry.role().equals("bio_simulation_controller") || net.sprocketgames.mainframe.manufacturing.MachineKind.isMachine(entry.role()))
             outputs.add(entry.id());
         var entries = library.stream().limit(ProgramBook.MAX_PROGRAMS)
                 .map(p -> automationEntry(p,network,outputs)).toList();

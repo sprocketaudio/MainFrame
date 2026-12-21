@@ -97,7 +97,8 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     static final int SUPPLY_BASE=1024;
     static final int SUPPLY_SLOTS=16;
     final List<ItemStack> supply=new ArrayList<>(Collections.nCopies(SUPPLY_SLOTS,ItemStack.EMPTY));
-    boolean hasSupply(){return furnace || kind.fabrication();}
+    boolean biological(){return kind==MachineKind.BIO_SYNTHESISER;}
+    boolean hasSupply(){return furnace || kind.fabrication() || biological();}
     boolean supplySlot(int slot){return hasSupply() && slot>=SUPPLY_BASE && slot<SUPPLY_BASE+SUPPLY_SLOTS;}
     static final Gson JSON=new Gson();
     Settings settings=new Settings();
@@ -119,7 +120,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         super(type,pos,state);
         var block=(MachineBlock)state.getBlock();
         kind=block.kind;furnace=kind.recovery();extractor=kind==MachineKind.EXTRACTOR;
-        synthesiser=kind==MachineKind.SYNTHESISER?new MaterialSynthesis(this):null;
+        synthesiser=kind.synthesis()?new MaterialSynthesis(this):null;
         if(synthesiser!=null)settings.synthesis=new MaterialSynthesis.Saved();
     }
     public UUID deviceId(){return settings.id;}
@@ -402,7 +403,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         for(var f:Face.values())if(direction(f)==side)return f;
         return null;
     }
-    Mode defaultMode(){return kind.hasInputs()?Mode.BOTH:Mode.OUTPUT;}
+    Mode defaultMode(){return hasSupply()?Mode.BOTH:Mode.OUTPUT;}
     Mode mode(Face f){return settings.modes.getOrDefault(f,defaultMode());}
     static String item(ItemStack s){return BuiltInRegistries.ITEM.getKey(s.getItem()).toString();}
     boolean openFace(Face face){
@@ -505,6 +506,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     }
     boolean acceptsSupply(ItemStack stack){
         if(!hasSupply() || stack.isEmpty() || !(level instanceof ServerLevel world))return false;
+        if(biological())return net.sprocketgames.mainframe.hardware.BiologicalCatalogue.accepts(world,ownerId(),stack);
         if(kind.fabrication())return FabricationRecipes.acceptsIngredient(world,type(),stack);
         return supplyTarget(stack)!=null;
     }

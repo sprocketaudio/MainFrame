@@ -1,0 +1,21 @@
+{
+  "family": "mainframe:bio_family/agricultural",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:wheat",
+      "count": 1,
+      "signatures": 1,
+      "work": 60
+    },
+    {
+      "item": "minecraft:wheat_seeds",
+      "count": 1,
+      "signatures": 1,
+      "work": 60
+    }
+  ],
+  "block": "minecraft:wheat",
+  "mature": true
+}

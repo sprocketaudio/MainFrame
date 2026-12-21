@@ -59,6 +59,7 @@ public final class MiningCatalogue {
             recipes=Map.of();legacy=Map.of();names=Map.of();
             pendingDrives.clear();pendingCpus.clear();
             MaterialCatalogue.clear();
+            BiologicalCatalogue.clear();
         });
     }
     private static int number(JsonObject row,String key){
@@ -73,6 +74,7 @@ public final class MiningCatalogue {
         if(world==null)return;
         ManufacturingService.clearRecipes();
         MaterialCatalogue.refresh(world);
+        BiologicalCatalogue.refresh(world);
         var next=new TreeMap<String,Resource>();
         var displayNames=new HashMap<String,String>();
         for(var family:MaterialCatalogue.families().values()){

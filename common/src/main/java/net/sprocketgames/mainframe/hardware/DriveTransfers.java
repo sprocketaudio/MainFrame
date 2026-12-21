@@ -47,7 +47,7 @@ final class DriveTransfers {
             transfer.set(DataComponents.MAX_STACK_SIZE,1);
             CustomData.update(DataComponents.CUSTOM_DATA,transfer,tag->{
                 tag.putString(DriveBlock.TICKET,token.toString());
-                tag.putString("platterSummary",(drive.mining()?"Mining":"Reporting")+" · "+drive.usedMb()+" / "+net.sprocketgames.mainframe.core.SignaturePlatter.CAPACITY+" MB");
+                tag.putString("platterSummary",(drive.biological()?"Biological Data":drive.mining()?"Material Data":"Reporting")+" · "+drive.usedMb()+" / "+net.sprocketgames.mainframe.core.SignaturePlatter.CAPACITY+" MB");
             });
             if(extra)e.getDrops().add(new ItemEntity(e.getLevel(),dropped.getX(),dropped.getY(),dropped.getZ(),transfer));
             else dropped.setItem(transfer);

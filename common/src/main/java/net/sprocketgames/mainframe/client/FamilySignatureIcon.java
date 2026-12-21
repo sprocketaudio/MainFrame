@@ -16,6 +16,16 @@ public final class FamilySignatureIcon {
             if(net.sprocketgames.mainframe.hardware.SignatureSprite.exists(path))return entry.sprite();
             break;
         }
+        if(family.contains(":bio_family/")){
+            for(var row:net.sprocketgames.mainframe.manufacturing.MaterialRouteSync.view().biology()){
+                if(!row.recipe().product().family().id().equals(family))continue;
+                String sprite=row.sprite();
+                if(net.sprocketgames.mainframe.hardware.SignatureSprite.exists(sprite.replace(":",":textures/gui/sprites/")+".png"))
+                    return sprite.replaceFirst("^mainframe:desktop/","");
+                break;
+            }
+            return "bio_signature/generic";
+        }
         if(!family.startsWith(PREFIX))return "family_signature/generic";
         String name=family.substring(PREFIX.length());
         return BUILTIN.contains(name)?"family_signature/"+name:"family_signature/generic";

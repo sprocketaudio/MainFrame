@@ -1,0 +1,20 @@
+{
+  "family": "mainframe:bio_family/undead",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:bone",
+      "count": 1,
+      "signatures": 1,
+      "work": 160
+    },
+    {
+      "item": "minecraft:arrow",
+      "count": 1,
+      "signatures": 1,
+      "work": 160
+    }
+  ],
+  "entity": "minecraft:skeleton"
+}

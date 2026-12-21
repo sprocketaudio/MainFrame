@@ -14,7 +14,7 @@ final class DesktopStartMenu {
     enum Folder {
         CONTROL(App.PROGRAMS,App.DEVICES),
         MONITORING(App.MONITOR,App.DISPLAYS,App.ANALYTICS),
-        INDUSTRY(App.MINING,App.MANUFACTURING,App.CATALOGUE),
+        INDUSTRY(App.MINING,App.MANUFACTURING,App.CATALOGUE,App.BIOLOGY,App.SIMULATION),
         SYSTEM(App.HARDWARE,App.PROCESSES,App.SETTINGS);
 
         final List<App> apps;

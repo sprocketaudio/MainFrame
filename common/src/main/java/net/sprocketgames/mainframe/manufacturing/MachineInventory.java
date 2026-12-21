@@ -81,6 +81,8 @@ public final class MachineInventory extends FlyoverMenu {
         if(machine.synthesiser!=null){
             machine.synthesiser.importReleasedJobs();
             var rows=new ArrayList<Row>();
+            if(machine.hasSupply())for(int i=0;i<MachineEntity.SUPPLY_SLOTS;i++)
+                rows.add(new Row(SUPPLY_SLOT+i,buffer(machine,MachineEntity.SUPPLY_BASE+i),new Buffer(-1,ItemStack.EMPTY)));
             for(var slot:machine.synthesiser.slots((ServerLevel)machine.getLevel(),actor)){
                 rows.add(new Row(slot.id(),new Buffer(slot.index(),slot.module().inventory.getItem(slot.slot()).copy()),
                         new Buffer(-1,ItemStack.EMPTY)));
@@ -181,6 +183,12 @@ public final class MachineInventory extends FlyoverMenu {
         if(machine.synthesiser!=null){
             if(targets.contains(0))return;
             if(action==InventoryAction.QUICK_MOVE && targets.size()==1 && targets.getFirst()>0 && targets.getFirst()<slots.size()){
+                if(machine.biological()){
+                    var source=slots.get(targets.getFirst());
+                    int taken=machine.intakeItems(source.getItem(),source.getItem().getCount());
+                    if(taken>0){source.remove(taken);source.setChanged();}
+                    return;
+                }
                 for(var slot:machine.synthesiser.slots((ServerLevel)machine.getLevel(),player.getUUID()))
                     interact(slot.id(),slot.index(),action,button,targets);
             }else gesture(action,button,targets);

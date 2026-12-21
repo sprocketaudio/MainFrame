@@ -1,0 +1,28 @@
+{
+  "family": "mainframe:bio_family/livestock",
+  "entity": "minecraft:cow",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:beef",
+      "count": 1,
+      "signatures": 1,
+      "work": 120
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1,
+      "signatures": 2,
+      "work": 120
+    },
+    {
+      "item": "minecraft:milk_bucket",
+      "count": 1,
+      "signatures": 1,
+      "work": 120,
+      "input": "minecraft:bucket",
+      "input_count": 1
+    }
+  ]
+}

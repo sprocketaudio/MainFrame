@@ -5,7 +5,7 @@ import java.util.Map;
 
 public record StorageUsage(int installed, int accessible, long usedMb, Map<Assignment, Allocation> allocations, boolean layoutComplete) {
     public enum Assignment {
-        REPORTING("reporting"), MINING("mining_partition");
+        REPORTING("reporting"), MINING("mining_partition"), BIOLOGICAL("biological_partition");
 
         private final String label;
         Assignment(String label) { this.label = label; }

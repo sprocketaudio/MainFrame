@@ -89,6 +89,7 @@ final class ProductionSession {
         }
         if(section.equals("platters") && op.equals("locate"))return "platter_locate";
         boolean applied=switch(section){
+            case "biology" -> net.sprocketgames.mainframe.hardware.BioNode.edit(cpu,player.getUUID(),subject,op,c.value());
             case "platters" -> (op.equals("clear") || net.sprocketgames.mainframe.core.StorageUsage.Assignment.byId(op)!=null) &&
                     MiningService.partition(cpu,player.getUUID(),subject,op);
             case "mining" -> Set.of("enabled","priority","card","cap","stock").contains(op) &&
@@ -129,7 +130,7 @@ final class ProductionSession {
                         && MachineKind.isFabrication(detail.machine().type())
                         ?ManufacturingService.fabricationChoices((net.minecraft.server.level.ServerLevel)player.level(),
                                 actor,detail.machine().type(),recipeSearch,recipeOffset):null,
-                local!=null);
+                local!=null,mining?net.sprocketgames.mainframe.hardware.BioNode.views(cpu,actor):List.of());
     }
     private ProductionView.Choices signatureChoices(CpuEntity cpu,UUID actor){
         if(!MiningService.allowed(cpu,actor))return choices(miningSearch,0,List.of());

@@ -1,0 +1,18 @@
+{
+  "family": "mainframe:bio_family/warden",
+  "scan_ticks": 100,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:sculk_catalyst",
+      "count": 1,
+      "signatures": 4,
+      "work": 750,
+      "attachments": [
+        "compression_unit",
+        "field_modulator"
+      ]
+    }
+  ],
+  "entity": "minecraft:warden"
+}

@@ -1,0 +1,14 @@
+{
+  "family": "mainframe:bio_family/botanical",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:red_mushroom",
+      "count": 1,
+      "signatures": 1,
+      "work": 60
+    }
+  ],
+  "block": "minecraft:red_mushroom"
+}

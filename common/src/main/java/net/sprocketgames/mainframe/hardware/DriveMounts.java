@@ -188,7 +188,7 @@ final class DriveMounts {
     RecordingPool pool(UUID actor){
         if(unreadableSchedule!=null || !online(actor))return null;
         var world=(ServerLevel)cpu.getLevel();
-        if(pooled==null)pooled=new RecordingPool(platters.stream().filter(p->!p.mining()).map(DriveEntity::history).toList(),schedule);
+        if(pooled==null)pooled=new RecordingPool(platters.stream().filter(p->p.signatures()==null).map(DriveEntity::history).toList(),schedule);
         if(pooled.capacity()==0)return null;
         if(pending.length!=0 && decodable)migrate(world,drives.getFirst());
         for(var controller:drives)if(!controller.history().empty())controller.history().moveTo(pooled);

@@ -89,6 +89,7 @@ public final class HardwareBlocks {
         CpuInspection.install(bus);
         CpuLifecycle.install();
         MiningCatalogue.install();
+        BioNode.install(bus,registrar);
         NetworkHardware.register(registrar);
         net.sprocketgames.mainframe.hardware.wiring.PowerDistributor.register(bus,registrar);
         net.sprocketgames.mainframe.manufacturing.MachineAttachment.register(registrar);

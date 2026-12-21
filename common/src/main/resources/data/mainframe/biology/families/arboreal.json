@@ -1,0 +1,13 @@
+{
+  "side": 3,
+  "height": 5,
+  "ram_mb": 64,
+  "work": 220,
+  "fluid_mb": 20,
+  "signature_mb": 2,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "sprite": "mainframe:desktop/bio_signature/arboreal",
+  "environment": "minecraft:podzol",
+  "fluid": "mainframe:synaptic_fluid"
+}

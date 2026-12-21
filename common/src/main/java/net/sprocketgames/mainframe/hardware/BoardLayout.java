@@ -48,7 +48,7 @@ public enum BoardLayout {
     GENERATOR_EXTENDED("thermoelectric_generator",5,2),
     GRAPHICS_SIMULATION("graphics",3,6), COMBUSTION_CHAMBER("combustion_chamber",3,3), THERMAL_ARRAY("thermal_array",4,5),
     THERMAL_STATION("thermal_station",13,17), COOLING_LOOP("cooling_loop",13,14), STEAM_POWER("steam_power",13,17),
-    CPU_STARTER("cpu",2,2), CPU_PARALLEL("cpu",3,3);
+    CPU_STARTER("cpu",2,2), CPU_PARALLEL("cpu",3,3), BIO_CHAMBER("bio_chamber",5,5);
 
     public enum Stage { FOUNDATION, CPU, POWER, MEMORY, NETWORK, GRAPHICS, COOLING, STORAGE, COMMUNICATIONS,
         VESSELS, FITTINGS, CHANNELS, PACKAGES, MANIFOLDS, CHAMBER_BASE, CHAMBER_CORE, CHAMBER_SHELL,
@@ -56,7 +56,7 @@ public enum BoardLayout {
 
     static final List<BoardLayout> THERMAL = List.of(GENERATOR_BASIC, TANK_CIRCULATION, COOLING_LOOP,
             COMBUSTION_CHAMBER, THERMAL_ARRAY, THERMAL_STATION, STEAM_POWER);
-    static final List<BoardLayout> COMPUTER = List.of(CPU_STARTER, BANK_SINGLE, GRAPHICS_DESKTOP, POWER_BASIC, DRIVE_SMALL, NETWORK_SOCKET, COMPACT);
+    static final List<BoardLayout> COMPUTER = List.of(CPU_STARTER, BANK_SINGLE, GRAPHICS_DESKTOP, POWER_BASIC, DRIVE_SMALL, NETWORK_SOCKET, COMPACT, BIO_CHAMBER);
 
     BoardLayout section(){
         return switch(this){
@@ -85,6 +85,7 @@ public enum BoardLayout {
             case DRIVE_SMALL -> List.of(DRIVE_SMALL, DRIVE_LARGE);
             case NETWORK_SOCKET -> List.of(NETWORK_SOCKET, ARRAY_LOCAL, ARRAY_DIMENSIONAL);
             case COMPACT -> List.of(COMPACT, EXPANDED, HIGH_PERFORMANCE, CUSTOM);
+            case BIO_CHAMBER -> List.of(BIO_CHAMBER);
             default -> List.of();
         };
     }
@@ -200,6 +201,8 @@ public enum BoardLayout {
 
     public static BoardLayout forController(String id){
         return switch(id){
+            case "simulation_network_port", "bio_simulation_controller", "simulation_frame", "simulation_glass", "simulation_floor",
+                    "simulation_fluid_hatch", "bio_synthesiser", "biological_scanner" -> BIO_CHAMBER;
             case "cpu_control", "processor" -> CPU_STARTER;
             case "parallel_unit" -> CPU_PARALLEL;
             case "ram" -> BANK_SINGLE;

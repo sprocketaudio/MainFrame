@@ -14,5 +14,9 @@ final class SteamRendering {
             @Override public ResourceLocation getStillTexture(){return ResourceLocation.fromNamespaceAndPath("mainframe","block/steam_still");}
             @Override public ResourceLocation getFlowingTexture(){return ResourceLocation.fromNamespaceAndPath("mainframe","block/steam_flow");}
         },SteamFluid.TYPE.get());
+        event.registerFluidType(new IClientFluidTypeExtensions(){
+            @Override public ResourceLocation getStillTexture(){return ResourceLocation.fromNamespaceAndPath("mainframe","block/synaptic_fluid");}
+            @Override public ResourceLocation getFlowingTexture(){return ResourceLocation.fromNamespaceAndPath("mainframe","block/synaptic_fluid");}
+        },SteamFluid.SYNAPTIC_TYPE.get());
     }
 }

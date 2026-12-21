@@ -1,0 +1,14 @@
+{
+  "family": "mainframe:bio_family/hostile",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:glass_bottle",
+      "count": 1,
+      "signatures": 1,
+      "work": 160
+    }
+  ],
+  "entity": "minecraft:witch"
+}

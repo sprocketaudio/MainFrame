@@ -1,0 +1,20 @@
+{
+  "family": "mainframe:bio_family/arboreal",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:acacia_log",
+      "count": 1,
+      "signatures": 1,
+      "work": 110
+    },
+    {
+      "item": "minecraft:acacia_sapling",
+      "count": 1,
+      "signatures": 1,
+      "work": 110
+    }
+  ],
+  "block": "minecraft:acacia_leaves"
+}

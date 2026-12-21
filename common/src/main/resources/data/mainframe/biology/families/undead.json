@@ -1,0 +1,13 @@
+{
+  "side": 2,
+  "height": 3,
+  "ram_mb": 80,
+  "work": 320,
+  "fluid_mb": 30,
+  "signature_mb": 2,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "sprite": "mainframe:desktop/bio_signature/undead",
+  "environment": "minecraft:soul_sand",
+  "fluid": "mainframe:synaptic_fluid"
+}

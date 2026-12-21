@@ -373,9 +373,88 @@ Use `net.sprocketgames.mainframe.hardware.ProductionTracking` from the logical s
 | --- | --- |
 | `CONTROL_CHANGES` | Accepted automatic changes to actuator signals or transfer profiles, machine permission or recipe permission. The operator issued the command and the owner owns the controlled endpoint. Omit the item filter. A Broadcast Hub counts the member changes it applies. |
 | `MANUFACTURED_ITEMS` | Items committed by fabrication, smelting or recovery. The operator is the last player who added or enabled the job, with machine-owner fallback for older and implicit jobs. |
-| `SYNTHESISED_ITEMS` | Items committed by the Material Synthesiser. The operator is the saved run operator and the owner owns the machine. |
+| `SYNTHESISED_ITEMS` | Items committed by the Material Synthesiser or Bio-Synthesiser. The operator is the saved run operator and the owner owns the machine. |
 | `AUTOMATIC_EXPORT_ITEMS` | Items successfully pushed from a machine into an adjacent inventory under an active automatic machine or recipe command. The operator issued that command and the owner owns the exporting machine. Manual collection, external extraction and failed insertions earn no credit. |
 
 Copy [the optional KubeJS example](examples/production-tracking/kubejs/server_scripts/mainframe_production.js) into your instance's `kubejs/server_scripts` directory to query these counters on login. The datapack criterion and Java API are provided directly by MainFrame.
 
 Counters and machine state use Minecraft's regular world saves. The advancement history begins with outputs committed from 0.3.5 onwards. Older mastery records retain their original scope.
+
+## Add a biological discovery
+
+If you want players to scan a fox before they can make sweet berries, create `data/example/biology/organisms/fox.json` in your pack. The fox joins the Livestock family, so a player who already has a cow chamber can use the signatures on that drive.
+
+```json
+{
+  "family": "mainframe:bio_family/livestock",
+  "entity": "minecraft:fox",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    { "item": "minecraft:sweet_berries", "count": 2, "signatures": 1, "work": 120 }
+  ]
+}
+```
+
+Press **R** on Sweet Berries in JEI to check the scan target and the minimum clear space inside the chamber. Until you scan a fox, the Bio-Synthesiser cannot make the berries. To keep the discovery out of JEI, the Biological Catalogue and the machine until then, add `"hide_until_scanned": true` alongside `"entity"`. This only hides the MainFrame route. Other mods can still list the item and their own recipes.
+
+For a plant, replace `"entity"` with `"block"`. Use `"mature": true` for a crop that uses Minecraft's CropBlock growth stages or for an animal that must be an adult. Give each target one definition. To change a bundled entry, override its original path, for example `data/mainframe/biology/organisms/cow.json`. To exclude it altogether, replace the contents with `{"excluded": true}`.
+
+For an optional mod, the following example uses the grizzly bear from Alex's Mobs on installations that register `alexsmobs:grizzly_bear`. Put it in `data/example/biology/organisms/grizzly_bear.json`. MainFrame skips the file if the named mod is absent.
+
+```json
+{
+  "requires_mod": "alexsmobs",
+  "family": "mainframe:bio_family/livestock",
+  "entity": "alexsmobs:grizzly_bear",
+  "hide_until_scanned": true,
+  "scan_ticks": 80,
+  "scan_fe": 1000,
+  "scale": 0.85,
+  "products": [
+    {
+      "item": "minecraft:honey_bottle",
+      "count": 1,
+      "input": "minecraft:glass_bottle",
+      "input_count": 1,
+      "signatures": 3,
+      "work": 300,
+      "attachments": ["compression_unit", "field_modulator"]
+    }
+  ]
+}
+```
+
+The player puts an empty bottle in Supply and enables the Compression Unit and Field Modulator. If the product omits `attachments`, the player must disable both modules. You can use one extra ingredient per product and specify up to 32 products per scan. For milk, use `minecraft:bucket` as the input and `minecraft:milk_bucket` as the output. Use distinct outputs if you want different costs, as the machine identifies each row by its output item.
+
+### Set the chamber size and costs
+
+To create a new family, save this example as `data/example/biology/families/orchard.json` and refer to it as `example:bio_family/orchard` in your organism files.
+
+```json
+{
+  "side": 3,
+  "height": 5,
+  "ram_mb": 64,
+  "work": 220,
+  "fluid_mb": 20,
+  "signature_mb": 2,
+  "bonus_percent": 5,
+  "bonus_cap": 25,
+  "environment": "minecraft:grass_block",
+  "fluid": "mainframe:synaptic_fluid",
+  "sprite": "example:desktop/bio_signature/orchard"
+}
+```
+
+Give the family a name with the translation key `mainframe.family.example.bio_family.orchard` and place the 16 × 16 icon at `assets/example/textures/gui/sprites/desktop/bio_signature/orchard.png` in your resource pack. You can adjust the projection with `scale`, `offset_x`, `offset_y` and `offset_z` in each organism file.
+
+Each Orchard instance needs a 3 × 3 footprint with five clear blocks above the floor. A 6 × 3 × 5 interior fits two instances and uses 128 MB of RAM when both are active. Extra height never adds a second layer. The chamber accepts up to 20 × 20 × 12 clear blocks.
+
+For each signature the chamber spends 220 CPU Work and 20 mB of fluid, then uses 2 MB of Biological Data storage. Each additional discovery adds 5% to the work rate until the bonus reaches 25%. A family can specify another registered fluid for the hatch. Supply it through a pipe, since a Synaptic Cell always contains 1,000 mB of Synaptic Fluid.
+
+### Vanilla coverage
+
+The bundled definitions cover field crops, flowers and fungi, eight tree types, farm animals, aquatic life, arthropods, undead and other hostile mobs, Nether and End creatures, the Wither, Warden and Ender Dragon. See [the scan definitions](common/src/main/resources/data/mainframe/biology/organisms) for the exact list. Villager trades, player characters, pets without a production recipe and modded creatures have no default recipes. Boss scans do not grant Nether Stars, Dragon Eggs, Elytra or other unique rewards.
+
+After `/reload`, check the server log for rejected definitions and search for your output in the Biological Catalogue. Test a hidden route with a player outside the party that already discovered it.

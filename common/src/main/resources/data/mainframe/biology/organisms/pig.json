@@ -1,0 +1,14 @@
+{
+  "family": "mainframe:bio_family/livestock",
+  "scan_ticks": 40,
+  "scan_fe": 500,
+  "products": [
+    {
+      "item": "minecraft:porkchop",
+      "count": 1,
+      "signatures": 1,
+      "work": 120
+    }
+  ],
+  "entity": "minecraft:pig"
+}

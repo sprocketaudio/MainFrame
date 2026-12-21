@@ -50,7 +50,7 @@ public final class DesktopReference {
         if(entry.input()!=null && entry.input().ordinal()>=Input.THERMAL_GENERATION.ordinal() || id.startsWith("input.coolant") || id.equals("input.thermal_generation") || id.equals("input.combustion_heat"))
             return HelpGroup.POWER_AND_COOLING;
         if(id.startsWith("input.") || id.startsWith("redstone") || id.startsWith("gate") || id.startsWith("node.") || id.startsWith("example."))return HelpGroup.AUTOMATION;
-        if(id.startsWith("production.") || id.equals("app.manufacturing") || id.equals("app.mining") || id.equals("app.catalogue") || id.equals("app.migration"))return HelpGroup.PRODUCTION;
+        if(id.startsWith("production.") || id.equals("app.manufacturing") || id.equals("app.mining") || id.equals("app.catalogue") || id.equals("app.simulation") || id.equals("app.biology") || id.equals("app.migration"))return HelpGroup.PRODUCTION;
         if(id.startsWith("power_") || id.equals("hardware.power") || id.equals("hardware.cooling"))return HelpGroup.POWER_AND_COOLING;
         if(id.equals("tablet") || id.equals("hardware.broadcast") || id.startsWith("hardware.cable") || id.startsWith("hardware.concealed") || id.startsWith("hardware.network") || id.startsWith("hardware.router") || id.startsWith("hardware.wireless") || id.startsWith("hardware.freestanding"))return HelpGroup.WIRING_AND_NETWORKING;
         if(id.equals("notifications") || id.equals("start.faults") || id.equals("app.monitor") || id.equals("app.analytics") || id.equals("app.processes"))return HelpGroup.MONITORING;
@@ -71,7 +71,7 @@ public final class DesktopReference {
                 "hardware.cables","hardware.network","hardware.freestanding","hardware.concealed","hardware.broadcast",
                 "hardware.wireless","hardware.router","tablet","start.access","production.induction_furnace",
                 "production.mineral_extractor","production.recovery","production.industrial_press","production.laser_fabricator",
-                "app.manufacturing","app.catalogue","app.mining","app.migration","production.partitions","production.material_synthesiser","production.io",
+                "app.manufacturing","app.simulation","app.biology","app.catalogue","app.mining","app.migration","production.partitions","production.material_synthesiser","production.io",
                 "production.line","hardware.devices","hardware.resource_interface","redstone","gate","node.sensor",
                 "node.threshold","node.and","node.or","node.not","node.delay",
                 "node.clock","node.trend","node.action","node.notification","example.blocked","example.buffer",

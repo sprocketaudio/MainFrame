@@ -1,0 +1,8 @@
+{
+  "parent": "mainframe:block/material_synthesiser_inventory",
+  "textures": {
+    "field": "mainframe:block/synaptic_fluid",
+    "indicator": "mainframe:block/synaptic_fluid",
+    "chamber": "mainframe:block/simulation_floor"
+  }
+}

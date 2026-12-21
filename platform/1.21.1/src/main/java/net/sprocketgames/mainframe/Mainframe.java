@@ -35,6 +35,7 @@ public final class Mainframe {
     static final DeferredHolder<MenuType<?>, MenuType<ComputerMenu>> MENU = MENUS.register("computer",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(ComputerMenu::new));
 
+    static final DeferredBlock<Block> BIO_SYNTHESISER = block("bio_synthesiser", p -> new MachineBlock(p,net.sprocketgames.mainframe.manufacturing.MachineKind.BIO_SYNTHESISER));
     static final DeferredBlock<Block> SYNTHESISER = block("material_synthesiser", p -> new MachineBlock(p,false));
     static final DeferredBlock<Block> FURNACE = block("induction_furnace", p -> new MachineBlock(p,true));
     private static final DeferredBlock<Block> INJECTOR = block("reagent_injector",
@@ -52,7 +53,7 @@ public final class Mainframe {
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<net.sprocketgames.mainframe.manufacturing.NativeInjector>> INJECTOR_ENTITY =
             ENTITIES.register("reagent_injector", () -> BlockEntityType.Builder.of(net.sprocketgames.mainframe.manufacturing.NativeInjector::new,INJECTOR.get(),FIELD.get(),TRANSPOSER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<NativeMachine>> MACHINES = ENTITIES.register(
-            "manufacturing", () -> BlockEntityType.Builder.of(NativeMachine::new,SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get(),PRESS.get(),LASER.get()).build(null));
+            "manufacturing", () -> BlockEntityType.Builder.of(NativeMachine::new,SYNTHESISER.get(),BIO_SYNTHESISER.get(),FURNACE.get(),EXTRACTOR.get(),PRESS.get(),LASER.get()).build(null));
     public Mainframe(IEventBus bus, net.neoforged.fml.ModContainer container) {
         net.sprocketgames.mainframe.runtime.NetworkConfig.register(container);
         net.sprocketgames.mainframe.audio.MachineSounds.install(bus,container);
@@ -69,6 +70,19 @@ public final class Mainframe {
         Geology.register(bus, (id, factory) -> block(id, factory), ITEMS,
                 (height, width, properties) -> new net.minecraft.world.level.block.AmethystClusterBlock(height, (16-width)/2, properties));
         net.sprocketgames.mainframe.ElectronicsComponents.register(ITEMS);
+        net.sprocketgames.mainframe.hardware.BiologicalScanner.install(bus);
+        var scanner=ITEMS.register("biological_scanner", () -> new net.sprocketgames.mainframe.hardware.BiologicalScanner(new net.minecraft.world.item.Item.Properties()) {
+            @Override public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(net.minecraft.world.level.Level world,
+                    net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){
+                player.startUsingItem(hand);
+                return net.minecraft.world.InteractionResultHolder.consume(player.getItemInHand(hand));
+            }
+        });
+        bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event)->
+                event.registerItem(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM,
+                        (stack,access)->new net.neoforged.neoforge.energy.ComponentEnergyStorage(stack,
+                                net.sprocketgames.mainframe.hardware.BiologicalScanner.ENERGY.get(),
+                                net.sprocketgames.mainframe.hardware.BiologicalScanner.CAPACITY,512,0),scanner.get()));
         ITEMS.register("precision_pickaxe", () -> new PickaxeItem(Tiers.DIAMOND, new Item.Properties()) {
             @Override public boolean supportsEnchantment(net.minecraft.world.item.ItemStack stack, net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> enchantment){
                 return !enchantment.is(net.minecraft.world.item.enchantment.Enchantments.FORTUNE) && super.supportsEnchantment(stack,enchantment);

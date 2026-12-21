@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mainframe:simulation_frame",
+    "minecraft:bucket",
+    "minecraft:copper_ingot"
+  ],
+  "result": {
+    "id": "mainframe:simulation_fluid_hatch",
+    "count": 1
+  }
+}

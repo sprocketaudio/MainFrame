@@ -5,7 +5,8 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 
 /** Public route definitions paired with the viewer's current material knowledge. */
-public record MaterialRouteView(List<Family> families, List<Route> routes) {
+public record MaterialRouteView(List<Family> families, List<Route> routes,List<BiologicalCatalogue.Display> biology) {
+    public MaterialRouteView(List<Family> families,List<Route> routes){this(families,routes,List.of());}
     public static final MaterialRouteView EMPTY = new MaterialRouteView(List.of(), List.of());
 
     public record Family(String id, String name, String icon, int gpuWork, int vramMb, int storageMb,String sprite) {}
@@ -31,7 +32,7 @@ public record MaterialRouteView(List<Family> families, List<Route> routes) {
         var routes = MaterialCatalogue.routesByFamily().stream()
                 .map(material -> route(material, MaterialResearch.visible(level, player, material),
                         item->MaterialCatalogue.concealed(level,player,item))).filter(java.util.Objects::nonNull).toList();
-        return new MaterialRouteView(families, routes);
+        return new MaterialRouteView(families, routes,BiologicalCatalogue.visible(level,player));
     }
 
     public static Route route(MaterialCatalogue.Material material, MaterialResearch.Discovery discovery){

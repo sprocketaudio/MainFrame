@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mainframe:simulation_frame",
+    "minecraft:iron_ingot",
+    "minecraft:amethyst_shard",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "mainframe:simulation_floor",
+    "count": 4
+  }
+}

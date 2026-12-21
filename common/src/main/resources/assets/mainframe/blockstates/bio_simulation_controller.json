@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "mainframe:block/bio_simulation_controller"
+    }
+  }
+}

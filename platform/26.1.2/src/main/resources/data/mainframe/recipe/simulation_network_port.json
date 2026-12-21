@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "mainframe:simulation_frame",
+    "mainframe:integrated_circuit",
+    "mainframe:conductive_plate"
+  ],
+  "result": {
+    "id": "mainframe:simulation_network_port",
+    "count": 1
+  }
+}
