@@ -682,6 +682,10 @@ abstract class StationScreenBase extends Screen {
         var window=windows.get(item);
         return window!=null && window.waitingForSnapshot>0;
     }
+    private boolean contentLoading(App item){
+        return awaitingSnapshot(item) && (item!=App.MANUFACTURING || localMachine())
+                && (item!=App.DEVICES || interfaceView==null);
+    }
     private void waitForSnapshot(App item){
         windows.get(item).waitingForSnapshot=++windowRequest;
         if(item==App.MINING || item==App.MANUFACTURING)
@@ -1312,8 +1316,7 @@ abstract class StationScreenBase extends Screen {
             if(!standalone())button(w-52,4,14,win.maximized?"❐":"□",()->maximise(item)).setHeight(12);
             if(!standalone())button(w-35,4,14,"−",()->minimize(item)).setHeight(12);
             button(w-18,4,14,"×",()->closeWindow(item)).setHeight(12);
-            if(win.waitingForSnapshot==0 || item==App.MANUFACTURING && !localMachine()
-                    || item==App.DEVICES && interfaceView!=null)buildContents();
+            if(!contentLoading(item))buildContents();
             else{field=win.field;folder=win.folder;}
             if(field!=null && priorText!=null && item==App.PROGRAMS)
                 field.setValue(priorText);
@@ -2074,6 +2077,7 @@ abstract class StationScreenBase extends Screen {
         return new Track(left+PROCESS_X,top+h-14,processTable.width,processTable.width,processTable.horizontalMax(),processPan,true);
     }
     private boolean processTip(Paint p,int mx,int my){
+        if(processTable==null || awaitingSnapshot(App.PROCESSES))return false;
         int x=mx-left-PROCESS_X,y=my-top-PROCESS_Y;
         String header=processTable.header(x,y,processPan);
         if(header!=null){
@@ -2085,6 +2089,7 @@ abstract class StationScreenBase extends Screen {
         tooltip(p,font,line.tip(),mx,my,width,height);return true;
     }
     private boolean processClick(int x,int y,int button){
+        if(processTable==null || awaitingSnapshot(App.PROCESSES))return true;
         var win=windows.get(App.PROCESSES);
         String key=processTable.header(x-PROCESS_X,y-PROCESS_Y,processPan);
         if(key!=null){
@@ -7643,7 +7648,7 @@ abstract class StationScreenBase extends Screen {
                     :machine==null?label(item):machine.name();
             p.text(fit(title,titleWidth),left+20,top+5,0xffe8efde);
             paintContents(p);
-            if(hasDivider()){
+            if(!contentLoading(item) && hasDivider()){
                 int y=top+dividerY()+DIVIDER_HEIGHT/2;
                 boolean highlighted=item==focused && !launcher && confirmation==null && openDropdown==null
                         && (draggingPropertiesDivider || onPropertiesDivider(mouseX,mouseY));
@@ -7661,7 +7666,7 @@ abstract class StationScreenBase extends Screen {
                 lineY+=font.lineHeight+2;
             }
             if(!view.guideOnly())p.sprite("grip",left+w-9,top+win.height-9,7,7);
-            paintTracks(p);
+            if(!contentLoading(item))paintTracks(p);
             if(win.furnaceLayout!=null)paintFurnaceInventory(p,win,mouseX,mouseY);
             var selectors=windows.get(item).selectors;
             if(!selectors.isEmpty()){
@@ -7830,7 +7835,8 @@ abstract class StationScreenBase extends Screen {
     private void paintTooltip(Paint p,int mx,int my){
         var widgets=my>=height-BAR || launcher || focused==null?desktop:windows.get(focused).widgets;
         if(focused!=null && !launcher && my<height-BAR){
-            if(focused==App.EDIT && !graphTip.isBlank() && windows.get(focused).waitingForSnapshot==0){
+            if(contentLoading(focused))return;
+            if(focused==App.EDIT && !graphTip.isBlank()){
                 tooltip(p,font,graphTip,mx,my,width,height);return;
             }
             if(focused==App.CATALOGUE && !materialRoutes.tooltip().isEmpty()){
@@ -7957,7 +7963,7 @@ abstract class StationScreenBase extends Screen {
             }
             if(focused==App.ANALYTICS && focused!=platterOrigin && analyticsTable!=null && openDropdown==null && confirmation==null){
                 var win=windows.get(focused);
-                if(!chart() && (analyticPage.equals("storage")?storagePaged || view.archive().more():view.loggingPages()>1)
+                if(!chart() && (analyticPage.equals("storage")?storagePaged || view.archive()!=null && view.archive().more():view.loggingPages()>1)
                         && analyticsTable.header(mx-win.x-7,my-win.y-analyticsTableY,analyticsPan)!=null){
                     tooltip(p,font,tr("sort_page"),mx,my,width,height);return;
                 }
@@ -8154,7 +8160,7 @@ abstract class StationScreenBase extends Screen {
     }
     private void paintContents(Paint p){
         var contents=windows.get(app);
-        if(contents.waitingForSnapshot>0 && (app!=App.MANUFACTURING || localMachine())){
+        if(contentLoading(app)){
             p.text(tr("refreshing"),left+9,top+28,DesktopPalette.MUTED);
             return;
         }
@@ -8680,6 +8686,12 @@ abstract class StationScreenBase extends Screen {
         if(button==0 && !view.guideOnly() && !windows.get(target).maximized && x>=left+w-11 && y>=top+windows.get(target).height-11){
             resizing=true;resizeX=w;resizeY=windows.get(target).height;return true;
         }
+        var targetWindow=windows.get(target);
+        int titleControls=targetWindow.helpControl==null?55:72;
+        if(button==0 && !view.guideOnly() && !targetWindow.maximized && x<left+w-titleControls && y<top+18){
+            movingWindow=true;return true;
+        }
+        if(contentLoading(target))return y>=top+18;
         if(button==0 && target==App.MANUFACTURING && cpuSlider.begin(x,y))return true;
         if(button==0 && onPropertiesDivider(x,y)){
             draggingPropertiesDivider=true;dividerHeightOnDrag=app==App.ANALYTICS?chartPreviewHeight():boardHeight();return true;
@@ -8694,11 +8706,6 @@ abstract class StationScreenBase extends Screen {
                     && !box.isMouseOver(x,y)){
                 setFocused(box);box.moveCursorTo(x<=box.getX()?0:box.getValue().length(),false);return true;
             }
-        }
-        var targetWindow=windows.get(target);
-        int titleControls=targetWindow.helpControl==null?55:72;
-        if(button==0 && !view.guideOnly() && !targetWindow.maximized && x<left+w-titleControls && y<top+18){
-            movingWindow=true;return true;
         }
         if((target==App.MANUFACTURING || target==App.SETTINGS) && inventoryClick(targetWindow,x,y,button,shift))return true;
         if((target==platterOrigin || targetWindow.inlineJobs) && targetWindow.widgets.stream().anyMatch(widget->widget.isMouseOver(x,y)))return false;
@@ -8972,7 +8979,7 @@ abstract class StationScreenBase extends Screen {
         if(focused==null)return true;
         App target=null;
         for(var item:order.reversed())if(visible(item) && windows.get(item).contains(x,y)){target=item;break;}
-        if(target==null)return true;
+        if(target==null || contentLoading(target))return true;
         if(target==App.CATALOGUE){
             boolean shift=physicalShiftDown();
             double across=horizontal!=0?horizontal:shift?-vertical:0;
