@@ -4117,7 +4117,7 @@
   "mainframe.station.production.table_hint.priority": "Workload priority",
   "mainframe.station.production.table_hint.stock": "Maximum quantity to keep in storage.",
   "mainframe.station.production.table_hint.gpu_cap": "Maximum GPU utilisation allocated to this target (%s%%).",
-  "mainframe.station.production.table_hint.signature_size": "%s of storage per family signature.",
+  "mainframe.station.production.table_hint.signature": "Mining difficulty: %1$s\nVRAM required: %2$s\nStorage per signature: %3$s",
   "mainframe.station.production.table_hint.mining_progress": "Mining work %1$s/%2$s",
   "mainframe.station.production.table_hint.mining_working": "Mining this family signature.",
   "mainframe.station.production.table_hint.mining_paused": "Mining is disabled for this target.",

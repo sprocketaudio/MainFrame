@@ -7783,7 +7783,8 @@ abstract class StationScreenBase extends Screen {
         boolean overContent=control?inlineControlHovered(win,mx,my):table.contentHovered(font,x,y,win.offset,win.tablePan);
         if(!overContent)return;
         String tip=switch(column){
-            case "signature" -> job.name()+"\n"+prod("table_hint.signature_size",memory(job.signatureMb()));
+            case "signature" -> job.goal()<=0 ? job.name() : job.name()+"\n"+prod("table_hint.signature",
+                    number(job.goal()/20),memory(job.vramMb()),memory(job.signatureMb()));
             case "enabled" -> prod("table_hint.enabled");
             case "card" -> prod("table_hint.card")+"\n"+(job.card().isEmpty()?prod("automatic"):job.cardName());
             case "priority" -> prod("table_hint.priority")+"\n"+job.priority();
