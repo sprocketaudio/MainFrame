@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " S ",
+    "CLB",
+    " S "
+  ],
+  "key": {
+    "S": "minecraft:leather",
+    "C": "mainframe:integrated_circuit",
+    "L": "mainframe:optical_lens",
+    "B": "mainframe:battery_cell"
+  },
+  "result": {
+    "id": "mainframe:smart_watch",
+    "count": 1,
+    "components": {
+      "mainframe:watch_energy": 32000
+    }
+  }
+}

@@ -8,6 +8,20 @@ Start with a simple computer and progress towards sophisticated modular computin
 
 ![Industrial Computing Infrastructure](https://media.forgecdn.net/attachments/2408/116/2026-12-15_15-25-41-png.png)
 
+## Using a computer in your workshop
+
+Once your Basic Computer can run an Industrial Press and a Laser Fabricator, you can use the parts they make to build an Advanced Computer or go straight to a modular system. The Advanced Computer fits into one block and opens MainFrame OS on its own display. Choose **Hardware** under **System** to fit or remove components, or sneak and right-click the Advanced Computer with an empty hand. On a modular computer, change the parts at each assembly. Both computers show live readings under **System → Performance**.
+
+Connect a Software Expansion Bay and a Device Dock to the same computer network. Right-click the dock with your Optical Visor, then open the bay and insert a cartridge. Each bay holds nine cartridges. You can install applications only from cartridges in the bay you have open.
+
+Select an application and choose **Install**. A green tick marks applications on the selected visor. If several visors are docked, choose a dock by name in the dropdown. Hover over the dock name to see its coordinates. The computer remembers your choice. You can reuse a cartridge on other visors and keep using installed applications away from the network. If you use several visors, put one on, press **V** and use the pencil beside Help to give it a name. You’ll see that name beside the battery when you dock it again.
+
+Right-click the dock with an empty hand to retrieve your visor. Power the dock to charge the visor, even when the dock has no network connection.
+
+To use Biological Analysis, put on the visor and start the application before harvesting a crop or observing a creature. You’ll be able to use those profiles in Bio-Simulation (Coming Soon). To map a cave, run 3D Cartography as you explore and choose Backup when you dock the visor. Open Cartography on the computer to look back through the tunnels you’ve visited.
+
+When you build a modular computer, move your Disk Platter Bank into a hard drive and connect a Device Dock to the network. Connect your Software Expansion Bay to the new network and use the platter to access your visor backups.
+
 ## Modular Computing and MainFrame OS
 
 Connect an Industrial Press and a Laser Fabricator to a Basic Computer to manufacture the components for your first modular system. Design your own motherboard layout and expand your computer with additional processing capacity, memory, storage and Graphics Cards as your requirements grow.

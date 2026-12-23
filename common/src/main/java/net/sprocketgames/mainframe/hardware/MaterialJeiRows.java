@@ -12,6 +12,9 @@ import net.sprocketgames.mainframe.manufacturing.MaterialRouteText;
 import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue;
 
 final class MaterialJeiRows {
+    static List<String> attachments(MaterialRouteView.Route route){
+        return net.sprocketgames.mainframe.client.AttachmentIcons.required("material_synthesiser",route.setup().attachments());
+    }
     private static MaterialRouteView source;
     private static List<MaterialRouteView.Route> visible=List.of();
     static List<MaterialRouteView.Route> routes(){
@@ -41,7 +44,7 @@ final class MaterialJeiRows {
     }
 
     private static boolean usesItem(MaterialRouteView.Route route,ItemStack stack){
-        if(route.setup().attachments().stream().anyMatch(id->matches(stack,"mainframe:"+id)))return true;
+        if(attachments(route).stream().anyMatch(id->matches(stack,"mainframe:"+id)))return true;
         var calibration=route.setup().calibration();
         return !calibration.equals("none") && matches(stack,MaterialRouteText.calibrationItem(calibration));
     }

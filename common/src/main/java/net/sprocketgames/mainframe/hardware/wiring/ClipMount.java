@@ -37,7 +37,7 @@ abstract class ClipMount extends BlockEntity {
         int angles=0,used=0;
         var state=getBlockState();
         var face=state.getValue(BlockStateProperties.FACING);
-        for(var lead:NativeWireData.at(world).leadsAt(worldPosition)){
+        for(var lead:java.util.List.copyOf(NativeWireData.at(world).leadsAt(worldPosition))){
             if(lead.path()==null)continue;
             int code=lead.path().guides.getOrDefault(worldPosition,0);
             if(code<7){

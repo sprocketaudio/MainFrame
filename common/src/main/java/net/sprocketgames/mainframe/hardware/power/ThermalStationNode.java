@@ -110,5 +110,5 @@ abstract class ThermalStationNode extends BlockEntity {
     void spend(ThermalStationNode source,int amount){
         source.stored-=amount;sent+=amount;source.delivered+=amount;
     }
-    abstract int push(ServerLevel world,BlockPos target,Direction face);
+    abstract int push(ServerLevel world,BlockPos target,Direction face,boolean wired);
 }

@@ -67,7 +67,7 @@ final class CableMesh {
             case DISPLAY_PATCH, DISPLAY -> 0xff49a89d;
             case FIBRE -> 0xffab9dbb;
             case LEGACY_FIBRE_DISPLAY -> 0xff72c9c4;
-            case POWER -> 0xffb9534e;
+            case POWER, POWER_PATCH -> 0xffb9534e;
         };
         // Split sections need the same reference frame at their shared ring.
         boolean transportFrame=kind.patch() && before==null && after==null;

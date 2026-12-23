@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware.power;
 
+import net.sprocketgames.mainframe.terminal.ItemHover;
+import net.sprocketgames.mainframe.terminal.NativeResources;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -30,6 +32,7 @@ public final class BoilerScreen extends AbstractContainerScreen<BoilerMenu> {
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float tick){}
 
     @Override public void extractContents(GuiGraphicsExtractor g,int mx,int my,float tick){
+        ItemHover.begin(this,mx,my);
         panel.draw(new BoilerPanel.Surface(){
             public void rect(int x,int y,int w,int h,int color){g.fill(x,y,x+w,y+h,color);}
             public void text(FormattedCharSequence line,int x,int y,int color){g.text(font,line,x,y,color,false);}
@@ -37,7 +40,7 @@ public final class BoilerScreen extends AbstractContainerScreen<BoilerMenu> {
                 var id=Identifier.fromNamespaceAndPath("mainframe","desktop/"+name);
                 g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,id,x,y,w,h);
             }
-            public void item(ItemStack icon,int x,int y){g.item(icon,x,y);}
+            public void item(ItemStack icon,int x,int y){NativeResources.item(g,icon,x,y);}
         },font,title,menu,mx,my);
         super.extractContents(g,mx,my,tick);
         var hint=panel.hint(menu,mx,my);

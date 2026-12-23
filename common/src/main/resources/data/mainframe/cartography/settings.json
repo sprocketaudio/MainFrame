@@ -1,0 +1,45 @@
+{
+  "range": 36,
+  "rays": 96,
+  "radius": 3,
+  "surveyRadius": 32,
+  "surveyInterval": 200,
+  "surveyCost": 2400,
+  "sharing": true,
+  "materials": {
+    "iron": [
+      "minecraft:iron_ore",
+      "minecraft:deepslate_iron_ore"
+    ],
+    "copper": [
+      "minecraft:copper_ore",
+      "minecraft:deepslate_copper_ore"
+    ],
+    "redstone": [
+      "minecraft:redstone_ore",
+      "minecraft:deepslate_redstone_ore"
+    ],
+    "gold": [
+      "minecraft:gold_ore",
+      "minecraft:deepslate_gold_ore"
+    ],
+    "diamond": [
+      "minecraft:diamond_ore",
+      "minecraft:deepslate_diamond_ore"
+    ],
+    "emerald": [
+      "minecraft:emerald_ore",
+      "minecraft:deepslate_emerald_ore"
+    ],
+    "lapis": [
+      "minecraft:lapis_ore",
+      "minecraft:deepslate_lapis_ore"
+    ],
+    "coal": [
+      "minecraft:coal_ore",
+      "minecraft:deepslate_coal_ore"
+    ]
+  },
+  "requires": {},
+  "exclude": []
+}

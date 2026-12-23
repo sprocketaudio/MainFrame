@@ -43,7 +43,23 @@ public final class NativeGuideJei extends GuideJei {
         NativeJeiSignatures.register(registration);
     }
 
+    @Override public void registerRecipeTransferHandlers(mezz.jei.api.registration.IRecipeTransferRegistration registration){
+        for(var type:List.of(PRESS,LASER,FURNACE,EXTRACTOR)){
+            registration.addRecipeTransferHandler(new mezz.jei.api.recipe.transfer.IRecipeTransferHandler<net.sprocketgames.mainframe.terminal.PhysicalMenu,Display>(){
+                public Class<net.sprocketgames.mainframe.terminal.PhysicalMenu> getContainerClass(){return net.sprocketgames.mainframe.terminal.PhysicalMenu.class;}
+                public java.util.Optional<net.minecraft.world.inventory.MenuType<net.sprocketgames.mainframe.terminal.PhysicalMenu>> getMenuType(){return java.util.Optional.empty();}
+                public IRecipeType<Display> getRecipeType(){return type;}
+                public mezz.jei.api.recipe.transfer.IRecipeTransferError transferRecipe(net.sprocketgames.mainframe.terminal.PhysicalMenu menu,Display display,
+                        IRecipeSlotsView slots,net.minecraft.world.entity.player.Player player,boolean maximum,boolean execute){
+                    return net.sprocketgames.mainframe.terminal.MachineJei.transfer(registration.getTransferHelper(),menu,
+                            display.row(),display.inputs(),slots,player,maximum,execute);
+                }
+            },type);
+        }
+    }
+
     @Override public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration){
+        net.sprocketgames.mainframe.terminal.MachineJei.register(registration);
         registration.addGuiContainerHandler(net.sprocketgames.mainframe.platform.ComputerScreen.class,
                 new mezz.jei.api.gui.handlers.IGuiContainerHandler<net.sprocketgames.mainframe.platform.ComputerScreen>(){
                     @Override public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(net.sprocketgames.mainframe.platform.ComputerScreen screen){
@@ -68,7 +84,6 @@ public final class NativeGuideJei extends GuideJei {
         var synthesis=new SynthesisRoute(synthesiser,cpu,gpu);
         var synthesisLink=new RecoveryJeiRecipes.SynthesisLink(()->runtime,synthesis,synthesisButton(synthesiser));
         registration.addRecipeCategories(synthesis,NativeJeiSignatures.category(gui,gpu),
-                new BioCategory(gui.createDrawableItemStack(stack("bio_synthesiser"))),
                 new Category(FURNACE,"induction_furnace",gui.createDrawableItemStack(stack("induction_furnace")),cpu,synthesisLink),
                 new Category(EXTRACTOR,"mineral_extractor",gui.createDrawableItemStack(stack("mineral_extractor")),cpu,synthesisLink),
                 new Category(PRESS,"industrial_press",gui.createDrawableItemStack(stack("industrial_press")),cpu,null),
@@ -89,7 +104,6 @@ public final class NativeGuideJei extends GuideJei {
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration){
         registration.addCraftingStation(SYNTHESIS,stack("material_synthesiser").getItem());
-        registration.addCraftingStation(BIO,stack("bio_synthesiser").getItem());
         NativeJeiSignatures.registerCatalysts(registration);
         registration.addCraftingStation(FURNACE,stack("induction_furnace").getItem());
         registration.addCraftingStation(EXTRACTOR,stack("mineral_extractor").getItem());
@@ -102,7 +116,6 @@ public final class NativeGuideJei extends GuideJei {
                 MaterialJeiRows::routes,MaterialJeiRows::uses,(row,ingredient)->!row.mystery() && ingredient.getItemStack()
                         .filter(stack->MaterialJeiRows.matches(stack,row.output())).isPresent()));
         registration.addSimpleRecipeManagerPlugin(NativeJeiSignatures.MINING,JeiSignatures.miningLookup());
-        registration.addSimpleRecipeManagerPlugin(BIO,BioJei.lookup());
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime){
@@ -116,8 +129,6 @@ public final class NativeGuideJei extends GuideJei {
             JeiSignatures.refresh(runtime.getIngredientManager(),view);
             if(view.families().isEmpty())manager.hideRecipeCategory(NativeJeiSignatures.MINING);
             else manager.unhideRecipeCategory(NativeJeiSignatures.MINING);
-            if(view.biology().isEmpty())manager.hideRecipeCategory(BIO);
-            else manager.unhideRecipeCategory(BIO);
             if(MaterialJeiRows.routes().isEmpty()){
                 manager.hideRecipeCategory(SYNTHESIS);
             }else{
@@ -157,12 +168,13 @@ public final class NativeGuideJei extends GuideJei {
             if(!MaterialRouteSync.view().biology().contains(row))return;
             var recipe=row.recipe();
             var product=recipe.product();
-            layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,4,6).addItemStacks(List.of(stack("biological_scanner")));
+            layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,4,6).addItemStacks(List.of(stack("optical_visor")));
             if(!recipe.input().isEmpty())layout.addInputSlot(4,38).addItemStacks(List.of(ProductionCatalogue.stack(recipe.input(),recipe.inputCount())));
-            int x=154;
-            for(var module:product.attachments()){
-                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,x,6).addItemStacks(List.of(stack(module.id)));
-                x-=19;
+            var attachments=BioJei.attachments(row);
+            int x=154-19*(attachments.size()-1);
+            for(String module:attachments){
+                layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,x,6).addItemStacks(List.of(stack(module)));
+                x+=19;
             }
             layout.addOutputSlot(154,38).addItemStacks(List.of(ProductionCatalogue.stack(product.item(),product.quantity())));
         }
@@ -170,7 +182,7 @@ public final class NativeGuideJei extends GuideJei {
             if(!MaterialRouteSync.view().biology().contains(row))return;
             var font=Minecraft.getInstance().font;
             var lines=BioJei.lines(row);
-            int topWidth=126-19*row.recipe().product().attachments().size();
+            int topWidth=126-19*BioJei.attachments(row).size();
             for(int i=0;i<lines.size();i++){
                 var text=font.plainSubstrByWidth(lines.get(i).getString(),i<2?topWidth:126);
                 graphics.text(font,text,25,4+i*12+(i>=2?8:0),i==0?0xff513568:0xff383838,false);
@@ -189,7 +201,7 @@ public final class NativeGuideJei extends GuideJei {
             layout.addOutputSlot(SynthesisRecipeCard.OUTPUT_X,SynthesisRecipeCard.OUTPUT_Y)
                     .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.yield())))
                     .addRichTooltipCallback((slot,tip)->tip.add(MaterialRouteText.produces(row.yield())));
-            var attachments=row.setup().attachments();
+            var attachments=MaterialJeiRows.attachments(row);
             for(int i=0;i<attachments.size();i++){
                 layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,ProductionRecipeLayout.attachmentX(i,attachments.size()),ProductionRecipeLayout.ATTACHMENT_Y)
                         .addItemStacks(List.of(stack(attachments.get(i))))
@@ -283,6 +295,7 @@ public final class NativeGuideJei extends GuideJei {
             if(synthesisLink!=null)synthesisLink.add(extras,display);
         }
         @Override public void setRecipe(IRecipeLayoutBuilder layout,Display display,IFocusGroup focuses){
+            layout.moveRecipeTransferButton(getWidth()-14,getHeight()-14);
             if(display.row().stage().equals("mystery"))return;
             var row=display.row();
             var design=ProductionRecipeLayout.of(row);
@@ -299,9 +312,10 @@ public final class NativeGuideJei extends GuideJei {
                     .addItemStacks(List.of(ProductionCatalogue.stack(row.reagent(),row.reagents())));
             layout.addOutputSlot(ProductionRecipeLayout.OUTPUT_X,y)
                     .addItemStacks(List.of(ProductionCatalogue.stack(row.output(),row.outputs())));
-            for(int i=0;i<row.attachments().size();i++){
+            var attachments=display.attachments();
+            for(int i=0;i<attachments.size();i++){
                 layout.addSlot(RecipeIngredientRole.CRAFTING_STATION,design.attachmentX(i),ProductionRecipeLayout.ATTACHMENT_Y)
-                        .addItemStacks(List.of(ProductionCatalogue.stack(row.attachments().get(i),1)));
+                        .addItemStacks(List.of(stack(attachments.get(i))));
             }
         }
         @Override public void draw(Display display,IRecipeSlotsView slots,GuiGraphicsExtractor graphics,double mx,double my){

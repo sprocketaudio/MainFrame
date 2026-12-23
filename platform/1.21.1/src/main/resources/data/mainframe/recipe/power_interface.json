@@ -1,27 +1,24 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "equipment",
+  "category": "redstone",
   "pattern": [
-    " IL",
-    "ICI",
+    " I ",
+    "IPI",
     " R "
   ],
   "key": {
-    "L": {
-      "item": "mainframe:optical_lens"
-    },
-    "C": {
-      "item": "mainframe:integrated_circuit"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "mainframe:power_cable"
     },
     "R": {
       "item": "minecraft:redstone"
     }
   },
   "result": {
-    "id": "mainframe:biological_scanner",
+    "id": "mainframe:power_interface",
     "count": 1
   }
 }

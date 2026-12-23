@@ -12,10 +12,11 @@ import net.sprocketgames.mainframe.terminal.StationScreenBase.Paint;
 
 final class DesktopStartMenu {
     enum Folder {
-        CONTROL(App.PROGRAMS,App.DEVICES),
-        MONITORING(App.MONITOR,App.DISPLAYS,App.ANALYTICS),
-        INDUSTRY(App.MINING,App.MANUFACTURING,App.CATALOGUE,App.BIOLOGY,App.SIMULATION),
-        SYSTEM(App.HARDWARE,App.PROCESSES,App.SETTINGS);
+        INDUSTRY(App.MANUFACTURING,App.ORDERS,App.MINING,App.CATALOGUE),
+        AUTOMATION(App.DEVICES,App.PROGRAMS),
+        MONITORING(App.MONITOR,App.ANALYTICS,App.DISPLAYS),
+        APPLICATIONS(App.CARTOGRAPHY),
+        SYSTEM(App.HARDWARE_ACCESS,App.HARDWARE,App.PROCESSES,App.SETTINGS);
 
         final List<App> apps;
         Folder(App... apps){this.apps=List.of(apps);}
@@ -26,6 +27,7 @@ final class DesktopStartMenu {
     private record Panel(int x,int y,int w,int h,List<Entry> rows){
         boolean contains(double px,double py){return px>=x && px<x+w && py>=y && py<y+h;}
     }
+    final DesktopShortcuts shortcuts=new DesktopShortcuts();
     private Panel root,child;
     private Folder folder,pending;
     private boolean hoverPending,leftward;
@@ -44,17 +46,17 @@ final class DesktopStartMenu {
         if(right+childWidth<=screenWidth-1)return right;
         return Math.max(1,parentX-childWidth-GAP);
     }
-    void layout(int anchorX,int width,int bottom,Font font,App restricted,Function<App,String> name,
+    void layout(int anchorX,int width,int bottom,Font font,App restricted,boolean hardwareAccess,Function<App,String> name,
                 Consumer<Button> register,Consumer<Folder> choose,Consumer<App> launch){
         this.bottom=bottom;
         var folders=Folder.values();
-        int rootWidth=restricted==null?108:Math.max(90,font.width(name.apply(restricted))+26);
+        int rootWidth=restricted==null?108:Math.max(90,font.width(name.apply(restricted))+46);
         int longest=0;
         if(restricted==null)for(var group:folders){
             rootWidth=Math.max(rootWidth,font.width(group.label())+35);
             for(var app:group.apps)longest=Math.max(longest,font.width(name.apply(app)));
         }
-        int childWidth=Math.max(106,longest+30);
+        int childWidth=Math.max(106,longest+46);
         // Leave room for both panes even at very large GUI scales.
         if(restricted==null && rootWidth+childWidth+GAP+3>width){
             rootWidth=Math.min(rootWidth,Math.max(1,(width-GAP-3)/2));
@@ -81,11 +83,12 @@ final class DesktopStartMenu {
         add(root,y,name.apply(direct),null,direct,()->launch.accept(direct),font,register);
         child=null;
         if(restricted!=null || folder==null)return;
-        int height=folder.apps.size()*ROW+2*PAD;
+        var apps=hardwareAccess?folder.apps:folder.apps.stream().filter(app->app!=App.HARDWARE_ACCESS).toList();
+        int height=apps.size()*ROW+2*PAD;
         int top=Math.clamp(root.y+folder.ordinal()*ROW,0,Math.max(0,bottom-height));
         child=new Panel(x,top,childWidth,height,new ArrayList<>());
         y=top+PAD;
-        for(var app:folder.apps){
+        for(var app:apps){
             add(child,y,name.apply(app),null,app,()->launch.accept(app),font,register);
             y+=ROW;
         }
@@ -93,7 +96,7 @@ final class DesktopStartMenu {
     private static void add(Panel panel,int y,String title,Folder group,App app,Runnable action,Font font,Consumer<Button> register){
         var b=Button.builder(Component.literal(title),unused->action.run())
                 .bounds(panel.x+PAD,y,panel.w-2*PAD,ROW-1).build();
-        int room=Math.max(1,b.getWidth()-(group==null?20:30));
+        int room=Math.max(1,b.getWidth()-(group==null?38:30));
         String text=font.width(title)<=room?title:font.plainSubstrByWidth(title,Math.max(0,room-font.width("…")))+"…";
         panel.rows.add(new Entry(b,text,group,app,action));register.accept(b);
     }
@@ -120,13 +123,28 @@ final class DesktopStartMenu {
         if(!hoverPending || now<hoverAt)return false;
         select(pending,now);return true;
     }
+    private static boolean heart(Entry row,double x){
+        return row.app!=null && x>=row.button.getX()+row.button.getWidth()-17;
+    }
+    String heartTip(double x,double y,long now,double fraction){
+        if(root==null || fraction<=0)return null;
+        double py=y-lift(fraction);
+        boolean sub=child!=null && child.contains(x-slide(now),py);
+        double px=sub?x-slide(now):x;
+        var row=hit(sub?child:root,px,py);
+        if(row==null || !heart(row,px))return null;
+        return Component.translatable(shortcuts.contains(row.app)?"mainframe.station.menu.remove":"mainframe.station.menu.add").getString();
+    }
     boolean click(double x,double y,int button,long now,double fraction,boolean active){
         if(root==null || y>=bottom)return false;
         double py=y-lift(fraction);
         boolean sub=child!=null && child.contains(x-slide(now),py);
         if(!sub && !root.contains(x,py))return false;
         Entry row=sub?hit(child,x-slide(now),py):hit(root,x,py);
-        if(active && button==0 && row!=null)row.action.run();
+        if(active && button==0 && row!=null){
+            if(heart(row,sub?x-slide(now):x))shortcuts.toggle(row.app);
+            else row.action.run();
+        }
         return true;
     }
     void paint(Paint p,int mx,int my,DesktopPalette theme,long now,double fraction,boolean active){
@@ -150,7 +168,12 @@ final class DesktopStartMenu {
             if(entry.folder!=null){
                 p.sprite("folder",bx+4,by+3,12,12);
                 p.text(leftward?"‹":"›",bx+b.getWidth()-10,by+4,DesktopPalette.TEXT);
-            }else p.icon(entry.app,bx+4,by+3,12);
+            }else{
+                p.icon(entry.app,bx+4,by+3,12);
+                int hx=bx+b.getWidth()-17;
+                if(hover && heart(entry,mx-dx))p.rect(hx,by,17,b.getHeight(),0x33ffffff);
+                p.sprite(shortcuts.contains(entry.app)?"heart_full":"heart",hx+4,by+4,9,8);
+            }
             p.text(entry.text,bx+20,by+4,DesktopPalette.TEXT);
             if(entry.app==App.HELP && panel.rows.size()>1)p.rect(bx,by-3,b.getWidth(),1,0xff526568);
         }

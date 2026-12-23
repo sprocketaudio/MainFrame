@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "P P",
+    "BIB",
+    "HCH"
+  ],
+  "key": {
+    "P": "mainframe:conductive_plate",
+    "B": "mainframe:battery_cell",
+    "I": "mainframe:integrated_circuit",
+    "H": "mainframe:hardware_casing",
+    "C": "mainframe:hardware_connector"
+  },
+  "result": {
+    "id": "mainframe:device_dock",
+    "count": 1
+  }
+}

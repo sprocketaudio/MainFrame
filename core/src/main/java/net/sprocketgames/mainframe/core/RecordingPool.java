@@ -14,7 +14,7 @@ public final class RecordingPool implements RecordingStore {
         this.platters=List.copyOf(platters);
         this.schedule=schedule;
     }
-    public int capacity(){return Math.multiplyExact(platters.size(),PER_PLATTER);}
+    public int capacity(){return platters.stream().mapToInt(HistoryLog::recordingCapacity).sum();}
     public int count(){return platters.stream().mapToInt(HistoryLog::count).sum();}
     public Map<Channel,Integer> schedules(){return schedule.schedules();}
     public int interval(Channel c){return schedule.interval(c);}
@@ -196,14 +196,14 @@ public final class RecordingPool implements RecordingStore {
     private HistoryLog destination(){
         HistoryLog oldest=platters.getFirst();
         for(var platter:platters){
-            if(platter.count()<PER_PLATTER)return platter;
+            if(platter.count()<platter.recordingCapacity())return platter;
             if(platter.oldestTick()<oldest.oldestTick())oldest=platter;
         }
         oldest.discardOldest();
         return oldest;
     }
     void restore(Channel channel,Point point){
-        if(platters.stream().allMatch(p->p.count()>=PER_PLATTER && p.oldestTick()>=point.tick()))return;
+        if(platters.stream().allMatch(p->p.count()>=p.recordingCapacity() && p.oldestTick()>=point.tick()))return;
         destination().restorePoint(channel,point);
     }
     private record Cursor(Point point,Iterator<Point> rest,int index){}

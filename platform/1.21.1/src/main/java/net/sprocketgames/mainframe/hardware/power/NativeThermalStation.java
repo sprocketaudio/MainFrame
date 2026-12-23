@@ -62,10 +62,11 @@ final class NativeThermalStation extends ThermalStationNode implements IEnergySt
                 (node,side)->node.kind()==ThermalStationBlock.Kind.OUTPUT && node.socket()==side?node:null);
     }
 
-    @Override int push(ServerLevel world,BlockPos pos,Direction side){
+    @Override int push(ServerLevel world,BlockPos pos,Direction side,boolean wired){
         int offer=available();
         if(offer==0)return 0;
-        var target=world.getCapability(Capabilities.EnergyStorage.BLOCK,pos,side);
+        var target=wired?net.sprocketgames.mainframe.hardware.wiring.NativePowerInterface.wiredTarget(world,pos,side)
+                :world.getCapability(Capabilities.EnergyStorage.BLOCK,pos,side);
         var source=source();
         if(target==null || source==null || !target.canReceive())return 0;
         spend(source,offer);

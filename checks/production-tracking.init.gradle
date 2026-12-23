@@ -9,6 +9,13 @@ allprojects {
                 destinationDirectory.set(output)
                 dependsOn tasks.named('classes')
             }
+            tasks.register('checkProductionProgress', JavaExec) {
+                dependsOn compileCheck
+                enableAssertions = true
+                javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(java.toolchain.languageVersion) })
+                classpath = files(output) + sourceSets.main.runtimeClasspath
+                mainClass = 'net.sprocketgames.mainframe.terminal.ProductionProgressCheck'
+            }
             tasks.register('checkProductionTracking', JavaExec) {
                 dependsOn compileCheck
                 enableAssertions = true

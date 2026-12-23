@@ -107,7 +107,14 @@ public class GraphicsNode extends BlockEntity {
         dirtyHeat=false;
         if (thermalCards.add(this)) snowCards = null;
     }
-    private void step(long tick){
+    public static GraphicsNode integrated(ServerLevel world,BlockPos pos,GraphicsCard shape){
+        var node=new GraphicsNode(pos,DisplayRegistration.GRAPHICS.get().defaultBlockState());
+        node.setLevel(world);
+        node.card=shape;
+        node.thermal=new CpuThermals(shape.layout(),20,net.sprocketgames.mainframe.runtime.NetworkConfig.thermals());
+        return node;
+    }
+    public void step(long tick){
         if(budgetTick==tick)return;
         previousWork=used;
         previousReserved=reserved;
@@ -226,7 +233,9 @@ public class GraphicsNode extends BlockEntity {
         return thermal;
     }
     public static GraphicsNode at(ServerLevel level,Pos p){
-        return LoadedWorld.blockEntity(level,block(p)) instanceof GraphicsNode n?n:null;
+        var host=LoadedWorld.blockEntity(level,block(p));
+        if(host instanceof CpuEntity cpu && cpu.advanced()!=null)return cpu.advanced().graphics();
+        return host instanceof GraphicsNode n?n:null;
     }
     public static void changed(ServerLevel level,BlockPos pos,BlockState before,BlockState after){
         if(before.getBlock()==after.getBlock() && (!before.hasProperty(BlockStateProperties.FACING)

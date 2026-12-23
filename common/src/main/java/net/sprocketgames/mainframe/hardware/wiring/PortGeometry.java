@@ -77,6 +77,9 @@ public final class PortGeometry {
     static boolean installedAnchor(BlockState state, WireMap.Port port, int saved) {
         if(anchor(state,port)==saved)return true;
         if(port.power())return PowerSockets.previousInputAnchor(state,port,saved);
+        // Existing docks had one central network jack.
+        if(port.physical() && CableRoutes.id(state).equals("mainframe:device_dock") && port.face()==CableRoutes.back(state))
+            return saved==faceAnchor(new Vec3(.5,.3125,.5).add(normal(port.face()).scale(.5)));
         if(state.getBlock() instanceof BroadcastHubBlock)
             return saved>=0 && BroadcastHubBlock.previousAnchor(JackFixtureBlock.front(state),port.index())==saved;
         if(net.sprocketgames.mainframe.manufacturing.MachineAttachment.part(state)
@@ -96,7 +99,7 @@ public final class PortGeometry {
             case "mainframe:sensor","mainframe:actuator" -> saved==centredAnchor(state,port.face(),new int[]{3,1});
             case "mainframe:graphics_output" -> saved==centredAnchor(state,port.face(),null);
             case "mainframe:network_router" -> port.face().getAxis().isHorizontal() && saved==centredAnchor(state,port.face(),null);
-            case "mainframe:basic_computer" -> saved==centredAnchor(state,port.face(),null)
+            case "mainframe:advanced_computer","mainframe:basic_computer" -> saved==centredAnchor(state,port.face(),null)
                     || port.face()==state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()
                     && saved==faceAnchor(new Vec3(.5,.5,.5).add(normal(port.face()).scale(7/16d)));
             case "mainframe:terminal","mainframe:wireless_bridge" ->
@@ -144,7 +147,7 @@ public final class PortGeometry {
         return allows(state,face) && LegacySockets.allows(state,face,domain);
     }
     public static BlockState arm(BlockState state,Direction face,BlockState next) {
-        if(state.getBlock() instanceof CableFittings.Clip)return state;
+        if(state.getBlock() instanceof CableFittings.Clip || state.getBlock() instanceof PowerDistributor.Plate)return state;
         if(state.getBlock() instanceof JackFixtureBlock fixture){
             if(fixture.freestanding() && !allows(state,face))return state;
             if(fixture.domain==CableRoutes.Domain.NETWORK){

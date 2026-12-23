@@ -71,6 +71,14 @@ public final class Mainframe {
                 (height, width, properties) -> new net.minecraft.world.level.block.AmethystClusterBlock(height, (16-width)/2, properties));
         net.sprocketgames.mainframe.ElectronicsComponents.register(ITEMS);
         net.sprocketgames.mainframe.hardware.BiologicalScanner.install(bus);
+        net.sprocketgames.mainframe.wear.Visors.install(bus);
+        net.sprocketgames.mainframe.watch.WatchService.install(bus);
+        net.sprocketgames.mainframe.software.Software.install(bus);
+        net.sprocketgames.mainframe.cartography.Cartography.install(bus);
+        if(net.neoforged.fml.loading.FMLEnvironment.dist==net.neoforged.api.distmarker.Dist.CLIENT){
+            net.sprocketgames.mainframe.wear.VisorClient.install(bus);
+            net.sprocketgames.mainframe.watch.WatchClient.install(bus);
+        }
         var scanner=ITEMS.register("biological_scanner", () -> new net.sprocketgames.mainframe.hardware.BiologicalScanner(new net.minecraft.world.item.Item.Properties()) {
             @Override public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(net.minecraft.world.level.Level world,
                     net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){

@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "minecraft:sculk_sensor",
+      "count": 4
+    },
+    {
+      "item": "mainframe:graphics_processor",
+      "count": 1
+    },
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 32
+    }
+  ],
+  "result": {
+    "item": "mainframe:motion_tracking_module",
+    "count": 1
+  },
+  "work": 3200,
+  "min_mips": 32
+}

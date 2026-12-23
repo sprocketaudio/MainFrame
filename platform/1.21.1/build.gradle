@@ -12,6 +12,10 @@ sourceSets.main {
     java.srcDirs '../../core/src/main/java', '../../common/src/main/java'
     resources.srcDir '../../common/src/main/resources'
 }
+// Keep the recipes in source for 0.5 without exposing them in the crafting book or JEI.
+sourceSets.main.resources.exclude 'data/mainframe/recipe/bio_simulation_controller.json',
+        'data/mainframe/recipe/bio_synthesiser.json', 'data/mainframe/recipe/simulation_*.json',
+        'data/mainframe/recipe/synaptic_cell.json'
 if (project.hasProperty('gameTests')) {
     sourceSets.main.java.srcDir 'src/gameTest/java'
     sourceSets.main.resources.srcDir 'src/gameTest/resources'

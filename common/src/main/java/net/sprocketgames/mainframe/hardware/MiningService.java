@@ -130,7 +130,7 @@ public final class MiningService {
 
     private static ProductionView.Platter platter(CpuEntity cpu,DriveEntity disk){
         return new ProductionView.Platter(disk.identity(),disk.displayName(cpu),disk.getBlockPos().asLong(),
-                disk.assignment(),disk.usedMb(),SignaturePlatter.CAPACITY);
+                disk.assignment(),disk.partitionUsedMb(),SignaturePlatter.CAPACITY-disk.software().size());
     }
     public static int occupiedMb(CpuEntity cpu,UUID actor){
         return cpu.mounts.mounted(actor).stream().filter(DriveEntity::mining).mapToInt(DriveEntity::usedMb).sum();

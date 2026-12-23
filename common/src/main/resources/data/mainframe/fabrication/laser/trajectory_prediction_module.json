@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:optical_lens",
+      "count": 8
+    },
+    {
+      "item": "mainframe:graphics_processor",
+      "count": 1
+    },
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 16
+    }
+  ],
+  "result": {
+    "item": "mainframe:trajectory_prediction_module",
+    "count": 1
+  },
+  "work": 1600,
+  "min_mips": 40
+}

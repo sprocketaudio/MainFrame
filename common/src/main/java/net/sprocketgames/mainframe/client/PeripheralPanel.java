@@ -25,6 +25,7 @@ public final class PeripheralPanel {
     private final Consumer<PeripheralConfig.Request> send;
     private final Button close,rename,reading,monitor,poll,range,portButton,help,readingResource,clearReadingResource;
     private final EditBox name;
+    private Consumer<EditBox> focusName;
     private final PortMenuData portData=new PortMenuData();
     private final PortPanel port;
     private static final int WARNING=0xffffc774;
@@ -35,10 +36,11 @@ public final class PeripheralPanel {
     private ConsoleDropdown<Integer> dropdown;
 
     public PeripheralPanel(Font font,int screenWidth,int screenHeight,PeripheralConfig.View initial,
-                           Consumer<Button> buttons,Consumer<EditBox> fields,Consumer<PeripheralConfig.Request> send,
+                           Consumer<Button> buttons,Consumer<EditBox> fields,Consumer<EditBox> focusName,Consumer<PeripheralConfig.Request> send,
                            Runnable closeAction,Runnable helpAction,IntFunction<String> chemicalName){
         this(font,(screenWidth-Math.min(280,screenWidth-8))/2,(screenHeight-windowHeight(screenHeight,initial))/2,
                 Math.min(280,screenWidth-8),windowHeight(screenHeight,initial),initial,buttons,fields,send,closeAction,helpAction,chemicalName,true);
+        this.focusName=focusName;
     }
     private static int windowHeight(int screenHeight,PeripheralConfig.View view){
         return Math.min(screenHeight-8,view.resourceInterface()?234:view.sensor() && hasMonitor(view)?193:view.sensor()?174:139);
@@ -59,12 +61,10 @@ public final class PeripheralPanel {
         controlX=standalone?Math.min(113,width/2):113;
         close=titleButton(buttons,DesktopChrome.CLOSE_FROM_RIGHT,Component.translatable("gui.mainframe.peripheral.close"),closeAction);
         help=titleButton(buttons,DesktopChrome.HELP_FROM_RIGHT,Component.translatable("mainframe.station.help"),helpAction);
-        int renameWidth=font.width(tr("rename"))+15;
-        int nameY=standalone?(initial.resourceInterface()?39:47):42;
-        name=new EditBox(font,left+12,top+nameY+5,width-30-renameWidth,10,tr("name"));
-        name.setBordered(false);name.setMaxLength(48);
-        fields.accept(name);
-        rename=button(buttons,width-8-renameWidth,nameY,renameWidth,tr("rename"),this::rename);
+        name=new EditBox(font,left+24,top+6,width-83,10,tr("name"));
+        name.setBordered(false);name.setMaxLength(48);name.setVisible(false);
+        if(standalone)fields.accept(name);
+        rename=standalone?titleButton(buttons,52,tr("rename"),this::rename):null;
         reading=button(buttons,controlX,103,width-controlX-8,Component.empty(),()->openSelection(false));
         monitor=button(buttons,controlX,158,width-controlX-8,Component.empty(),this::openMonitor);
         poll=button(buttons,controlX,139,width-controlX-8,Component.empty(),()->openSelection(true));
@@ -110,9 +110,28 @@ public final class PeripheralPanel {
 
     private Button rangeButton(){return range;}
     private void rename(){
-        if(!rename.active)return;
-        pendingName=name.getValue();
-        request(Operation.RENAME,0,pendingName);
+        if(!name.visible){
+            name.setValue(view.name());
+            name.setVisible(true);
+            focusName.accept(name);
+            name.moveCursorTo(name.getValue().length(),false);
+            name.setHighlightPos(0);
+            rename.setMessage(tr("apply"));
+            return;
+        }
+        String value=name.getValue().strip();
+        if(!ProgramBook.validDeviceName(value))return;
+        endRename();
+        if(!value.equals(view.name())){
+            pendingName=value;
+            request(Operation.RENAME,0,value);
+        }
+    }
+
+    private void endRename(){
+        name.setVisible(false);
+        focusName.accept(null);
+        rename.setMessage(tr("rename"));
     }
 
     public void request(Operation operation,int value,String text){
@@ -160,6 +179,7 @@ public final class PeripheralPanel {
 
     public boolean click(double x,double y){
         if(port.click(x,y))return true;
+        if(standalone && dropdown==null && rename.isMouseOver(x,y)){rename();return true;}
         if(dropdown==null)return false;
         if(dropdown.contains(x,y)){dropdown.click(x,y);return true;}
         dropdown=null;
@@ -172,7 +192,8 @@ public final class PeripheralPanel {
             if(key==256){dropdown=null;return true;}
             if(dropdown.key(key))return true;
         }
-        if((key==257 || key==335) && name.isFocused() && rename.active){rename();return true;}
+        if(name.visible && key==256){endRename();return true;}
+        if((key==257 || key==335) && name.visible && name.isFocused()){rename();return true;}
         return false;
     }
 
@@ -180,15 +201,14 @@ public final class PeripheralPanel {
         paint(surface,mx,my,pressed,true);
     }
     public void paint(BasicConsole.ChromeSurface surface,int mx,int my,boolean pressed,boolean chrome){
+        String block=view.resourceInterface()?"resource_interface":view.sensor()?"sensor":"actuator";
+        var type=Component.translatable("block.mainframe."+block);
         if(chrome){
             DesktopChrome.window(surface,left,top,width,height,ScreenFrame.PANEL,ScreenFrame.TITLE,ScreenFrame.ACCENT);
-            String block=view.resourceInterface()?"resource_interface":view.sensor()?"sensor":"actuator";
             surface.item("mainframe:"+block,left+4,top+3);
-            text(surface,Component.translatable("block.mainframe."+block),24,7,width-70,ScreenFrame.TEXT,mx,my);
+            if(name.visible)ScreenFrame.windowField(surface,name,left+20,top+2,name.getWidth()+8,16);
+            else text(surface,view.name().isBlank()?type:Component.literal(view.name()),24,6,width-80,ScreenFrame.TEXT,mx,my);
         }
-        name.setVisible(true);
-        rename.visible=true;
-        rename.active=!name.getValue().equals(view.name()) && ProgramBook.validDeviceName(name.getValue());
         reading.visible=view.sensor() && view.input()>=0;
         monitor.visible=!view.nativeTarget() && view.sensor() && hasMonitor(view);
         poll.visible=!view.nativeTarget() && view.sensor() && view.poll()>0;
@@ -207,18 +227,12 @@ public final class PeripheralPanel {
         if(standalone)portButton.setY(top+(view.sensor()?64:114));
         port.update(view.resourceInterface());
         {
-            int nameY=rename.getY()-top;
-            text(surface,tr("name"),8,nameY-11,width-16,ScreenFrame.ACCENT,mx,my);
+            int nameY=standalone?(view.resourceInterface()?39:47):42;
+            text(surface,type,8,nameY+4,width-16,ScreenFrame.ACCENT,mx,my);
             if(view.sensor() || view.resourceInterface()){
                 Component warning=view.sensor() && !view.linked()?ui("unlinked"):null;
-                if(!notice.isEmpty())warning=warning==null?tr(notice):warning.copy().append(" · ").append(tr(notice));
-                if(warning!=null)rightText(surface,warning,nameY-11,width-24-font.width(tr("name")),mx,my);
-            }
-            if(standalone)ScreenFrame.windowField(surface,name,left+8,top+nameY,name.getWidth()+8,16);
-            else{
-                surface.rect(left+8,top+nameY,name.getWidth()+8,16,name.isFocused()?ScreenFrame.ACCENT:ScreenFrame.LINE);
-                surface.rect(left+9,top+nameY+1,name.getWidth()+6,14,ScreenFrame.FIELD);
-                surface.field(name);
+                if(!notice.isEmpty())warning=warning==null?tr(notice):warning.copy().append(" \u00b7 ").append(tr(notice));
+                if(warning!=null)rightText(surface,warning,nameY-11,width-16,mx,my);
             }
             var unavailable=Component.translatable("gui.mainframe.unavailable");
             var attached=view.attached().isEmpty()?unavailable:Component.translatable(view.attached());
@@ -297,12 +311,13 @@ public final class PeripheralPanel {
                 text(surface,ui("current_control",output),8,standalone?101:128,width-16,ScreenFrame.TEXT,mx,my);
             }
         }
-        if(chrome)for(var button:List.of(close,help)){
-            DesktopChrome.iconButton(surface,button==close?"close":"help_button",
+        if(chrome)for(var button:List.of(close,help,rename)){
+            DesktopChrome.iconButton(surface,button==close?"close":button==help?"help_button":name.visible?"batch_confirm":"rename",
                     button.getX(),button.getY(),button.getWidth(),button.getHeight(),
                     button.isMouseOver(mx,my)||button.isFocused(),pressed && button.isMouseOver(mx,my),0xff34474a,ScreenFrame.TITLE);
         }
-        for(var button:List.of(rename,reading,monitor,poll,range,portButton,readingResource,clearReadingResource))if(button.visible){
+        if(chrome && rename.isMouseOver(mx,my))surface.tooltip(rename.getMessage(),mx,my);
+        for(var button:List.of(reading,monitor,poll,range,portButton,readingResource,clearReadingResource))if(button.visible){
             boolean select=button==monitor || button==reading || button==poll || button==range;
             if(standalone)ScreenFrame.windowButton(surface,font,button,mx,my,null,false,select,pressed);
             else ScreenFrame.button(surface,font,button,mx,my,null,false,select,0,select?11:0);

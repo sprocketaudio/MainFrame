@@ -47,12 +47,18 @@ import net.sprocketgames.mainframe.core.HardwareSurvey.Status;
 public final class HardwareBlocks {
     private static final Map<Block, Part> PARTS = Collections.synchronizedMap(new IdentityHashMap<>());
     private static volatile Block controlBlock;
+    static volatile Block advancedBlock;
+    public static boolean advanced(Block block){return block!=null && block==advancedBlock;}
     private static volatile Block terminalBlock;
     private static volatile Block networkController;
     static volatile Block driveBlock,platterBlock;
     static Block quantumAntenna;
 
-    private static final class CommunicationsBlock extends Block {
+    private static Block array;
+    static class CommunicationsBlock extends CpuControlBlock implements MachineMenu {
+        @Override public void openMachineMenu(BlockState state,ServerLevel level,BlockPos pos,ServerPlayer player){
+            net.sprocketgames.mainframe.terminal.PairingMenu.open(level,pos,player);
+        }
         CommunicationsBlock(Properties properties){super(properties);}
     }
 
@@ -91,6 +97,9 @@ public final class HardwareBlocks {
         MiningCatalogue.install();
         BioNode.install(bus,registrar);
         NetworkHardware.register(registrar);
+        HardwareMenu.install(bus);
+        net.sprocketgames.mainframe.hardware.charge.ChargingStation.register(bus,registrar);
+        registrar.accept("advanced_computer", properties -> advancedBlock=CpuPlatform.advancedHousing(properties));
         net.sprocketgames.mainframe.hardware.wiring.PowerDistributor.register(bus,registrar);
         net.sprocketgames.mainframe.manufacturing.MachineAttachment.register(registrar);
         for(var id:java.util.List.of("compact_network_switch","network_switch","advanced_network_switch","freestanding_network_switch"))
@@ -119,7 +128,7 @@ public final class HardwareBlocks {
                     case COOLANT_PIPE -> CpuPlatform.pipe(properties);
                     case COOLANT_PORT -> new CpuParts.Port(properties);
                     case CPU_CONTROL -> controlBlock = new CpuControlBlock.Control(properties);
-                    case COMMUNICATIONS_ARRAY -> new CommunicationsBlock(properties);
+                    case COMMUNICATIONS_ARRAY -> array=CpuPlatform.arrayHousing(properties);
                     case NETWORK_CONTROLLER -> networkController = new NetworkControllerBlock(properties);
                     case DRIVE_CONTROLLER -> driveBlock = new DriveBlock(properties);
                     case DRIVE_PLATTER -> platterBlock = new DriveBlock(properties);
@@ -142,12 +151,12 @@ public final class HardwareBlocks {
     public static <T extends Block> T identify(T block, Part part) { PARTS.put(block, part); return block; }
     static Block[] entityBlocks() {
         var blocks=new java.util.ArrayList<>(NetworkHardware.entityBlocks());
-        blocks.add(controlBlock);blocks.add(terminalBlock);blocks.add(networkController);
+        blocks.add(advancedBlock);blocks.add(controlBlock);blocks.add(terminalBlock);blocks.add(networkController);blocks.add(array);
         return blocks.toArray(Block[]::new);
     }
     public static boolean isTerminal(Block block) { return block == terminalBlock; }
-    public static boolean isNetworkController(Block block) { return block == networkController; }
-    public static boolean isControl(Block block) { return block == controlBlock; }
+    public static boolean isNetworkController(Block block) { return block == networkController || advanced(block); }
+    public static boolean isControl(Block block) { return block == controlBlock || advanced(block); }
     public static boolean isSwitch(Block block) { return block instanceof net.sprocketgames.mainframe.hardware.wiring.NetworkSwitchBlock; }
 
     public static boolean mainHandClick(PlayerInteractEvent.RightClickBlock event) {
@@ -190,6 +199,7 @@ public final class HardwareBlocks {
         if(!mainHandClick(event) || !level.hasChunkAt(pos))return;
         var state=level.getBlockState(pos);var block=state.getBlock();
         var menu=block instanceof MachineMenu handler && handler.hasMachineMenu(state)?handler:null;
+        if(advanced(block))return;
         if((menu==null && !isControl(block) && !HardwareReadout.supports(part(state))) || !menuClick(event,state))return;
         if(event.getEntity() instanceof ServerPlayer actor && level instanceof ServerLevel server){
             try(var interaction=net.sprocketgames.mainframe.runtime.AccessPolicy.interaction(actor)){

@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:optical_lens",
+      "count": 4
+    },
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 8
+    },
+    {
+      "item": "minecraft:leather",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:biological_analysis_module",
+    "count": 1
+  },
+  "work": 800
+}

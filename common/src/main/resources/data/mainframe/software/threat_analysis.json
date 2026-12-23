@@ -1,0 +1,9 @@
+{
+  "id": "threat_analysis",
+  "name": "Threat Analysis",
+  "description": "Scan creatures before combat and catalogue their abilities and observed drops.",
+  "order": 6,
+  "storage": 64,
+  "ram": 64,
+  "power": 3
+}

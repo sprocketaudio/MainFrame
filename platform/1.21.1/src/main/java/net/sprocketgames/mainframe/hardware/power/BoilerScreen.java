@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware.power;
 
+import net.sprocketgames.mainframe.terminal.ItemHover;
+import net.sprocketgames.mainframe.terminal.NativeResources;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -34,6 +36,7 @@ public final class BoilerScreen extends AbstractContainerScreen<BoilerMenu> {
     }
 
     @Override protected void renderBg(GuiGraphics g,float tick,int mx,int my){
+        ItemHover.begin(this,mx,my);
         panel.draw(new BoilerPanel.Surface(){
             public void rect(int x,int y,int w,int h,int color){g.fill(x,y,x+w,y+h,color);}
             public void text(FormattedCharSequence line,int x,int y,int color){g.drawString(font,line,x,y,color,false);}
@@ -41,7 +44,7 @@ public final class BoilerScreen extends AbstractContainerScreen<BoilerMenu> {
                 var id=ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+name);
                 g.blitSprite(id,x,y,w,h);
             }
-            public void item(ItemStack icon,int x,int y){g.renderItem(icon,x,y);}
+            public void item(ItemStack icon,int x,int y){NativeResources.item(g,icon,x,y);}
         },font,title,menu,mx,my);
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}

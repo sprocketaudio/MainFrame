@@ -5,6 +5,12 @@ import java.util.*;
 
 /** One physical drive stores the bounded set of recording schedules and samples. */
 public final class HistoryLog implements RecordingStore {
+    private int capacity=RecordingPool.PER_PLATTER;
+    public int recordingCapacity(){return capacity;}
+    public void reserveSoftware(int mb){
+        if(mb<0 || mb>=RecordingPool.PER_PLATTER || mb>0 && count()>RecordingPool.PER_PLATTER-mb)throw new IllegalArgumentException();
+        capacity=RecordingPool.PER_PLATTER-mb;
+    }
     public static final int MAX_RECORDS = 65536;
     public static final int MAX_CHANNELS = 1024;
     public record Channel(UUID device, StarterRule.Input input,String resource) {

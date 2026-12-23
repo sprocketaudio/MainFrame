@@ -237,6 +237,8 @@ public final class JadeDevices implements IWailaPlugin {
             }
         }
         @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            if(net.sprocketgames.mainframe.hardware.HardwareBlocks.advanced(accessor.getBlockState().getBlock()))
+                net.sprocketgames.mainframe.client.ControlText.advancedComputer(tooltip::add);
             if(accessor.getBlockState().getBlock() instanceof GraphicsNode.Output){
                 tooltip.add(GraphicsNode.Output.description(accessor.getBlockState()));
                 return;

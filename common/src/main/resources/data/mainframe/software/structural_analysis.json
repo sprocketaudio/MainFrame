@@ -1,0 +1,9 @@
+{
+  "id": "structural_analysis",
+  "name": "Structural Analysis",
+  "description": "Find mechanisms, hidden doors and redstone through walls.",
+  "order": 3,
+  "storage": 112,
+  "ram": 144,
+  "power": 4
+}

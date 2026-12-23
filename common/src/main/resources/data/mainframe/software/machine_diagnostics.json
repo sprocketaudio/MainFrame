@@ -1,0 +1,9 @@
+{
+  "id": "machine_diagnostics",
+  "name": "Machine Diagnostics",
+  "description": "Check machine faults, trace cables and follow production orders.",
+  "order": 1,
+  "storage": 48,
+  "ram": 64,
+  "power": 2
+}

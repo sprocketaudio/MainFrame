@@ -2,6 +2,7 @@ package net.sprocketgames.mainframe.platform;
 
 import net.sprocketgames.mainframe.hardware.ModelShapes;
 import net.minecraft.core.Direction;
+import net.sprocketgames.mainframe.hardware.ComputerDisplay;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,8 +17,14 @@ final class BasicComputerBlock extends DeviceBlock {
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(BlockStateProperties.HORIZONTAL_FACING);
+        builder.add(BlockStateProperties.HORIZONTAL_FACING,ComputerDisplay.ACTIVITY);
         net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.values().forEach(p->builder.add(p));
+    }
+
+    @Override public <T extends net.minecraft.world.level.block.entity.BlockEntity>
+    net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(net.minecraft.world.level.Level world,
+            BlockState state,net.minecraft.world.level.block.entity.BlockEntityType<T> type){
+        return world instanceof net.minecraft.server.level.ServerLevel?ComputerDisplay::sample:null;
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {

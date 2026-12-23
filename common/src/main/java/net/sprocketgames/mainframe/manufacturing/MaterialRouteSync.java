@@ -48,7 +48,7 @@ public final class MaterialRouteSync {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> {sent.clear();ProductionCatalogue.reset();});
     }
 
-    static void resend(ServerPlayer player){
+    public static void resend(ServerPlayer player){
         sent.remove(player.getUUID());
         ProductionCatalogue.forget(player.getUUID());
         send(player);

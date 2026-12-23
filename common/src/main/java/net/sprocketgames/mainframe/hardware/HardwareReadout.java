@@ -293,6 +293,7 @@ public final class HardwareReadout {
                 if(data.length==5 && data[2]<0)line.accept(detail("mainframe.diagnostics.network_devices",data[4]));
             }
             case 4 -> {
+                line.accept(Component.translatable("mainframe.pairing.hint"));
                 line.accept(detail("mainframe.diagnostics.range",data[2]));
                 line.accept(crossDimensional(data[3]!=0));
             }

@@ -3,6 +3,6 @@
   "package": "net.sprocketgames.mainframe.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["PhysicalChunkMixin", "InventoryDiscoveryMixin"],
-  "client": ["TextureAtlasAnimationMixin"],
+  "client": ["TextureAtlasAnimationMixin", "WatchPoseMixin", "WatchHeldMixin", "WatchItemPoseMixin"],
   "injectors": { "defaultRequire": 1 }
 }

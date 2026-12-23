@@ -28,10 +28,6 @@ public abstract class GuideJei implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         steamInfo(registration,registration.getJeiHelpers().getPlatformFluidHelper());
-        registration.addItemStackInfo(ProductionCatalogue.stack("mainframe:simulation_network_port",1),
-                Component.translatable("mainframe.board.rules_bio_chamber"));
-        registration.addItemStackInfo(ProductionCatalogue.stack("mainframe:bio_simulation_controller",1),
-                Component.translatable("mainframe.board.rules_bio_chamber"),Component.translatable("mainframe.board.example_bio_chamber"));
         for(var port:List.of("combustion_water_feed","combustion_fluid_input","combustion_fluid_output","reservoir_input"))
             registration.addItemStackInfo(ProductionCatalogue.stack("mainframe:"+port,1),
                     Component.translatable("mainframe.tooltip.purpose."+port));

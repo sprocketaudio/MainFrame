@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PCP"
+  ],
+  "key": {
+    "P": "mainframe:compact_power_socket",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "mainframe:power_socket",
+    "count": 1
+  }
+}

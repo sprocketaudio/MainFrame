@@ -212,10 +212,18 @@ public final class DesktopTable<T> {
     void paint(StationScreenBase.Paint p,int x,int y,int first,int pan,int accent){
         paint(p,x,y,first,pan,accent,null,1);
     }
-    public void paint(Surface p,int x,int y,int first,int pan,int accent,Object selected,int statusColumn){
-        p.clip(x,y,width,HEADER+visibleRows*rowHeight);
+    static void paintHeader(Surface p,int x,int y,int width,int accent){
         p.rect(x,y,width,HEADER,DesktopPalette.CONTROL);
         p.rect(x,y+HEADER-1,width,1,accent);
+    }
+    static void paintRow(Surface p,int x,int y,int width,int height,boolean filled,boolean selected,int accent){
+        if(filled || selected)p.rect(x,y,width,height,selected?DesktopPalette.CONTROL:0xff2a3c40);
+        if(selected)p.rect(x,y,2,height,accent);
+        p.rect(x,y+height-1,width,1,0xff3b4a4d);
+    }
+    public void paint(Surface p,int x,int y,int first,int pan,int accent,Object selected,int statusColumn){
+        p.clip(x,y,width,HEADER+visibleRows*rowHeight);
+        paintHeader(p,x,y,width,accent);
         draw(p,x-pan,y+4,lines.getFirst(),DesktopPalette.TEXT,DesktopPalette.TEXT,-1,-1);
         long now=System.nanoTime();
         for(int i=0;i<visibleRows && first+i<rowCount;i++){
@@ -224,10 +232,7 @@ public final class DesktopTable<T> {
             int local=first+i-rowStart;
             if(local<0 || local>=rows.size())continue;
             var row=rows.get(local);
-            if(row.indent<=10 || row.icon!=null)p.rect(x,ry,width,rowHeight,0xff2a3c40);
-            if(selected!=null && selected.equals(row.target))p.rect(x,ry,width,rowHeight,DesktopPalette.CONTROL);
-            if(selected!=null && selected.equals(row.target))p.rect(x,ry,2,rowHeight,accent);
-            p.rect(x,ry+rowHeight-1,width,1,0xff3b4a4d);
+            paintRow(p,x,ry,width,rowHeight,row.indent<=10 || row.icon!=null,selected!=null && selected.equals(row.target),accent);
             if(row.icon!=null && p instanceof StationScreenBase.Paint desktop){
                 if(row.signature)desktop.signature(row.icon,x-pan+4,ry+center+1,12);
                 else{

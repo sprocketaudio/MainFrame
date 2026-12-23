@@ -17,10 +17,11 @@ final class NativeGenerator extends GeneratorNode implements IEnergyStorage {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,PowerRegistration.GENERATORS.get(),
                 (node,face)->face==node.front().getOpposite()?node:null);
     }
-    @Override int push(ServerLevel world,BlockPos pos,Direction face){
+    @Override int push(ServerLevel world,BlockPos pos,Direction face,boolean wired){
         int offer=available();
         if(offer==0)return 0;
-        var target=world.getCapability(Capabilities.EnergyStorage.BLOCK,pos,face);
+        var target=wired?net.sprocketgames.mainframe.hardware.wiring.NativePowerInterface.wiredTarget(world,pos,face)
+                :world.getCapability(Capabilities.EnergyStorage.BLOCK,pos,face);
         if(target==null || !target.canReceive())return 0;
         spend(offer);
         int accepted=0;

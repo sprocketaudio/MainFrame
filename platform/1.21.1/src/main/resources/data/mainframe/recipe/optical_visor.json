@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PCL",
+    "BIS"
+  ],
+  "key": {
+    "P": {
+      "item": "mainframe:conductive_plate"
+    },
+    "C": {
+      "item": "mainframe:integrated_circuit"
+    },
+    "L": {
+      "item": "mainframe:optical_lens"
+    },
+    "B": {
+      "item": "mainframe:battery_cell"
+    },
+    "I": {
+      "item": "mainframe:circuit_trace"
+    },
+    "S": {
+      "item": "mainframe:silverspar"
+    }
+  },
+  "result": {
+    "id": "mainframe:optical_visor",
+    "count": 1
+  }
+}

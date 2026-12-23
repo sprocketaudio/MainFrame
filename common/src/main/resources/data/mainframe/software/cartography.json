@@ -1,0 +1,9 @@
+{
+  "id": "cartography",
+  "name": "3D Cartography",
+  "description": "Map terrain and caves, plan routes and share maps with teammates.",
+  "order": 4,
+  "storage": 96,
+  "ram": 80,
+  "power": 4
+}

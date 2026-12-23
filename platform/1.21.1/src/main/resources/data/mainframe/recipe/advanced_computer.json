@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "HLH",
+    "ICI",
+    "TMT"
+  ],
+  "key": {
+    "H": {
+      "item": "mainframe:hardware_casing"
+    },
+    "L": {
+      "item": "mainframe:optical_lens"
+    },
+    "C": {
+      "item": "mainframe:basic_computer"
+    },
+    "M": {
+      "item": "mainframe:motherboard_tile"
+    },
+    "I": {
+      "item": "mainframe:integrated_circuit"
+    },
+    "T": {
+      "item": "mainframe:circuit_trace"
+    }
+  },
+  "result": {
+    "id": "mainframe:advanced_computer",
+    "count": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:resonance_controller",
+      "count": 1
+    },
+    {
+      "item": "mainframe:graphics_processor",
+      "count": 1
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 32
+    }
+  ],
+  "result": {
+    "item": "mainframe:geological_survey_module",
+    "count": 1
+  },
+  "work": 1600,
+  "min_mips": 16
+}

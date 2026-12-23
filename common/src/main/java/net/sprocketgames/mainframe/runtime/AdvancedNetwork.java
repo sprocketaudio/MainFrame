@@ -82,6 +82,43 @@ public final class AdvancedNetwork {
     private final Map<UUID,Terminal> simulationPorts=new LinkedHashMap<>();
     private List<UUID> simulationIds=List.of();
 
+    public static AdvancedNetwork softwareHost(CpuEntity bay,UUID actor){
+        if(!(bay.getLevel() instanceof ServerLevel world))return null;
+        var hosts=productionHosts.get(new Terminal(world,bay.getBlockPos()));
+        if(hosts==null || hosts.size()!=1)return null;
+        var host=hosts.iterator().next();
+        if(!host.valid() || !host.permits(actor) || host.cpu==null
+                || !net.sprocketgames.mainframe.hardware.MiningService.allowed(host.cpu,actor)
+                || !PowerSystem.canRun(host.level,host.cpu.getBlockPos()))return null;
+        return host;
+    }
+
+    public List<CpuEntity> softwarePeripherals(UUID actor){return peripherals(actor,false);}
+    public CpuEntity recallPad(UUID id,UUID actor){
+        if(!simulationPorts.containsKey(id))return null;
+        return recallPads(actor).stream().filter(pad->pad.deviceId().equals(id)).findFirst().orElse(null);
+    }
+    public List<CpuEntity> recallPads(UUID actor){return peripherals(actor,true);}
+    private List<CpuEntity> peripherals(UUID actor,boolean pads){
+        if(cpu==null || !valid() || !permits(actor) || simulationPorts.isEmpty())return List.of();
+        List<CpuEntity> result=new ArrayList<>();
+        simulationPorts.forEach((id,port)->{
+            var hosts=productionHosts.get(port);
+            if(hosts==null || hosts.size()!=1 || !(LoadedWorld.blockEntity(port.level,port.pos) instanceof CpuEntity endpoint)
+                    || !endpoint.deviceId().equals(id) || !softwarePeripheral(endpoint)
+                    || pads!=(endpoint.getBlockState().getBlock() instanceof net.sprocketgames.mainframe.hardware.RecallPad)
+                    || !AccessPolicy.canUse(endpoint.ownerId(),actor) || !AccessPolicy.allowed(port.level,port.pos,actor))return;
+            try(var automatic=AccessPolicy.automation()){
+                if(AccessPolicy.teammate(endpoint.ownerId(),owner()) && AccessPolicy.automationAllowed(port.level,port.pos,owner()))result.add(endpoint);
+            }
+        });
+        return result;
+    }
+    private static boolean softwarePeripheral(CpuEntity port){
+        return port.getBlockState().getBlock() instanceof net.sprocketgames.mainframe.hardware.RecallPad
+                || net.sprocketgames.mainframe.software.Dock.isDock(port.getBlockState())
+                || net.sprocketgames.mainframe.software.SoftwareBay.isBay(port.getBlockState());
+    }
     List<UUID> simulationIds(){return simulationIds;}
     BioNode chamber(UUID id,UUID actor){
         var port=simulationPorts.get(id);
@@ -93,6 +130,7 @@ public final class AdvancedNetwork {
         if(cpu==null || hosts==null || hosts.size()!=1
                 || !(LoadedWorld.blockEntity(port.level,port.pos) instanceof CpuEntity endpoint)
                 || !endpoint.deviceId().equals(id) || !AccessPolicy.allowed(port.level,port.pos,actor))return null;
+        if(softwarePeripheral(endpoint))return null;
         BioNode node;
         try(var automatic=AccessPolicy.automation()){
             if(!AccessPolicy.teammate(endpoint.ownerId(),owner()) || !AccessPolicy.automationAllowed(port.level,port.pos,owner()))return null;
@@ -549,20 +587,29 @@ public final class AdvancedNetwork {
         return display != null && display.find(level,pos,actor) == cpu;
     }
     public static AdvancedNetwork remote(CpuEntity cpu, net.minecraft.server.level.ServerPlayer player) {
-        var network=forViewer(cpu,player.getUUID());
-        if (network==null || cpu.formation().graphicsControllers().isEmpty()
-                || !PowerSystem.canRun(network.level,cpu.getBlockPos())) return null;
+        var network=forCpu(cpu);
+        return network!=null && !cpu.formation().graphicsControllers().isEmpty()
+                && network.wirelessSignal(player)==Signal.CONNECTED ? network : null;
+    }
+    public enum Signal { CONNECTED, OFFLINE, DENIED, OUT_OF_RANGE }
+    /** The wireless link is independent of the graphics needed to serve a desktop. */
+    public Signal wirelessSignal(net.minecraft.server.level.ServerPlayer player) {
+        var actor=player.getUUID();
+        if(cpu==null || cpu.formation()==null)return Signal.OFFLINE;
+        if(!canView(actor))return Signal.DENIED;
+        if(!PowerSystem.canRun(level,cpu.getBlockPos()))return Signal.OFFLINE;
+        boolean denied=false;
         for (var entry:cpu.formation().communications().entrySet()) {
             var p=entry.getKey(); BlockPos array=new BlockPos(p.x(),p.y(),p.z());
-            if (!AccessPolicy.allowed(network.level,array,player.getUUID())) continue;
-            if (player.level()!=network.level) {
-                if(cpu.formation().quantumCommunications()) return network;
+            if (!AccessPolicy.allowed(level,array,actor)) {denied=true;continue;}
+            if (player.level()!=level) {
+                if(cpu.formation().quantumCommunications()) return Signal.CONNECTED;
             } else {
                 long range=tabletRange(entry.getValue());
-                if(player.distanceToSqr(array.getCenter())<=(double)range*range) return network;
+                if(range>0 && player.distanceToSqr(array.getCenter())<=(double)range*range) return Signal.CONNECTED;
             }
         }
-        return null;
+        return denied?Signal.DENIED:Signal.OUT_OF_RANGE;
     }
     private static void tick(ServerTickEvent.Post event) {
         if (!event.getServer().isRunning()) return;
@@ -598,6 +645,7 @@ public final class AdvancedNetwork {
             network.scheduler.visit(now);
             net.sprocketgames.mainframe.hardware.MiningService.collect(network,now);
             if((now&1)==0)net.sprocketgames.mainframe.hardware.BioNode.process(network,now);
+            net.sprocketgames.mainframe.manufacturing.Orders.tick(network,now);
             network.runManufacturing();
             if((now&1)!=0)net.sprocketgames.mainframe.hardware.BioNode.process(network,now);
             network.gpu.dispatch(network,now);
@@ -607,6 +655,15 @@ public final class AdvancedNetwork {
             var network = DUE.removeFirst();
             if (network.removed() || network.cpu.formation() == null) network.clear();
             else network.discover(network.time());
+        }
+    }
+    private void releaseOrders(Map<UUID,Terminal> before,Map<UUID,Terminal> after){
+        if(cpu==null)return;
+        for(var entry:before.entrySet()){
+            var endpoint=entry.getValue();
+            if(endpoint.equals(after.get(entry.getKey())))continue;
+            if(LoadedWorld.blockEntity(endpoint.level,endpoint.pos) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity machine)
+                machine.orders.disconnected(cpu.computerId());
         }
     }
     private void unindex() {
@@ -629,6 +686,7 @@ public final class AdvancedNetwork {
         survey = null;
         REBUILDS.remove(this);
         DUE.remove(this);
+        releaseOrders(producers,Map.of());
         unindex();
         productionTasks=new ProductionTask[0];
         RoutedControl.withdraw(this,true);
@@ -676,6 +734,12 @@ public final class AdvancedNetwork {
                 || scan.bridges.stream().anyMatch(b -> RadioLinks.partner(b.source.world,b.source.pos,b.source.device,b.peer,owner()) == null))) {
             fail(WiredNetwork.Status.INCOMPLETE); return;
         }
+        // A periodic survey should not interrupt work on unchanged machines.
+        Map<UUID,Terminal> previous=cpu==null?Map.of():Map.copyOf(producers);
+        indexSurvey(scan);
+        releaseOrders(previous,producers);
+    }
+    private void indexSurvey(Survey scan){
         unindex(); sensors.clear(); actuators.clear(); terminals.clear(); routes.clear();worlds.clear();routers.clear();bridges.clear();
         routes.addAll(scan.segments);
         bridges.addAll(scan.bridges);
@@ -711,7 +775,11 @@ public final class AdvancedNetwork {
         for (var devices : List.of(sensors,actuators,terminals)) devices.keySet().removeIf(id -> !hubs.contains(id) && book.address(id) == 0);
         producers.keySet().removeIf(id->book.address(id)==0);
         simulationPorts.keySet().removeIf(id->book.address(id)==0);
-        simulationIds=List.copyOf(simulationPorts.keySet());
+        simulationIds=simulationPorts.entrySet().stream().filter(e->{
+            var at=e.getValue();
+            return LoadedWorld.blockEntity(at.level,at.pos) instanceof CpuEntity port
+                    && !softwarePeripheral(port);
+        }).map(Map.Entry::getKey).toList();
         productionDevices=List.copyOf(producers.keySet());
         rebuildProduction();
         scheduler.retain(Service.MANUFACTURING,producers.keySet());
@@ -778,6 +846,9 @@ public final class AdvancedNetwork {
         scheduler.complete(job);
         return true;
     }
+    public boolean orderAccess(UUID actor){
+        return cpu!=null && online() && AccessPolicy.allowed(level,cpu.getBlockPos(),actor) && permits(actor);
+    }
     boolean permits(UUID actor) {
         if(!AccessPolicy.canUse(owner(),actor))return false;
         return owner().equals(actor) || (cpu==null ? AccessPolicy.allowed(level,hostBlock.getBlockPos(),actor) : CpuLifecycle.structureAllowed(cpu,actor))
@@ -808,6 +879,8 @@ public final class AdvancedNetwork {
     }
     public static AdvancedNetwork atTerminal(ServerLevel level, BlockPos pos, UUID actor) {
         if (!mayUseTerminal(level,pos,actor)) return null;
+        if(LoadedWorld.blockEntity(level,pos) instanceof CpuEntity integrated && integrated.advanced()!=null)
+            return forViewer(integrated,actor);
         CpuEntity gpu = display == null ? null : display.find(level,pos,actor);
         if (gpu == null) return null;
         return forViewer(gpu,actor);
@@ -841,8 +914,10 @@ public final class AdvancedNetwork {
     }
     public static AdvancedNetwork forViewer(CpuEntity cpu,UUID actor) {
         var network=forCpu(cpu);
-        return network!=null && AccessPolicy.allowed(network.level,cpu.getBlockPos(),actor) && network.permits(actor)
-                ? network : null;
+        return network!=null && network.canView(actor) ? network : null;
+    }
+    private boolean canView(UUID actor) {
+        return AccessPolicy.allowed(level,cpu.getBlockPos(),actor) && permits(actor);
     }
     public record ControllerReading(WiredNetwork.Status status,int localDevices,int used,int capacity,int waiting) {}
 
@@ -969,6 +1044,9 @@ public final class AdvancedNetwork {
     }
     public List<Entry> devices(UUID actor){
         var entries=new ArrayList<Entry>();appendDevices(entries,actor,false,true);
+        for(var pad:recallPads(actor))entries.add(new Entry(pad.deviceId(),"recall_pad",pad.getBlockPos(),
+                net.sprocketgames.mainframe.terminal.StationPlatform.dimension((ServerLevel)pad.getLevel()),
+                controller.addressBook().address(pad.deviceId()),false));
         for(var neighbour:neighbours(actor))neighbour.appendDevices(entries,actor,true,cpu!=null && neighbour.cpu!=null);
         return entries;
     }
@@ -1012,6 +1090,16 @@ public final class AdvancedNetwork {
 
     private long lastManufacturingTick=Long.MIN_VALUE;
     public List<UUID> machineIds(){return productionDevices;}
+
+    /** Local diagnostic range uses the same eight blocks as an open terminal. */
+    public boolean nearManufacturingMachine(net.minecraft.server.level.ServerPlayer player){
+        for(var entry:producers.entrySet()){
+            Terminal endpoint=entry.getValue();
+            if(endpoint.level==player.level() && player.distanceToSqr(endpoint.pos.getCenter())<=64
+                    && machine(entry.getKey(),player.getUUID())!=null)return true;
+        }
+        return false;
+    }
 
     public int manufacturingCapacity(){return online()?hostCpuCapacity():0;}
     private int hostCpuCapacity(){return cpu==null?net.sprocketgames.mainframe.core.StarterPower.MANUFACTURING_MIPS:Math.max(0,PowerSystem.status(cpu).workLimit());}
@@ -1092,6 +1180,7 @@ public final class AdvancedNetwork {
                 scheduler.forget(task.job);
                 continue;
             }
+            if(cpu!=null && machine.orders.bound())cpu.orders.checkHost(cpu,machine);
             task.synthesis=machine.synthesisMachine();
             if(remaining<=0 && !task.synthesis && task.ready){
                 machine.serviceInventory(hostName);

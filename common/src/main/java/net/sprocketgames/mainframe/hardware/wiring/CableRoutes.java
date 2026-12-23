@@ -133,7 +133,7 @@ public final class CableRoutes {
         return switch(id){
             case "mainframe:display_bus","mainframe:compact_display_bus","mainframe:standard_display_bus",
                     "mainframe:advanced_display_bus","mainframe:network_switch","mainframe:compact_network_switch",
-                    "mainframe:advanced_network_switch" -> true;
+                    "mainframe:advanced_network_switch","mainframe:compact_power_socket","mainframe:power_socket" -> true;
             default -> false;
         };
     }
@@ -146,7 +146,7 @@ public final class CableRoutes {
                 || name.equals("mainframe:graphics_output") || name.equals("mainframe:display_panel");
         return machine(s) || HardwareBlocks.isSwitch(s.getBlock())
                 || HardwareBlocks.isNetworkController(s.getBlock()) || net.sprocketgames.mainframe.hardware.NetworkHardware.kind(s.getBlock())!=WiredNetwork.Node.EMPTY || switch(name) {
-                    case "mainframe:basic_computer","mainframe:sensor","mainframe:actuator" -> true;
+                    case "mainframe:advanced_computer","mainframe:basic_computer","mainframe:sensor","mainframe:actuator" -> true;
                     default -> false;
                 };
     }
@@ -195,12 +195,12 @@ public final class CableRoutes {
         return new WireMap.Port(pos,opposite);
     }
     static boolean independentStarters(String source,String target){
-        return source.equals("mainframe:basic_computer") && target.equals("mainframe:basic_computer");
+        return (source.equals("mainframe:basic_computer") || source.equals("mainframe:advanced_computer")) && (target.equals("mainframe:basic_computer") || target.equals("mainframe:advanced_computer"));
     }
     private static boolean directContact(BlockState state,Direction face) {
         // The starter's built-in contacts also serve adjoining machines without a cable run.
         String host=id(state);
-        return host.equals("mainframe:basic_computer")
+        return (host.equals("mainframe:basic_computer") || host.equals("mainframe:advanced_computer"))
                 || host.equals("mainframe:network_router") && face.getAxis().isHorizontal()
                 || PortGeometry.flush(state,face);
     }
@@ -209,6 +209,7 @@ public final class CableRoutes {
         return LoadedWorld.loaded(level,rear)?rigidNetwork(level.getBlockState(rear)):state.getValue(NetworkSwitchBlock.REAR_RIGID);
     }
     static boolean fixtureWired(ServerLevel level,BlockPos pos,BlockState state){
+        if(state.getBlock() instanceof PowerDistributor.Plate)return false;
         if(state.getBlock() instanceof DisplayJunctionBlock){
             for(var face:Direction.values()){
                 if(face==JackFixtureBlock.front(state))continue;

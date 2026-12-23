@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware.display;
 
+import net.sprocketgames.mainframe.terminal.ItemHover;
+import net.sprocketgames.mainframe.terminal.NativeResources;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.components.Button;
 import net.sprocketgames.mainframe.client.ScreenFrame;
@@ -23,6 +25,7 @@ final class PanelScreen extends Screen{
                 minecraft.player.distanceToSqr(pos.getCenter())>Math.pow(minecraft.player.blockInteractionRange()+1,2))onClose();
     }
     @Override public void render(net.minecraft.client.gui.GuiGraphics g,int mx,int my,float partial){
+        ItemHover.begin(this,mx,my);
         visible=null;
         var surface=new ScreenFrame.Surface(){
             public void rect(int x,int y,int w,int h,int color){g.fill(x,y,x+w,y+h,color);}
@@ -51,7 +54,7 @@ final class PanelScreen extends Screen{
         g.enableScissor(left,top,left+preview.width(),top+preview.height());
         g.pose().pushPose();g.pose().translate(left+map.x(),top+map.y(),0);g.pose().scale((float)map.sx(),(float)map.sy(),1);
         DashboardPainter.draw(board,visible.values(),visible.charts(),DashboardPainter.viewport(new DashboardPainter.Surface(){
-            public void item(String id,int x,int y,int size){float scale=size/16f;g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(scale,scale,1);var item=net.sprocketgames.mainframe.terminal.DesktopResource.lookup("item",id);if(item!=null && !item.stack().isEmpty())g.renderItem(item.stack(),0,0);g.pose().popPose();}
+            public void item(String id,int x,int y,int size){float scale=size/16f;g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(scale,scale,1);var item=net.sprocketgames.mainframe.terminal.DesktopResource.lookup("item",id);if(item!=null && !item.stack().isEmpty())NativeResources.item(g,item.stack(),0,0);g.pose().popPose();}
             public void text(String s,int x,int y,int c){g.drawString(font,s,x,y,c,false);}
             public void text(String s,int x,int y,int c,int scale){g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(scale,scale,1);text(s,0,0,c);g.pose().popPose();}
             public void rect(int x,int y,int w,int h,int c){g.fill(x,y,x+w,y+h,c);}

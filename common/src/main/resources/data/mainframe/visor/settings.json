@@ -1,0 +1,5 @@
+{
+  "motion_range": 16,
+  "motion_interval": 5,
+  "detect_players": true
+}

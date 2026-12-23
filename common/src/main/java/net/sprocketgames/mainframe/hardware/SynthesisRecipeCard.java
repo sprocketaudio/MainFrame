@@ -25,7 +25,7 @@ final class SynthesisRecipeCard {
     }
     record Content(MaterialRouteView.Route route,Component family,List<RouteRequirements.Item> requirements) {
         Text heading(){
-            int count=route.setup().attachments().size();
+            int count=MaterialJeiRows.attachments(route).size();
             int right=count==0?WIDTH-2:ProductionRecipeLayout.attachmentX(0,count)-4;
             return new Text(family,ProductionRecipeLayout.HEADER_X,ProductionRecipeLayout.HEADER_Y,
                     right-ProductionRecipeLayout.HEADER_X,ProductionRecipeLayout.TITLE);
@@ -58,7 +58,7 @@ final class SynthesisRecipeCard {
             ProductionRecipeLayout.slotFrame(fill,requirementX(item),REQUIREMENT_Y,ProductionRecipeLayout.ATTACHMENT);
         }
         ProductionRecipeLayout.slotFrame(fill,OUTPUT_X,OUTPUT_Y,ProductionRecipeLayout.OUTPUT);
-        int attachments=content.route().setup().attachments().size();
+        int attachments=MaterialJeiRows.attachments(content.route()).size();
         for(int i=0;i<attachments;i++)ProductionRecipeLayout.attachmentAccent(fill,ProductionRecipeLayout.attachmentX(i,attachments));
         content.bar().draw(fill);
     }

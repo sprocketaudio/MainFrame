@@ -9,6 +9,7 @@ import net.sprocketgames.mainframe.core.CoolantReservoir;
 
 public final class NetworkConfig {
     private static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.IntValue ADVANCED_CPU,ADVANCED_RAM,ADVANCED_MEMORY_SLOTS,ADVANCED_VRAM_SLOTS;
     public static final ModConfigSpec.IntValue MACHINE_RECIPES;
     static final ModConfigSpec.IntValue ADDRESSES;
     private static final ControlRoomLimits.Settings CONTROL_ROOM;
@@ -19,6 +20,13 @@ public final class NetworkConfig {
         ADDRESSES = builder.comment("Maximum number of devices a computer can have on its network.")
                 .defineInRange("networkAddresses", 128, 1, AddressBook.MAXIMUM);
         MACHINE_RECIPES = builder.comment("Maximum configured recipes per manufacturing peripheral.").defineInRange("manufacturingRecipes",64,1,256);
+        builder.push("advancedComputer");
+        ADVANCED_CPU=builder.defineInRange("baseMips",8,2,16);
+        ADVANCED_RAM=builder.defineInRange("baseRamMb",256,128,2048);
+        ADVANCED_MEMORY_SLOTS=builder.defineInRange("ramSockets",2,0,2);
+        ADVANCED_VRAM_SLOTS=builder.defineInRange("graphicsMemorySockets",2,0,2);
+        builder.pop();
+        net.sprocketgames.mainframe.watch.Ability.configure(builder);
         CONTROL_ROOM = new ControlRoomLimits.Settings(builder);
         builder.comment("Provisional thermal coefficients in gameplay heat units per tick.").push("cooling");
         var defaults=ThermalBalance.DEFAULT;

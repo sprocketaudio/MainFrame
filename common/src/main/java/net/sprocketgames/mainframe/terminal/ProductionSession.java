@@ -22,7 +22,7 @@ final class ProductionSession {
     UUID materialPlatter;
     Signature materialSelection;
     boolean materials;
-    int materialOffset;
+    int materialOffset,queueOffset;
     int miningOffset, platterOffset, machinesOffset, miningChoiceOffset, recipeOffset;
     String miningSearch, recipeSearch;
     String targetSort=""; boolean targetDescending;
@@ -65,6 +65,10 @@ final class ProductionSession {
         }
         if(op.equals("page")){
             switch(section){
+                case "jobs" -> {
+                    if(local==null || !subject.equals(machine))return "invalid";
+                    queueOffset=page;
+                }
                 case "mining" -> {miningOffset=page;miningSort=c.id();miningDescending=c.value().equals("desc");inspectedTarget="";}
                 case "platters" -> {platterOffset=page;selectedPlatter=subject;}
                 case "machines" -> {
@@ -95,7 +99,7 @@ final class ProductionSession {
             case "mining" -> Set.of("enabled","priority","card","cap","stock").contains(op) &&
                     MiningService.edit(cpu,player.getUUID(),c.id(),op,c.value());
             case "jobs" -> machine!=null && machine.equals(subject) &&
-                    Set.of("add","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter","module","attachment_input","synthesis_card","stock","card").contains(op) &&
+                    Set.of("accept_orders","resume_supply","add","pin","reuse","chamber","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter","attachment_input","synthesis_card","stock","card").contains(op) &&
                     ManufacturingService.edit(cpu,player,machine,local,c.id(),op,c.value());
             default -> false;
         };
@@ -115,7 +119,7 @@ final class ProductionSession {
         var actor=player.getUUID();
         var directory=manufacturing && local==null?ManufacturingService.list(cpu,actor,machinesOffset,machineSearch):null;
         if(machine==null && directory!=null && !directory.rows().isEmpty())machine=directory.rows().getFirst().id();
-        var detail=!manufacturing || machine==null?null:local!=null?ManufacturingService.local(player,local):
+        var detail=!manufacturing || machine==null?null:local!=null?ManufacturingService.local(player,local,queueOffset):
                 ManufacturingService.view(cpu,player,machine);
         if(detail!=null && !detail.machine().id().equals(machine))detail=null;
         var platterPage=storage?MiningService.platters(cpu,actor,platterOffset,selectedPlatter):null;

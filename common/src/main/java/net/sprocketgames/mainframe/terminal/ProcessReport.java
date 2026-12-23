@@ -10,7 +10,7 @@ import net.sprocketgames.mainframe.terminal.StationView.ProcessRow;
 
 /** A read-only projection of the scheduler. Only expanded groups send a page of details. */
 final class ProcessReport {
-    static final List<String> SERVICES=List.of("SYSTEM","POLLING","AUTOMATION","RECORDING","HISTORY","DASHBOARD","DISPLAYS","DELIVERY","MINING","MANUFACTURING","SIMULATION");
+    static final List<String> SERVICES=List.of("SYSTEM","POLLING","AUTOMATION","RECORDING","HISTORY","DASHBOARD","DISPLAYS","DELIVERY","MINING","MANUFACTURING","SIMULATION","FRAMEBIT");
     static final List<String> COLUMNS=List.of("name","status","cpu","gpu","ram","vram","power","storage","network");
     static final int PAGE=24;
     enum Filter { ALL, ACTIVE, WAITING }
@@ -165,6 +165,18 @@ final class ProcessReport {
                 }
             }
         }
+        if(matches(query.filter,"RUNNING")){
+            var watches=groups.get("FRAMEBIT");
+            net.sprocketgames.mainframe.watch.Abilities.activeCounts(cpu).forEach((ability,count)->{
+                int work=ability.workload()*count,fe=ability.energy()*count;
+                watches.measure(work,fe,0);
+                watches.include("RUNNING","");
+                if(query.pages.containsKey("FRAMEBIT")){
+                    String name=ability.title()+(count>1?" × "+count:"");
+                    watches.children.add(new ProcessRow("FRAMEBIT",name,work,fe,0,"RUNNING",true,null,null,0,-1,0,0,-1,""));
+                }
+            });
+        }
         var result=new ArrayList<ProcessRow>();
         Comparator<ProcessRow> order=comparator(query.sort);
         if(query.descending)order=order.reversed();
@@ -172,7 +184,7 @@ final class ProcessReport {
         for(var entry:groups.entrySet()){
             String key=entry.getKey();
             var g=entry.getValue();
-            if(g.matching==0 && (query.filter!=Filter.ALL || key.equals("DELIVERY")
+            if(g.matching==0 && (query.filter!=Filter.ALL || key.equals("DELIVERY") || key.equals("FRAMEBIT")
                     || key.equals("SIMULATION") && g.gpuWork==0))continue;
             result.add(new ProcessRow(key,"",g.measured?g.cpu:-1,g.measured?g.fe:-1,g.ram,g.state,false,null,null,g.matching,g.storage,g.gpuWork,g.vram,
                     key.equals("POLLING") || key.equals("MANUFACTURING") || key.equals("DISPLAYS")?g.addresses.size():-1,g.reason));

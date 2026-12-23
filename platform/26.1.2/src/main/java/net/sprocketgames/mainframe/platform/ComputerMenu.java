@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.platform;
 
+import net.sprocketgames.mainframe.watch.Abilities;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -179,7 +180,7 @@ public final class ComputerMenu extends AbstractContainerMenu implements BasicCo
         try(var access=AccessPolicy.interaction(actor)){return valid(actor);}
     }
     private boolean valid(ServerPlayer player) {
-        if (device.isRemoved() || player.level()!=device.getLevel() || player.distanceToSqr(device.getBlockPos().getCenter())>64
+        if (device.isRemoved() || player.level()!=device.getLevel() || !Abilities.menuRange(player,device.getBlockPos())
                 || !device.permits(player.getUUID())) return false;
         viewNetwork=ComputerService.route(device);
         return viewNetwork.status()!=WiredNetwork.Status.READY || viewNetwork.valid(player.getUUID());

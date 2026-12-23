@@ -1,6 +1,23 @@
 # MainFrame datapacks
 
-This guide covers MainFrame 0.3 on NeoForge for Minecraft 1.21.1 and 26.1.2. You can add materials to the Material Catalogue, change the cost of mining and synthesis, and customise what the manufacturing machines produce.
+This guide covers MainFrame on NeoForge for Minecraft 1.21.1 and 26.1.2. You can add materials to the Material Catalogue, change the cost of mining and synthesis, and customise what the manufacturing machines produce. See [Production Orders](MANUFACTURING_ORDERS.md) to choose which components the computer makes and which recipes require manual selection.
+
+For the Advanced Computer and Optical Visor, see [cartridge manufacturing and visor applications](SOFTWARE.md), [visor settings and biological research](VISOR.md) and [cartography and survey limits](CARTOGRAPHY.md).
+
+### Advanced Computer hardware
+
+The server configuration uses the following settings under `[advancedComputer]`. These values apply to the built-in hardware and the number of sockets that accept upgrades. Reducing a socket limit prevents new installations. Players can still retrieve blocks they fitted before the change.
+
+| Setting | Default | Allowed values |
+| --- | ---: | ---: |
+| `baseMips` | 8 | 2 to 16 |
+| `baseRamMb` | 256 | 128 to 2,048 |
+| `ramSockets` | 2 | 0 to 2 |
+| `graphicsMemorySockets` | 2 | 0 to 2 |
+
+If you change these limits, check the minimum processing requirements in your manufacturing recipes. The extra Processor adds 8 MIPS, each RAM block adds 1,024 MB and each Graphics Memory block adds 512 MB.
+
+## Finding a datapack example
 
 | I want to... | Where to start |
 | --- | --- |
@@ -373,7 +390,7 @@ Use `net.sprocketgames.mainframe.hardware.ProductionTracking` from the logical s
 | --- | --- |
 | `CONTROL_CHANGES` | Accepted automatic changes to actuator signals or transfer profiles, machine permission or recipe permission. The operator issued the command and the owner owns the controlled endpoint. Omit the item filter. A Broadcast Hub counts the member changes it applies. |
 | `MANUFACTURED_ITEMS` | Items committed by fabrication, smelting or recovery. The operator is the last player who added or enabled the job, with machine-owner fallback for older and implicit jobs. |
-| `SYNTHESISED_ITEMS` | Items committed by the Material Synthesiser or Bio-Synthesiser. The operator is the saved run operator and the owner owns the machine. |
+| `SYNTHESISED_ITEMS` | Items committed by the Material Synthesiser or Bio-Synthesiser (Coming Soon). The operator is the saved run operator and the owner owns the machine. |
 | `AUTOMATIC_EXPORT_ITEMS` | Items successfully pushed from a machine into an adjacent inventory under an active automatic machine or recipe command. The operator issued that command and the owner owns the exporting machine. Manual collection, external extraction and failed insertions earn no credit. |
 
 Copy [the optional KubeJS example](examples/production-tracking/kubejs/server_scripts/mainframe_production.js) into your instance's `kubejs/server_scripts` directory to query these counters on login. The datapack criterion and Java API are provided directly by MainFrame.
@@ -381,6 +398,8 @@ Copy [the optional KubeJS example](examples/production-tracking/kubejs/server_sc
 Counters and machine state use Minecraft's regular world saves. The advancement history begins with outputs committed from 0.3.5 onwards. Older mastery records retain their original scope.
 
 ## Add a biological discovery
+
+Players can already collect profiles with Biological Analysis. The chamber, catalogue and JEI routes described below are part of Bio-Simulation and Bio-Synthesis (Coming Soon). They won’t appear in 0.4.
 
 If you want players to scan a fox before they can make sweet berries, create `data/example/biology/organisms/fox.json` in your pack. The fox joins the Livestock family, so a player who already has a cow chamber can use the signatures on that drive.
 

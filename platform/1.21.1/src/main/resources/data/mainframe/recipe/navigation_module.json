@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:compass"
+    },
+    {
+      "item": "minecraft:clock"
+    },
+    {
+      "item": "mainframe:silicon_wafer"
+    },
+    {
+      "item": "mainframe:silicon_wafer"
+    },
+    {
+      "item": "mainframe:silicon_wafer"
+    },
+    {
+      "item": "mainframe:silicon_wafer"
+    }
+  ],
+  "result": {
+    "id": "mainframe:navigation_module",
+    "count": 1
+  }
+}

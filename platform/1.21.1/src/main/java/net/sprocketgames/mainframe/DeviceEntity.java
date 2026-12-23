@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe;
 
+import net.sprocketgames.mainframe.watch.Abilities;
 import net.sprocketgames.mainframe.hardware.InstrumentTargets;
 import java.util.*;
 import javax.annotation.Nullable;
@@ -239,7 +240,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
 
     boolean canUse(ServerPlayer player) {
         return !isRemoved() && level == player.level() && role() == DeviceBlock.Role.COMPUTER
-                && player.distanceToSqr(getBlockPos().getCenter()) <= 64
+                && Abilities.menuRange(player,getBlockPos())
                 && AccessPolicy.canUse(owner, player.getUUID())
                 && AccessPolicy.allowed((ServerLevel)level, worldPosition, player.getUUID());
     }

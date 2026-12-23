@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "P"
+  ],
+  "key": {
+    "P": {
+      "item": "mainframe:power_cable"
+    }
+  },
+  "result": {
+    "id": "mainframe:concealed_power_cable",
+    "count": 1
+  }
+}

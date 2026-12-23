@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 3200,
+  "min_mips": 48,
+  "ingredients": [
+    {
+      "item": "mainframe:advanced_integrated_circuit",
+      "count": 1
+    },
+    {
+      "item": "mainframe:dimensional_resonator",
+      "count": 1
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:blink_augment",
+    "count": 1
+  }
+}

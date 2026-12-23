@@ -1,0 +1,18 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:circuit_board",
+      "count": 8
+    },
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 4
+    }
+  ],
+  "result": {
+    "item": "mainframe:machine_diagnostics_module",
+    "count": 1
+  },
+  "work": 800
+}

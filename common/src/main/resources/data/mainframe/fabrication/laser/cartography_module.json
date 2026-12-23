@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:optical_lens",
+      "count": 16
+    },
+    {
+      "item": "mainframe:graphics_processor",
+      "count": 1
+    },
+    {
+      "item": "mainframe:graphics_capacity",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:cartography_module",
+    "count": 1
+  },
+  "work": 1600
+}

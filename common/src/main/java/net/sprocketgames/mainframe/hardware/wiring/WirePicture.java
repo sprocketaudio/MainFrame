@@ -18,8 +18,66 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.sprocketgames.mainframe.hardware.HardwareBlocks;
 import net.sprocketgames.mainframe.client.ControlText;
+import net.sprocketgames.mainframe.wear.VisorClient;
 
-final class WirePicture {
+public final class WirePicture {
+    public interface TraceDisplay { void line(Vec3 start,Vec3 end,int color); }
+    public interface EquipmentDisplay {void show(Vec3 point,String label,int colour);}
+    public static void equipment(EquipmentDisplay display){
+        var world=Minecraft.getInstance().level;
+        if(cached==null || lastWorld.get()!=world || world==null)return;
+        int budget=12;
+        var seen=new java.util.HashSet<BlockPos>();
+        for(var wire:cached.leads()){
+            if(!wire.highlighted())continue;
+            if(!VisorClient.enabled(switch(wire.kind()){
+                case POWER,POWER_PATCH->"power_cables";
+                case DISPLAY,DISPLAY_PATCH,LEGACY_FIBRE_DISPLAY->"display_cables";
+                default->"data_cables";
+            }))continue;
+            for(int i=0;i<2;i++){
+                var dir=i==0?wire.start():wire.end();
+                if(dir==null)continue;
+                var tip=i==0?wire.points().getFirst():wire.points().getLast();
+                var pos=BlockPos.containing(tip.add(-.2*dir.getStepX(),-.2*dir.getStepY(),-.2*dir.getStepZ()));
+                if(!seen.add(pos) || !world.hasChunkAt(pos))continue;
+                var state=world.getBlockState(pos);
+                if(state.isAir())continue;
+                String name=state.getBlock().getName().getString();
+                display.show(pos.getCenter(),name,wire.signal()==2?0xffff6868:0xffb7eee0);
+                if(--budget==0)return;
+            }
+        }
+    }
+    public static void visor(TraceDisplay display){visor(0,display);}
+    public static void visor(int category,TraceDisplay display){
+        if(cached==null || lastWorld.get()!=Minecraft.getInstance().level)return;
+        int budget=384;
+        for(var wire:cached.leads()){
+            if(!wire.highlighted())continue;
+            int type=switch(wire.kind()){
+                case POWER,POWER_PATCH->2;
+                case DISPLAY,DISPLAY_PATCH,LEGACY_FIBRE_DISPLAY->3;
+                default->1;
+            };
+            if(category>0 && category!=type)continue;
+            if(category<0 && !VisorClient.enabled(switch(type){case 1->"data_cables";case 2->"power_cables";default->"display_cables";}))continue;
+            int color=switch(wire.kind()){
+                case POWER,POWER_PATCH->0xffe4655c;
+                case DISPLAY,DISPLAY_PATCH,LEGACY_FIBRE_DISPLAY->0xff65dcc3;
+                case FIBRE->0xffbf99f8;
+                default->0xffeca261;
+            };
+            var path=wire.points();
+            boolean active=category<0 && wire.signal()==1 && VisorClient.enabled("activity");
+            if(wire.signal()==2)color=0xffff5454;
+            long tick=active?Minecraft.getInstance().level.getGameTime():0;
+            for(int i=1;i<path.size() && budget>0;i++,budget--)
+                display.line(path.get(i-1),path.get(i),active && (i-tick/2)%6==0?0xfff9ffef:color);
+            if(budget==0)return;
+        }
+    }
+
     record Segment(Vec3 start,Vec3 end,int color) {}
     record PlugFace(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color) {}
     record Mesh(List<PlugFace> faces, AABB bounds) {
@@ -85,22 +143,24 @@ final class WirePicture {
         var player=Minecraft.getInstance().player;
         if(player==null)return;
         int selected=picture.toolState()&15;
-        boolean display=(picture.toolState()&16)!=0;
+        int family=picture.toolState()>>>4;
         tracesExpireAt=current.getGameTime()+75;
-        if(lastWorld.get()==current && picture.equals(cached) && emphasis==selected+(display?16:0))return;
-        cached=picture;emphasis=selected+(display?16:0);
+        if(lastWorld.get()==current && picture.equals(cached) && emphasis==picture.toolState())return;
+        cached=picture;emphasis=picture.toolState();
         var hidden=new ArrayList<Segment>();
         for(var c:picture.cells()) {
             int column=c.color()&3,row=c.color()>>2;
-            var p=c.pos().getCenter().add((column-1.5)*.07,(c.display()?.13:-.13)+(((row+column)&3)-1.5)*.05,(row-1.5)*.07);
+            var p=c.pos().getCenter().add((column-1.5)*.07,(c.domain()==CableRoutes.Domain.DISPLAY?.18:c.domain()==CableRoutes.Domain.POWER?0:-.18)+(((row+column)&3)-1.5)*.05,(row-1.5)*.07);
             int color=0xff000000 | DyeColor.byId(c.color()).getTextureDiffuseColor();
-            if(c.color()!=selected || c.display()!=display){
+            if(c.color()!=selected || c.domain().ordinal()!=family){
                 color=0xff000000 | (((color>>16&255)*2/3+32)<<16) | (((color>>8&255)*2/3+32)<<8) | ((color&255)*2/3+32);
             }else{
                 int r=(color>>16)&255,g=(color>>8)&255,b=color&255;
                 color=0xff000000 | (Math.min(255,r+40)<<16) | (Math.min(255,g+40)<<8) | Math.min(255,b+40);
             }
-            if(c.display()){
+            if(c.domain()==CableRoutes.Domain.POWER){
+                hidden.add(new Segment(p.add(-.06,0,0),p.add(.06,0,0),color));
+            }else if(c.domain()==CableRoutes.Domain.DISPLAY){
                 hidden.add(new Segment(p.add(-.06,0,0),p.add(0,.07,0),color));
                 hidden.add(new Segment(p.add(0,.07,0),p.add(.06,0,0),color));
             }else hidden.add(new Segment(p.add(0,-.06,0),p.add(0,.06,0),color));
@@ -137,7 +197,7 @@ final class WirePicture {
         var normal = PortGeometry.normal(face);
         var right = JackFixtureBlock.right(face).scale(PIXEL);
         var up = JackFixtureBlock.up(face).scale(PIXEL);
-        if(kind==CableKind.POWER && face.getAxis().isVertical()){
+        if(kind.domain==CableRoutes.Domain.POWER && face.getAxis().isVertical()){
             right=new Vec3(-right.z,0,right.x);
             up=new Vec3(-up.z,0,up.x);
         }
@@ -146,8 +206,8 @@ final class WirePicture {
         var body = base.add(depth.scale(.12));
         var collar = base.add(depth.scale(.49));
         plugPart(faces, base, right.scale(.65), up.scale(.44), depth.scale(.12), 0xff464842);
-        plugPart(faces, body, right.scale(.52), up.scale(.35), depth.scale(.37), kind==CableKind.POWER?0xffa44442:kind.display()?0xff537582:0xff777166);
-        plugPart(faces, body.subtract(up.scale(.39)), right.scale(.28), up.scale(.07), depth.scale(.42), kind==CableKind.POWER?0xffcc7267:kind.display()?0xff87b6bb:0xff908570);
+        plugPart(faces, body, right.scale(.52), up.scale(.35), depth.scale(.37), kind.domain==CableRoutes.Domain.POWER?0xffa44442:kind.display()?0xff537582:0xff777166);
+        plugPart(faces, body.subtract(up.scale(.39)), right.scale(.28), up.scale(.07), depth.scale(.42), kind.domain==CableRoutes.Domain.POWER?0xffcc7267:kind.display()?0xff87b6bb:0xff908570);
         plugPart(faces, collar, right.scale(.28), up.scale(.23), depth.scale(PLUG_DEPTH - .49), 0xff424b4b);
     }
 
@@ -355,10 +415,16 @@ final class WirePicture {
             lines.add(new Segment(point.subtract(axis.scale(.047)),point.add(axis.scale(.047)),0xff799b9c));
         }
         var centre=ClipGrid.centre(mount,face,selected);
-        for(var part:ClipMesh.PARTS){
-            var a=centre.add(cross.scale(part.x()/16)).add(axis.scale(part.y()/16)).subtract(normal.scale(part.z()/16));
-            var b=centre.add(cross.scale(part.xx()/16)).add(axis.scale(part.yy()/16)).subtract(normal.scale(part.zz()/16));
-            lines.addAll(outlineBox(new AABB(a,b),tint));
+        var frame=ClipMesh.frame(cross,axis,CablePreview.outlineTurn(mount,face,selected));
+        var corners=new Vec3[8];
+        for(var part:frame.parts()){
+            for(int i=0;i<8;i++){
+                corners[i]=centre.add(frame.x().scale(((i&1)==0?part.x():part.xx())/16))
+                        .add(frame.y().scale(((i&2)==0?part.y():part.yy())/16))
+                        .subtract(normal.scale(((i&4)==0?part.z():part.zz())/16));
+                for(int bit=1;bit<=4;bit<<=1)
+                    if((i&bit)!=0)lines.add(new Segment(corners[i^bit],corners[i],tint));
+            }
         }
         return lines;
     }

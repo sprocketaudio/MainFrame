@@ -1,0 +1,122 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "reversed": "false"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket_reverse"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket_reverse",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket_reverse",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket_reverse",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket_reverse",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "reversed": "true"
+      },
+      "apply": {
+        "model": "mainframe:block/power_socket_reverse",
+        "x": 90
+      }
+    }
+  ]
+}

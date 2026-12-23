@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.client;
 
+import net.sprocketgames.mainframe.terminal.ItemHover;
+import net.sprocketgames.mainframe.terminal.NativeResources;
 import java.util.function.IntFunction;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -29,7 +31,7 @@ public final class PeripheralConfigScreen extends Screen {
         if(panel!=null)panel.receive(update);
     }
     @Override protected void init(){
-        panel=new PeripheralPanel(font,width,height,view,this::addWidget,this::addWidget,
+        panel=new PeripheralPanel(font,width,height,view,this::addWidget,this::addWidget,this::setFocused,
                 net.neoforged.neoforge.network.PacketDistributor::sendToServer,this::onClose,()->net.sprocketgames.mainframe.terminal.StationClient.openContextHelp(this,view.resourceInterface()?"hardware.resource_interface":"app.devices"),chemicalName);
     }
     @Override public boolean isPauseScreen(){return false;}
@@ -54,6 +56,7 @@ public final class PeripheralConfigScreen extends Screen {
         return panel.scroll(dy) || super.mouseScrolled(x,y,dx,dy);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float tick){
+        ItemHover.begin(this,mx,my);
         super.render(g,mx,my,tick);
         panel.paint(new BasicConsole.ChromeSurface(){
             public void sprite(String id,int x,int y,int w,int h){g.blitSprite(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+id),x,y,w,h);}
@@ -65,10 +68,10 @@ public final class PeripheralConfigScreen extends Screen {
             }
             public void clip(int x,int y,int w,int h){g.enableScissor(x,y,x+w,y+h);}
             public void unclip(){g.disableScissor();}
-            public void resource(net.sprocketgames.mainframe.terminal.DesktopResource entry,int x,int y){net.sprocketgames.mainframe.terminal.NativeResources.draw(g,entry,x,y);}
+            public void resource(net.sprocketgames.mainframe.terminal.DesktopResource entry,int x,int y){NativeResources.draw(g,entry,x,y);}
             public void item(String id,int x,int y){
                 var resource=net.sprocketgames.mainframe.terminal.DesktopResource.lookup("item",id);
-                if(resource!=null && !resource.stack().isEmpty())g.renderItem(resource.stack(),x,y);
+                if(resource!=null && !resource.stack().isEmpty())NativeResources.item(g,resource.stack(),x,y);
             }
             public void field(EditBox box){box.render(g,mx,my,tick);}
             public void tooltip(Component message,int x,int y){g.renderTooltip(font,message,x,y);}

@@ -14,6 +14,18 @@ import net.sprocketgames.mainframe.core.DeviceLinks;
 import net.sprocketgames.mainframe.runtime.WiredDevice;
 
 public abstract class CpuEntity extends BlockEntity implements net.sprocketgames.mainframe.runtime.ControlEndpoint, net.sprocketgames.mainframe.runtime.WiredDevice {
+    private net.sprocketgames.mainframe.terminal.PairingSlots pairing;
+    public final net.sprocketgames.mainframe.terminal.PairingSlots pairing(){
+        if(pairing==null)pairing=new net.sprocketgames.mainframe.terminal.PairingSlots(this);
+        return pairing;
+    }
+    private net.sprocketgames.mainframe.software.SoftwareBay bay;
+    public final int moduleMask(){return bay==null?0:net.sprocketgames.mainframe.software.SoftwareBay.mask(this);}
+    public final net.sprocketgames.mainframe.software.SoftwareBay softwareBay(){
+        if(bay==null)bay=new net.sprocketgames.mainframe.software.SoftwareBay(this);
+        return bay;
+    }
+    public final net.sprocketgames.mainframe.manufacturing.Orders orders=new net.sprocketgames.mainframe.manufacturing.Orders();
     public final ControlRoomLibrary controlRoom=new ControlRoomLibrary();
     private UUID id = UUID.randomUUID();
     private UUID owner;
@@ -45,6 +57,8 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     }
 
     private HardwareSurvey.Result formation;
+    private final AdvancedComputer advanced;
+    public final AdvancedComputer advanced(){return advanced;}
     final net.minecraft.nbt.CompoundTag hardwareNumbers = new net.minecraft.nbt.CompoundTag();
     abstract int hardwareNumber(String key);
     private final AddressBook addresses = new AddressBook();
@@ -72,7 +86,7 @@ public abstract class CpuEntity extends BlockEntity implements net.sprocketgames
     protected final void restoreMining(byte[] bytes){mining.load(bytes);}
     final DriveMounts mounts=new DriveMounts(this);
 
-    protected CpuEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); }
+    protected CpuEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) { super(type, pos, state); advanced=HardwareBlocks.advanced(state.getBlock())?new AdvancedComputer(this):null; }
     // Virtual endpoint keys must also resolve after restoring onto another CPU, even while unplugged.
     final java.util.Set<String> bindingPaths=new java.util.LinkedHashSet<>();
     public final UUID bindingId(String path) {

@@ -83,6 +83,7 @@ public final class ManufacturingService {
         return machine==null?null:new MachineInventory(machine,player);
     }
     public static List<MachineInventory.Row> buffers(CpuEntity cpu,ServerPlayer player,BlockPos local,ProductionView.MachineDetail detail){
+        if(detail.collectionPending() && local==null)return List.of();
         var id=detail.machine().id();
         var machine=local==null?remote(cpu,id,player.getUUID()):nearby(player,local);
         return machine!=null && machine.deviceId().equals(id)
@@ -90,14 +91,22 @@ public final class ManufacturingService {
                         detail.jobs().stream().map(ProductionView.Job::id).toList(),player.getUUID()):List.of();
     }
     public static ProductionView.MachineDetail local(ServerPlayer p,BlockPos pos){
+        return local(p,pos,0);
+    }
+    public static ProductionView.MachineDetail local(ServerPlayer p,BlockPos pos,int offset){
         var machine=nearby(p,pos);
-        return machine==null?null:detail(AdvancedNetwork.manufacturingHost(machine,p.getUUID()),machine,p.getUUID());
+        return machine==null?null:detail(AdvancedNetwork.manufacturingHost(machine,p.getUUID()),machine,p.getUUID(),offset);
     }
     public static ProductionView.MachineDetail view(CpuEntity cpu,ServerPlayer p,UUID id){
-        return detail(cpu==null?null:AdvancedNetwork.forCpu(cpu),remote(cpu,id,p.getUUID()),p.getUUID());
+        return detail(cpu==null?null:AdvancedNetwork.forCpu(cpu),remote(cpu,id,p.getUUID()),p.getUUID(),-1);
     }
-    private static ProductionView.MachineDetail detail(AdvancedNetwork host,MachineEntity m,UUID viewer){
+    private static ProductionView.MachineDetail detail(AdvancedNetwork host,MachineEntity m,UUID viewer,int offset){
         if(m==null)return null;
+        if(m.settings.collectionPending){
+            var paused=summary(host==null?null:host.cpu(),m);
+            return new ProductionView.MachineDetail(paused,List.of(),List.of(),m.settings.cpuLimited,m.settings.cpuPercent,
+                    -1,m.settings.export,"",List.of(),List.of(),null,true,null,Map.of());
+        }
         var level=(ServerLevel)m.getLevel();
         var recipes=m.furnace?m.prepareFurnace(level):null;
         var assembly=m.furnace?RecoveryRecipes.assembly(m,m.ownerId()):null;
@@ -118,7 +127,10 @@ public final class ManufacturingService {
                     outputRate+=buffer.itemsPerSecond(now);
                     if(!buffer.input.isEmpty() && (reading.input.isEmpty() || buffer.lastWork>reading.lastWork))reading=buffer;
                 }
-                var ingredient=reading.input.isEmpty()?recipes.previewInput(level,item,assembly.mode()):reading.input;
+                String selectedOutput=item;
+                var ingredient=reading.input.isEmpty()?m.supply.stream()
+                        .filter(stack->!stack.isEmpty() && recipes.match(level,selectedOutput,stack)!=null)
+                        .findFirst().orElseGet(()->recipes.previewInput(level,selectedOutput,assembly.mode())):reading.input;
                 if(!ingredient.isEmpty()){
                     input=MachineEntity.item(ingredient);
                     var variant=recipes.match(level,item,ingredient);
@@ -149,9 +161,11 @@ public final class ManufacturingService {
             if(MaterialCatalogue.concealed(level,viewer,item) || MaterialCatalogue.concealed(level,viewer,input)
                     || MaterialCatalogue.concealed(level,viewer,reagent)
                     || ingredients.stream().anyMatch(i->MaterialCatalogue.concealed(level,viewer,i.item())))return null;
+            var request=m.kind.fabrication()?m.orders.request(j):null;
             return new ProductionView.Job(j.selection(),item,input,j.enabled,j.priority,goal==0 || !sameProcess?0:reading.progress,goal,
-                    inputCount,outputCount,j.batch,j.produced,m.state(reading),batchInput,batchOutput,reagent,reagentCount,
-                    outputRate,ingredients,0,mode);
+                    inputCount,outputCount,request==null?j.batch:request.total(),request==null?j.produced:m.orders.produced(j.orderJob),
+                    m.state(reading),batchInput,batchOutput,reagent,reagentCount,
+                    outputRate,ingredients,0,mode,!j.automaticRecipe,j.reuse,m.settings.jobs.indexOf(j),m.kind.fabrication() && j.orderJob!=null);
         }).filter(java.util.Objects::nonNull).toList();
         var faces=Arrays.stream(MachineEntity.Face.values()).map(f->new ProductionView.Face(f.name(),m.mode(f).name(),m.mode(f)!=m.defaultMode(),
                 List.copyOf(m.settings.filters.getOrDefault(f,Set.of())))).toList();
@@ -159,13 +173,16 @@ public final class ManufacturingService {
                 host==null?-1:host.manufacturingCapacity(),m.settings.export,
                 assembly==null?"":assembly.mode(), assembly==null?List.of():attachments(level,m),
                 recipes==null?List.of():recipes.acceptedInputs(level,assembly.mode()).stream().filter(id->!MaterialCatalogue.concealed(level,viewer,id)).toList(),
-                m.synthesiser==null?null:m.synthesiser.view(level,host,viewer));
+                m.synthesiser==null?null:m.synthesiser.view(level,host,viewer),false,
+                m.kind.fabrication()?m.orders.view(host==null?null:host.cpu(),viewer,offset):null,Map.copyOf(m.settings.pendingLanes));
     }
     private static List<String> attachments(ServerLevel level,MachineEntity machine){
         var pos=machine.getBlockPos();
         var actor=machine.ownerId();
         var names=new ArrayList<String>();
-        MachineAttachment.modules(level,pos,actor).keySet().stream().sorted().map(Enum::name).forEach(names::add);
+        var assembly=MachineAttachment.assembly(level,pos,actor);
+        if(assembly.connectorCount()>0)names.add(net.sprocketgames.mainframe.core.AttachmentTopology.Kind.CONNECTOR.name());
+        assembly.modules().keySet().stream().sorted().map(Enum::name).forEach(names::add);
         return List.copyOf(names);
     }
     private static boolean matchesItem(String item,String needle){return item.contains(needle) || itemName(item).contains(needle);}
@@ -195,6 +212,7 @@ public final class ManufacturingService {
     public static boolean edit(CpuEntity cpu,ServerPlayer p,UUID id,BlockPos local,String key,String op,String value){
         var machine=local==null?remote(cpu,id,p.getUUID()):nearby(p,local);
         if(machine==null || !machine.deviceId().equals(id))return false;
+        if(machine.settings.collectionPending)return false;
         if(op.equals("rename"))return machine.rename(value);
         if(op.equals("attachment_input") && local==null)return false;
         if(machine.synthesiser!=null && !Set.of("cpu_mode","cpu_percent","export","face","filter","unfilter").contains(op))
@@ -203,20 +221,48 @@ public final class ManufacturingService {
         var recipes=machine.furnace?machine.prepareFurnace((ServerLevel)machine.getLevel()):null;
         var job=s.jobs.stream().filter(j->j!=null && j.primary==null && j.selection().equals(key)).findFirst().orElse(null);
         try {
+            if(key.startsWith(ProductionView.LaneSettings.PREFIX) && machine.kind.hasInputs()){
+                int lane=Integer.parseInt(key.substring(ProductionView.LaneSettings.PREFIX.length()));
+                if(lane<0 || lane>=4 || lane<s.jobs.size() && s.jobs.get(lane)!=null)return false;
+                var pending=s.pendingLanes.getOrDefault(lane,ProductionView.LaneSettings.DEFAULT);
+                int priority=pending.priority();
+                long target=pending.batch();
+                if(op.equals("priority")){
+                    priority=Integer.parseInt(value);
+                    if(priority<0 || priority>2)return false;
+                }else{
+                    var change=batchEdit(target,0,op,value);
+                    // The recipe's output multiple is unknown until the player picks one.
+                    if(change==null || machine.kind.fabrication() && change.target()>Long.MAX_VALUE-Integer.MAX_VALUE)return false;
+                    target=change.target();
+                }
+                var next=new ProductionView.LaneSettings(priority,target);
+                if(next.equals(ProductionView.LaneSettings.DEFAULT))s.pendingLanes.remove(lane);
+                else s.pendingLanes.put(lane,next);
+                machine.setChanged();
+                return true;
+            }
             switch(op){
                 case "add" -> {
                     if(machine.kind.fabrication() && job!=null)return true;
-                    if(machine.furnace || job!=null || s.jobs.stream().filter(j->j!=null && j.primary==null).count()>=NetworkConfig.MACHINE_RECIPES.get())return false;
+                    if(!machine.hasLane() || job!=null || s.jobs.stream().filter(j->j!=null && j.primary==null).count()>=NetworkConfig.MACHINE_RECIPES.get())return false;
                     if(machine.kind.fabrication()){
-                        if(FabricationRecipes.get((ServerLevel)machine.getLevel(),machine.type(),key)==null)return false;
+                        var r=FabricationRecipes.get((ServerLevel)machine.getLevel(),machine.type(),key);
+                        var world=(ServerLevel)machine.getLevel();
+                        if(r==null || MaterialCatalogue.concealed(world,p.getUUID(),r.output()) ||
+                                r.ingredients().stream().anyMatch(i->i.items().stream().anyMatch(item->MaterialCatalogue.concealed(world,p.getUUID(),item))))return false;
+                    }else if(machine.furnace){
+                        if(!recipes.outputs().containsKey(key) || MaterialCatalogue.concealed((ServerLevel)machine.getLevel(),p.getUUID(),key))return false;
                     }else return false;
                     int vacant=s.jobs.indexOf(null);var added=new MachineEntity.Job(key);
                     added.operator=p.getUUID();
-                    if(vacant<0){
-                        if(s.jobs.size()>=256)return false;
-                        s.jobs.add(added);
-                    }else s.jobs.set(vacant,added);
-                    machine.jobsChanged();
+                    if(machine.furnace)added.smeltingOutput=key;
+                    if(!value.isEmpty()){
+                        vacant=Integer.parseInt(value);
+                        if(vacant<0 || vacant>=4 || vacant<s.jobs.size() && s.jobs.get(vacant)!=null)return false;
+                    }
+                    if(vacant<0 && s.jobs.size()>=256)return false;
+                    machine.installLane(vacant,added);
                 }
                 case "cpu_mode" -> {
                     if(!value.equals("automatic") && !value.equals("limited"))return false;
@@ -225,6 +271,14 @@ public final class ManufacturingService {
                 case "cpu_percent" -> {
                     int n=Integer.parseInt(value);if(!s.cpuLimited || n<1 || n>100)return false;
                     s.cpuPercent=n;machine.resetAllocation();
+                }
+                case "accept_orders" -> {
+                    if(!machine.kind.fabrication() || !Set.of("true","false").contains(value))return false;
+                    s.rejectOrders=value.equals("false");
+                }
+                case "resume_supply" -> {
+                    if(local==null || !machine.kind.fabrication() || machine.orders.bound())return false;
+                    machine.orders.resume();
                 }
                 case "export" -> {if(!value.equals("true") && !value.equals("false"))return false;s.export=Boolean.parseBoolean(value);}
                 case "face" -> {
@@ -239,6 +293,12 @@ public final class ManufacturingService {
                         var stack=NativeMachine.itemStack(value);
                         if(stack.isEmpty())return false;
                         String idToAdd=MachineEntity.item(stack);
+                        if(machine.kind.hasInputs() && !ProductionCatalogue.acceptsFilter(p.getUUID(),machine.type(),machine.mode(face),idToAdd))return false;
+                        if(machine.biological() && !ProductionCatalogue.biologicalFilters(
+                                net.sprocketgames.mainframe.hardware.BiologicalCatalogue.visible((ServerLevel)machine.getLevel(),p.getUUID()),
+                                machine.mode(face).name()).contains(idToAdd))return false;
+                        if(machine.kind==MachineKind.SYNTHESISER && (MaterialCatalogue.routeForOutput(idToAdd)==null
+                                || MaterialCatalogue.concealed((ServerLevel)machine.getLevel(),p.getUUID(),idToAdd)))return false;
                         var items=s.filters.computeIfAbsent(face,unused->new LinkedHashSet<>());
                         if(items.size()>=ProductionView.Face.MAX_FILTER_ITEMS && !items.contains(idToAdd))return false;
                         items.add(idToAdd);
@@ -253,8 +313,18 @@ public final class ManufacturingService {
                     }
                 }
                 default -> {
-                    if(job==null)return false;
+                    if(job==null || job.orderJob!=null && !op.equals("reuse") && !op.equals("priority"))return false;
+                    if(job.orderBuffer && op.equals("pin") && value.equals("true"))job.orderBuffer=false;
                     switch(op){
+                        case "reuse" -> job.reuse=Boolean.parseBoolean(value);
+                        case "pin" -> {
+                            job.automaticRecipe=!Boolean.parseBoolean(value);
+                            if(job.automaticRecipe && job.progress==0 && !job.reuse
+                                    && s.jobs.stream().noneMatch(other->inJob(other,job) && other.buffered())){
+                                for(int i=0;i<s.jobs.size();i++)if(inJob(s.jobs.get(i),job))s.jobs.set(i,null);
+                                machine.jobsChanged();
+                            }
+                        }
                         case "enabled" -> {if(!value.equals("true") && !value.equals("false"))return false;boolean enabled=Boolean.parseBoolean(value);if(enabled && !job.enabled)job.operator=p.getUUID();job.enabled=enabled;}
                         case "priority" -> {int n=Integer.parseInt(value);if(n<0 || n>2)return false;job.priority=n;}
                         case "batch" -> {

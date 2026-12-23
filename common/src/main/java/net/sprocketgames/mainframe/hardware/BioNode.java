@@ -311,7 +311,7 @@ public abstract class BioNode extends BlockEntity {
             if(!chunks.computeIfAbsent(chunk,key->world.hasChunkAt(at) && AccessPolicy.allowed(world,at,actor)))return Cell.UNAVAILABLE;
             var state=world.getBlockState(at);
             if(state.isAir())return Cell.AIR;
-            if(NetworkHardware.kind(state.getBlock())==WiredNetwork.Node.MACHINE)return Cell.PORT;
+            if(NetworkHardware.kind(state.getBlock())==WiredNetwork.Node.MACHINE && !(state.getBlock() instanceof RecallPad) && !net.sprocketgames.mainframe.software.Dock.isDock(state))return Cell.PORT;
             if(state.is(frame))return Cell.FRAME;
             if(state.is(glass))return Cell.GLASS;
             if(state.is(floor))return Cell.FLOOR;

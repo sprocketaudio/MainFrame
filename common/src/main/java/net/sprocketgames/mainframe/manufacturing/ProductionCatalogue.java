@@ -14,6 +14,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.sprocketgames.mainframe.hardware.MaterialCatalogue;
+import net.sprocketgames.mainframe.hardware.BiologicalCatalogue;
 import net.sprocketgames.mainframe.hardware.MiningCatalogue;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -51,7 +52,14 @@ public final class ProductionCatalogue {
     static void forget(java.util.UUID player){lastSent.remove(player);}
     static void reset(){definitions=null;lastSent.clear();}
 
-    private static List<Row> previews(ServerLevel world,java.util.UUID viewer){
+    static List<Row> orderRecipes(ServerLevel world,java.util.UUID viewer){
+        if(definitions==null)definitions=rows(world);
+        if(viewer==null)return definitions;
+        var visible=lastSent.get(viewer);
+        return visible==null?previews(world,viewer):visible;
+    }
+
+    static List<Row> previews(ServerLevel world,java.util.UUID viewer){
         if(definitions==null)definitions=rows(world);
         var hidden=new java.util.HashSet<String>();
         for(var material:MaterialCatalogue.routesByFamily())
@@ -86,13 +94,45 @@ public final class ProductionCatalogue {
         if(!machine.equals("induction_furnace") && !machine.equals("mineral_extractor"))return "";
         return switch(stage){
             case "standard" -> "1x";
-            case "precision" -> "1.5x";
-            case "assisted" -> "2x";
+            case "precision" -> machine.equals("induction_furnace")?"2x / 3x":"3x";
+            case "assisted" -> machine.equals("induction_furnace")?"3x / 5x":"5x";
             default -> "";
         };
     }
     private static Consumer<List<Row>> listener=rows->{};
     private ProductionCatalogue() {}
+
+    public static List<Row> visibleRows(){return visible;}
+
+    // Reagents belong to a separate attachment, never to the machine's item faces.
+    private static java.util.stream.Stream<String> filterItems(List<Row> rows,String machine,MachineEntity.Mode mode){
+        boolean input=mode==MachineEntity.Mode.INPUT || mode==MachineEntity.Mode.BOTH;
+        boolean output=mode==MachineEntity.Mode.OUTPUT || mode==MachineEntity.Mode.BOTH;
+        return rows.stream().mapMulti((row,items)->{
+            if(!row.machine().equals(machine) || row.output().isBlank())return;
+            if(input){
+                if(!row.input().isBlank())items.accept(row.input());
+                for(var ingredient:row.ingredients())ingredient.items().forEach(items);
+            }
+            if(output)items.accept(row.output());
+        });
+    }
+    public static java.util.Set<String> filterItems(String machine,String mode){
+        return filterItems(visible,machine,MachineEntity.Mode.valueOf(mode)).collect(java.util.stream.Collectors.toSet());
+    }
+    public static java.util.Set<String> biologicalFilters(List<BiologicalCatalogue.Display> rows,String mode){
+        var items=new java.util.HashSet<String>();
+        for(var row:rows){
+            if(!row.known())continue;
+            var recipe=row.recipe();
+            if((mode.equals("INPUT") || mode.equals("BOTH")) && !recipe.input().isBlank())items.add(recipe.input());
+            if(mode.equals("OUTPUT") || mode.equals("BOTH"))items.add(recipe.product().item());
+        }
+        return items;
+    }
+    static boolean acceptsFilter(java.util.UUID viewer,String machine,MachineEntity.Mode mode,String item){
+        return filterItems(lastSent.getOrDefault(viewer,List.of()),machine,mode).anyMatch(item::equals);
+    }
 
     public static void listen(Consumer<List<Row>> next){
         listener=next;
@@ -211,7 +251,8 @@ public final class ProductionCatalogue {
                 reagent,batch.reagent(),batch.work(),"",List.of(),attachments,multiplier));
     }
     static String yieldLabel(RecoveryRecipes.Batch batch,int baseIn,int baseOut,int numerator,int denominator,String label){
-        return batch.outputs()*baseIn*denominator==baseOut*batch.inputs()*numerator?label:"";
+        int out=batch.outputs()*baseIn,base=baseOut*batch.inputs();
+        return out*denominator==base*numerator?label:base>0 && out%base==0?Integer.toString(out/base):"";
     }
 
     record Page(boolean first,boolean last,String json) implements CustomPacketPayload {

@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 2000,
+  "min_mips": 40,
+  "ingredients": [
+    {
+      "item": "mainframe:integrated_circuit",
+      "count": 1
+    },
+    {
+      "item": "mainframe:battery_cell",
+      "count": 2
+    },
+    {
+      "item": "minecraft:glistering_melon_slice",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:recovery_augment",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "mainframe:synaptic_cell",
+    "mainframe:bio_synthesiser",
+    "mainframe:bio_simulation_controller",
+    "mainframe:simulation_network_port",
+    "mainframe:simulation_frame",
+    "mainframe:simulation_floor",
+    "mainframe:simulation_glass",
+    "mainframe:simulation_fluid_hatch",
+    "mainframe:biological_scanner"
+  ]
+}

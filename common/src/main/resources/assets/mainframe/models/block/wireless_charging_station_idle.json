@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/wireless_charging_station",
+  "textures": {
+    "signal": "mainframe:block/induction_glow_idle"
+  }
+}

@@ -13,13 +13,13 @@ record NativeDistributor(ServerLevel world, BlockPos pos, Direction input) imple
     static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, state, entity, side) ->
                 level instanceof ServerLevel world && PowerDistributor.socketFace(state, side)
-                        ? new NativeDistributor(world, pos.immutable(), side) : null, PowerDistributor.block);
+                        ? new NativeDistributor(world, pos.immutable(), side) : null, PowerDistributor.block, PowerDistributor.compact, PowerDistributor.standard);
     }
 
     @Override
     public int receiveEnergy(int amount, boolean simulate) {
         ToIntBiFunction<PowerSockets.Recipient,Integer> sink = (end, remaining) -> {
-            var target = world.getCapability(Capabilities.EnergyStorage.BLOCK, end.pos(), end.side());
+            var target = NativePowerInterface.wiredTarget(world,end.pos(),end.side());
             return target == null || !target.canReceive() ? 0 : target.receiveEnergy(remaining, simulate);
         };
         return PowerSockets.distribute(world, pos, input, amount, simulate ? PowerFanout.simulated(sink) : sink);

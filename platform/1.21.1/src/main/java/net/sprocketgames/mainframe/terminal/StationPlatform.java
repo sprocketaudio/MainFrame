@@ -11,6 +11,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredItem;
 
 public final class StationPlatform {
+    static void sendOrders(OrderChannel.Request request){
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(request);
+    }
     static void sendInterface(net.sprocketgames.mainframe.runtime.PeripheralConfig.Request request){
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(request);
     }

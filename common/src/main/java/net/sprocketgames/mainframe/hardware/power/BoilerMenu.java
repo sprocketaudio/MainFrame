@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.hardware.power;
 
+import net.sprocketgames.mainframe.watch.Abilities;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,7 @@ public final class BoilerMenu extends AbstractContainerMenu {
         if(node==null)return true;
         try(var interaction=net.sprocketgames.mainframe.runtime.AccessPolicy.interaction(player instanceof net.minecraft.server.level.ServerPlayer viewer ? viewer : null)){
             var pos=node.getBlockPos();
-            return player.level()==node.getLevel() && player.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<=64
+            return player.level()==node.getLevel() && Abilities.menuRange(player,pos)
                     && player.level() instanceof net.minecraft.server.level.ServerLevel world
                     && LoadedWorld.blockEntity(world,pos)==node && node.permitted(player.getUUID());
         }

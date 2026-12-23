@@ -1,4 +1,12 @@
 {
+  "compact_power_socket": {
+    "depth": 2, "width": 9, "height": 5,
+    "normal": [[6, 8], [10, 8]], "reverse": [[8, 8]]
+  },
+  "power_socket": {
+    "depth": 2, "width": 9, "height": 9,
+    "normal": [[6, 6], [10, 6], [6, 10], [10, 10]], "reverse": [[8, 8]]
+  },
   "group_hub": {
     "freestanding": true,
     "depth": 8,

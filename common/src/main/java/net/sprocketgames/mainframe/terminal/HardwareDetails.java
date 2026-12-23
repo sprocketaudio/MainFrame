@@ -15,7 +15,7 @@ import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
 import net.sprocketgames.mainframe.runtime.NetworkConfig;
 
 /** Read-only measurements for an authorised desktop refresh. */
-record HardwareDetails(int processors,int parallel,int normalBudget,boolean dense,int banks,int controllers,
+record HardwareDetails(boolean integrated,int processors,int parallel,int normalBudget,boolean dense,int banks,int controllers,
                        int controllerRate,int delivery,int supplied,int idle,int backupUsed,PowerSystem.Reserve reserve,
                        int drives,int gpus,int displayCapacity,DisplaySystem.Usage displays,
                        int networkControllers,int addresses,int networkLimit,int effectiveAddresses,boolean invalidCableRoute,
@@ -63,7 +63,7 @@ record HardwareDetails(int processors,int parallel,int normalBudget,boolean dens
             if(shape!=null)coolantPorts+=shape.ports().size();
         }
         int circulation=cooling==null?0:cooling.circuits().stream().mapToInt(ReservoirNetwork.Circuit::flow).sum();
-        return new HardwareDetails(f.processors(),f.parallelUnits(),f.processing(),f.denseRam(),f.connectedBanks(),
+        return new HardwareDetails(cpu.advanced()!=null,f.processors(),f.parallelUnits(),f.processing(),f.denseRam(),f.connectedBanks(),
                 f.powerControllers().size(),PowerSystem.controllerRate(),power.deliveryLimit(),power.supplied(),power.idleDemand(),
                 power.batteryDischarged(),reserve,f.drives().size(),f.graphicsControllers().size(),
                 f.graphicsControllers().values().stream().mapToInt(Integer::intValue).sum(),displays,

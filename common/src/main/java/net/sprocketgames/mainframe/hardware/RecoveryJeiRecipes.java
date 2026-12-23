@@ -17,7 +17,12 @@ import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.Row;
 final class RecoveryJeiRecipes {
     static final int LINK_SIZE = 18;
 
-    record Display(Row row,List<String> inputs,String canonicalInput) {}
+    record Display(Row row,List<String> inputs,String canonicalInput) {
+        List<String> attachments(){
+            return net.sprocketgames.mainframe.client.AttachmentIcons.required(row.machine(),
+                    row.attachments().stream().map(id->id.substring(id.indexOf(':')+1)).toList());
+        }
+    }
 
     private RecoveryJeiRecipes(){}
 

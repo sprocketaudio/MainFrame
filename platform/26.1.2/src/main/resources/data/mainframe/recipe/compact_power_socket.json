@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " I ",
+    "PRP",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "mainframe:power_cable",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "mainframe:compact_power_socket",
+    "count": 1
+  }
+}

@@ -21,6 +21,18 @@ public class CpuControlBlock extends Block implements EntityBlock {
             builder.add(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
         }
     }
+    static class Advanced extends Terminal {
+        Advanced(Properties properties){super(properties);}
+        @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> builder){
+            super.createBlockStateDefinition(builder);
+            builder.add(ComputerDisplay.ACTIVITY);
+        }
+        @Override public <T extends net.minecraft.world.level.block.entity.BlockEntity>
+        net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(net.minecraft.world.level.Level world,
+                BlockState state,net.minecraft.world.level.block.entity.BlockEntityType<T> type){
+            return world instanceof net.minecraft.server.level.ServerLevel?ComputerDisplay::sample:null;
+        }
+    }
     static class Terminal extends CpuControlBlock {
         Terminal(Properties properties) {
             super(properties.noOcclusion());

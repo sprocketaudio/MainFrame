@@ -105,11 +105,11 @@ public final class RecoveryRecipes {
 
     static boolean supports(ServerLevel world,FurnaceRecipes.Variant recipe,ItemStack input,String mode){
         if(recipe.extraction()!=null)return recipe.extraction().select(mode)!=null;
-        return furnaceSupports(mode,!mode.equals("standard") && metal(world,input,recipe.output())!=null);
+        return furnaceSupports(mode,false);
     }
 
     static boolean furnaceSupports(String mode,boolean metal){
-        return mode.equals("standard") || metal && (mode.equals("precision") || mode.equals("assisted"));
+        return mode.equals("standard") || (mode.equals("precision") || mode.equals("assisted"));
     }
 
     // Retain the paid batch for display and resumption. Only the exact installed mode can run it.
@@ -133,14 +133,14 @@ public final class RecoveryRecipes {
         var stages=extraction==null?metal(world,input,MachineEntity.item(output)):null;
         String prefix=extraction!=null?"extraction/"+recipe.id()+"/"+extraction:"recovery/"+recipe.id()+"/"+stages;
         String installed=assembly.mode();
-        String mode=batchMode(installed,prefix,recipe.id(),job.progress>0?job.activeRecipe:null);
+        String mode=stages==null && extraction==null?installed:batchMode(installed,prefix,recipe.id(),job.progress>0?job.activeRecipe:null);
         var batch=extraction!=null?extraction.select(mode):stages==null?null:switch(mode){
             case "precision" -> stages.precision;
             case "assisted" -> stages.assisted;
             default -> stages.base;
         };
         if(batch==null){
-            if(extraction!=null || !mode.equals("standard"))return null;
+            if(extraction!=null || stages!=null && !mode.equals("standard"))return null;
             return new Process(recipe.id(),mode,installed,output,1,NativeMachine.steps(recipe.recipe()),"",0,null);
         }
         String reagent=batch.reagent==0?"":extraction!=null?extraction.reagent:stages.reagent;

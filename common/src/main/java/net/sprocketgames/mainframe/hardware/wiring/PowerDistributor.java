@@ -23,6 +23,15 @@ public final class PowerDistributor extends Block {
     private static final VoxelShape LENGTH_Z=box(5,0,1,11,3,15);
     private static final VoxelShape LENGTH_X=box(1,0,5,15,3,11);
     static PowerDistributor block;
+    static Plate compact, standard;
+
+    static final class Plate extends JackFixtureBlock {
+        Plate(Properties properties,String id){super(properties,id,CableRoutes.Domain.POWER);}
+    }
+
+    static boolean junction(BlockState state){
+        return state.getBlock() instanceof PowerDistributor || state.getBlock() instanceof Plate;
+    }
 
     private PowerDistributor(Properties properties){
         super(properties.noOcclusion());
@@ -32,11 +41,14 @@ public final class PowerDistributor extends Block {
 
     public static void register(IEventBus bus,BiConsumer<String,Function<Properties,Block>> registrar){
         registrar.accept("power_distributor",properties->block=new PowerDistributor(properties));
+        registrar.accept("compact_power_socket",properties->compact=new Plate(properties,"compact_power_socket"));
+        registrar.accept("power_socket",properties->standard=new Plate(properties,"power_socket"));
         bus.addListener(NativeDistributor::capabilities);
     }
 
     static Direction end(BlockState state){return state.getValue(BlockStateProperties.HORIZONTAL_FACING);}
     static boolean socketFace(BlockState state,Direction side){
+        if(state.getBlock() instanceof Plate)return side==JackFixtureBlock.front(state);
         return side==Direction.UP || side==end(state);
     }
 

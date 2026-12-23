@@ -292,6 +292,24 @@ public final class CpuLifecycle {
                 remove(cpu); continue;
             }
             var track = TRACKED.computeIfAbsent(cpu, key -> new Track());
+            if(cpu.advanced()!=null){
+                budget--;
+                var chunk=new Chunk(level,cpu.getBlockPos());
+                track.cells.add(cpu.getBlockPos());
+                track.chunks.add(chunk);
+                BY_CHUNK.computeIfAbsent(chunk,ignored->new HashSet<>()).add(cpu);
+                if(!AccessPolicy.automationAllowed(level,cpu.getBlockPos(),cpu.ownerId())){
+                    RETRY.put(cpu,event.getServer().getTickCount()+200L);
+                    continue;
+                }
+                if(cpu.formation()==null){
+                    track.report=cpu.advanced().formation(level);
+                    cpu.setFormation(track.report);
+                    cpu.faults.commissioned();
+                    READY.forEach(listener->listener.accept(cpu));
+                }
+                continue;
+            }
             if (scheduled.getValue() || track.scan == null) {
                 // Keep the active subscriptions and permissions valid until the replacement survey completes.
                 if(track.checking!=null)discardChecking(cpu,track);

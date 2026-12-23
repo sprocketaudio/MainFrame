@@ -1,3 +1,6 @@
 {
-  "parent": "mainframe:block/basic_computer"
+  "parent": "mainframe:block/basic_computer",
+  "textures": {
+    "instrument": "mainframe:block/basic_computer"
+  }
 }

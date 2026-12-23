@@ -29,6 +29,11 @@
       "mainframe:patch_lead",
       "mainframe:power_cable",
       "mainframe:power_distributor",
+      "mainframe:compact_power_socket",
+      "mainframe:power_socket",
+      "mainframe:power_patch_lead",
+      "mainframe:concealed_power_cable",
+      "mainframe:wrench",
       "mainframe:wiring_tool"
     ]
   }

@@ -7,12 +7,16 @@ import net.sprocketgames.mainframe.manufacturing.MaterialRouteSync;
 
 final class BioJei {
     private BioJei() {}
+    static List<String> attachments(Display row){
+        return net.sprocketgames.mainframe.client.AttachmentIcons.required("bio_synthesiser",
+                row.recipe().product().attachments().stream().map(kind->kind.id).toList());
+    }
     static MaterialJeiRows.Lookup<Display> lookup(){
         return new MaterialJeiRows.Lookup<>(()->MaterialRouteSync.view().biology(),
                 (row,focus)->focus.getItemStack().filter(stack->
-                        MaterialJeiRows.matches(stack,"mainframe:biological_scanner")
+                        MaterialJeiRows.matches(stack,"mainframe:optical_visor")
                         || !row.recipe().input().isEmpty() && MaterialJeiRows.matches(stack,row.recipe().input())
-                        || row.recipe().product().attachments().stream().anyMatch(a->MaterialJeiRows.matches(stack,"mainframe:"+a.id))).isPresent(),
+                        || attachments(row).stream().anyMatch(id->MaterialJeiRows.matches(stack,"mainframe:"+id))).isPresent(),
                 (row,focus)->focus.getItemStack().filter(stack->MaterialJeiRows.matches(stack,row.recipe().product().item())).isPresent());
     }
 

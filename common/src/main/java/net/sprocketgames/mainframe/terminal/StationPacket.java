@@ -15,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 public final class StationPacket {
     static final int VIEW_CHARS=300_000;
     public enum Action { REFRESH, SELECT, NEW, SAVE, TOGGLE, RENAME, DEVICES, PROGRAMS, EXPORT, IMPORT, CLOSE,
-        HISTORY_SELECT, HISTORY_RECORD, PANEL, POLL, LOCATE, PORT_SELECT, PORT_EDIT, FOLDER, DELETE, SAVE_ENABLE, RESTORE, INSPECT, DIRECTORY, LOG_PAUSE, LOG_RETENTION, ARCHIVE_NEXT, ARCHIVE_SELECT, ARCHIVE_FIRST, BOARD_SELECT, BOARD_SAVE, BOARD_DELETE, DISPLAY_ASSIGN, BOARD_CONTROL, CHART_SELECT, CHART_SAVE, CHART_DELETE, CHART_RANGE, ARCHIVE_CLEAR, PROCESS_GROUP, DISPLAY_SETTINGS, DISPLAY_LOCATE, DISPLAY_SELECT, CHART_DETAILS, LOG_LIST, DISPLAY_PAGE, PRODUCTION, PRODUCTION_LIVE, ASSEMBLY_LOCATE, ASSEMBLY_RENAME, SAVE_CONFIGURATION, RESTORE_CONFIGURATION, LOG_CREATE, LOGGER_OPEN, BRIDGE_CONFIG, PORT_RENAME, DETECTION_RANGE, CONFIGURE_DEVICE, NOTIFICATIONS_SYNC, NOTIFICATION_READ, NOTIFICATIONS_READ_ALL, MIGRATION_REPORT, NOTIFICATIONS_CLEAR, RECIPE_TARGETS }
+        HISTORY_SELECT, HISTORY_RECORD, PANEL, POLL, LOCATE, PORT_SELECT, PORT_EDIT, FOLDER, DELETE, SAVE_ENABLE, RESTORE, INSPECT, DIRECTORY, LOG_PAUSE, LOG_RETENTION, ARCHIVE_NEXT, ARCHIVE_SELECT, ARCHIVE_FIRST, BOARD_SELECT, BOARD_SAVE, BOARD_DELETE, DISPLAY_ASSIGN, BOARD_CONTROL, CHART_SELECT, CHART_SAVE, CHART_DELETE, CHART_RANGE, ARCHIVE_CLEAR, PROCESS_GROUP, DISPLAY_SETTINGS, DISPLAY_LOCATE, DISPLAY_SELECT, CHART_DETAILS, LOG_LIST, DISPLAY_PAGE, PRODUCTION, PRODUCTION_LIVE, ASSEMBLY_LOCATE, ASSEMBLY_RENAME, SAVE_CONFIGURATION, RESTORE_CONFIGURATION, LOG_CREATE, LOGGER_OPEN, BRIDGE_CONFIG, PORT_RENAME, DETECTION_RANGE, CONFIGURE_DEVICE, NOTIFICATIONS_SYNC, NOTIFICATION_READ, NOTIFICATIONS_READ_ALL, MIGRATION_REPORT, NOTIFICATIONS_CLEAR, RECIPE_TARGETS, HARDWARE_ACCESS }
     public record Edit(UUID session, long revision, Action action, UUID target, int page, String text, byte[] program, int views, int windowRequest)
             implements CustomPacketPayload {
         public Edit(UUID session,long revision,Action action,UUID target,int page,String text,byte[] program,int views) {
@@ -106,6 +106,29 @@ public final class StationPacket {
         @Override public Type<FloppySlots> type(){return ID;}
     }
     static final String FURNACE_INTAKE=":furnace_intake";
+    static final String OUTSIDE_MACHINE=":outside_machine";
+    record StockRecipe(UUID session,UUID machine,net.sprocketgames.mainframe.manufacturing.SupplyTransfer.Request request)
+            implements CustomPacketPayload {
+        static final Type<StockRecipe> ID=StationPlatform.type("stock_recipe");
+        static final StreamCodec<RegistryFriendlyByteBuf,StockRecipe> CODEC=StreamCodec.of((b,p)->{
+            b.writeUUID(p.session);b.writeUUID(p.machine);
+            var r=p.request;
+            b.writeUtf(r.machine(),64);b.writeUtf(r.stage(),32);b.writeUtf(r.output(),256);b.writeUtf(r.recipe(),256);
+            b.writeBoolean(r.maximum());b.writeByte(r.inputs().size());
+            for(String input:r.inputs())b.writeUtf(input,256);
+        },b->{
+            var session=b.readUUID();var machine=b.readUUID();
+            String type=b.readUtf(64),stage=b.readUtf(32),output=b.readUtf(256),recipe=b.readUtf(256);
+            boolean maximum=b.readBoolean();
+            int count=b.readUnsignedByte();
+            if(count>2)throw new IllegalArgumentException("Invalid recovery variants");
+            var inputs=new ArrayList<String>();
+            for(int i=0;i<count;i++)inputs.add(b.readUtf(256));
+            return new StockRecipe(session,machine,new net.sprocketgames.mainframe.manufacturing.SupplyTransfer.Request(
+                    type,stage,output,recipe,inputs,maximum));
+        });
+        @Override public Type<StockRecipe> type(){return ID;}
+    }
     public enum InventoryAction { PICKUP, QUICK_MOVE, DRAG, CLOSE, EJECT }
     public record InventoryClick(UUID session, UUID machine, String job, int buffer, InventoryAction action,
                                  int button, List<Integer> slots) implements CustomPacketPayload {

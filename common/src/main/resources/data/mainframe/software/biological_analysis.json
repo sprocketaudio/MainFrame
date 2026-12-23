@@ -1,0 +1,9 @@
+{
+  "id": "biological_analysis",
+  "name": "Biological Analysis",
+  "description": "Record profiles as you harvest crops, tend animals and defeat creatures.",
+  "order": 2,
+  "storage": 64,
+  "ram": 64,
+  "power": 2
+}

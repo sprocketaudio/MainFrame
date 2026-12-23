@@ -46,8 +46,16 @@ final class ClipGrid {
                 .add(along(face,true).scale((site%4*4-6)/16d))
                 .add(along(face,false).scale((site/4*4-6)/16d));
     }
+    static Vec3 planar(Vec3 direction,Vec3 normal){
+        // Normalise after projection so a steep drop carries the same weight as a flat run.
+        return direction.subtract(normal.scale(direction.dot(normal))).normalize();
+    }
+
     // The tangent bisects the incoming and outgoing cable directions in the mounting plane.
     static int bend(java.util.List<Vec3> path,BlockPos pos,Direction face,int site){
+        return Math.max(0,bend(path,pos,face,site,false));
+    }
+    static int bend(java.util.List<Vec3> path,BlockPos pos,Direction face,int site,boolean draft){
         var c=centre(pos,face,site);
         var across=along(face,true);
         var axis=along(face,false);
@@ -58,10 +66,13 @@ final class ClipGrid {
             double d=c.distanceToSqr(path.get(i));
             if(d<distance){nearest=i;distance=d;}
         }
-        if(nearest<0)return 0;
+        // Until the player aims beyond the last clip there is only an incoming leg.
+        if(draft && path.size()>1 && c.distanceToSqr(path.getLast())<1e-9)nearest=path.size()-1;
+        if(nearest<0)return -1;
         var point=path.get(nearest);
-        var tangent=point.subtract(path.get(nearest-1)).normalize()
-                .add(path.get(nearest+1).subtract(point).normalize());
+        var normal=PortGeometry.normal(face);
+        var tangent=planar(point.subtract(path.get(nearest-1)),normal);
+        if(nearest+1<path.size())tangent=tangent.add(planar(path.get(nearest+1).subtract(point),normal));
         double x=tangent.dot(across),y=tangent.dot(axis);
         // Round the projected tangent to the nearest eighth turn, independent of routing order.
         if(Math.abs(x)<=Math.abs(y)*Math.tan(Math.PI/8))return 0;

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PIP",
+    "HCH"
+  ],
+  "key": {
+    "P": "mainframe:conductive_plate",
+    "I": "mainframe:integrated_circuit",
+    "H": "mainframe:hardware_casing",
+    "C": "mainframe:hardware_connector"
+  },
+  "result": {
+    "id": "mainframe:recall_pad",
+    "count": 1
+  }
+}

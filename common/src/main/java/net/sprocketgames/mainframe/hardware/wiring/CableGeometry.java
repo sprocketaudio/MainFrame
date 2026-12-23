@@ -82,6 +82,32 @@ final class CableGeometry {
     static Plan plan(Level world,CableKind kind,WireMap.Port start,List<Pin> pins,WireMap.Port destination,Pin free) {
         return plan(world,kind,start,pins,destination,free,null,false);
     }
+    // Each saved approach ends at a pin the server has already accepted.
+    static Plan pinned(CableDraft draft){
+        var points=new ArrayList<Vec3>();
+        Pin previous=null;
+        for(var pin:draft.pins()){
+            appendLeg(points,pin.approach(),previous);
+            previous=pin;
+        }
+        finishClip(points,previous);
+        var path=List.copyOf(points);
+        var tray=TrayRouting.of(path,GuidedRoute.guides(draft.pins()));
+        var visible=tray.visible(path);
+        // A tray chain ends inside the casing. Show a short jacket at the clicked
+        // exit until the next span determines the actual opening and slot.
+        var pins=draft.pins();
+        if(pins.size()>=2 && GuidedRoute.tray(previous) && GuidedRoute.tray(pins.get(pins.size()-2))
+                && path.size()>=2 && GuidedRoute.towards(previous.position(),path.get(path.size()-2))!=previous.face()){
+            var centre=previous.position();
+            var mouth=TrayRouting.mouth(centre,previous.face(),0);
+            var runs=new ArrayList<>(visible);
+            runs.add(List.of(mouth,GuidedRoute.outside(mouth,previous.face())));
+            visible=List.copyOf(runs);
+        }
+        return new Plan(path,length(path),null,-1,"",List.of(),visible);
+    }
+
     static Plan plan(Level world,CableDraft draft,WireMap.Port destination,Pin free) {
         return plan(world,draft.kind(),draft.start(),draft.pins(),destination,free,CableTerrain.get(world,draft),true);
     }
@@ -94,7 +120,7 @@ final class CableGeometry {
             previous=pin;
         }
         if (destination != null && !CableTerrain.loaded(world,destination.pos())) return failed("unavailable_route");
-        if (destination != null && kind == CableKind.POWER) {
+        if (destination != null && kind.domain == CableRoutes.Domain.POWER) {
             var origin = CableTerrain.loaded(world,start.pos()) ? world.getBlockState(start.pos()) : terrain==null ? null : terrain.origin();
             if (origin == null || !PowerSockets.compatible(origin,start,world.getBlockState(destination.pos()),destination))
                 return failed("power_direction");
@@ -123,6 +149,7 @@ final class CableGeometry {
         Vec3 first = controls.isEmpty() ? plugTip(startState,start) : controls.getFirst();
         Vec3 end = destination == null ? (free == null ? null : free.position) : plugTip(world.getBlockState(destination.pos()),destination);
         if (end == null) {
+            finishClip(controls,previous);
             var approved = controls.isEmpty()?List.of(first):List.copyOf(controls);
             return new Plan(approved,length(approved),null,-1,"",List.of());
         }
@@ -237,6 +264,7 @@ final class CableGeometry {
             routed=detour;
         }
         appendLeg(controls,routed,previous);
+        finishClip(controls,free);
         var points = List.copyOf(controls);
         double distance = length(points);
         if (points.size()>MAX_POINTS) return failed("too_many_bends");
@@ -329,20 +357,55 @@ final class CableGeometry {
             var pivot=combined.removeLast();
             var before=combined.getLast();
             var after=leg.get(1);
-            if(GuidedRoute.clip(previous)){
-                // A clip has less clearance than an ordinary free bend. Keep the jacket
-                // inside its throat and leave enough straight run for the next clip.
-                var in=pivot.subtract(before).normalize();
-                var out=after.subtract(pivot).normalize();
-                double change=in.distanceTo(out);
-                if(change<.001)add(combined,pivot);
-                else curve(combined,before,pivot,after,ClipGrid.trim(previous.face(),in,out),.66);
-            }else for(var point:round(List.of(before,pivot,after))) add(combined,point);
+            if(GuidedRoute.clip(previous))threadClip(combined,before,pivot,after,previous.face());
+            else for(var point:round(List.of(before,pivot,after))) add(combined,point);
             // curve ends at the tangent point. Keep the following clip as the next pivot.
             skip=1;
         }
         for(int i=skip;i<leg.size();i++) add(combined,leg.get(i));
     }
+    // The free end has no outgoing leg yet. Keep the original approach on the
+    // draft so adding a bend can fit both sides of the clip together.
+    private static void finishClip(List<Vec3> path,Pin pin){
+        if(!GuidedRoute.clip(pin) || path.size()<2)return;
+        var pivot=path.removeLast();
+        threadClip(path,path.getLast(),pivot,null,pin.face());
+    }
+
+    // A steep drop or a tight return can cut through the strap even when the
+    // midpoint clears it. Ease onto a straight section parallel to the mount.
+    private static void threadClip(List<Vec3> path,Vec3 before,Vec3 pivot,Vec3 after,Direction face){
+        var normal=PortGeometry.normal(face);
+        var in=pivot.subtract(before).normalize();
+        var out=after==null?in:after.subtract(pivot).normalize();
+        var flat=ClipGrid.planar(in,normal).add(ClipGrid.planar(out,normal));
+        boolean steep=Math.max(Math.abs(in.dot(normal)),Math.abs(out.dot(normal)))>=.30;
+        if((steep || in.dot(out)<=-.5) && flat.lengthSqr()>1e-6
+                && before.distanceTo(pivot)>=.20 && (after==null || after.distanceTo(pivot)>=.20)){
+            var axis=flat.normalize();
+            clipArm(path,pivot,before,axis.scale(-1),true);
+            add(path,pivot);
+            if(after!=null)clipArm(path,pivot,after,axis,false);
+        }else if(after==null || in.distanceTo(out)<.001)add(path,pivot);
+        else curve(path,before,pivot,after,ClipGrid.trim(face,in,out),.66);
+    }
+
+    private static void clipArm(List<Vec3> path,Vec3 centre,Vec3 end,Vec3 axis,boolean incoming){
+        var delta=end.subtract(centre);
+        double reach=Math.min(.38,delta.length()*.7);
+        var outside=delta.normalize().scale(reach);
+        // The half-width of the strap is .6 model pixels and the jacket radius is .5.
+        var a=centre.add(axis.scale(1.25/16));
+        var b=a.add(axis.scale(reach*.45));
+        var c=centre.add(outside.scale(.62));
+        var d=centre.add(outside);
+        for(int i=0;i<=10;i++){
+            double t=(incoming?10-i:i)/10d;
+            var mid=b.lerp(c,t);
+            add(path,a.lerp(b,t).lerp(mid,t).lerp(mid.lerp(c.lerp(d,t),t),t));
+        }
+    }
+
     static Vec3 routedExit(Vec3 tip,Vec3 outward) {
         return tip.add(outward.scale(outward.y==1?.055:.22));
     }

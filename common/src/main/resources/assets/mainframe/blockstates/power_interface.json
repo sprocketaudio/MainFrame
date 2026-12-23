@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,importing=false": {
+      "model": "mainframe:block/power_interface",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east,importing=false": {
+      "model": "mainframe:block/power_interface",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south,importing=false": {
+      "model": "mainframe:block/power_interface",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west,importing=false": {
+      "model": "mainframe:block/power_interface",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up,importing=false": {
+      "model": "mainframe:block/power_interface",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down,importing=false": {
+      "model": "mainframe:block/power_interface",
+      "x": 90,
+      "y": 0
+    },
+    "facing=north,importing=true": {
+      "model": "mainframe:block/power_interface_import",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east,importing=true": {
+      "model": "mainframe:block/power_interface_import",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south,importing=true": {
+      "model": "mainframe:block/power_interface_import",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west,importing=true": {
+      "model": "mainframe:block/power_interface_import",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up,importing=true": {
+      "model": "mainframe:block/power_interface_import",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down,importing=true": {
+      "model": "mainframe:block/power_interface_import",
+      "x": 90,
+      "y": 0
+    }
+  }
+}

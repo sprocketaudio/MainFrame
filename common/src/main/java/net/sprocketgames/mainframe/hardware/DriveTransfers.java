@@ -24,6 +24,10 @@ final class DriveTransfers {
         if(a==null || !AccessPolicy.canUse(a.owner(),actor))return null;
         inventory.remove(token);dirty.run();return a;
     }
+    void returnToItem(UUID token,DriveEntity.Archive archive){
+        if(inventory.putIfAbsent(token,archive)!=null)throw new IllegalStateException("Duplicate drive receipt");
+        dirty.run();
+    }
     private UUID stash(DriveEntity.Archive a){
         UUID key=UUID.randomUUID();inventory.put(key,a);dirty.run();return key;
     }

@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.hardware;
 
+import net.sprocketgames.mainframe.watch.Abilities;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -82,7 +83,7 @@ public record InspectionLocation(CpuEntity host, String kind, BlockPos anchor, B
             var world=(ServerLevel)player.level();
             var origin=BlockPos.of(LongArgumentType.getLong(ctx,"origin"));
             boolean nearby=StationPlatform.dimension(world).equals(StringArgumentType.getString(ctx,"dimension"))
-                    && player.distanceToSqr(origin.getX()+.5,origin.getY()+.5,origin.getZ()+.5)<=64;
+                    && Abilities.menuRange(player,origin);
             var location=nearby?resolve(world,origin,player.getUUID()):null;
             if(location!=null && location.target.asLong()==LongArgumentType.getLong(ctx,"target")
                     && location.fault==BoolArgumentType.getBool(ctx,"fault") && location.visible(world,player.getUUID())){

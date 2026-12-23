@@ -1,0 +1,9 @@
+{
+  "id": "trajectory_prediction",
+  "name": "Trajectory Prediction",
+  "description": "See where a projectile will land before you throw or fire it.",
+  "order": 8,
+  "storage": 64,
+  "ram": 72,
+  "power": 3
+}

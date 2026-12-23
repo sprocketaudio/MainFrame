@@ -268,6 +268,8 @@ public final class JadePlugin implements IWailaPlugin {
         INSTANCE;
         @Override public Identifier getUid() { return Provider.UID; }
         @Override public void appendTooltip(ITooltip tooltip,BlockAccessor accessor,IPluginConfig config) {
+            if(net.sprocketgames.mainframe.hardware.HardwareBlocks.advanced(accessor.getBlockState().getBlock()))
+                net.sprocketgames.mainframe.client.ControlText.advancedComputer(tooltip::add);
             if(accessor.getBlockState().getBlock() instanceof GraphicsNode.Output){
                 tooltip.add(GraphicsNode.Output.description(accessor.getBlockState()));
                 return;

@@ -1,0 +1,22 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "minecraft:comparator",
+      "count": 1
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 4
+    },
+    {
+      "item": "mainframe:circuit_board",
+      "count": 4
+    }
+  ],
+  "result": {
+    "item": "mainframe:structural_analysis_module",
+    "count": 1
+  },
+  "work": 800
+}

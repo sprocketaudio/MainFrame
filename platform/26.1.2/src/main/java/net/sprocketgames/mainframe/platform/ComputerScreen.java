@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.platform;
 
+import net.sprocketgames.mainframe.terminal.ItemHover;
+import net.sprocketgames.mainframe.terminal.NativeResources;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -52,6 +54,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
     }
 
     @Override public void extractContents(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float tick){
+        ItemHover.begin(this,mouseX,mouseY);
         var surface=new BasicConsole.ChromeSurface(){
             public void sprite(String id,int x,int y,int w,int h){graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+id),x,y,w,h);}
             public void overlay(Runnable paint){
@@ -66,7 +69,7 @@ public final class ComputerScreen extends AbstractContainerScreen<ComputerMenu> 
             public void unclip(){graphics.disableScissor();}
             public void item(String id,int x,int y){
                 var item=net.sprocketgames.mainframe.terminal.DesktopResource.lookup("item",id);
-                if(item!=null && !item.stack().isEmpty())graphics.item(item.stack(),x,y);
+                if(item!=null && !item.stack().isEmpty())NativeResources.item(graphics,item.stack(),x,y);
             }
             public void field(net.minecraft.client.gui.components.EditBox box){box.extractRenderState(graphics,mouseX,mouseY,0);}
             public void tooltip(Component message,int x,int y){graphics.setTooltipForNextFrame(font,message,x,y);}

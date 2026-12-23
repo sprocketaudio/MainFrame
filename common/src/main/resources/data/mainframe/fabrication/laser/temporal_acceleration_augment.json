@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 6400,
+  "min_mips": 64,
+  "ingredients": [
+    {
+      "item": "mainframe:advanced_integrated_circuit",
+      "count": 2
+    },
+    {
+      "item": "mainframe:parallel_unit",
+      "count": 1
+    },
+    {
+      "item": "minecraft:clock",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:temporal_acceleration_augment",
+    "count": 1
+  }
+}

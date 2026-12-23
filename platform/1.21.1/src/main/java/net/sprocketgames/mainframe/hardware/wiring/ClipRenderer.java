@@ -21,6 +21,6 @@ public final class ClipRenderer implements BlockEntityRenderer<NativeClips> {
     }
 
     @Override public void render(NativeClips clips,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
-        ClipMesh.draw(pose.last(),buffers.getBuffer(RenderType.entitySolid(METAL)),clips.getBlockState(),clips.sites,clips.turns,light,overlay);
+        ClipMesh.draw(pose.last(),buffers.getBuffer(RenderType.entitySolid(METAL)),clips.getBlockState(),clips.sites,CablePreview.turns(clips),light,overlay);
     }
 }

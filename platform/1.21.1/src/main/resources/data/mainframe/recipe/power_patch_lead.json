@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PPP",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "mainframe:power_cable"
+    }
+  },
+  "result": {
+    "id": "mainframe:power_patch_lead",
+    "count": 1
+  }
+}

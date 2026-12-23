@@ -7,6 +7,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 public final class NativeResources {
+    public static void item(GuiGraphics graphics,ItemStack stack,int x,int y){
+        track(graphics,stack,x,y,16);
+        graphics.renderItem(stack,x,y);
+    }
+
+    static void track(GuiGraphics graphics,ItemStack stack,int x,int y,int size){
+        var pose=graphics.pose().last().pose();
+        int left=Math.round(x*pose.m00()+pose.m30()),top=Math.round(y*pose.m11()+pose.m31());
+        if(ItemHover.mouseX>=left && ItemHover.mouseY>=top && graphics.containsPointInScissor(ItemHover.mouseX,ItemHover.mouseY))
+            ItemHover.item(stack,left,top,Math.round(size*pose.m00()),Math.round(size*pose.m11()));
+    }
+
     static boolean itemComponentsReady(){return true;}
 
     static DesktopResource resolve(String family,String id){
@@ -35,7 +47,7 @@ public final class NativeResources {
     }
     public static void draw(GuiGraphics graphics,DesktopResource r,int x,int y){
         if(!r.stack().isEmpty()){
-            graphics.renderItem(r.stack(),x,y);
+            item(graphics,r.stack(),x,y);
             return;
         }
         var key=ResourceLocation.tryParse(r.id());if(key==null)return;

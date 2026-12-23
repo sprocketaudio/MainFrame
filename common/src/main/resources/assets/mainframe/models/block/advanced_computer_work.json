@@ -1,0 +1,6 @@
+{
+  "parent": "mainframe:block/advanced_computer",
+  "textures": {
+    "instrument": "mainframe:block/advanced_computer_work"
+  }
+}

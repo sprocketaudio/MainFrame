@@ -27,7 +27,19 @@ public abstract class DriveEntity extends BlockEntity {
         return mining() ? net.sprocketgames.mainframe.core.StorageUsage.Assignment.MINING
                 : net.sprocketgames.mainframe.core.StorageUsage.Assignment.REPORTING;
     }
-    public int usedMb(){return signatures!=null?signatures.used():data.count();}
+    private final net.sprocketgames.mainframe.software.SoftwareLibrary software=new net.sprocketgames.mainframe.software.SoftwareLibrary();
+    public net.sprocketgames.mainframe.software.SoftwareLibrary software(){return software;}
+    public int usedMb(){return software.size()+partitionUsedMb();}
+    public int partitionUsedMb(){return signatures!=null?signatures.used():data.count();}
+    public boolean canInstall(int mb){
+        return readable && !ejected && mb>0 && usedMb()+mb<SignaturePlatter.CAPACITY && (signatures==null || !signatures.reserved());
+    }
+    public void softwareChanged(){
+        if(signatures!=null)signatures.reserveSoftware(software.size());
+        else data.reserveSoftware(software.size());
+        DriveMounts.changed(this);
+        setChanged();
+    }
     SignaturePlatter signatures(){return signatures;}
     void signaturesChanged(){signatureDirty=true;setChanged();}
     @Override public void onLoad(){
@@ -51,11 +63,11 @@ public abstract class DriveEntity extends BlockEntity {
         return partition(mining,false,clear);
     }
     boolean partition(boolean mining,boolean biological,boolean clear){
-        if(!readable || ejected || signatures!=null && signatures.reserved() || !clear && usedMb()!=0)return false;
+        if(!readable || ejected || signatures!=null && signatures.reserved() || !clear && partitionUsedMb()!=0)return false;
         signatures=mining || biological?new SignaturePlatter(biological):null;
         data=new HistoryLog();data.onChanged(this::setChanged);
         encoded=new byte[0];encodedRevision=data.revision();
-        signaturesChanged();DriveMounts.changed(this);return true;
+        softwareChanged();signaturesChanged();DriveMounts.changed(this);return true;
     }
     protected DriveEntity(BlockEntityType<?> type,BlockPos pos,BlockState state){
         super(type,pos,state); data.onChanged(this::setChanged);
@@ -70,7 +82,7 @@ public abstract class DriveEntity extends BlockEntity {
     boolean initialized(){return initialized;}
     boolean ejected(){return ejected;}
     public boolean allows(UUID actor){return !isRemoved() && readable && !ejected && AccessPolicy.canUse(owner,actor);}
-    boolean blank(){return readable && signatures==null && data.empty() && imported==null;}
+    boolean blank(){return readable && software.empty() && signatures==null && data.empty() && imported==null;}
     boolean unownedMaterial(){return !isRemoved() && !ejected && readable && owner==null && signatures!=null;}
     HistoryLog history(){return data;}
     void place(UUID actor,Archive archive) {
@@ -100,7 +112,7 @@ public abstract class DriveEntity extends BlockEntity {
     Archive snapshot() {
         if(readable && signatures!=null && signatureDirty){encoded=signatures.bytes();signatureDirty=false;}
         if(readable && signatures==null && encodedRevision!=data.revision()){encoded=data.bytes();encodedRevision=data.revision();}
-        return new Archive(drive,owner,imported,encoded);
+        return new Archive(drive,owner,imported,readable?software.write(encoded):encoded);
     }
     Archive eject(){
         if(ejected || owner==null)return null;
@@ -111,11 +123,14 @@ public abstract class DriveEntity extends BlockEntity {
         initialized=placed; ejected=removed; encoded=archive.contents;
         signatures=null;signatureDirty=false;legacyResearchOwner=owner;DriveMounts.changed(this);
         try {
+            encoded=software.read(encoded);
             if(SignaturePlatter.encoded(encoded)){signatures=SignaturePlatter.read(encoded);data=new HistoryLog();}
             else data=HistoryLog.decode(encoded);
+            if(signatures!=null)signatures.reserveSoftware(software.size());
+            else data.reserveSoftware(software.size());
             readable=true;
         }
-        catch(IllegalArgumentException error){data=HistoryLog.unavailable();readable=false;}
+        catch(IllegalArgumentException error){encoded=archive.contents;data=HistoryLog.unavailable();readable=false;}
         encodedRevision=data.revision();data.onChanged(this::setChanged);
     }
     boolean importFrom(UUID computer,byte[] bytes) {

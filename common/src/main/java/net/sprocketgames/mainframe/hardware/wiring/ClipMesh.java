@@ -28,6 +28,13 @@ final class ClipMesh {
     private static final int[][] CORNERS={{0,1,5,4},{2,6,7,3},{1,0,2,3},{4,5,7,6},{0,4,6,2},{5,1,3,7}};
     private static final Direction[] FACES=Direction.values();
 
+    record Frame(Vec3 x,Vec3 y,Part[] parts){}
+    static Frame frame(Vec3 across,Vec3 along,int turn){
+        double c=turn==0?1:turn==3?0:Math.sqrt(.5),s=turn==0?0:turn==3?1:turn==1?c:-c;
+        return new Frame(across.scale(c).subtract(along.scale(s)),along.scale(c).add(across.scale(s)),
+                turn==1 || turn==2?CORNER_PARTS:PARTS);
+    }
+
     static void draw(PoseStack.Pose pose,VertexConsumer vertices,BlockState state,int sites,int turns,int light,int overlay){
         var face=state.getValue(BlockStateProperties.FACING);
         var across=ClipGrid.along(face,true);
@@ -37,10 +44,8 @@ final class ClipMesh {
             int site=Integer.numberOfTrailingZeros(bits);
             var centre=ClipGrid.centre(BlockPos.ZERO,face,site);
             int turn=(turns>>(2*site))&3;
-            double c=turn==0?1:turn==3?0:Math.sqrt(.5),s=turn==0?0:turn==3?1:turn==1?c:-c;
-            var x=across.scale(c).subtract(along.scale(s));
-            var y=along.scale(c).add(across.scale(s));
-            for(var part:turn==1 || turn==2?CORNER_PARTS:PARTS)box(pose,vertices,centre,x,y,depth,part,light,overlay);
+            var frame=frame(across,along,turn);
+            for(var part:frame.parts())box(pose,vertices,centre,frame.x(),frame.y(),depth,part,light,overlay);
         }
     }
     private static void box(PoseStack.Pose pose,VertexConsumer vertices,Vec3 centre,Vec3 x,Vec3 y,Vec3 z,Part part,int light,int overlay){

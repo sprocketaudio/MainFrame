@@ -141,7 +141,8 @@ final class DriveMounts {
         if(!AccessPolicy.automationAllowed(world,pos,cpu.ownerId()))return;
         var chunk=LoadedWorld.chunk(world,pos);
         if(chunk==null)return;
-        var entity=chunk.getBlockEntity(pos);
+        Object entity=chunk.getBlockEntity(pos);
+        if(entity==cpu && cpu.advanced()!=null)entity=cpu.advanced().platter();
         if(entity instanceof DriveEntity disk){
             disk.adopt(cpu.ownerId());mounts.add(disk);
             users.computeIfAbsent(disk,k->Collections.newSetFromMap(new IdentityHashMap<>())).add(this);
@@ -153,7 +154,8 @@ final class DriveMounts {
         var attached=users.get(disk);
         return attached!=null && attached.size()==1 && disk.allows(cpu.ownerId()) && disk.allows(actor)
                 && AccessPolicy.automationAllowed(world,pos,cpu.ownerId()) && AccessPolicy.allowed(world,pos,actor)
-                && LoadedWorld.blockEntity(world,pos)==disk;
+                && (LoadedWorld.blockEntity(world,pos)==disk || cpu.advanced()!=null && cpu.advanced().platter()==disk
+                    && LoadedWorld.blockEntity(world,pos)==cpu);
     }
     private boolean access(UUID actor) {
         return !drives.isEmpty() && cpu.formation()!=null && AccessPolicy.canUse(cpu.ownerId(),actor)

@@ -597,9 +597,9 @@ final class ThermalStations {
         }
         for(var output:assembly.outputs){
             var pos=output.getBlockPos();var side=output.socket();
-            PowerSockets.deliver(world,pos,side,(target,face)->output.push(world,target,face));
+            PowerSockets.deliver(world,pos,side,(target,face)->output.push(world,target,face,true));
             var target=pos.relative(side);
-            if(LoadedWorld.loaded(world,target) && AccessPolicy.automationAllowed(world,target,node.owner))output.push(world,target,side.getOpposite());
+            if(LoadedWorld.loaded(world,target) && AccessPolicy.automationAllowed(world,target,node.owner))output.push(world,target,side.getOpposite(),false);
         }
         node.status=node.generated>0?"generating":full?"full":commissioning?"commissioning":connected==0?"two_loops":"difference";
     }

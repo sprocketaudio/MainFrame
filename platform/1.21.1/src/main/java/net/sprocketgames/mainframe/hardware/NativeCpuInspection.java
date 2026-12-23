@@ -1,5 +1,7 @@
 package net.sprocketgames.mainframe.hardware;
 
+import net.sprocketgames.mainframe.terminal.ItemHover;
+import net.sprocketgames.mainframe.terminal.NativeResources;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -19,9 +21,10 @@ final class NativeCpuInspection extends CpuPostScreen {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new CpuInspectionPacket.Locate(control,fault));
     }
     @Override public void render(GuiGraphics g,int x,int y,float tick) {
+        ItemHover.begin(this,x,y);
         super.render(g,x,y,tick);
         var surface=new Surface(){
-            public void item(net.minecraft.world.item.ItemStack stack,int x,int y){g.renderItem(stack,x,y);}
+            public void item(net.minecraft.world.item.ItemStack stack,int x,int y){NativeResources.item(g,stack,x,y);}
             public void clip(int x,int y,int w,int h){g.enableScissor(x,y,x+w,y+h);}
             public void unclip(){g.disableScissor();}
             public void sprite(String id,int x,int y,int w,int h){

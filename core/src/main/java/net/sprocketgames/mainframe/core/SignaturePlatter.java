@@ -15,7 +15,11 @@ public final class SignaturePlatter implements MaterialDataStorage {
     public static final int CAPACITY = RecordingPool.PER_PLATTER * ComputingResources.RECORD_MB;
     private static final String FAMILY_PREFIX = "#f/";
     private final SortedMap<String,TreeMap<Integer,Integer>> lots = new TreeMap<>();
-    private int used;
+    private int used, softwareMb;
+    public void reserveSoftware(int mb){
+        if(mb<0 || mb>CAPACITY-used || reserved())throw new IllegalArgumentException();
+        softwareMb=mb;
+    }
     private Held held;
     private Output outputHold;
 
@@ -50,7 +54,7 @@ public final class SignaturePlatter implements MaterialDataStorage {
 
     public int used() { return used; }
     public int free() {
-        return CAPACITY-used-(outputHold==null?0:Math.max(0,outputHold.mb-(outputHold.input==null?0:outputHold.input.mb)));
+        return CAPACITY-softwareMb-used-(outputHold==null?0:Math.max(0,outputHold.mb-(outputHold.input==null?0:outputHold.input.mb)));
     }
     public boolean reserved(){return held!=null || outputHold!=null;}
     public int available(Signature signature){return held==null?count(signature):0;}
@@ -90,7 +94,7 @@ public final class SignaturePlatter implements MaterialDataStorage {
         if(output==null || outputHold!=output || source.held==null || source.held!=input
                 || (source==this?output.input!=input:output.input!=null)
                 || source!=this && source.outputHold!=null && source.outputHold.input==input
-                || output.mb>CAPACITY-used+(source==this?source.held.mb:0))return false;
+                || output.mb>CAPACITY-softwareMb-used+(source==this?source.held.mb:0))return false;
         output.close();
         source.delete(input);
         put(key(output.signature),output.size,output.count);

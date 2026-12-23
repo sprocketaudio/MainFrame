@@ -30,7 +30,7 @@ record FurnaceLayout(int width,int height,int divider,int inventoryX,int invento
         return new Bounds(left+(index/2)*share,inventoryY,share,3*CELL);
     }
     Bounds supplySlot(int index){
-        var panel=attachmentPanel(1,2);
+        var panel=inventoryX==8?new Bounds(178,inventoryY,width-186,54):attachmentPanel(1,2);
         return new Bounds(panel.x()+(panel.w()-8*CELL)/2+(index%8)*CELL,
                 panel.y()+(panel.h()-2*CELL)/2+(index/8)*CELL,CELL,CELL);
     }

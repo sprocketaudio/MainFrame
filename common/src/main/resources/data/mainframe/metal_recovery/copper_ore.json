@@ -4,19 +4,19 @@
   "reagent": "mainframe:mineral_flux",
   "base": {
     "inputs": 1,
-    "outputs": 8,
+    "outputs": 1,
     "reagent": 0,
     "work": 1600
   },
   "precision": {
     "inputs": 1,
-    "outputs": 12,
+    "outputs": 3,
     "reagent": 0,
     "work": 2400
   },
   "assisted": {
     "inputs": 1,
-    "outputs": 16,
+    "outputs": 5,
     "reagent": 4,
     "work": 3200
   }

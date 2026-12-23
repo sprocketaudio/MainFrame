@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.*;
 public final class CableFittings {
     private CableFittings(){}
     static final int CAP=0, LINK=1, OPEN=2, SUPPORT=3;
-    static final class Clip extends WallFixture implements net.minecraft.world.level.block.EntityBlock {
+    static class Clip extends WallFixture implements net.minecraft.world.level.block.EntityBlock {
         static final IntegerProperty COUNT=IntegerProperty.create("clips",1,ClipGrid.MAX);
         static final IntegerProperty LAST=IntegerProperty.create("site",0,ClipGrid.SITES-1);
         Clip(Properties properties){

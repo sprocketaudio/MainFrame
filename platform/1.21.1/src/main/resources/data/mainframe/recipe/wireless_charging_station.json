@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "CIC",
+    "FRF",
+    "HBH"
+  ],
+  "key": {
+    "F": {
+      "item": "mainframe:cooling_fin"
+    },
+    "I": {
+      "item": "mainframe:integrated_circuit"
+    },
+    "B": {
+      "item": "mainframe:battery_cell"
+    },
+    "H": {
+      "item": "mainframe:hardware_casing"
+    },
+    "R": {
+      "item": "mainframe:advanced_power_regulator"
+    },
+    "C": {
+      "item": "minecraft:copper_block"
+    }
+  },
+  "result": {
+    "id": "mainframe:wireless_charging_station",
+    "count": 1
+  }
+}

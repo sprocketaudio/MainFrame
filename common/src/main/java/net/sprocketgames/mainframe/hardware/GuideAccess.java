@@ -44,6 +44,8 @@ public final class GuideAccess {
                 .withColor(colour);
     }
 
+    public static boolean hoveringOverlayItem(){return overlayItem.get()!=null;}
+
     public static void setItemOverlay(Supplier<ItemStack> hovered, BooleanSupplier typing) {
         overlayItem = hovered;
         overlayTyping = typing;

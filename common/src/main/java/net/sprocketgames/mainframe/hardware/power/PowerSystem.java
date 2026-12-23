@@ -104,6 +104,51 @@ public final class PowerSystem {
         return paid;
     }
 
+    public enum Burst { READY, OFFLINE, RATING, CPU, POWER }
+
+    /** Check or buy one indivisible, power-inclusive slice of the current CPU cycle. */
+    public record Headroom(int rating, int free, long stored, long capacity, int deliverable, boolean throttled) {}
+
+    /** The same tick and controller limits used by burst admission, including work already reserved. */
+    public static Headroom headroom(CpuEntity cpu) {
+        var cycle=active.get(cpu);
+        if(cycle==null || !cycle.current() || !cycle.validSupply())return null;
+        long stored=0, capacity=0, available=0;
+        for(var contact:cycle.controllers){
+            if(!contact.group().permits(cpu.ownerId()))continue;
+            var controller=contact.controller();
+            long bank=controller.stored();
+            capacity+=controller.capacity();
+            for(var battery:contact.group().batteries){
+                bank+=battery.stored();
+                capacity+=battery.capacity();
+            }
+            stored+=bank;
+            available+=cycle.delivery(controller,bank);
+        }
+        int rating=cycle.formation.processing();
+        return new Headroom(rating,Math.max(0,cycle.workLimit-cycle.work),stored,capacity,
+                (int)Math.min(Integer.MAX_VALUE,available),cycle.workLimit<rating);
+    }
+
+    public static Burst burst(CpuEntity cpu,int minimumMips,int work,int fe,boolean commit){
+        Cycle cycle=active.get(cpu);
+        if(cycle==null || cpu.advanced()!=null || !cycle.current())return Burst.OFFLINE;
+        if(cycle.formation.processing()<minimumMips)return Burst.RATING;
+        // The OS step is already in cycle.work. Every caller pays its entire slice.
+        if(work<1 || work>cycle.workLimit-cycle.work)return Burst.CPU;
+        if(fe<1 || !cycle.canDeliver(fe))return Burst.POWER;
+        if(commit){
+            cycle.work+=work;
+            cycle.demandQuarters+=4L*fe;
+            int drawn=cycle.drawFe(fe);
+            cycle.cpuDraw+=drawn;
+            if(drawn!=fe){cycle.work-=work;return Burst.POWER;}
+            cycle.recentActivity=true;
+        }
+        return Burst.READY;
+    }
+
     public record GpuDraw(int units,int fe) {}
     public sealed interface GpuSupply permits Cycle { GpuDraw draw(int units,int quartersPerUnit); }
 
@@ -182,6 +227,7 @@ public final class PowerSystem {
     public static Reserve reserve(CpuEntity cpu,java.util.UUID viewer){
         var cycle=active.get(cpu);
         if(cycle==null || !cycle.current())return new Reserve(false,0,0,0,0);
+        if(cpu.advanced()!=null)return new Reserve(true,1,cpu.advanced().stored(),cpu.advanced().capacity(),0);
         boolean complete=cycle.controllers.size()==cycle.formation.powerControllers().size();
         long stored=0,capacity=0;
         int count=0;
@@ -325,6 +371,7 @@ public final class PowerSystem {
             var geometry = cpu.formation();
             if (geometry == null || cpu.isRemoved()) return;
             formation = geometry;
+            if(cpu.advanced()!=null)cpu.advanced().graphics().step(now);
             boolean consecutive = tick == now - 1;
             if(consecutive && powered){
                 recentWork+=work-workSamples[sampleCursor];
@@ -352,7 +399,7 @@ public final class PowerSystem {
                 }
             }
             if(consecutive){
-                long incoming=0,externalCharge=0;
+                long incoming=cpu.advanced()==null?0:cpu.advanced().sampleInput(),externalCharge=0;
                 for(var contact:controllers){
                     var controller=contact.controller();
                     var before=intake.get(controller);
@@ -376,7 +423,7 @@ public final class PowerSystem {
             shortOfPower=false;
             idle = WorkEnergy.idleDemand(geometry.processing(),geometry.connectedBanks());
             var contacts = geometry.powerControllers();
-            deliveryLimit = 0;
+            deliveryLimit = cpu.advanced()==null?0:cpu.advanced().capacity();
             for (int i = 0; i < contacts.size(); i++) {
                 var position = contacts.get(Math.floorMod(controllerCursor + i, contacts.size()));
                 if (!(LoadedWorld.blockEntity(world, pos(position)) instanceof PowerNode controller)
@@ -424,7 +471,8 @@ public final class PowerSystem {
             powered = admitted;
             if (powered) {
                 work = 1; systemUnits++;
-                net.sprocketgames.mainframe.hardware.MainframeMilestones.award(world,cpu.ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.ITS_ALIVE);
+                if(cpu.advanced()==null)
+                    net.sprocketgames.mainframe.hardware.MainframeMilestones.award(world,cpu.ownerId(),net.sprocketgames.mainframe.hardware.MainframeMilestones.ITS_ALIVE);
             }
             double throttle = Math.clamp((CRITICAL_TEMPERATURE-heat)/(CRITICAL_TEMPERATURE-THROTTLE_START),0,1);
             workLimit = powered ? Math.max(1, (int)(geometry.processing() * throttle)) : 0;
@@ -441,7 +489,27 @@ public final class PowerSystem {
                     this::validFormation);
         }
 
+        private int delivery(PowerNode controller,long stored){
+            return (int)Math.min(controller.deliverable(tick),stored);
+        }
+        private boolean canDeliver(int wanted){
+            for(var contact:controllers){
+                if(!contact.group().permits(cpu.ownerId()))continue;
+                var controller=contact.controller();
+                int limit=controller.deliverable(tick);
+                long stored=controller.stored();
+                for(var battery:contact.group().batteries){
+                    if(stored>=limit)break;
+                    stored+=battery.stored();
+                }
+                wanted-=delivery(controller,stored);
+                if(wanted<=0)return validSupply();
+            }
+            return false;
+        }
+
         private int available() {
+            if(cpu.advanced()!=null)return cpu.advanced().stored();
             int available = 0;
             for (var contact : controllers) {
                 var controller = contact.controller();
@@ -479,6 +547,11 @@ public final class PowerSystem {
         }
 
         private int drawFe(int wanted) {
+            if(cpu.advanced()!=null){
+                int drawn=cpu.advanced().consume(wanted);
+                supplied+=drawn;
+                return drawn;
+            }
             int delivered = 0;
             for (var contact : controllers) {
                 if (!validSupply() || delivered == wanted) break;

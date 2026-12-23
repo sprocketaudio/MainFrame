@@ -1,0 +1,9 @@
+{
+  "id": "navigation",
+  "name": "Navigation",
+  "description": "Follow waypoints, retrace your steps and find your last death location.",
+  "order": 0,
+  "storage": 48,
+  "ram": 48,
+  "power": 1
+}

@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 4000,
+  "min_mips": 56,
+  "ingredients": [
+    {
+      "item": "mainframe:advanced_integrated_circuit",
+      "count": 1
+    },
+    {
+      "item": "mainframe:advanced_power_regulator",
+      "count": 1
+    },
+    {
+      "item": "mainframe:battery_cell",
+      "count": 4
+    }
+  ],
+  "result": {
+    "item": "mainframe:discharge_augment",
+    "count": 1
+  }
+}

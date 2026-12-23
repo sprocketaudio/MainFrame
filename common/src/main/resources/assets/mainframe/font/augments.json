@@ -1,0 +1,94 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "mainframe:font/augments.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue100\ue101\ue102\ue103\ue104\ue105"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_navigation.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue110"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_machine_diagnostics.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue111"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_biological_analysis.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue112"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_structural_analysis.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue113"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_cartography.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue114"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_geological_survey.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue115"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_threat_analysis.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue116"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_motion_tracking.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue117"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mainframe:gui/sprites/desktop/software_trajectory_prediction.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": [
+        "\ue118"
+      ]
+    }
+  ]
+}

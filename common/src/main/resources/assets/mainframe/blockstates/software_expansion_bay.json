@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mainframe:block/software_expansion_bay",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "mainframe:block/software_expansion_bay",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mainframe:block/software_expansion_bay",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mainframe:block/software_expansion_bay",
+      "y": 270
+    }
+  }
+}

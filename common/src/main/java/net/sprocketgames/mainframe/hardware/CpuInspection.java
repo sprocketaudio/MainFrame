@@ -1,5 +1,6 @@
 package net.sprocketgames.mainframe.hardware;
 
+import net.sprocketgames.mainframe.watch.Abilities;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -286,7 +287,7 @@ public final class CpuInspection {
     private static boolean allowed(ServerPlayer player, CpuEntity cpu) {
         var pos = cpu.getBlockPos();
         return !cpu.isRemoved() && !player.isSpectator() && player.level() == cpu.getLevel() && player.level() instanceof ServerLevel world
-                && player.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5) <= 64
+                && Abilities.menuRange(player,pos)
                 && LoadedWorld.blockEntity(world,pos) == cpu && AccessPolicy.canUse(cpu.ownerId(),player.getUUID())
                 && AccessPolicy.allowed(world,pos,player.getUUID());
     }
@@ -336,6 +337,15 @@ public final class CpuInspection {
             if (snapshot(player,watch.cpu).stream().noneMatch(row -> request.fault().equals(row.target()))) return;
             showFault(player,request.fault());
         }
+    }
+
+    /** Reuse the read-only inspection projection without opening a terminal session. */
+    public static List<Row> visor(ServerPlayer player,BlockPos pos){
+        var world=(ServerLevel)player.level();
+        if(!equipmentAllowed(player,world,pos))return List.of();
+        if(world.getBlockEntity(pos) instanceof CpuEntity cpu)return allowed(player,cpu)?snapshot(player,cpu):List.of();
+        var report=equipmentView(world,pos,player,Action.UPDATE);
+        return report==null?List.of():report.rows();
     }
 
     private static void showFault(ServerPlayer player,BlockPos fault){

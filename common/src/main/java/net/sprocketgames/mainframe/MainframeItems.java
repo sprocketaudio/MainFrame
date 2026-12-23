@@ -11,21 +11,29 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.sprocketgames.mainframe.software.Software;
 
 /** Keep the Creative tab and JEI's Creative Menu sort in the same order. */
 public final class MainframeItems {
     private static final String MOD = "mainframe";
+    // Deferred until 0.5. Keep registry entries intact for previously placed blocks and stacks.
+    private static final Set<String> DEFERRED = Set.of("biological_scanner", "synaptic_cell", "bio_synthesiser",
+            "bio_simulation_controller", "simulation_network_port", "simulation_frame", "simulation_floor",
+            "simulation_glass", "simulation_fluid_hatch");
     private static final Set<String> LEGACY = Set.of("display_bus", "display_socket");
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD);
     static final List<String> ORDER = List.of(
-            "guide_tablet", "basic_computer", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator",
+            "guide_tablet", "basic_computer", "advanced_computer", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator",
             "material_synthesiser", "thermoelectric_generator", "combustion_controller", "combustion_casing", "combustion_fuel_input",
             "combustion_water_feed","combustion_fluid_input", "combustion_fluid_output",
             "thermoelectric_controller", "thermoelectric_cell", "thermoelectric_output", "thermal_regulator", "reagent_injector", "resonance_controller", "attachment_connector",
-            "compression_unit", "field_modulator", "dimensional_transposer", "biological_scanner", "synaptic_cell", "bio_synthesiser", "bio_simulation_controller", "simulation_network_port", "simulation_frame", "simulation_floor", "simulation_glass", "simulation_fluid_hatch",
-            "sensor", "actuator", "resource_interface", "terminal", "display_panel", "tablet", "configuration_floppy", "wiring_tool", "precision_pickaxe",
+            "compression_unit", "field_modulator", "dimensional_transposer", "synaptic_cell", "bio_synthesiser", "bio_simulation_controller", "simulation_network_port", "simulation_frame", "simulation_floor", "simulation_glass", "simulation_fluid_hatch",
+            "sensor", "actuator", "resource_interface", "terminal", "display_panel", "tablet", "configuration_floppy", "wiring_tool", "wrench", "precision_pickaxe",
+            "device_dock", "recall_pad", "optical_visor", "smart_watch",
+            "blink_augment", "recall_augment", "discharge_augment", "recovery_augment", "temporal_acceleration_augment", "extended_reach_augment",
+            "software_expansion_bay", "dummy_cartridge", "wireless_charging_station",
 
-            "power_cable", "power_distributor", "cable_clip", "cable_tray", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
+            "power_patch_lead", "power_cable", "power_distributor", "power_interface", "compact_power_socket", "power_socket", "concealed_power_cable", "cable_clip", "cable_tray", "patch_lead", "network_cable", "fibre_cable", "concealed_network_cable",
             "display_patch_lead", "display_cable", "concealed_display_cable",
             "freestanding_network_switch", "compact_network_switch", "network_switch", "advanced_network_switch",
             "freestanding_display_bus", "compact_display_bus", "standard_display_bus", "advanced_display_bus",
@@ -59,7 +67,8 @@ public final class MainframeItems {
                         .findFirst().map(ItemStack::new).orElse(ItemStack.EMPTY))
                 .displayItems((params, output) -> BuiltInRegistries.ITEM.stream()
                         .filter(MainframeItems::visible)
-                        .sorted(Comparator.comparingInt(MainframeItems::rank).thenComparing(MainframeItems::path))
+                        .sorted(Comparator.comparingInt(MainframeItems::rank)
+                                .thenComparingInt(Software::moduleOrder).thenComparing(MainframeItems::path))
                         .forEach(output::accept))
                 .build());
         TABS.register(bus);
@@ -67,12 +76,15 @@ public final class MainframeItems {
 
     private static boolean visible(Item item) {
         var id = BuiltInRegistries.ITEM.getKey(item);
-        return item==net.minecraft.world.item.Items.AMETHYST_SHARD || id.getNamespace().equals(MOD) && !LEGACY.contains(id.getPath());
+        return item==net.minecraft.world.item.Items.AMETHYST_SHARD || id.getNamespace().equals(MOD) && !DEFERRED.contains(id.getPath()) && !LEGACY.contains(id.getPath());
     }
 
     private static int rank(Item item) {
         int index = ORDER.indexOf(path(item));
-        return index < 0 ? ORDER.size() : index;
+        // Reserve the rank between the bay and the dummy for all functional cartridges.
+        if (index < 0 && Software.isModule(item))
+            return 2 * ORDER.indexOf("software_expansion_bay") + 1;
+        return 2 * (index < 0 ? ORDER.size() : index);
     }
 
     private static String path(Item item) {

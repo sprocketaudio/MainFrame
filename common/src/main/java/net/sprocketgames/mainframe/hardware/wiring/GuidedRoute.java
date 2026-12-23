@@ -157,7 +157,7 @@ final class GuidedRoute {
         return distance>0 && distance<=.85?tip.add(normal.scale(distance)):usual;
     }
 
-    private static Vec3 outside(Vec3 point,Direction face){
+    static Vec3 outside(Vec3 point,Direction face){
         var normal=PortGeometry.normal(face);
         var delta=point.subtract(BlockPos.containing(point).getCenter());
         return point.add(normal.scale(.46-delta.dot(normal)));

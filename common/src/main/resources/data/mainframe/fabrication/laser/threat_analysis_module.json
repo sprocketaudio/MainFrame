@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "ingredients": [
+    {
+      "item": "mainframe:silicon_wafer",
+      "count": 16
+    },
+    {
+      "item": "mainframe:processor",
+      "count": 1
+    },
+    {
+      "item": "minecraft:ender_pearl",
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "mainframe:threat_analysis_module",
+    "count": 1
+  },
+  "work": 1600,
+  "min_mips": 24
+}

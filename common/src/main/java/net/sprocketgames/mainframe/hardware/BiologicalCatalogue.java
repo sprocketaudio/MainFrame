@@ -12,6 +12,9 @@ import static net.sprocketgames.mainframe.hardware.MaterialCatalogue.*;
 
 public final class BiologicalCatalogue {
     private BiologicalCatalogue() {}
+    public record Acquisition(Set<String> events,String requirement){}
+    private static Map<String,Acquisition> requirements=Map.of();
+    public static Acquisition acquisition(Organism entry){return requirements.get(entry.id());}
     public record Definition(Family family,String sprite,String environment,String fluid) {}
     public record Recipe(Product product,int work,String input,int inputCount) {}
     public record Organism(String id,Definition definition,String target,boolean mature,int ticks,int fe,
@@ -35,7 +38,7 @@ public final class BiologicalCatalogue {
     private static Map<String,Organism> byTarget=Map.of();
     static void clear(){byTarget=Map.of();}
     public static Collection<Organism> organisms(){return byTarget.values();}
-    static Organism target(String target){return byTarget.get(target);}
+    public static Organism target(String target){return byTarget.get(target);}
 
     static void refresh(ServerLevel world){
         var families=definitions(world,"biology/families","bio_family",(id,row)->{
@@ -50,6 +53,7 @@ public final class BiologicalCatalogue {
                 throw new IllegalArgumentException("Missing simulation fluid "+fluid);
             return new Definition(family,identifier(row.get("sprite").getAsString()),environment,fluid);
         });
+        var rules=new HashMap<String,Acquisition>();
         var entries=definitions(world,"biology/organisms","organism",(id,row)->{
             if(row.has("excluded") && row.get("excluded").getAsBoolean())return null;
             var definition=Objects.requireNonNull(families.get(row.get("family").getAsString()),"Missing biological family");
@@ -68,6 +72,23 @@ public final class BiologicalCatalogue {
             }
             float scale=row.has("scale")?row.get("scale").getAsFloat():1;
             if(!(scale>0 && scale<=8))throw new IllegalArgumentException("Invalid scale");
+            var events=new LinkedHashSet<String>();
+            if(row.has("acquisition")){
+                for(var event:row.getAsJsonArray("acquisition")){
+                    String action=event.getAsString();
+                    if(!Set.of("harvest","milk","shear","defeat","assist").contains(action))
+                        throw new IllegalArgumentException("Unknown profile condition "+action);
+                    events.add(action);
+                }
+            }else if(entity){
+                events.add("defeat");
+                switch(target){
+                    case "minecraft:cow","minecraft:mooshroom","minecraft:goat"->events.add("milk");
+                    case "minecraft:sheep"->events.add("shear");
+                    case "minecraft:wither","minecraft:ender_dragon"->events.add("assist");
+                }
+            }else events.add("harvest");
+            rules.put(id,new Acquisition(Collections.unmodifiableSet(events),row.has("requires_profile")?identifier(row.get("requires_profile").getAsString()):""));
             return new Organism(id,definition,(entity?"entity/":"block/")+target,row.has("mature") && row.get("mature").getAsBoolean(),
                     number(row,"scan_ticks",1200,1),number(row,"scan_fe",32000,1),scale,
                     offset(row,"offset_x"),offset(row,"offset_y"),offset(row,"offset_z"),
@@ -80,6 +101,7 @@ public final class BiologicalCatalogue {
             unique.remove(target);
             LogUtils.getLogger().error("Conflicting biological scan target {}",target);
         }
+        requirements=Map.copyOf(rules);
         byTarget=Collections.unmodifiableMap(unique);
     }
 
@@ -122,12 +144,12 @@ public final class BiologicalCatalogue {
                     && (recipe.input().isEmpty() || !MaterialCatalogue.concealed(world,actor,recipe.input())))return recipe;
         return null;
     }
-    static boolean known(ServerLevel world,UUID actor,Organism organism){
+    public static boolean known(ServerLevel world,UUID actor,Organism organism){
         var state=MaterialWorldState.at(world);
         return state.completedProductions(new MaterialResearch.Scope(actor,false)).contains(organism.id())
                 || state.completedProductions(MaterialResearch.scope(actor)).contains(organism.id());
     }
-    static boolean discover(ServerLevel world,UUID actor,Organism organism){
+    public static boolean discover(ServerLevel world,UUID actor,Organism organism){
         var state=MaterialWorldState.at(world);
         state.completeSynthesis(MaterialResearch.scope(actor),organism.id());
         return known(world,actor,organism);

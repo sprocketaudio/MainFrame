@@ -25,7 +25,6 @@ final class MaterialSynthesis {
     private static final int MAX_CONFIGS=4096, MAX_BUFFERS=256;
 
     static final class Saved {
-        Set<Kind> disabled=EnumSet.noneOf(Kind.class);
         Set<Kind> manualInputs=EnumSet.noneOf(Kind.class);
         Map<String,Run> runs=new TreeMap<>();
         Pos card;
@@ -33,8 +32,7 @@ final class MaterialSynthesis {
         boolean imported;
 
         boolean valid(){
-            return disabled!=null && !disabled.contains(null) && !disabled.contains(Kind.HOST) && !disabled.contains(Kind.CONNECTOR)
-                    && manualInputs!=null && manualInputs.stream().allMatch(kind->kind==Kind.DIMENSIONAL || kind==Kind.REAGENT)
+            return manualInputs!=null && manualInputs.stream().allMatch(kind->kind==Kind.DIMENSIONAL || kind==Kind.REAGENT)
                     && runs!=null && runs.size()<=MAX_CONFIGS && runs.entrySet().stream().allMatch(e->e.getKey().length()<=256
                     && e.getValue()!=null && e.getValue().valid());
         }
@@ -42,7 +40,7 @@ final class MaterialSynthesis {
     static final class Run {
         UUID operator;
         boolean enabled,matrixContributed;
-        int priority=5,gpu;
+        int priority=5,gpu,chamber;
         long cpu,batch,completed;
         String recipe;
         transient String status;
@@ -63,7 +61,7 @@ final class MaterialSynthesis {
         }
     }
     record ModuleSlot(String id,int index,InjectorEntity module,int slot) {}
-    private record Setup(boolean known,Map<Kind,BlockPos> installed,Set<String> enabled,String calibration,
+    private record Setup(boolean known,boolean connector,Map<Kind,BlockPos> installed,Set<String> enabled,String calibration,
                          InjectorEntity field) {}
     record Legacy(String output,int work,Signature signature) {}
     private record Operation(Material material,Signature signature,int quantity,int initialCpu,int gpu,long finalCpu,int yield,String key) {
@@ -285,24 +283,24 @@ final class MaterialSynthesis {
     private Setup setup(ServerLevel world,UUID actor){
         var topology=MachineAttachment.assembly(world,machine.getBlockPos(),actor);
         var modules=topology.modules();
-        var active=modules.keySet().stream().filter(kind->!saved().disabled.contains(kind))
+        var active=modules.keySet().stream()
                 .map(kind->kind.id).collect(Collectors.toUnmodifiableSet());
         var field=module(world,modules,Kind.FIELD);
         var transposer=module(world,modules,Kind.DIMENSIONAL);
-        return new Setup(topology.known(),modules,active,transposer==null?"none":transposer.calibration(),field);
+        return new Setup(topology.known(),topology.connectorCount()>0,modules,active,transposer==null?"none":transposer.calibration(),field);
     }
     private InjectorEntity module(ServerLevel world,Map<Kind,BlockPos> modules,Kind kind){
         var pos=modules.get(kind);
-        return pos==null || saved().disabled.contains(kind)?null:
+        return pos==null?null:
                 world.getBlockEntity(pos) instanceof InjectorEntity entity && entity.module==kind && !entity.isRemoved()?entity:null;
     }
     private static boolean matches(Material material,Setup setup){
         var route=material.simulation();
-        return setup.known() && !material.pending() && route.attachments().equals(setup.enabled())
-                && route.calibration().equals(setup.calibration());
+        return setup.known() && !material.pending() && setup.enabled().containsAll(route.attachments())
+                && (route.calibration().equals("none") || route.calibration().equals(setup.calibration()));
     }
-    private static String needs(Setup setup){
-        if(setup.enabled().contains(Kind.FIELD.id) && (setup.field()==null || !setup.field().powered()))return "field_power";
+    private static String needs(Setup setup,Material material){
+        if(material.simulation().attachments().contains(Kind.FIELD.id) && (setup.field()==null || !setup.field().powered()))return "field_power";
         return null;
     }
     private static String cardId(Pos card){return card==null?"":card.x()+","+card.y()+","+card.z();}
@@ -337,15 +335,17 @@ final class MaterialSynthesis {
     ProductionView.Synthesis view(ServerLevel world,AdvancedNetwork host,UUID viewer){
         importReleasedJobs();
         var setup=setup(world,viewer);
-        var modules=setup.installed().keySet().stream().sorted().map(kind->
-                new ProductionView.SynthesisModule(kind.id,!saved().disabled.contains(kind),acceptsAutomation(kind))).toList();
+        var modules=new ArrayList<ProductionView.SynthesisModule>();
+        if(setup.connector())modules.add(new ProductionView.SynthesisModule(Kind.CONNECTOR.id,false));
+        setup.installed().keySet().stream().sorted().forEach(kind->
+                modules.add(new ProductionView.SynthesisModule(kind.id,acceptsAutomation(kind))));
         var entries=available(world,host,viewer,setup);
         String status=!setup.known()?"attachments":setup.enabled().contains(Kind.DIMENSIONAL.id) && setup.calibration().equals("none")?"calibration":
                 entries.values().stream().anyMatch(Available::listed)?"ready":"invalid_setup";
         List<ProductionView.SynthesisRow> rows=new ArrayList<>();
         var ordered=entries.entrySet().stream()
-                .filter(entry->entry.getValue().listed() || outputSlot(entry.getKey())>=0)
-                .sorted(Comparator.comparing(entry->outputSlot(entry.getKey())<0)).limit(MAX_BUFFERS)
+                .filter(entry->!entry.getValue().locked() || !entry.getValue().legacy().isEmpty())
+                .sorted(Comparator.comparing(entry->!saved().runs.containsKey(entry.getKey()) && outputSlot(entry.getKey())<0)).limit(MAX_BUFFERS)
                 .sorted(Map.Entry.comparingByKey()).toList();
         for(var entry:ordered){
             String output=entry.getKey();
@@ -366,7 +366,7 @@ final class MaterialSynthesis {
             rows.add(new ProductionView.SynthesisRow(output,material==null?"":material.id(),available.active(),locked,run.enabled,
                     run.priority,run.batch,run.completed,same?run.cpu:0,operation==null?0:operation.totalCpu(),
                     same?run.gpu:0,operation==null?0:operation.gpu(),available.familyCount(),available.legacyCount(),
-                    operation!=null && operation.material()==null,run.rate(world.getGameTime()),state));
+                    operation!=null && operation.material()==null,run.rate(world.getGameTime()),state,run.chamber,run.enabled || run.chamber>0 || outputSlot(output)>=0 && !machine.stack(outputSlot(output)).isEmpty()));
         }
         var cpu=host==null?null:host.cpu();
         var cards=cpu==null || cpu.formation()==null?List.<ProductionView.SynthesisCard>of():
@@ -375,18 +375,17 @@ final class MaterialSynthesis {
                                 net.sprocketgames.mainframe.hardware.AssemblyIdentity.name(cpu,"graphics",
                                         new BlockPos(pos.x(),pos.y(),pos.z())))).toList();
         boolean fieldPowered=setup.field()!=null && setup.field().powered();
-        return new ProductionView.Synthesis(status,modules,fieldPowered,rows,cards,cardId(saved().card));
+        return new ProductionView.Synthesis(status,List.copyOf(modules),fieldPowered,rows,cards,cardId(saved().card));
     }
 
     boolean edit(ServerLevel world,UUID actor,String key,String op,String value){
         importReleasedJobs();
         var setup=setup(world,actor);
-        if(op.equals("module") || op.equals("attachment_input")){
+        if(op.equals("attachment_input")){
             var kind=setup.installed().keySet().stream().filter(candidate->candidate.id.equals(key)).findFirst().orElse(null);
             if(!setup.known() || kind==null || !value.equals("true") && !value.equals("false"))return false;
-            if(op.equals("attachment_input") && kind!=Kind.DIMENSIONAL)return false;
-            var disabled=op.equals("module")?saved().disabled:saved().manualInputs;
-            if(value.equals("true"))disabled.remove(kind);else disabled.add(kind);
+            if(kind!=Kind.DIMENSIONAL)return false;
+            if(value.equals("true"))saved().manualInputs.remove(kind);else saved().manualInputs.add(kind);
             machine.setChanged();
             return true;
         }
@@ -405,13 +404,34 @@ final class MaterialSynthesis {
             return true;
         }
         var available=available(world,host,actor,setup).get(key);
-        if(available==null || !available.active())return false;
+        if(available==null || available.locked() && available.legacy().isEmpty())return false;
+        if(op.equals("chamber")){
+            if(!value.matches("[0-4]"))return false;
+            int slot=Integer.parseInt(value);
+            var selected=saved().runs.getOrDefault(key,new Run());
+            if(slot==0){
+                selected.enabled=false;
+            }else{
+                if(!saved().runs.containsKey(key) && saved().runs.size()>=MAX_CONFIGS)return false;
+                if(saved().runs.entrySet().stream().anyMatch(e->!e.getKey().equals(key) && e.getValue().chamber==slot))return false;
+                if(!selected.enabled && saved().runs.values().stream().filter(r->r.enabled).count()>=4)return false;
+                selected.operator=actor;
+                selected.enabled=true;
+            }
+            selected.chamber=slot;
+            selected.status=null;
+            saved().runs.put(key,selected);
+            machine.setChanged();
+            return true;
+        }
+        if(!available.active() && !op.equals("enabled"))return false;
         var run=saved().runs.getOrDefault(key,new Run());
         if(!saved().runs.containsKey(key) && saved().runs.size()>=MAX_CONFIGS)return false;
         try{
             switch(op){
                 case "enabled" -> {
                     if(!value.equals("true") && !value.equals("false"))return false;
+                    if(value.equals("true") && !run.enabled && saved().runs.values().stream().filter(r->r.enabled).count()>=4)return false;
                     run.enabled=value.equals("true");
                     if(run.enabled)run.operator=actor;
                 }
@@ -458,7 +478,7 @@ final class MaterialSynthesis {
             }
             if(!meetsMinimumMips(host,operation)){run.status=mipsStatus(operation);continue;}
             var material=operation.material();
-            String missing=material==null?null:needs(setup);
+            String missing=material==null?null:needs(setup,material);
             if(missing!=null){run.status=missing;continue;}
             if(planOutput(output,operation.yield())==null){run.blockedYield=operation.yield();run.status="output_full";continue;}
             if(machine.biological() && !ingredient(world,run.operator,output,false)){run.status="no_input";continue;}
@@ -491,7 +511,7 @@ final class MaterialSynthesis {
                 && (material==null?legacyUnchanged(operation,output):Objects.equals(card,saved().card)
                 && (machine.biological()?ingredient(world,actor,output,false)
                 :MaterialCatalogue.materials().get(material.id())==material && MaterialResearch.unlocked(world,actor,material))
-                && setup.equals(setup(world,actor)) && needs(setup)==null);
+                && setup.equals(setup(world,actor)) && needs(setup,material)==null);
         if(!ready.getAsBoolean()){run.status="blocked";return 0;}
         long goal=run.gpu<operation.gpu()?operation.initialCpu():operation.totalCpu();
         int want=(int)Math.min(allowance,Math.max(0,goal-run.cpu));
@@ -619,7 +639,7 @@ final class MaterialSynthesis {
     private void productive(ServerLevel world,Setup setup,Operation operation){
         if(operation.material()!=null && setup.enabled().contains(Kind.RESONANCE.id))
             machine.resonate(world,setup.installed().get(Kind.RESONANCE));
-        if(operation.material()!=null && setup.field()!=null)setup.field().spendPower();
+        if(operation.material()!=null && operation.material().simulation().attachments().contains(Kind.FIELD.id) && setup.field()!=null)setup.field().spendPower();
         lastPaid=world.getGameTime();
         machine.markProductive(world);
         machine.setChanged();

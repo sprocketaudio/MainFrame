@@ -65,9 +65,9 @@ abstract class GeneratorNode extends BlockEntity {
         stored+=generated;
         if(generated>0)setChanged();
         var rear=front().getOpposite();
-        PowerSockets.deliver(world,worldPosition,rear,(pos,side)->push(world,pos,side));
+        PowerSockets.deliver(world,worldPosition,rear,(pos,side)->push(world,pos,side,true));
         var adjacent=worldPosition.relative(rear);
-        if(available()>0 && LoadedWorld.loaded(world,adjacent))push(world,adjacent,rear.getOpposite());
+        if(available()>0 && LoadedWorld.loaded(world,adjacent))push(world,adjacent,rear.getOpposite(),false);
         boolean lit=heated && (generated>0 || exported>0);
         if(getBlockState().getValue(BlockStateProperties.LIT)!=lit)
             world.setBlock(worldPosition,getBlockState().setValue(BlockStateProperties.LIT,lit),3);
@@ -76,7 +76,7 @@ abstract class GeneratorNode extends BlockEntity {
             net.sprocketgames.mainframe.hardware.SnowMelt.above(world,worldPosition);
     }
 
-    abstract int push(ServerLevel world,BlockPos pos,Direction face);
+    abstract int push(ServerLevel world,BlockPos pos,Direction face,boolean wired);
 
     record Diagnostics(Thermoelectric.Status status,double capacity,int generation,int output,
                        int reserve,int reserveCapacity,double hot,double cold) {}

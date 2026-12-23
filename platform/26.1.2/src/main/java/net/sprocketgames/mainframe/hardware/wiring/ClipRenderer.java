@@ -33,7 +33,7 @@ public final class ClipRenderer implements BlockEntityRenderer<NativeClips,ClipR
         BlockEntityRenderer.super.extractRenderState(clips,state,partial,camera,overlay);
         state.mount=clips.getBlockState();
         state.sites=clips.sites;
-        state.turns=clips.turns;
+        state.turns=CablePreview.turns(clips);
     }
     @Override public void submit(State state,PoseStack pose,SubmitNodeCollector collector,CameraRenderState camera){
         collector.submitCustomGeometry(pose,RenderTypes.entitySolid(METAL),(matrix,vertices)->

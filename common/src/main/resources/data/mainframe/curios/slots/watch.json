@@ -1,0 +1,7 @@
+{
+  "order": 130,
+  "size": 1,
+  "icon": "mainframe:slot/empty_watch_slot",
+  "validators": ["curios:tag"],
+  "render_toggle": false
+}

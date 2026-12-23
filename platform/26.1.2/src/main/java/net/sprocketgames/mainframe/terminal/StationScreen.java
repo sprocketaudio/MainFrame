@@ -2,7 +2,8 @@ package net.sprocketgames.mainframe.terminal;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-final class StationScreen extends StationScreenBase {
+public final class StationScreen extends StationScreenBase {
+    private final MaterialPreview materials=new MaterialPreview();
     private static final net.minecraft.resources.Identifier[] ICONS=java.util.Arrays.stream(App.values())
             .map(app->net.minecraft.resources.Identifier.fromNamespaceAndPath("mainframe","desktop/"+appIcon(app)))
             .toArray(net.minecraft.resources.Identifier[]::new);
@@ -40,6 +41,9 @@ final class StationScreen extends StationScreenBase {
     @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) { }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {
         paint(new Paint() {
+            public void application(net.minecraft.client.gui.screens.Screen child,int mx,int my){
+                child.extractRenderState(graphics,mx,my,partial);
+            }
             public void layer(){graphics.nextStratum();}
             public void clip(int x,int y,int w,int h){graphics.enableScissor(x,y,x+w,y+h);}
             public void unclip(){graphics.disableScissor();}
@@ -47,8 +51,12 @@ final class StationScreen extends StationScreenBase {
                 widget.extractRenderState(graphics,interactive?mouseX:-1,interactive?mouseY:-1,partial);
             }
             public void resource(DesktopResource resource,int x,int y){NativeResources.draw(graphics,resource,x,y);}
+            public void material(DesktopResource resource,int x,int y,int size,int greyHeight){
+                NativeResources.track(graphics,resource.stack(),x,y,size);
+                materials.draw(graphics,resource.stack(),x,y,size,greyHeight);
+            }
             public void itemStack(net.minecraft.world.item.ItemStack stack,int x,int y){
-                graphics.item(stack,x,y);
+                NativeResources.item(graphics,stack,x,y);
                 graphics.itemDecorations(font,stack,x,y);
             }
             public void itemTooltip(net.minecraft.world.item.ItemStack stack,int x,int y){graphics.setTooltipForNextFrame(font,stack,x,y);}

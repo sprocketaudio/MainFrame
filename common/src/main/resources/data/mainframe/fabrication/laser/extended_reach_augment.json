@@ -1,0 +1,23 @@
+{
+  "machine": "laser_fabricator",
+  "work": 1600,
+  "min_mips": 40,
+  "ingredients": [
+    {
+      "item": "mainframe:integrated_circuit",
+      "count": 1
+    },
+    {
+      "item": "mainframe:optical_lens",
+      "count": 1
+    },
+    {
+      "item": "minecraft:piston",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "mainframe:extended_reach_augment",
+    "count": 1
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "geological_survey",
+  "name": "Geological Survey",
+  "description": "Choose a mineral and mark nearby deposits on your map.",
+  "order": 5,
+  "storage": 128,
+  "ram": 144,
+  "power": 4
+}

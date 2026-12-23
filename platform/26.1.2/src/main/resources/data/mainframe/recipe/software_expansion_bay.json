@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HPH",
+    "PIP",
+    "HCH"
+  ],
+  "key": {
+    "H": "mainframe:hardware_casing",
+    "P": "mainframe:conductive_plate",
+    "I": "mainframe:integrated_circuit",
+    "C": "mainframe:hardware_connector"
+  },
+  "result": {
+    "id": "mainframe:software_expansion_bay",
+    "count": 1
+  }
+}

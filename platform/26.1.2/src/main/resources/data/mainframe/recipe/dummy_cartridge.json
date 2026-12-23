@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:iron_nugget",
+    "minecraft:coal"
+  ],
+  "result": {
+    "id": "mainframe:dummy_cartridge",
+    "count": 4
+  }
+}

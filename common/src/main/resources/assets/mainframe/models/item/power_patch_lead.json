@@ -1,0 +1,11 @@
+{
+  "parent": "mainframe:item/patch_lead_coil",
+  "loader": "neoforge:obj",
+  "model": "mainframe:models/item/patch_lead_coil.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "boot": "mainframe:block/power_plug",
+    "jacket": "mainframe:block/power_cable_jacket"
+  }
+}

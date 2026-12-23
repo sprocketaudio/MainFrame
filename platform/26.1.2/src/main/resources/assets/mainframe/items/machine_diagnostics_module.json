@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "mainframe:item/machine_diagnostics_module"
+  }
+}

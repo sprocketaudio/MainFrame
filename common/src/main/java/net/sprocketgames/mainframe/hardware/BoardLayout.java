@@ -56,7 +56,7 @@ public enum BoardLayout {
 
     static final List<BoardLayout> THERMAL = List.of(GENERATOR_BASIC, TANK_CIRCULATION, COOLING_LOOP,
             COMBUSTION_CHAMBER, THERMAL_ARRAY, THERMAL_STATION, STEAM_POWER);
-    static final List<BoardLayout> COMPUTER = List.of(CPU_STARTER, BANK_SINGLE, GRAPHICS_DESKTOP, POWER_BASIC, DRIVE_SMALL, NETWORK_SOCKET, COMPACT, BIO_CHAMBER);
+    static final List<BoardLayout> COMPUTER = List.of(CPU_STARTER, BANK_SINGLE, GRAPHICS_DESKTOP, POWER_BASIC, DRIVE_SMALL, NETWORK_SOCKET, COMPACT);
 
     BoardLayout section(){
         return switch(this){
@@ -201,8 +201,6 @@ public enum BoardLayout {
 
     public static BoardLayout forController(String id){
         return switch(id){
-            case "simulation_network_port", "bio_simulation_controller", "simulation_frame", "simulation_glass", "simulation_floor",
-                    "simulation_fluid_hatch", "bio_synthesiser", "biological_scanner" -> BIO_CHAMBER;
             case "cpu_control", "processor" -> CPU_STARTER;
             case "parallel_unit" -> CPU_PARALLEL;
             case "ram" -> BANK_SINGLE;
@@ -210,7 +208,7 @@ public enum BoardLayout {
             case "graphics_controller", "graphics_output", "graphics_capacity" -> GRAPHICS_DESKTOP;
             case "graphics_processor" -> GRAPHICS_MINING;
             case "matrix_processor" -> GRAPHICS_SIMULATION;
-            case "power_controller", "power_input", "power_cable", "power_distributor" -> POWER_BASIC;
+            case "power_controller", "power_input", "power_cable", "power_distributor", "power_interface", "compact_power_socket", "power_socket", "concealed_power_cable" -> POWER_BASIC;
             case "advanced_power_controller", "advanced_power_input" -> POWER_ADVANCED;
             case "backup_battery" -> POWER_BACKUP;
             case "advanced_backup_battery" -> POWER_ADVANCED_BACKUP;

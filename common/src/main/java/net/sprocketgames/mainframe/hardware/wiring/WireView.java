@@ -25,9 +25,9 @@ final class WireView {
         public Type<Cycle> type(){return TYPE;}
     }
     record Tap(Direction face,int total,int slot) {}
-    record Trace(BlockPos pos,int color,int sides,List<Tap> taps,boolean display) {
+    record Trace(BlockPos pos,int color,int sides,List<Tap> taps,CableRoutes.Domain domain) {
         void write(RegistryFriendlyByteBuf buf){
-            buf.writeBlockPos(pos);buf.writeByte(color);buf.writeByte(sides);buf.writeBoolean(display);
+            buf.writeBlockPos(pos);buf.writeByte(color);buf.writeByte(sides);buf.writeByte(domain.ordinal());
             buf.writeByte(taps.size());
             for(var tap:taps){
                 buf.writeEnum(tap.face());buf.writeByte(tap.total());buf.writeByte(tap.slot());
@@ -35,7 +35,7 @@ final class WireView {
         }
         static Trace read(RegistryFriendlyByteBuf buf){
             var pos=buf.readBlockPos();int color=buf.readUnsignedByte()&15,sides=buf.readUnsignedByte()&63;
-            boolean display=buf.readBoolean();
+            var domain=CableRoutes.Domain.values()[buf.readUnsignedByte()];
             int count=buf.readUnsignedByte();
             if(count>6)throw new IllegalArgumentException("Too many concealed cable taps");
             var taps=new ArrayList<Tap>(count);
@@ -46,12 +46,16 @@ final class WireView {
                     throw new IllegalArgumentException("Invalid concealed cable socket");
                 taps.add(new Tap(face,total,slot));
             }
-            return new Trace(pos,color,sides,List.copyOf(taps),display);
+            return new Trace(pos,color,sides,List.copyOf(taps),domain);
         }
     }
     private static final int MAX_SPANS=768, MAX_POINTS=20000;
 
-    record Span(CableKind kind, Direction start, Direction end, Vec3 before, Vec3 after, List<Vec3> points) {
+    record Span(CableKind kind, Direction start, Direction end, Vec3 before, Vec3 after, List<Vec3> points,boolean highlighted,int signal) {
+        Span(CableKind kind,Direction start,Direction end,Vec3 before,Vec3 after,List<Vec3> points){
+            this(kind,start,end,before,after,points,false,0);
+        }
+        Span highlight(int signal){return new Span(kind,start,end,before,after,points,true,signal);}
         private static int direction(Direction dir) { return dir == null ? 6 : dir.ordinal(); }
         private static Direction direction(int value) {
             if(value>6)throw new IllegalArgumentException("Invalid plug orientation");
@@ -64,19 +68,19 @@ final class WireView {
             return new Vec3(buf.readDouble(),buf.readDouble(),buf.readDouble());
         }
         void write(RegistryFriendlyByteBuf buf) {
-            buf.writeEnum(kind);buf.writeByte(direction(start));buf.writeByte(direction(end));buf.writeByte(points.size());
+            buf.writeEnum(kind);buf.writeByte(direction(start) | signal<<4);buf.writeByte(direction(end));buf.writeByte(points.size() | (highlighted?128:0));
             for(var point:points)put(buf,point);
             if(start==null)put(buf,before);
             if(end==null)put(buf,after);
         }
         static Span read(RegistryFriendlyByteBuf buf) {
             var kind=buf.readEnum(CableKind.class);
-            var start=direction(buf.readUnsignedByte());var end=direction(buf.readUnsignedByte());
-            int n=buf.readUnsignedByte();
+            int flag=buf.readUnsignedByte();var start=direction(flag&15);var end=direction(buf.readUnsignedByte());
+            int bits=buf.readUnsignedByte(),n=bits&127;
             if(n<2 || n>CableSections.POINTS_PER_SECTION)throw new IllegalArgumentException("Invalid cable section");
             var points=new ArrayList<Vec3>(n);
             for(int i=0;i<n;i++)points.add(take(buf));
-            return new Span(kind,start,end,start==null?take(buf):null,end==null?take(buf):null,List.copyOf(points));
+            return new Span(kind,start,end,start==null?take(buf):null,end==null?take(buf):null,List.copyOf(points),(bits&128)!=0,flag>>4);
         }
     }
     record Snapshot(String dimension,int toolState,List<Trace> cells,List<Span> leads) implements CustomPacketPayload {
@@ -152,7 +156,7 @@ final class WireView {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e)->{
             previous.clear();previousAim.clear();changed.clear();CableSections.clear();
         });
-        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("6")
+        bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("7")
                 .playToServer(Cycle.TYPE,Cycle.CODEC,(p,ctx)->{if(ctx.player() instanceof ServerPlayer actor)Wiring.cycle(actor,p.direction());})
                 .playToServer(DisconnectCable.TYPE,DisconnectCable.CODEC,(p,ctx)->{
                     if(ctx.player() instanceof ServerPlayer actor)Wiring.disconnect(actor,p);
@@ -194,7 +198,7 @@ final class WireView {
         }else if(!inspect && !selecting)previousAim.remove(id);
         if(!edited && tick%15!=0)return;
         var picture=snapshot(actor);
-        if(picture.toolState()==32 && picture.leads().isEmpty()){
+        if(picture.toolState()==255 && picture.leads().isEmpty()){
             if(previous.remove(id)!=null)PacketDistributor.sendToPlayer(actor,picture);
         }else if(!picture.equals(previous.put(id,picture)) || tick%60==0)
             PacketDistributor.sendToPlayer(actor,picture);
@@ -202,14 +206,14 @@ final class WireView {
 
     static int context(net.minecraft.world.entity.player.Player actor){
         var tool=actor.getMainHandItem();var off=actor.getOffhandItem();
-        int family=Wiring.family(tool,off)==CableRoutes.Domain.DISPLAY?16:0;
-        int reel=off.is(WireRegistration.CONCEALED_NETWORK.get())?1:off.is(WireRegistration.CONCEALED_DISPLAY.get())?2:off.isEmpty()?0:3;
-        return Wiring.color(tool)+family+(actor.isShiftKeyDown()?32:0)+64*reel;
+        var family=Wiring.family(tool,off);
+        return Wiring.color(tool)+family.ordinal()*16+(actor.isShiftKeyDown()?64:0)
+                +(off.is(WireRegistration.reel(family))?128:0);
     }
     static int cableContext(net.minecraft.world.item.ItemStack stack){
         var kind=CableKind.of(stack);
         if(kind==null)return 0;
-        if(kind==CableKind.POWER)return POWER_CONTEXT;
+        if(kind.domain==CableRoutes.Domain.POWER)return POWER_CONTEXT;
         if(kind.patch())return kind.domain==CableRoutes.Domain.DISPLAY?DISPLAY_PATCH_CONTEXT:PATCH_CONTEXT;
         return kind.domain==CableRoutes.Domain.DISPLAY?DISPLAY_RIGID_CONTEXT:RIGID_CONTEXT;
     }
@@ -246,7 +250,7 @@ final class WireView {
                         && AccessPolicy.mayBuild(actor,world,Wiring.overlayWall(pos,state));
                 return new Aim(dimension,pos,context,allowed?"reverse_hint":"denied",0,-1);
             }
-            var selected=(context&16)!=0?CableRoutes.Domain.DISPLAY:CableRoutes.Domain.NETWORK;
+            var selected=Wiring.family(actor.getMainHandItem(),actor.getOffhandItem());
             var domain=Wiring.targetDomain(world,pos,state,selected);
             if(domain==null)return new Aim(dimension,pos,context,"none",0,-1);
             var wall=Wiring.overlayWall(pos,state);
@@ -328,6 +332,47 @@ final class WireView {
         return true;
     }
 
+    private static int deviceSignal(ServerLevel world,BlockPos pos,ServerPlayer player){
+        if(!world.hasChunkAt(pos))return 0;
+        if(world.getBlockEntity(pos) instanceof net.sprocketgames.mainframe.manufacturing.MachineEntity machine
+                && AccessPolicy.teammate(machine.ownerId(),player.getUUID()) && machine.inspectionVisible(player.getUUID())){
+            if(!machine.connected())return 2;
+            return machine.activeProductionJobs()>0?1:0;
+        }
+        return 0;
+    }
+
+    // Resolve only the portion of the network the player is allowed to inspect.
+    private static Set<WireMap.Lead> network(ServerLevel world,ServerPlayer p,Set<WireMap.Lead> found){
+        if(!net.sprocketgames.mainframe.wear.Visors.hud(p,"machine_diagnostics"))return Set.of();
+        var chunks=new HashMap<Long,Boolean>();
+        var visible=new LinkedHashSet<WireMap.Lead>();
+        for(var lead:found){
+            if(!AccessPolicy.teammate(lead.owner(),p.getUUID()))continue;
+            if(lead.route().isEmpty() && !PatchShape.clear(world,lead))continue;
+            if(CableSections.get(world,lead).allowed(world,p.getUUID(),chunks))visible.add(lead);
+        }
+        if(visible.isEmpty() || net.sprocketgames.mainframe.wear.Visors.enabled(p,"all_networks"))return visible;
+        var at=p.blockPosition();
+        double reach=Math.min(8,p.blockInteractionRange());
+        if(rayLoaded(p,world,reach) && p.pick(reach,1,false) instanceof net.minecraft.world.phys.BlockHitResult hit
+                && hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK)at=hit.getBlockPos();
+        var graph=new HashMap<BlockPos,List<WireMap.Lead>>();
+        for(var lead:visible){
+            graph.computeIfAbsent(lead.start().pos(),k->new ArrayList<>()).add(lead);
+            graph.computeIfAbsent(lead.end().pos(),k->new ArrayList<>()).add(lead);
+        }
+        var pending=new ArrayDeque<BlockPos>();
+        pending.add(Collections.min(graph.keySet(),Comparator.comparingDouble(at::distSqr)));
+        var isolated=new HashSet<WireMap.Lead>();
+        while(!pending.isEmpty()){
+            var edges=graph.remove(pending.removeFirst());
+            if(edges!=null)for(var edge:edges)if(isolated.add(edge)){
+                pending.add(edge.start().pos());pending.add(edge.end().pos());
+            }
+        }
+        return isolated;
+    }
     static Snapshot snapshot(ServerPlayer actor){
         boolean inspect=!actor.isSpectator() && actor.getMainHandItem().is(WireRegistration.TOOL.get());
         if(!inspect)return snapshot(actor,false);
@@ -363,21 +408,25 @@ final class WireView {
                         if(binding.slot()<total)taps.add(new Tap(face,total,binding.slot()));
                     }else taps.add(new Tap(face,0,0));
                 }
-                traces.add(new Trace(c.pos(),c.color(),mask,List.copyOf(taps),c.domain()==CableRoutes.Domain.DISPLAY));
+                traces.add(new Trace(c.pos(),c.color(),mask,List.copyOf(taps),c.domain()));
             }
         }
         var spans=new ArrayList<Span>();
         var openings=new LinkedHashSet<BlockPos>();
         int pointCount=0;
+        var illuminated=network(world,actor,found);
         for(var lead:found) {
             if(lead.path()!=null)for(var pos:lead.path().tray.exposedTrays())
                 if(pos.distSqr(at)<=16*16)openings.add(pos);
             if(lead.route().isEmpty() && !PatchShape.clear(world,lead))continue;
             var cable=CableSections.get(world,lead);
+            boolean inspectable=illuminated.contains(lead);
+            int signal=inspectable && lead.domain()==CableRoutes.Domain.NETWORK
+                    ?Math.max(deviceSignal(world,lead.start().pos(),actor),deviceSignal(world,lead.end().pos(),actor)):0;
             for(var section:cable.spans) {
                 if(!visible(world,actor,section))continue;
                 if(spans.size()==MAX_SPANS || pointCount+section.points().size()>MAX_POINTS)break;
-                spans.add(section);pointCount+=section.points().size();
+                spans.add(inspectable?section.highlight(signal):section);pointCount+=section.points().size();
             }
         }
         // Spend only the remaining picture budget on close-up details inside open trays.
@@ -387,7 +436,7 @@ final class WireView {
             spans.add(section);
             pointCount+=section.points().size();
         }
-        int toolState=inspect?Wiring.color(actor.getMainHandItem())+(Wiring.family(actor.getMainHandItem(),actor.getOffhandItem())==CableRoutes.Domain.DISPLAY?16:0):32;
+        int toolState=inspect?Wiring.color(actor.getMainHandItem())+Wiring.family(actor.getMainHandItem(),actor.getOffhandItem()).ordinal()*16:255;
         return new Snapshot(StationPlatform.dimension(world),toolState,List.copyOf(traces),List.copyOf(spans));
 
     }

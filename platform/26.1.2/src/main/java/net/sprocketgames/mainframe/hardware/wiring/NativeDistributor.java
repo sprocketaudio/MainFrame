@@ -12,13 +12,13 @@ record NativeDistributor(ServerLevel world, BlockPos pos, Direction input) imple
     static void capabilities(RegisterCapabilitiesEvent event) {
         event.registerBlock(Capabilities.Energy.BLOCK, (level, pos, state, entity, side) ->
                 level instanceof ServerLevel world && PowerDistributor.socketFace(state, side)
-                        ? new NativeDistributor(world, pos.immutable(), side) : null, PowerDistributor.block);
+                        ? new NativeDistributor(world, pos.immutable(), side) : null, PowerDistributor.block, PowerDistributor.compact, PowerDistributor.standard);
     }
 
     @Override
     public int insert(int amount, TransactionContext transaction) {
         return PowerSockets.distribute(world, pos, input, amount, (end, remaining) -> {
-            var target = world.getCapability(Capabilities.Energy.BLOCK, end.pos(), end.side());
+            var target = NativePowerInterface.wiredTarget(world,end.pos(),end.side());
             return target == null ? 0 : target.insert(remaining, transaction);
         });
     }

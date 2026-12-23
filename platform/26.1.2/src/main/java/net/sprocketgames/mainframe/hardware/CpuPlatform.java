@@ -4,6 +4,10 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.sprocketgames.mainframe.software.Dock;
+import net.sprocketgames.mainframe.software.SoftwareBay;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,7 +26,7 @@ final class CpuPlatform extends CpuEntity {
     }
     private static final DeferredRegister<BlockEntityType<?>> TYPES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, "mainframe");
-    private static final Supplier<BlockEntityType<CpuPlatform>> CONTROL = TYPES.register("cpu_control",
+    static final Supplier<BlockEntityType<CpuPlatform>> CONTROL = TYPES.register("cpu_control",
             () -> new BlockEntityType<>(CpuPlatform::new, true, HardwareBlocks.entityBlocks()));
 
     private CpuPlatform(BlockPos pos, BlockState state) { super(CONTROL.get(), pos, state); }
@@ -69,10 +73,65 @@ final class CpuPlatform extends CpuEntity {
     }
     @Override public void removeComponentsFromTag(ValueOutput tag) {
         super.removeComponentsFromTag(tag);
-        for(var key:java.util.List.of("computer","owner","programs","monitoring","links","address_data","addresses","hardware_numbers","bridge_name","bridge_frequency","bridge_number","binding_paths","mounted_drive","legacy_history","history_data"))
+        for(var key:java.util.List.of("advanced_slots","advanced_fe","advanced_disk","advanced_archive","advanced_owner","advanced_import","computer","owner","programs","monitoring","links","address_data","addresses","hardware_numbers","bridge_name","bridge_frequency","bridge_number","binding_paths","mounted_drive","legacy_history","history_data"))
             tag.discard(key);
     }
+    @Override public void preRemoveSideEffects(BlockPos pos,BlockState state){
+        if(advanced()!=null)advanced().drop();
+        if(getBlockState().getBlock() instanceof HardwareBlocks.CommunicationsBlock)pairing().drop();
+        if(SoftwareBay.isBay(getBlockState()))softwareBay().drop();
+        super.preRemoveSideEffects(pos,state);
+    }
+    static CpuControlBlock arrayHousing(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties){
+        return new HardwareBlocks.CommunicationsBlock(properties);
+    }
+    static CpuControlBlock bayHousing(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties){
+        return new NetworkHardware.BayHousing(properties);
+    }
+    static CpuControlBlock advancedHousing(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties){
+        return new CpuControlBlock.Advanced(properties) {
+        };
+    }
+    int dockCharge=-1;
+
+    @Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries){
+        if(SoftwareBay.isBay(getBlockState())){
+            var tag=new net.minecraft.nbt.CompoundTag();
+            tag.putInt("ModuleMask",SoftwareBay.mask(this));
+            return tag;
+        }
+        if(!Dock.isDock(getBlockState()))return super.getUpdateTag(registries);
+        var tag=new net.minecraft.nbt.CompoundTag();
+        tag.putInt("DockCharge",Dock.displayCharge(this));
+        return tag;
+    }
+    @Override public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket(){
+        if(!Dock.isDock(getBlockState()) && !SoftwareBay.isBay(getBlockState()))return super.getUpdatePacket();
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+    @Override public void handleUpdateTag(ValueInput input){
+        if(SoftwareBay.isBay(getBlockState()))softwareBay().receive(input.getIntOr("ModuleMask",0));
+        else if(Dock.isDock(getBlockState()))dockCharge=input.getIntOr("DockCharge",-1);
+        else super.handleUpdateTag(input);
+    }
+    @Override public void onDataPacket(net.minecraft.network.Connection connection,ValueInput input){
+        if(Dock.isDock(getBlockState()) || SoftwareBay.isBay(getBlockState()))handleUpdateTag(input);
+        else super.onDataPacket(connection,input);
+    }
+
+    private AdvancedEnergy energy;
+    private AdvancedEnergy power(Direction face){
+        if(advanced()==null){
+            if(!Dock.isDock(getBlockState()) || face!=null && face!=getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite())return null;
+            if(energy==null)energy=new AdvancedEnergy(new Dock.Input(this));
+            return energy;
+        }
+        if(energy==null)energy=new AdvancedEnergy(advanced());
+        return energy;
+    }
     static void install(IEventBus bus) {
+        bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event)->
+                event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK,CONTROL.get(),(device,face)->device.power(face)));
         TYPES.register(bus);
     }
 
@@ -80,6 +139,17 @@ final class CpuPlatform extends CpuEntity {
     @Override protected void saveAdditional(ValueOutput output) {
         net.sprocketgames.mainframe.hardware.power.PowerSystem.saveCells(this);
         super.saveAdditional(output);
+        if(advanced()!=null){
+            output.putInt("advanced_fe",advanced().stored());
+            output.store("advanced_slots",net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.listOf(),advanced().contents());
+            if(advanced().platter()!=null){
+                var archive=advanced().platter().snapshot();
+                output.store("advanced_disk",UUIDUtil.CODEC,archive.drive());
+                output.store("advanced_owner",UUIDUtil.CODEC,archive.owner());
+                output.storeNullable("advanced_import",UUIDUtil.CODEC,archive.imported());
+                output.store("advanced_archive",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(archive.contents()));
+            }
+        }
         output.store("links", com.mojang.serialization.Codec.BYTE_BUFFER, java.nio.ByteBuffer.wrap(links().bytes()));
         output.putInt("version", 1);
         output.store("computer", UUIDUtil.CODEC, computerId());
@@ -98,6 +168,7 @@ final class CpuPlatform extends CpuEntity {
             output.store("programs", com.mojang.serialization.Codec.BYTE_BUFFER, java.nio.ByteBuffer.wrap(configurationBytes()));
             output.store("control_room",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(controlRoom.encode().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
             output.store("chart_library",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(controlRoom.encodeCharts().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            if(!orders.empty())output.store("manufacturing_orders",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(orders.save()));
             output.store("mining",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(miningBytes()));
             output.store("recording_schedule",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(recordingSchedule()));
             if(legacyHistory().length>0)output.store("legacy_history",com.mojang.serialization.Codec.BYTE_BUFFER,java.nio.ByteBuffer.wrap(legacyHistory()));
@@ -107,6 +178,16 @@ final class CpuPlatform extends CpuEntity {
     }
     @Override protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        if(advanced()!=null){
+            var disk=input.read("advanced_disk",UUIDUtil.CODEC).orElse(null);
+            var bytes=input.read("advanced_archive",com.mojang.serialization.Codec.BYTE_BUFFER).map(buf->{
+                var result=new byte[buf.remaining()];buf.get(result);return result;
+            }).orElseGet(()->new byte[0]);
+            advanced().restore(input.getIntOr("advanced_fe",0),
+                    input.read("advanced_slots",net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.listOf()).orElse(java.util.List.of()),
+                    disk==null?null:new DriveEntity.Archive(disk,input.read("advanced_owner",UUIDUtil.CODEC).orElse(null),
+                            input.read("advanced_import",UUIDUtil.CODEC).orElse(null),bytes));
+        }
         input.read("hardware_numbers",net.minecraft.nbt.CompoundTag.CODEC).ifPresent(hardwareNumbers::merge);
         input.read("binding_paths",com.mojang.serialization.Codec.BYTE_BUFFER).ifPresent(buffer->{
             byte[] bytes=new byte[buffer.remaining()];buffer.get(bytes);loadBindingPaths(bytes);
@@ -123,6 +204,9 @@ final class CpuPlatform extends CpuEntity {
         input.read("monitoring",com.mojang.serialization.Codec.BYTE_BUFFER).ifPresent(buffer->{
             byte[] bytes=new byte[buffer.remaining()];buffer.get(bytes);restoreFaults(bytes);
         });
+        orders.load(input.read("manufacturing_orders",com.mojang.serialization.Codec.BYTE_BUFFER).map(buffer->{
+            byte[] bytes=new byte[buffer.remaining()];buffer.get(bytes);return bytes;
+        }).orElseGet(()->new byte[0]));
         restoreMining(input.read("mining",com.mojang.serialization.Codec.BYTE_BUFFER).map(buffer->{
             byte[] bytes=new byte[buffer.remaining()];buffer.get(bytes);return bytes;
         }).orElseGet(()->new byte[0]));

@@ -5,6 +5,9 @@ import java.util.UUID;
 
 public final class StationClient {
     private static UUID lastClosed;
+    private static java.lang.ref.WeakReference<StationScreenBase> childParent=new java.lang.ref.WeakReference<>(null);
+    static void child(StationScreenBase parent){childParent=new java.lang.ref.WeakReference<>(parent);}
+    static void returned(StationScreenBase parent){if(childParent.get()==parent)childParent.clear();}
     private static StationScreenBase suspended;
     private static java.lang.ref.WeakReference<net.minecraft.client.multiplayer.ClientLevel> suspendedLevel;
     static void suspend(StationScreenBase screen){
@@ -12,6 +15,13 @@ public final class StationClient {
         suspendedLevel=new java.lang.ref.WeakReference<>(Minecraft.getInstance().level);
     }
     private StationClient() {}
+    static boolean viewerInstalled;
+    static boolean viewing(StationScreenBase screen){return childParent.get()==screen;}
+    private static StationScreenBase current(){
+        var screen=Minecraft.getInstance().screen;
+        if(screen instanceof PhysicalScreen physical)return physical.station;
+        return screen instanceof StationScreen desktop?desktop:childParent.get();
+    }
     public static boolean receiveResourceInterface(net.sprocketgames.mainframe.runtime.PeripheralConfig.View view){
         if(!view.remote())return false;
         var screen=Minecraft.getInstance().screen;
@@ -45,40 +55,55 @@ public final class StationClient {
         var screen=Minecraft.getInstance().screen;
         return screen instanceof StationScreenBase station?station.contextParent():null;
     }
+    static void receiveOrders(OrderChannel.Update packet){
+        if(Minecraft.getInstance().screen instanceof StationScreenBase screen && screen.session().equals(packet.ticket()))
+            screen.receiveOrders(packet);
+    }
     static void receive(String json) {
         receive(new StationPacket.View(json));
     }
     static void production(StationPacket.Production packet) {
-        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+        var screen=current();
+        if(screen!=null && screen.session().equals(packet.session()))
             screen.refreshProduction(StationRoom.JSON.fromJson(packet.json(),ProductionView.class));
     }
     static void migration(StationPacket.Migration packet){
-        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+        var screen=current();
+        if(screen!=null && screen.session().equals(packet.session()))
             screen.migration(packet,StationRoom.JSON.fromJson(packet.json(),
                     net.sprocketgames.mainframe.hardware.NotificationService.Upgrade.class));
     }
     static void floppySlots(StationPacket.FloppySlots packet){
-        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+        var screen=current();
+        if(screen!=null && screen.session().equals(packet.session()))
             screen.refreshFloppySlots(packet);
     }
     static void loggerSources(StationPacket.LoggerSources packet){
-        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+        var screen=current();
+        if(screen!=null && screen.session().equals(packet.session()))
             screen.loggerSources(packet.reset(),packet.done(),packet.sources());
     }
     static void machineSlots(StationPacket.MachineSlots packet){
-        if(Minecraft.getInstance().screen instanceof StationScreen screen && screen.session().equals(packet.session()))
+        var screen=current();
+        if(screen!=null && screen.session().equals(packet.session()))
             screen.refreshMachineSlots(packet);
     }
     static void receive(StationPacket.View packet) {
         String json=packet.json();
         var game = Minecraft.getInstance();
         if (json.isEmpty()) {
-            if (game.screen instanceof StationScreen) game.setScreen(null);
+            if(game.screen instanceof PhysicalScreen || game.screen instanceof StationScreen || childParent.get()!=null)game.setScreen(null);
+            childParent.clear();
             return;
         }
         var view = StationRoom.JSON.fromJson(json,StationView.class);
         if (view.session().equals(lastClosed)) return;
-        if (game.screen instanceof StationScreen screen && screen.session().equals(view.session())) screen.refresh(view,packet.windowRequest());
+        var parent=childParent.get();
+        if(parent!=null && parent.session().equals(view.session())){
+            parent.refresh(view,packet.windowRequest());
+            return;
+        }
+        if (current()!=null && current().session().equals(view.session())) current().refresh(view,packet.windowRequest());
         else if(suspended!=null && suspendedLevel.get()==game.level && suspended.canResumeDisplay(view)){
             var screen=suspended;
             suspended=null;suspendedLevel=null;
@@ -86,7 +111,10 @@ public final class StationClient {
             game.setScreen(screen);
         }else{
             if(suspendedLevel!=null && suspendedLevel.get()!=game.level){suspended=null;suspendedLevel=null;}
-            game.setScreen(new StationScreen(view));
+            var desktop=new StationScreen(view);
+            game.setScreen(viewerInstalled && desktop.physicalDetail()!=null
+                    && java.util.Set.of("industrial_press","laser_fabricator","induction_furnace","mineral_extractor")
+                        .contains(desktop.physicalDetail().machine().type())?new PhysicalScreen(desktop):desktop);
         }
     }
 }

@@ -3,15 +3,15 @@
   "output": "minecraft:iron_ingot",
   "reagent": "mainframe:mineral_flux",
   "precision": {
-    "inputs": 2,
-    "outputs": 3,
+    "inputs": 1,
+    "outputs": 2,
     "reagent": 0,
-    "work": 600
+    "work": 300
   },
   "assisted": {
-    "inputs": 2,
-    "outputs": 4,
+    "inputs": 1,
+    "outputs": 3,
     "reagent": 1,
-    "work": 800
+    "work": 400
   }
 }

@@ -3,7 +3,9 @@ package net.sprocketgames.mainframe.terminal;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 
-final class StationScreen extends StationScreenBase {
+public final class StationScreen extends StationScreenBase {
+    private final MaterialPreview materials=new MaterialPreview();
+    @Override public void removed(){materials.close();super.removed();}
     private static final net.minecraft.resources.ResourceLocation[] ICONS=java.util.Arrays.stream(App.values())
             .map(app->net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+appIcon(app)))
             .toArray(net.minecraft.resources.ResourceLocation[]::new);
@@ -16,6 +18,12 @@ final class StationScreen extends StationScreenBase {
             "frame",borderTexture("frame"),"raised",borderTexture("raised"),"inset",borderTexture("inset"),"panel",borderTexture("panel"));
     private static net.minecraft.resources.ResourceLocation borderTexture(String id){
         return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","textures/gui/sprites/desktop/"+id+".png");
+    }
+    public static void drawSprite(GuiGraphics graphics,String id,int x,int y,int w,int h){
+        var texture=BORDER_TEXTURES.get(id);
+        if(texture!=null){border(graphics,texture,id.equals("frame")?9:7,x,y,w,h);return;}
+        var sprite=SPRITES.computeIfAbsent(id,key->key.contains(":")?net.minecraft.resources.ResourceLocation.parse(key):net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+key));
+        graphics.blitSprite(sprite,x,y,w,h);
     }
     private static void border(GuiGraphics g,net.minecraft.resources.ResourceLocation texture,int size,int x,int y,int w,int h){
         int edgeX=Math.min(2,w/2),edgeY=Math.min(2,h/2);
@@ -57,6 +65,9 @@ final class StationScreen extends StationScreenBase {
     }
     @Override public void renderBackground(GuiGraphics graphics,int mouseX,int mouseY,float partial) {
         paint(new Paint() {
+            public void application(net.minecraft.client.gui.screens.Screen child,int mx,int my){
+                child.render(graphics,mx,my,partial);
+            }
             public void layer(){
                 graphics.flush();
                 // Vanilla buttons and text write GUI depth. Each desktop window owns its layer.
@@ -69,8 +80,12 @@ final class StationScreen extends StationScreenBase {
                 widget.render(graphics,interactive?mouseX:-1,interactive?mouseY:-1,partial);
             }
             public void resource(DesktopResource resource,int x,int y){NativeResources.draw(graphics,resource,x,y);}
+            public void material(DesktopResource resource,int x,int y,int size,int greyHeight){
+                NativeResources.track(graphics,resource.stack(),x,y,size);
+                materials.draw(graphics,resource.stack(),x,y,size,greyHeight);
+            }
             public void itemStack(net.minecraft.world.item.ItemStack stack,int x,int y){
-                graphics.renderItem(stack,x,y);
+                NativeResources.item(graphics,stack,x,y);
                 graphics.renderItemDecorations(font,stack,x,y);
             }
             public void itemTooltip(net.minecraft.world.item.ItemStack stack,int x,int y){graphics.renderTooltip(font,stack,x,y);}
@@ -83,10 +98,7 @@ final class StationScreen extends StationScreenBase {
                 if(minecraft.player!=null)net.minecraft.client.gui.components.PlayerFaceRenderer.draw(graphics,minecraft.player.getSkin(),x,y,size);
             }
             public void sprite(String id,int x,int y,int w,int h){
-                var texture=BORDER_TEXTURES.get(id);
-                if(texture!=null){border(graphics,texture,id.equals("frame")?9:7,x,y,w,h);return;}
-                var sprite=SPRITES.computeIfAbsent(id,key->key.contains(":")?net.minecraft.resources.ResourceLocation.parse(key):net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mainframe","desktop/"+key));
-                graphics.blitSprite(sprite,x,y,w,h);
+                drawSprite(graphics,id,x,y,w,h);
             }
             public void watermark(int x,int y,int w,int h){
                 RenderSystem.enableBlend();

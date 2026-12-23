@@ -13,7 +13,7 @@ final class RearSocketLayout {
     private RearSocketLayout() {}
 
     static Vec3 centre(BlockPos wall, Direction face, int total, int slot) {
-        int columns = Math.min(3, total);
+        int columns = total == 4 ? 2 : Math.min(3, total);
         int rows = (total + columns - 1) / columns;
         double x = (slot % columns - (columns - 1) * .5) * .18;
         double y = .12 + ((rows - 1) * .5 - slot / columns) * .14;

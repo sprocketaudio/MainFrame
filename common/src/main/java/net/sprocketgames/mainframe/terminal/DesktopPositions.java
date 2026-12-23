@@ -24,6 +24,11 @@ final class DesktopPositions {
         chrome=DesktopPalette.named(values.getProperty("chrome"));
         values.remove("motion");
     }
+    String favourites(){return values.getProperty("favourites","");}
+    void favourites(String slots){
+        values.setProperty("favourites",slots);
+        flush();
+    }
     String read(String key){return values.getProperty(prefix+key,"");}
     int coordinate(String key,int fallback){
         try{return Integer.parseInt(read(key));}catch(NumberFormatException e){return fallback;}
