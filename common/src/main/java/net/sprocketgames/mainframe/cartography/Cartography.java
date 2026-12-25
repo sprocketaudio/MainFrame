@@ -43,6 +43,7 @@ public final class Cartography {
     }
     private static Settings cfg=new Settings();
     private static final class Session {
+        final SurveyWrites writes=new SurveyWrites(io,ex->LOG.error("Cartography survey write failed",ex));
         int ray,near,mid,far,sky,next,nextAction,nextList,scanAt,shareAt,wirelessAt;
         Offer offer;
         volatile boolean reading;
@@ -61,7 +62,7 @@ public final class Cartography {
             }
         }
         String view="";
-        final Map<Point,Integer> known=new HashMap<>();
+        final LinkedHashMap<Point,Integer> known=new LinkedHashMap<>();
         final ArrayDeque<MapPacket> out=new ArrayDeque<>();
     }
     private record Offer(UUID from,Path source,Path target,boolean os,int expires){}
@@ -72,13 +73,18 @@ public final class Cartography {
         final Path source,target;
         final boolean limit;
         Atlas.Transfer pages;
+        final List<SurveyWrites> writes;
         Copy(ServerPlayer actor,Path source,Path target,boolean limit){
             this.actor=actor;this.source=source;this.target=target;this.limit=limit;
+            writes=SurveyWrites.active(io);
             server=((ServerLevel)actor.level()).getServer();
         }
         @Override public void run(){
             try{
-                if(pages==null)pages=atlas.new Transfer(source,target,limit);
+                if(pages==null){
+                    for(var queue:writes)queue.flush();
+                    pages=atlas.new Transfer(source,target,limit);
+                }
                 while(!pages.step()){
                     if(io.isShutdown())continue;
                     try{io.execute(this);return;}
@@ -246,7 +252,7 @@ public final class Cartography {
         if(!Visors.active(p,MAP))return;
         if(s==null){s=new Session();sessions.put(p.getUUID(),s);}
         var b=book(p,false);
-        if(b==null || io.getQueue().size()>192)return;
+        if(b==null || io.getQueue().size()>192 || !s.writes.available())return;
         var path=b.resolve(folder(dim(p)));
         var here=at(p.blockPosition());
         if(!s.recording.equals(path.toString()) || s.foot!=null && s.foot.distance(here)>cfg.range){
@@ -272,7 +278,7 @@ public final class Cartography {
                 seen.put(here,new Spot(here,FOOT,0x60aeac,""));s.foot=here;
             }
         }
-        if(!seen.isEmpty() || !clear.isEmpty())submit(()->{
+        if(!seen.isEmpty() || !clear.isEmpty())s.writes.offer(()->{
             atlas.clearObserved(path,clear);
             atlas.record(path,seen.values());
         });
@@ -281,7 +287,7 @@ public final class Cartography {
     // crescent. Revisit a bounded slice each tick for edits and late chunk loads.
     private static final class SurfaceScan {
         private record Column(int x,int z){}
-        private record Sample(int y,int base,int low,net.minecraft.world.level.block.state.BlockState state){}
+        private record Sample(int y,int base,int low,long checked,net.minecraft.world.level.block.state.BlockState state){}
         private static int neighbour(ServerLevel world,int x,int z,int fallback){
             var chunk=world.getChunkSource().getChunkNow(x>>4,z>>4);
             return chunk==null?fallback:chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
@@ -291,10 +297,11 @@ public final class Cartography {
         private List<Column> disc=List.of();
         private Point origin;
         private int radius,index;
+        private final Map<Column,List<Column>> crescents=new HashMap<>();
         void reset(){origin=null;samples.clear();pending.clear();}
         void scan(ServerLevel world,Point here,UUID actor,BlockPos.MutableBlockPos cursor,Map<Point,Spot> seen,Set<Point> clear){
             if(radius!=cfg.range){
-                reset();radius=cfg.range;
+                reset();crescents.clear();radius=cfg.range;
                 var offsets=new ArrayList<Column>();
                 for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++)
                     if(x*x+z*z<=radius*radius)offsets.add(new Column(x,z));
@@ -306,9 +313,19 @@ public final class Cartography {
                 if(first || pending.size()>disc.size()){
                     pending.clear();origin=null;
                 }
-                for(var offset:disc){
+                var entering=disc;
+                if(origin!=null){
+                    var delta=new Column(here.x()-origin.x(),here.z()-origin.z());
+                    if(Math.abs(delta.x)<=2 && Math.abs(delta.z)<=2){
+                        entering=crescents.computeIfAbsent(delta,d->disc.stream().filter(o->{
+                            int x=o.x+d.x,z=o.z+d.z;
+                            return x*x+z*z>radius*radius;
+                        }).toList());
+                    }
+                }
+                for(var offset:entering){
                     int x=here.x()+offset.x,z=here.z()+offset.z;
-                    if(origin!=null){
+                    if(origin!=null && entering==disc){
                         int dx=x-origin.x(),dz=z-origin.z();
                         if(dx*dx+dz*dz<=radius*radius)continue;
                     }
@@ -340,10 +357,10 @@ public final class Cartography {
                 low=Math.max(base-24,Math.min(base,low+1));
                 var previous=samples.get(col);
                 if(previous!=null && previous.y==y && previous.base==base && previous.low==low && previous.state==state
-                        && y==low)continue;
+                        && (y==low || world.getGameTime()-previous.checked<60))continue;
                 if(!AccessPolicy.allowed(world,cursor,actor))continue;
                 if(previous!=null && previous.y>y)clear.add(new Point(x,previous.y,z));
-                samples.put(col,new Sample(y,base,low,state));
+                samples.put(col,new Sample(y,base,low,world.getGameTime(),state));
                 if(samples.size()>disc.size()*2)samples.pollFirstEntry();
                 // Include the ground under leaves and exposed cliff faces. Never
                 // extrapolate a solid column or inspect the interior of a roof.
@@ -568,16 +585,18 @@ public final class Cartography {
                 // Include the valley below a high camera, even across a page boundary.
                 if(Math.max(Math.max(Math.abs(x),Math.abs(z)),y<0?-y-1:y)!=k)continue;
                 var region=centre.plus(x,y,z);
-                byte[] data=atlas.data(dir,region);
-                if(data==null || data.length>524288 || Objects.equals(known.get(region),Arrays.hashCode(data)))continue;
+                byte[] data=atlas.changed(dir,region,known.get(region));
+                if(data==null || data.length>524288)continue;
                 result.add(new MapPacket("#page",dimension,region.x(),region.y(),region.z(),data));
                 bytes+=data.length;
                 if(bytes>262144 || result.size()>=48)break outer;
             }
             server.execute(()->{
                 if(!s.view.equals(view) || !s.out.isEmpty())return;
-                if(s.known.size()>440)s.known.clear();
-                for(var packet:result)if(packet.op().equals("#page"))s.known.put(packet.point(),Arrays.hashCode(packet.bytes()));
+                for(var packet:result)if(packet.op().equals("#page")){
+                    s.known.putLast(packet.point(),Arrays.hashCode(packet.bytes()));
+                    if(s.known.size()>512)s.known.pollFirstEntry();
+                }
                 s.out.addAll(result);
             });
             }finally{s.reading=false;}

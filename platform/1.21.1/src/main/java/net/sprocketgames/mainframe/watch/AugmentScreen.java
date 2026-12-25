@@ -31,10 +31,6 @@ public final class AugmentScreen extends AbstractContainerScreen<AugmentMenu> {
         if(!Wheel.inSettings())super.removed();
     }
 
-    @Override public void renderBackground(GuiGraphics g,int mx,int my,float tick){
-        renderBg(g,tick,mx,my);
-    }
-
     @Override protected void renderBg(GuiGraphics g,float tick,int mx,int my){
         ItemHover.begin(this,mx,my);
         panel.draw(new AugmentPanel.Surface(){

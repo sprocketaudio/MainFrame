@@ -226,6 +226,10 @@ final class CableGeometry {
             }
             routed=GuidedRoute.leg(world,previous,free,a,from,to,end,kind,null);
         }else{
+            var startLane=initial?bank(startState,start,a,forward):null;
+            var endLane=destination==null?null:bank(world.getBlockState(destination.pos()),destination,end,back);
+            if(startLane!=null)from=startLane;
+            if(endLane!=null)to=endLane;
             add(leg,a);
             add(leg,from);
             boolean wallStart = !pins.isEmpty() && pins.getLast().face != Direction.UP;
@@ -242,9 +246,21 @@ final class CableGeometry {
             } else {
                 if (!floorLeg(kind,leg,from,to,pos->CableTerrain.shape(world,pos,terrain),forward.y==1,back.y==1))
                     return new Plan(List.copyOf(controls),length(controls),null,-1,"unavailable_route",List.of());
+                Function<BlockPos,VoxelShape> shape=pos->CableTerrain.shape(world,pos,terrain);
+                if(initial && forward.y==0 && avoidDrop(kind,leg,forward,shape))startLane=null;
+                if(destination!=null && back.y==0){
+                    leg.add(to);
+                    leg.add(end);
+                    var approach=initial?leg.subList(2,leg.size()):leg;
+                    if(avoidDrop(kind,approach.reversed(),back,shape))endLane=null;
+                    leg.removeLast();
+                    leg.removeLast();
+                }
             }
             add(leg,to);
             add(leg,end);
+            if(startLane!=null)bankBend(leg,forward);
+            if(endLane!=null)bankBend(leg.reversed(),back);
             routed = roundFloor(leg,initial && forward.y==0,destination!=null && back.y==0);
         }
         return finish(world,kind,controls,previous,free,terrain,avoidCables,guides,routed);
@@ -256,9 +272,18 @@ final class CableGeometry {
         if(!fault.isEmpty())return failed(fault);
         Function<BlockPos,VoxelShape> shapeAt=pos->GuidedRoute.shape(world,pos,guides.get(pos),terrain);
         // Only the new span may move. Clips fix its ends, while tray openings fix the approach.
-        if(avoidCables && !GuidedRoute.tray(previous) && !GuidedRoute.tray(free)
-                && world instanceof net.minecraft.server.level.ServerLevel server
-                && hit(routed,kind.radius,false,shapeAt)==null){
+        boolean checkWires=avoidCables && !GuidedRoute.tray(previous) && !GuidedRoute.tray(free)
+                && world instanceof net.minecraft.server.level.ServerLevel;
+        boolean floorRun=!GuidedRoute.guided(previous) && !GuidedRoute.guided(free);
+        var blocked=floorRun || checkWires?hit(routed,kind.radius,false,shapeAt):null;
+        if(floorRun && blocked!=null && !blocked.unloaded()){
+            var bypass=floorBypass(routed,blocked,kind.radius,shapeAt);
+            if(bypass!=null){
+                routed=bypass;
+                blocked=hit(routed,kind.radius,false,shapeAt);
+            }
+        }
+        if(checkWires && blocked==null && world instanceof net.minecraft.server.level.ServerLevel server){
             var detour=avoid(server,routed,kind,shapeAt);
             if(detour==null)return new Plan(routed,length(routed),null,-1,"cable_blocked",List.of());
             routed=detour;
@@ -406,6 +431,46 @@ final class CableGeometry {
         }
     }
 
+    private static Vec3 bank(BlockState state,WireMap.Port port,Vec3 tip,Vec3 normal){
+        if(normal.y!=0 || !port.jack() || !(state.getBlock() instanceof JackFixtureBlock block))return null;
+        int jack=port.power()?(port.index()-WireMap.Port.POWER)%4:port.jackIndex();
+        return block.floorExit(state,jack,tip,normal);
+    }
+
+    // Rank only sockets in the same column, regardless of their port IDs.
+    static Vec3 bankExit(Vec3 tip,Vec3 normal,double[][] ports,int jack){
+        int row=0,count=0;
+        for(var port:ports){
+            if(port[0]!=ports[jack][0])continue;
+            count++;
+            if(port[1]<ports[jack][1])row++;
+        }
+        if(count<2)return null;
+        var side=new Vec3(-normal.z,0,normal.x);
+        // Four cable lanes fit the advanced switch's 4.5 pixel column pitch.
+        return tip.add(normal.scale(.16+.09*row)).add(side.scale((row-(count-1)*.5)*4.5/64));
+    }
+
+    // Keep the plug and vertical run in the socket plane. Ease into the
+    // separate floor lanes only at the foot of the drop.
+    static void bankBend(List<Vec3> leg,Vec3 normal){
+        if(leg.size()<3)return;
+        var tip=leg.getFirst();
+        var lane=leg.get(1);
+        var foot=leg.get(2);
+        if(lane.y-foot.y<.16 || Math.hypot(lane.x-foot.x,lane.z-foot.z)>1e-6)return;
+        var straight=tip.add(normal.scale(lane.subtract(tip).dot(normal)));
+        leg.set(1,straight);
+        double span=Math.min(.55,(lane.y-foot.y)*.65);
+        // Ease sideways before the floor fillet, with vertical tangents at both ends.
+        var upper=new Vec3(straight.x,foot.y+span,straight.z);
+        for(int k=0;k<=3;k++){
+            double t=k/3d;
+            var p=upper.lerp(foot,t*t*(3-2*t));
+            leg.add(2+k,new Vec3(p.x,foot.y+span*(1-.68*t),p.z));
+        }
+    }
+
     static Vec3 routedExit(Vec3 tip,Vec3 outward) {
         return tip.add(outward.scale(outward.y==1?.055:.22));
     }
@@ -460,6 +525,103 @@ final class CableGeometry {
             add(leg,new Vec3(p.x,floor+kind.radius+GAP,p.z));
         }
         return true;
+    }
+
+    // Try only the socket end of the span. A pin fixes the floor run, not the
+    // horizontal position at which the cable must rise to the plug.
+    static boolean avoidDrop(CableKind kind,List<Vec3> leg,Vec3 normal,Function<BlockPos,VoxelShape> shape){
+        if(leg.size()<3)return false;
+        var tip=leg.getFirst();
+        var exit=leg.get(1);
+        int join=2;
+        while(join+1<leg.size() && join<12){
+            var p=leg.get(join);
+            if(Math.hypot(p.x-exit.x,p.z-exit.z)>=1.6)break;
+            var next=leg.get(join+1);
+            if(next.y>p.y+.65 && Math.hypot(next.x-p.x,next.z-p.z)<1e-6)break;
+            join++;
+        }
+        var anchor=leg.get(join);
+        var obstruction=hit(round(simplify(leg.subList(0,join+1))),kind.radius,false,shape);
+        if(obstruction==null || obstruction.unloaded())return false;
+        var side=new Vec3(-normal.z,0,normal.x);
+        if(anchor.subtract(exit).dot(side)<0)side=side.scale(-1);
+        var cache=new HashMap<BlockPos,VoxelShape>();
+        Function<BlockPos,VoxelShape> local=p->cache.computeIfAbsent(p.immutable(),shape);
+        for(double offset:new double[]{.25,.4,.6,.85,1.1}){
+            for(var direction:List.of(normal,side,side.scale(-1))){
+                var bend=exit.add(direction.scale(offset));
+                var candidate=new ArrayList<>(List.of(tip,exit,bend));
+                if(!floorLeg(kind,candidate,bend,anchor,local,false,false))continue;
+                add(candidate,anchor);
+                var line=simplify(candidate);
+                if(hit(round(line),kind.radius,false,local)!=null)continue;
+                leg.subList(0,join+1).clear();
+                leg.addAll(0,line);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Replace only the straight floor segment at the obstruction. Test both
+    // sides before considering a step over the actual collision shape.
+    static List<Vec3> floorBypass(List<Vec3> path,Hit blocked,double radius,Function<BlockPos,VoxelShape> shape){
+        int i=blocked.segment();
+        var a=path.get(i);
+        var b=path.get(i+1);
+        if(Math.abs(a.y-b.y)>1e-6 || a.distanceTo(b)<.6)return null;
+        var forward=b.subtract(a).normalize();
+        var side=new Vec3(-forward.z,0,forward.x);
+        var box=shape.apply(blocked.pos()).bounds().move(blocked.pos());
+        var centre=box.getCenter().subtract(a);
+        double along=centre.dot(forward), across=centre.dot(side);
+        double half=(Math.abs(forward.x)*box.getXsize()+Math.abs(forward.z)*box.getZsize())*.5;
+        double width=(Math.abs(side.x)*box.getXsize()+Math.abs(side.z)*box.getZsize())*.5;
+        // Leave the full .24 fillet and jacket outside each vertical face.
+        double before=along-half-.28, after=along+half+.28;
+        if(before<=0 || after>=a.distanceTo(b))return null;
+        var entry=a.add(forward.scale(before));
+        var exit=a.add(forward.scale(after));
+        if(!supported(entry,radius,shape) || !supported(exit,radius,shape))return null;
+        double near=across>=0?-1:1;
+        for(double sign:new double[]{near,-near,0}){
+            Vec3 shift;
+            if(sign==0){
+                double rise=box.maxY+radius+GAP-a.y;
+                if(rise<=0 || rise>1.000001)continue;
+                shift=new Vec3(0,rise,0);
+            }else{
+                shift=side.scale(across+sign*(width+.18));
+                if(shift.length()>1.25)continue;
+            }
+            double ramp=sign==0?0:Math.min(1.2,shift.length()*1.6);
+            var approach=entry.subtract(forward.scale(Math.min(ramp,before*.85)));
+            var departure=exit.add(forward.scale(Math.min(ramp,(a.distanceTo(b)-after)*.85)));
+            var bend=round(List.of(a,approach,entry.add(shift),exit.add(shift),departure,b));
+            if(hit(bend,radius,false,shape)!=null)continue;
+            if(sign!=0){
+                boolean grounded=true;
+                for(int j=1;j<bend.size() && grounded;j++){
+                    var p=bend.get(j-1);
+                    var q=bend.get(j);
+                    if(j==1 || j==bend.size()-1)continue;
+                    int n=Math.max(1,(int)Math.ceil(p.distanceTo(q)/SAMPLE));
+                    for(int k=0;k<=n;k++)if(!supported(p.lerp(q,k/(double)n),radius,shape)){grounded=false;break;}
+                }
+                if(!grounded)continue;
+            }
+            var result=new ArrayList<>(path.subList(0,i));
+            result.addAll(bend);
+            result.addAll(path.subList(i+2,path.size()));
+            return List.copyOf(result);
+        }
+        return null;
+    }
+
+    private static boolean supported(Vec3 p,double radius,Function<BlockPos,VoxelShape> shape){
+        double y=floor(p.x,p.z,p.y,p.y-radius-.05,shape);
+        return p.y-y<=radius+.05;
     }
 
     private static double floor(double x,double z,double ceiling,double bottom,Function<BlockPos,VoxelShape> shapeAt){

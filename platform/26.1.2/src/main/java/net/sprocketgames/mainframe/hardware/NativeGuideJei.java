@@ -120,6 +120,7 @@ public final class NativeGuideJei extends GuideJei {
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime){
         super.onRuntimeAvailable(runtime);
+        net.sprocketgames.mainframe.terminal.StationClient.viewerFocus(runtime.getIngredientListOverlay()::hasKeyboardFocus);
         this.runtime=runtime;
         var registered=new HashSet<Display>();
         var manager=runtime.getRecipeManager();
@@ -156,6 +157,7 @@ public final class NativeGuideJei extends GuideJei {
         MaterialRouteSync.listen(view->{});
         ProductionCatalogue.listen(rows->{});
         super.onRuntimeUnavailable();
+        net.sprocketgames.mainframe.terminal.StationClient.viewerFocus(()->false);
     }
 
     private record BioCategory(IDrawable icon) implements IRecipeCategory<BiologicalCatalogue.Display> {

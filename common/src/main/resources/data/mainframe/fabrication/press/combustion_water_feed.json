@@ -3,15 +3,11 @@
   "work": 800,
   "ingredients": [
     {
-      "item": "mainframe:combustion_casing",
+      "item": "minecraft:bucket",
       "count": 1
     },
     {
-      "item": "mainframe:coolant_pipe",
-      "count": 1
-    },
-    {
-      "item": "mainframe:conductive_plate",
+      "item": "minecraft:copper_grate",
       "count": 1
     }
   ],

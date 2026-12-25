@@ -11,7 +11,12 @@ import net.sprocketgames.mainframe.manufacturing.MachineEntity.Job;
 public final class MachineOrders {
     public record Need(String item,long required) {}
     public record Request(UUID job,UUID order,String recipe,String output,int yield,
-                          long total,boolean runnable,String status,List<Need> needs,String target) {}
+                          long total,boolean runnable,String status,List<Need> needs,String target,long number) {
+        public Request(UUID job,UUID order,String recipe,String output,int yield,long total,boolean runnable,
+                       String status,List<Need> needs,String target){
+            this(job,order,recipe,output,yield,total,runnable,status,needs,target,0);
+        }
+    }
 
     private final MachineEntity machine;
     private final Map<UUID,Request> queue=new LinkedHashMap<>();
@@ -27,6 +32,26 @@ public final class MachineOrders {
     public boolean bound(){return machine.kind.fabrication() && machine.settings.ordersPending;}
     public long produced(UUID job){return machine.settings.receipts.getOrDefault(job,0L);}
     public boolean running(UUID job){return lane(job)!=null;}
+    /** Read the same row constraints as assign(), without changing the grants or the queue. */
+    List<UUID> blockers(UUID computer,UUID job){
+        var candidate=queue.get(job);
+        if(!computer.equals(host) || candidate==null || !ready(candidate) || running(job) || !accepting())
+            return List.of();
+        var occupied=new LinkedHashSet<UUID>();
+        boolean free=machine.vacantLane()>=0;
+        for(var line:machine.settings.jobs){
+            if(line==null || line.manualRow!=null)continue;
+            var owner=request(line);
+            boolean reclaimable=idle(line) && (owner==null || !ready(owner));
+            if(line.selection().equals(candidate.recipe())){
+                if(reclaimable || line.orderBuffer && automatic(line) || owner==null)return List.of();
+                return List.of(owner.order());
+            }
+            if(reclaimable)free=true;
+            else if(owner!=null)occupied.add(owner.order());
+        }
+        return free?List.of():List.copyOf(occupied);
+    }
     Job lane(UUID job){
         for(var line:machine.settings.jobs)if(line!=null && job.equals(line.orderJob))return line;
         return null;
@@ -44,7 +69,7 @@ public final class MachineOrders {
             if(total++<offset || rows.size()>=12)continue;
             var line=lane(r.job());
             var needs=r.needs().stream().map(n->new ProductionView.OrderItem(n.item(),n.required())).toList();
-            rows.add(new ProductionView.OrderRow(r.target(),r.order().toString().substring(0,6),r.output(),
+            rows.add(new ProductionView.OrderRow(r.target(),Long.toString(r.number()),r.output(),
                     line==null?-1:machine.settings.jobs.indexOf(line),produced(r.job()),r.total(),r.status(),needs));
         }
         return new ProductionView.OrderQueue(accepting(),held() && !bound(),offset,total,List.copyOf(rows));
@@ -76,9 +101,9 @@ public final class MachineOrders {
     }
     public boolean available(String recipe){
         if(!accepting())return false;
-        boolean vacant=machine.hasLane();
+        boolean vacant=machine.vacantLane()>=0;
         for(var line:machine.settings.jobs){
-            if(line==null)continue;
+            if(line==null || line.manualRow!=null)continue;
             if(line.selection().equals(recipe))return line.orderJob==null && automatic(line) && (!line.buffered() || line.orderBuffer);
             if(line.orderJob==null && idle(line))vacant=true;
         }
@@ -122,7 +147,17 @@ public final class MachineOrders {
         line.progress=0;
         line.lastWork=Long.MIN_VALUE;
         line.activeRecipe=null;
-        if(line.buffered()){
+        if(line.directRemainder && (!line.input.isEmpty() || !line.second.isEmpty() || !line.third.isEmpty())){
+            // A finished order only takes the exact deficit from Supply, so excess
+            // ingredients in its inputs can continue as a separate manual run.
+            line.manualRow=UUID.randomUUID();
+            line.orderBuffer=false;
+            line.automaticRecipe=true;
+            line.produced=0;
+            line.manualRevision=-1;
+            line.status="Waiting for CPU";
+            machine.jobsChanged();
+        }else if(line.buffered()){
             line.orderBuffer=true;
             line.status="Batch complete";
         }else{
@@ -135,10 +170,10 @@ public final class MachineOrders {
     private void assign(Request r){
         String key=r.recipe();
         var jobs=machine.settings.jobs;
-        int empty=jobs.indexOf(null),free=-1;
+        int empty=machine.vacantLane(),free=-1;
         for(int i=0;i<jobs.size();i++){
             var line=jobs.get(i);
-            if(line==null)continue;
+            if(line==null || line.manualRow!=null)continue;
             var existing=request(line);
             boolean reclaimable=idle(line) && (existing==null || !ready(existing));
             if(line.selection().equals(key)){
@@ -151,8 +186,8 @@ public final class MachineOrders {
             }
             if(reclaimable)free=i;
         }
-        if(machine.hasLane()){
-            free=empty>=0?empty:jobs.size();
+        if(empty>=0){
+            free=empty;
         }else if(free<0)return;
         var line=new Job(key);
         line.operator=machine.ownerId();
@@ -160,6 +195,20 @@ public final class MachineOrders {
         line.orderJob=r.job();
         machine.installLane(free,line);
         machine.setChanged();
+    }
+    boolean needsStockForOrder(ServerLevel world,FabricationRecipes.Recipe requested){
+        for(var order:queue.values()){
+            var recipe=FabricationRecipes.get(world,machine.type(),order.recipe());
+            if(recipe!=null && FabricationRecipes.overlaps(requested,recipe))return true;
+        }
+        return false;
+    }
+    boolean needsStockForOrder(ServerLevel world,net.minecraft.world.item.ItemStack stack){
+        for(var order:queue.values()){
+            var recipe=FabricationRecipes.get(world,machine.type(),order.recipe());
+            if(recipe!=null && recipe.ingredients().stream().anyMatch(input->input.accepts(stack)))return true;
+        }
+        return false;
     }
     boolean automaticRecipeBlocked(String selection){
         return machine.settings.finishedRecipes.contains(selection)
@@ -171,7 +220,7 @@ public final class MachineOrders {
         var request=request(line);
         return accepting() && request!=null && request.runnable() && cpu!=null && cpu.computerId().equals(host)
                 && machine.getLevel().getGameTime()<=deadline && revision==ManufacturingService.catalogueRevision()
-                && produced(line.orderJob)<=request.total()-request.yield();
+                && produced(line.orderJob)<request.total();
     }
     boolean matches(Job line,FabricationRecipes.Recipe recipe){
         if(line.orderJob==null)return true;
@@ -181,12 +230,52 @@ public final class MachineOrders {
     void completed(Job line,int count){
         if(line.orderJob==null)return;
         var receipts=machine.settings.receipts;
-        long done=produced(line.orderJob)+count;
-        receipts.remove(line.orderJob);
-        receipts.put(line.orderJob,done);
+        var request=request(line);
+        if(request==null)return;
+        long done=Math.min(request.total(),produced(line.orderJob)+count);
+        line.directRemainder=request!=null && done>=request.total();
+        recordReceipt(line.orderJob,done);
+    }
+
+    boolean canCreditStock(Job line){
+        var request=request(line);
+        return request!=null && accepting() && machine.getLevel().getGameTime()<=deadline
+                && revision==ManufacturingService.catalogueRevision() && produced(line.orderJob)<request.total()
+                && !machine.settings.stockCredits.contains(line.orderJob);
+    }
+
+    boolean creditStock(Job line,net.minecraft.server.level.ServerPlayer player){
+        if(!canCreditStock(line))return false;
+        var request=request(line);
+        var expected=ProductionCatalogue.stack(request.output(),1);
+        if(expected.isEmpty())return false;
+        long count=0;
+        var inventory=player.getInventory();
+        for(int i=0;i<36;i++){
+            var stack=inventory.getItem(i);
+            if(net.minecraft.world.item.ItemStack.isSameItemSameComponents(stack,expected))count+=stack.getCount();
+        }
+        if(count==0)return false;
+        machine.settings.stockCredits.add(line.orderJob);
+        long done=Math.min(request.total(),produced(line.orderJob)+count);
+        recordReceipt(line.orderJob,done);
+        return true;
+    }
+
+    private void recordReceipt(UUID job,long done){
+        var receipts=machine.settings.receipts;
+        receipts.remove(job);
+        receipts.put(job,done);
         if(receipts.size()>1024){
             var it=receipts.keySet().iterator();
-            while(it.hasNext())if(!queue.containsKey(it.next())){it.remove();break;}
+            while(it.hasNext()){
+                var oldest=it.next();
+                if(!queue.containsKey(oldest)){
+                    machine.settings.stockCredits.remove(oldest);
+                    it.remove();
+                    break;
+                }
+            }
         }
     }
 }

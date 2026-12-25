@@ -27,13 +27,13 @@ class VisorResources(unittest.TestCase):
             self.assertEqual(recipe["type"], "minecraft:crafting_shaped")
             self.assertEqual(recipe["result"]["id"], "mainframe:" + VISOR)
             self.assertEqual(recipe["result"].get("count", 1), 1)
-            self.assertEqual(recipe["pattern"], ["PCL", "BIS"])
+            self.assertEqual(recipe["pattern"], ["PCP", "LIL", "BCS"])
             key = recipe["key"]
             if version == "1.21.1":
                 key = {symbol: value["item"] for symbol, value in key.items()}
-            components = ["conductive_plate", "integrated_circuit", "optical_lens",
-                          "battery_cell", "circuit_trace", "silverspar"]
-            self.assertEqual(key, dict(zip("PCLBIS", ("mainframe:" + x for x in components))))
+            self.assertEqual(key, dict(P="mainframe:conductive_plate", C="mainframe:circuit_board",
+                                       L="minecraft:glass_pane", B="mainframe:battery_cell",
+                                       I="mainframe:circuit_trace", S="mainframe:silverspar"))
 
     def test_accessories(self):
         allowed = read(ROOT / "data/curios/tags/item/head.json")["values"]
@@ -52,51 +52,42 @@ class VisorResources(unittest.TestCase):
             self.assertEqual(len(part["faces"]), 6)
 
     def test_software_progression(self):
-        expected = [
-            ("navigation", 8), ("machine_diagnostics", 8),
-            ("biological_analysis", 8), ("structural_analysis", 8),
-            ("cartography", 16), ("geological_survey", 16),
-            ("threat_analysis", 24), ("motion_tracking", 32),
-            ("trajectory_prediction", 40),
-        ]
+        expected = ["navigation", "machine_diagnostics", "biological_analysis", "structural_analysis",
+                    "cartography", "geological_survey", "threat_analysis", "motion_tracking",
+                    "trajectory_prediction"]
         apps = sorted((read(f) for f in (DATA / "software").glob("*.json")), key=lambda a: a["order"])
-        self.assertEqual([(a["id"], a["min_mips"]) for a in apps], expected)
+        self.assertEqual([a["id"] for a in apps], expected)
+        self.assertEqual([a["order"] for a in apps], list(range(9)))
         self.assertLessEqual(sum(a["storage"] for a in apps), 1024)
-        self.assertEqual(apps[6]["research"], ["minecraft:zombie"])
-        self.assertEqual(apps[6]["requires"], ["biological_analysis"])
-        self.assertEqual(apps[7]["requires"], ["threat_analysis"])
-        self.assertEqual(apps[5]["requires"], ["cartography"])
-        available = set()
         for app in apps:
-            self.assertTrue(available.issuperset(app["requires"]))
-            available.add(app["id"])
-            self.assertLessEqual(app["ram"], 512)
-            if app["min_mips"] <= 16:
-                base = app["min_mips"] == 8
-                self.assertLessEqual(app["install_ram"], 256 if base else 1280)
-                self.assertLessEqual(app["vram"], 0 if base else 512)
+            for obsolete in ("min_mips", "research", "requires", "install_ram", "vram"):
+                self.assertNotIn(obsolete, app)
+            self.assertTrue(0 < app["ram"] <= 512)
+            self.assertTrue(0 < app["storage"] <= 1024)
+            self.assertTrue(0 < app["power"] <= 40)
 
     def test_module_recipes(self):
         laser = DATA / "fabrication/laser"
-        recipes = [read(f) for f in laser.glob("*.json")]
+        press = DATA / "fabrication/press"
+        recipes = [read(f) for base in (laser, press) for f in base.glob("*.json")]
         minimum = {r["result"]["item"]: r.get("min_mips", 0) for r in recipes}
         apps = {f.stem + "_module": read(f) for f in (DATA / "software").glob("*.json")}
         for version in ("1.21.1", "26.1.2"):
             folder = Path("platform") / version / "src/main/resources/data/mainframe/recipe"
-            modules = [f for base in (laser, folder) for f in base.glob("*_module.json")]
+            modules = [f for base in (laser, press, folder) for f in base.glob("*_module.json")]
             self.assertCountEqual([f.stem for f in modules], apps.keys())
             for file in modules:
                 recipe = read(file)
                 result = recipe["result"]
                 self.assertEqual(result.get("item", result.get("id")), "mainframe:" + file.stem)
-                if file.parent == laser:
+                if file.parent in (laser, press):
                     for ingredient in recipe["ingredients"]:
-                        self.assertLessEqual(minimum.get(ingredient["item"], 0), apps[file.stem]["min_mips"])
+                        self.assertLessEqual(minimum.get(ingredient["item"], 0), recipe.get("min_mips", 0))
 
     def test_research_bootstrap(self):
         bio = read(DATA / "software/biological_analysis.json")
         nav = read(DATA / "software/navigation.json")
-        self.assertFalse(bio["research"])
+        self.assertFalse(bio.get("research", []))
         self.assertLessEqual(nav["ram"] + bio["ram"], 128)
         self.assertLessEqual(nav["storage"] + bio["storage"], 512)
         for file in (DATA / "biology/organisms").glob("*.json"):

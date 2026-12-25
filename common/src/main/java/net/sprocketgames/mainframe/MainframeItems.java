@@ -59,6 +59,22 @@ public final class MainframeItems {
 
     private MainframeItems() {}
 
+    public static Comparator<String> catalogueOrder() {
+        return Comparator.comparing((String id) -> !id.startsWith("mainframe:"))
+                .thenComparing(id -> id.substring(0, Math.max(0,id.indexOf(':'))))
+                .thenComparingInt(id -> catalogueRank(id))
+                .thenComparing(Comparator.naturalOrder());
+    }
+
+    private static int catalogueRank(String id) {
+        if(!id.startsWith("mainframe:"))return Integer.MAX_VALUE;
+        String path=id.substring("mainframe:".length());
+        int rank=ORDER.indexOf(path);
+        if(rank>=0)return rank*32;
+        int module=Software.moduleIds().indexOf(path.endsWith("_module")?path.substring(0,path.length()-7):path);
+        return module>=0?ORDER.indexOf("software_expansion_bay")*32+1+module:ORDER.size()*32;
+    }
+
     public static void install(IEventBus bus) {
         TABS.register(MOD, () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.mainframe"))

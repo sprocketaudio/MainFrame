@@ -69,7 +69,7 @@ public final class MachineOrderCheck {
             orders.sync(host,List.of(paper));
             check(machine.intakeItems(new ItemStack(Items.SUGAR_CANE,8),8)==8,"Supply rejected sugar cane");
             orders.sync(host,List.of(paper));
-            machine.routeStock(level);
+            machine.routeStock(level,cpu.formation().processing());
             var line=orders.lane(paper.job());
             // A machine accepts only one service visit per tick. Use a second press for a blocked job.
             if(fullOutput){
@@ -85,13 +85,13 @@ public final class MachineOrderCheck {
             machine.restore(machine.snapshot());
             check(!orders.permits(orders.lane(paper.job()),cpu),"A stale grant survived a reload");
             orders.sync(host,List.of(paper));
-            machine.routeStock(level);
+            machine.routeStock(level,cpu.formation().processing());
             check(orders.produced(paper.job())==2,"Lost the completion receipt on reload");
             check(!orders.running(paper.job()),"Replayed a completed operation");
             check(orders.held(),"Completed batch became continuous on reload");
             check(machine.settings.jobs.stream().allMatch(java.util.Objects::isNull),"Finished recipe started again");
             orders.resume();
-            machine.routeStock(level);
+            machine.routeStock(level,cpu.formation().processing());
             check(machine.settings.jobs.stream().anyMatch(j->j!=null && j.id.equals(paper.recipe())),"Automatic recipes did not resume");
         }finally{
             machine.restore(saved);

@@ -12,6 +12,12 @@ final class NativeVisor extends Item {
         return Visors.ITEMS.register(id,()->new NativeVisor(new Properties()));
     }
     @Override public boolean isBarVisible(ItemStack item){return true;}
+    @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(
+            net.minecraft.world.level.Level level,net.minecraft.world.entity.player.Player player,net.minecraft.world.InteractionHand hand){
+        if(player.isShiftKeyDown())return super.use(level,player,hand);
+        if(level.isClientSide)NativeDisplay.openQuickMenu(hand);
+        return net.minecraft.world.InteractionResultHolder.sidedSuccess(player.getItemInHand(hand),level.isClientSide);
+    }
     @Override public int getBarWidth(ItemStack item){return Math.round(13f*Visors.battery(item)/Visors.capacity(item));}
     @Override public int getBarColor(ItemStack item){return 0x80e0c0;}
     static void copy(net.minecraft.nbt.CompoundTag source,net.minecraft.nbt.CompoundTag target){

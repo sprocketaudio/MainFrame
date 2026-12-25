@@ -65,7 +65,8 @@ public final class StationRoom {
         return session!=null && session.remote;
     }
     private static final Map<UUID,String> TABLET_STATE = new HashMap<>();
-    private record Located(Session session,ServerLevel world,UUID device,boolean sensor,boolean platter,BlockPos pos,long expires) {}
+    private record Located(Session session,ServerLevel world,UUID device,boolean sensor,boolean platter,BlockPos pos,long expires,
+                           String pinnedOrder) {}
     private record AssemblyMarker(ServerLevel world,List<BlockPos> chunks,long expires,Session session){}
     private static final Map<UUID,AssemblyMarker> ASSEMBLY_MARKERS=new HashMap<>();
     private static final Map<UUID,Located> LOCATED=new HashMap<>();
@@ -85,6 +86,8 @@ public final class StationRoom {
         MachineInventory inventory;
         FloppyInventory floppy;
         StationPacket.MachineSlots lastMachineSlots;
+        ProductionView.MachineDetail machineDetail;
+        List<StationPacket.Work> lastMachineWork=List.of();
         long inventoryTick=-1;
         int inventoryClicks;
         UUID localSensor,inspectedBridge;
@@ -157,6 +160,7 @@ public final class StationRoom {
                 })
                 .playToClient(StationPacket.View.ID,StationPacket.View.CODEC,(p,ctx) -> StationClient.receive(p))
                 .playToClient(StationPacket.Production.ID,StationPacket.Production.CODEC,(p,ctx) -> StationClient.production(p))
+                .playToClient(StationPacket.MachineWork.ID,StationPacket.MachineWork.CODEC,(p,ctx) -> StationClient.machineWork(p))
                 .playToClient(StationPacket.Migration.ID,StationPacket.Migration.CODEC,(p,ctx) -> StationClient.migration(p))
                 .playToClient(StationPacket.LoggerSources.ID,StationPacket.LoggerSources.CODEC,(p,ctx)->StationClient.loggerSources(p))
                 .playToClient(StationPacket.FloppySlots.ID,StationPacket.FloppySlots.CODEC,(p,ctx)->StationClient.floppySlots(p))
@@ -179,6 +183,17 @@ public final class StationRoom {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST,StationRoom::open);
         NeoForge.EVENT_BUS.addListener(StationRoom::tablet);
         NeoForge.EVENT_BUS.addListener(StationRoom::notifyTablet);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event)->{
+            if(event.getEntity() instanceof ServerPlayer player){
+                var session=OPEN.get(player.getUUID());
+                if(session!=null && session.localMachine && session.machineDetail!=null
+                        && player.level()==session.level && Abilities.menuRange(player,session.terminal)){
+                    try(var access=AccessPolicy.interaction(player)){
+                        if(session.inventory.stillValid(player))sendMachineWork(player,session);
+                    }
+                }
+            }
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event)->{
             if(!(event.getEntity() instanceof ServerPlayer player) || (player.tickCount+player.getId())%10!=0)return;
             var id=player.getUUID();
@@ -252,12 +267,12 @@ public final class StationRoom {
     private static void showMarker(ServerPlayer player,Session s,UUID id,boolean sensor,BlockPos pos,int width,int height,boolean platter){
         var world=(ServerLevel)player.level();
         ASSEMBLY_MARKERS.remove(player.getUUID());
-        LOCATED.put(player.getUUID(),new Located(s,world,id,sensor,platter,pos,world.getGameTime()+600));
+        LOCATED.put(player.getUUID(),new Located(s,world,id,sensor,platter,pos,world.getGameTime()+600,""));
         PacketDistributor.sendToPlayer(player,new StationPacket.Marker(true,StationPlatform.dimension(world),pos.asLong(),width,height));
     }
     /** Send only server-resolved outlines after authorizing the current viewer and dimension. */
     public static void sendAssemblyMarker(ServerPlayer player,List<AssemblyLocation.Box> boxes){
-        sendAssemblyMarker(player,boxes,null);
+        if(!sendAssemblyMarker(player,boxes,null))clearMarker(player);
     }
     private static boolean sendAssemblyMarker(ServerPlayer player,List<AssemblyLocation.Box> boxes,Session session){
         var world=(ServerLevel)player.level();
@@ -270,7 +285,7 @@ public final class StationRoom {
             }
         }
         if(boxes.isEmpty() || chunks.values().stream().anyMatch(p->!AccessPolicy.allowed(world,p,player.getUUID()))){
-            clearMarker(player);return false;
+            return false;
         }
         LOCATED.remove(player.getUUID());
         ASSEMBLY_MARKERS.put(player.getUUID(),new AssemblyMarker(world,List.copyOf(chunks.values()),world.getGameTime()+600,session));
@@ -281,6 +296,14 @@ public final class StationRoom {
         LOCATED.remove(player.getUUID());
         ASSEMBLY_MARKERS.remove(player.getUUID());
         PacketDistributor.sendToPlayer(player,new StationPacket.Marker(false,"",0,0,0));
+    }
+    private static void locateResult(ServerPlayer player,Session session,boolean found,String success,String failure){
+        if(!found)clearMarker(player);
+        session.notice=found?success:failure;
+    }
+    private static void locateDevice(ServerPlayer player,Session session,UUID id,boolean sensor,BlockPos pos){
+        if(pos!=null)showMarker(player,session,id,sensor,pos);
+        locateResult(player,session,pos!=null,"located_device","locate_unavailable");
     }
     private static void checkMarker(ServerPlayer player){
         var assembly=ASSEMBLY_MARKERS.get(player.getUUID());
@@ -431,18 +454,6 @@ public final class StationRoom {
         }
         player.sendSystemMessage(Component.translatable("mainframe.station.cpu_unavailable"));
     }
-    /** Remember the local access point, never its authorisation. */
-    public static BlockPos visorTerminal(ServerPlayer player,CpuEntity cpu){
-        Session session=OPEN.get(player.getUUID());
-        return session!=null && !session.remote && session.computer.equals(cpu.computerId())
-                && session.level==cpu.getLevel()?session.terminal:cpu.getBlockPos();
-    }
-
-    public static boolean visorRemote(ServerPlayer player,CpuEntity cpu){
-        ItemStack held=heldTablet(player);
-        return !held.isEmpty() && paired(player,held)==cpu && AdvancedNetwork.remote(cpu,player)!=null;
-    }
-
     private static ItemStack heldTablet(ServerPlayer player) {
         for(var hand:InteractionHand.values()) if(player.getItemInHand(hand).is(StationPlatform.TABLET.get())) return player.getItemInHand(hand);
         return ItemStack.EMPTY;
@@ -608,8 +619,9 @@ public final class StationRoom {
                 s.notice=s.industry.handle(network.cpu(),player,null,p);
                 if(s.notice.equals("platter_locate")){
                     var pos=MiningService.locate(network.cpu(),player.getUUID(),p.target());
-                    if(pos==null || player.level()!=network.cpu().getLevel()){clearMarker(player);s.notice="production_refused";}
-                    else{showMarker(player,s,p.target(),false,pos,0,0,true);s.notice="platter_located";}
+                    boolean found=pos!=null && player.level()==network.cpu().getLevel();
+                    if(found)showMarker(player,s,p.target(),false,pos,0,0,true);
+                    locateResult(player,s,found,"platter_located","production_refused");
                 }
             }
             case RESTORE -> {
@@ -700,17 +712,12 @@ public final class StationRoom {
                 if(player.level()==cpu.getLevel())boxes=p.text().equals("fault")
                         ?AssemblyLocation.fault(cpu,p.page(),pos,player.getUUID())
                         :AssemblyLocation.boxes(cpu,kind,pos,player.getUUID());
-                s.notice=sendAssemblyMarker(player,boxes,s)?"assembly_located":"assembly_locate_unavailable";
+                locateResult(player,s,sendAssemblyMarker(player,boxes,s),"assembly_located","assembly_locate_unavailable");
             }
             case LOCATE -> {
                 boolean sensor=p.page()==0;
                 var pos=p.page()==2?interfaceLocation(player,network,p.target()):location(player,s,network,p.target(),sensor);
-                if(pos==null){
-                    clearMarker(player);s.notice="locate_unavailable";
-                }else{
-                    showMarker(player,s,p.target(),sensor,pos);
-                    s.notice="located_device";
-                }
+                locateDevice(player,s,p.target(),sensor,pos);
             }
             case CONFIGURE_DEVICE -> {
                 var actor=player.getUUID();
@@ -882,13 +889,12 @@ public final class StationRoom {
                 var pos=BlockPos.of(p.target().getLeastSignificantBits());
                 var panels=displayDirectory(DisplaySystem.panels(network.cpu(),player.getUUID()));
                 var row=panels.stream().filter(panel->panel.panel().panel().equals(pos)).findFirst().orElse(null);
-                if(network.cpu().getLevel()!=player.level() || row==null){
-                    s.notice="display_locate_unavailable";
-                }else{
+                boolean found=network.cpu().getLevel()==player.level() && row!=null;
+                if(found){
                     showMarker(player,s,null,false,pos,row.panel().width(),row.panel().height());
                     PlayerFeedback.actionBar(player,"mainframe.station.highlighting_display",displayName(row));
-                    s.notice="located_display";
                 }
+                locateResult(player,s,found,"located_display","display_locate_unavailable");
             }
             case DISPLAY_ASSIGN -> {
                 try{
@@ -1449,6 +1455,28 @@ public final class StationRoom {
         }
     }
 
+    /** The order action has already resolved and authorized the assigned machine. */
+    public static void locateOrderMachine(ServerPlayer player,AdvancedNetwork network,String pinnedOrder,
+            net.sprocketgames.mainframe.manufacturing.MachineEntity machine){
+        var session=OPEN.get(player.getUUID());
+        if(session==null)return;
+        var pos=machine!=null && machine.getLevel()==player.level()?machine.getBlockPos():null;
+        locateDevice(player,session,pos==null?null:machine.deviceId(),false,pos);
+        var marker=LOCATED.get(player.getUUID());
+        if(marker!=null && !pinnedOrder.isEmpty()){
+            LOCATED.put(player.getUUID(),new Located(marker.session(),marker.world(),marker.device(),marker.sensor(),
+                    marker.platter(),marker.pos(),marker.expires(),pinnedOrder));
+        }
+        send(player,session,network);
+        session.notice="";
+    }
+
+    public static void syncOrderMarker(ServerPlayer player,String displayed,String machine){
+        var marker=LOCATED.get(player.getUUID());
+        if(marker!=null && !marker.pinnedOrder().isEmpty() && (!marker.pinnedOrder().equals(displayed)
+                || !marker.device().toString().equals(machine)))clearMarker(player);
+    }
+
     public static AdvancedNetwork softwareNetwork(ServerPlayer player){
         var session=OPEN.get(player.getUUID());
         if(session==null || session.localMachine || session.localSensor!=null || session.panelSession)return null;
@@ -1549,8 +1577,8 @@ public final class StationRoom {
         if(s.inventoryTick!=tick){s.inventoryTick=tick;s.inventoryClicks=0;}
         if(s.inventoryClicks>=8)return;
         s.inventoryClicks++;
-        if(click.job().equals(":lane") && click.action()==StationPacket.InventoryAction.PICKUP && click.slots().equals(java.util.List.of(0))){
-            s.inventory.startLane(click.buffer(),click.button());
+        if(click.job().equals(net.sprocketgames.mainframe.manufacturing.MachineInventory.EMPTY_LANE)){
+            s.inventory.startLane(click.buffer(),click.button(),click.action(),click.slots());
             sendProduction(player,s,null,4096);
             return;
         }
@@ -1571,7 +1599,24 @@ public final class StationRoom {
         s.inventory.interact(click.job(),click.buffer(),click.action(),click.button(),click.slots());
         sendProduction(player,s,null,4096);
     }
+    private static void sendMachineWork(ServerPlayer player,Session s){
+        var detail=s.machineDetail;
+        var rows=s.inventory.work().stream().filter(row->detail.synthesis()!=null
+                ?detail.synthesis().rows().stream().anyMatch(job->job.id().equals(row.row()))
+                :detail.jobs().stream().anyMatch(job->job.id().equals(row.row()))).toList();
+        var previous=s.lastMachineWork;
+        if(rows.equals(previous))return;
+        s.lastMachineWork=rows;
+        boolean completed=rows.stream().anyMatch(row->previous.stream()
+                .anyMatch(old->old.row().equals(row.row()) && old.completed()<row.completed()));
+        if(completed)sendMachineSlots(player,s,null,detail);
+        PacketDistributor.sendToPlayer(player,new StationPacket.MachineWork(s.ticket,detail.machine().id(),rows));
+    }
     private static void sendMachineSlots(ServerPlayer player,Session s,CpuEntity cpu,ProductionView.MachineDetail detail){
+        if(s.localMachine){
+            s.machineDetail=detail;
+            player.inventoryMenu.broadcastChanges();
+        }
         if(detail==null){s.lastMachineSlots=null;return;}
         var rows=ManufacturingService.buffers(cpu,player,s.localMachine?s.terminal:null,detail);
         var snapshot=new StationPacket.MachineSlots(s.ticket,detail.machine().id(),rows,

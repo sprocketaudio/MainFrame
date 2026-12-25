@@ -44,6 +44,7 @@ final class MaterialSynthesis {
         long cpu,batch,completed;
         String recipe;
         transient String status;
+        transient long displayedGoal;
         transient boolean calibrationMissing;
         transient int blockedYield;
         transient MinuteOutput output;
@@ -85,6 +86,13 @@ final class MaterialSynthesis {
     private long lastPaid=Long.MIN_VALUE;
     MaterialSynthesis(MachineEntity machine){this.machine=machine;}
     private Saved saved(){return machine.settings.synthesis;}
+    List<net.sprocketgames.mainframe.terminal.StationPacket.Work> workRows(){
+        return saved().runs.entrySet().stream().limit(16).map(entry->{
+            var run=entry.getValue();
+            return new net.sprocketgames.mainframe.terminal.StationPacket.Work(entry.getKey(),run.cpu+run.gpu,
+                    run.displayedGoal,run.completed,"working".equals(liveStatus(entry.getKey(),run)));
+        }).toList();
+    }
     boolean acceptsAutomation(Kind module){return !saved().manualInputs.contains(module);}
     boolean working(ServerLevel world){return lastPaid!=Long.MIN_VALUE && world.getGameTime()-lastPaid<=3;}
     int configuredJobs(){return saved().imported?saved().runs.size():(int)machine.settings.jobs.stream().filter(Objects::nonNull).count();}
@@ -514,6 +522,7 @@ final class MaterialSynthesis {
                 && setup.equals(setup(world,actor)) && needs(setup,material)==null);
         if(!ready.getAsBoolean()){run.status="blocked";return 0;}
         long goal=run.gpu<operation.gpu()?operation.initialCpu():operation.totalCpu();
+        run.displayedGoal=operation.totalCpu()+operation.gpu();
         int want=(int)Math.min(allowance,Math.max(0,goal-run.cpu));
         int paid=want>0?fund.applyAsInt(want):0;
         if(paid>0){

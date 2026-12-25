@@ -273,9 +273,12 @@ public final class Abilities {
             send(p,s,item,link);
         }
     }
-    static WatchReading.Diagnostics diagnostics(ServerPlayer p,ItemStack item,long stored){
+    static WatchReading.Diagnostics diagnostics(ServerPlayer p,ItemStack item,long stored,CpuEntity cpu){
+        // WatchLink just validated pairing, structure and wireless signal in this inspection.
         var session=sessions.get(p);
-        var connection=link(p,item);
+        var connection=Watches.battery(item)<=0?new Link("Battery empty"):
+                cpu.advanced()!=null || cpu.formation()==null?new Link("Offline"):
+                !AccessPolicy.canUse(cpu.ownerId(),p.getUUID())?new Link("No access"):new Link(cpu,null);
         int[] checks=new int[3];
         for(int i=0;i<3;i++){
             var ability=Augments.at(item,i);

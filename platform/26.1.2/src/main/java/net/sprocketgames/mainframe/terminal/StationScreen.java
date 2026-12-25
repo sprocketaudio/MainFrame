@@ -21,9 +21,11 @@ public final class StationScreen extends StationScreenBase {
         return pointerUp(event.x(),event.y()) || super.mouseReleased(event);
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if(dimsMachineBackground() && StationClient.viewerHasFocus())return false;
         return desktopKey(event.key(),(event.modifiers()&1)!=0) || super.keyPressed(event);
     }
     @Override public boolean charTyped(net.minecraft.client.input.CharacterEvent event){
+        if(dimsMachineBackground() && StationClient.viewerHasFocus())return false;
         return blocksTyping() || super.charTyped(event);
     }
     @Override long worldTime() { return minecraft.level.getOverworldClockTime(); }
@@ -38,7 +40,9 @@ public final class StationScreen extends StationScreenBase {
     @Override void transmitInventory(StationPacket.InventoryClick click){
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(click);
     }
-    @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) { }
+    @Override public void extractBackground(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {
+        if(dimsMachineBackground())extractTransparentBackground(graphics);
+    }
     @Override public void extractRenderState(GuiGraphicsExtractor graphics,int mouseX,int mouseY,float partial) {
         paint(new Paint() {
             public void application(net.minecraft.client.gui.screens.Screen child,int mx,int my){
@@ -51,9 +55,9 @@ public final class StationScreen extends StationScreenBase {
                 widget.extractRenderState(graphics,interactive?mouseX:-1,interactive?mouseY:-1,partial);
             }
             public void resource(DesktopResource resource,int x,int y){NativeResources.draw(graphics,resource,x,y);}
-            public void material(DesktopResource resource,int x,int y,int size,int greyHeight){
+            public void material(DesktopResource resource,int x,int y,int size,int greyHeight,boolean product){
                 NativeResources.track(graphics,resource.stack(),x,y,size);
-                materials.draw(graphics,resource.stack(),x,y,size,greyHeight);
+                materials.draw(graphics,resource.stack(),x,y,size,greyHeight,product);
             }
             public void itemStack(net.minecraft.world.item.ItemStack stack,int x,int y){
                 NativeResources.item(graphics,stack,x,y);

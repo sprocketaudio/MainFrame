@@ -192,6 +192,8 @@ public final class JadeDevices implements IWailaPlugin {
             data.putLong("equipmentPos",access.getPosition().asLong());
             data.putString("equipmentBlock",access.getBlockState().getBlock().getDescriptionId());
             data.putString("equipmentDimension",level.dimension().toString());
+            var name=net.sprocketgames.mainframe.hardware.JadeEquipmentName.read(level,access.getPosition(),access.getBlockEntity(),actor.getUUID());
+            if(!name.isBlank())data.putString("equipmentName",name);
             var summary=net.sprocketgames.mainframe.hardware.HardwareReadout.jade(level,access.getPosition(),actor.getUUID());
             if(summary.length>0) {
                 data.putIntArray("equipment",summary);
@@ -247,6 +249,8 @@ public final class JadeDevices implements IWailaPlugin {
             if(!tag.contains("equipmentPos") || tag.getLong("equipmentPos")!=accessor.getPosition().asLong())return;
             if(!tag.getString("equipmentBlock").equals(accessor.getBlockState().getBlock().getDescriptionId())
                     || !tag.getString("equipmentDimension").equals(accessor.getLevel().dimension().toString()))return;
+            String name=tag.getString("equipmentName");
+            if(!name.isBlank())tooltip.add(Component.literal(name));
             net.sprocketgames.mainframe.hardware.HardwareReadout.describeJade(tag.getIntArray("equipment"),tooltip::add);
             var platter=tag.getIntArray("platter");
             if(platter.length==2)tooltip.add(Component.translatable("mainframe.jade.platter",

@@ -236,8 +236,8 @@ final class SoftwareBayPanel {
         boolean installed=device!=null && device.installed().contains(menu.selected);
         String unavailable=!reason.isEmpty()?reason:installed?"":app==null || !view.modules().contains(menu.selected)?
                 label("missing"):device.free()<app.storage()?label("full"):"";
-        control(s,font,backup,size,label("sync"),!reason.isEmpty()?reason:view.canSync()?"":label("sync_space"),()->request("sync",device),mx,my);
-        control(s,font,restore,size,label("restore"),!reason.isEmpty()?reason:view.canRestore()?"":label("no_backup"),()->request("restore",device),mx,my);
+        control(s,font,backup,size,label("sync"),!reason.isEmpty()?reason:!view.storage()?label("storage_required"):view.canSync()?"":label("sync_space"),()->request("sync",device),mx,my);
+        control(s,font,restore,size,label("restore"),!reason.isEmpty()?reason:!view.storage()?label("storage_required"):view.canRestore()?"":label("no_backup"),()->request("restore",device),mx,my);
         String action=installed?"remove":"install";
         control(s,font,end-size,size,label(action),unavailable,()->request(action,device),mx,my);
     }

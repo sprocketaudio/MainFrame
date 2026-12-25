@@ -68,7 +68,7 @@ final class AugmentPanel {
             int colour=ability==null?0xff849e9b:Augments.tint(ability);
             s.rect(left+72,y-1,9,10,0xff203633);
             s.text(Component.literal(""+(i+1)).getVisualOrderText(),left+74,y,ScreenFrame.ACCENT);
-            var text=ability==null?Component.translatable("mainframe.watch.empty"):Component.literal(ability.title());
+            var text=ability==null?Component.translatable("mainframe.watch.empty"):Component.translatable("mainframe.watch.ability."+ability.id());
             s.text(text.getVisualOrderText(),left+112,y,colour);
         }
         for(int i=0;i<menu.slots.size();i++){

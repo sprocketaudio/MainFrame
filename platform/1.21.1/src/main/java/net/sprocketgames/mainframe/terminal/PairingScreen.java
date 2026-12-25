@@ -36,10 +36,6 @@ public final class PairingScreen extends AbstractContainerScreen<PairingMenu> {
         if(panel==null || !panel.openingHelp)super.removed();
     }
 
-    @Override public void renderBackground(GuiGraphics g,int mx,int my,float tick){
-        renderBg(g,tick,mx,my);
-    }
-
     @Override protected void renderBg(GuiGraphics g,float tick,int mx,int my){
         ItemHover.begin(this,mx,my);
         panel.draw(new PairingPanel.Surface(){

@@ -30,7 +30,7 @@ final class FieldNotes {
             "navigation",List.of(new Section("display","compass","coordinates","light","biome","dimension","time_day","weather"),
                     new Section("wayfinding","waypoints","deaths","breadcrumbs","route_guidance")),
             OrderPins.APP,List.of(new Section("diagnostics","faults","readings"),
-                    new Section("orders","pinned_order","order_machines","order_right"),
+                    new Section("orders","order_machines","order_right"),
                     new Section("network","data_cables","power_cables","display_cables","activity","endpoints","all_networks")),
             "motion_tracking",List.of(new Section("movement","hostile","friendly","players","direction","motion_trails"),
                     new Section("warnings","approaching","incoming_projectiles")),
@@ -269,6 +269,26 @@ final class FieldNotes {
         if(ids.contains("machine_diagnostics") && !view.hidden.contains("machine_diagnostics") && p.tickCount%10==0)diagnose(p);
     }
     static void request(ServerPlayer p,WearPacket packet){
+        if(packet.op().equals("held_order_pref")){
+            int split=packet.value().indexOf(':');
+            if(split<0)return;
+            var hand=switch(packet.value().substring(0,split)){
+                case "main"->net.minecraft.world.InteractionHand.MAIN_HAND;
+                case "off"->net.minecraft.world.InteractionHand.OFF_HAND;
+                default->null;
+            };
+            String option=packet.value().substring(split+1);
+            if(hand==null || !Visors.authorise(p.getItemInHand(hand),p))return;
+            if(option.equals("status") || option.startsWith("unpin:") || option.startsWith("select:")){
+                if(!option.equals("status")){
+                    int separator=option.indexOf(':');
+                    OrderPins.change(p,option.substring(0,separator),option.substring(separator+1));
+                }
+                OrderPins.menu(p);
+            }else if(OrderPins.OPTIONS.contains(option))
+                toggleOrderOption(p.getItemInHand(hand),option);
+            return;
+        }
         ItemStack item=Visors.equipped(p);
         if(item.isEmpty())return;
         var s=session(p,Visors.identity(item));
@@ -279,7 +299,7 @@ final class FieldNotes {
             s.notesAt=p.tickCount;
         }
         switch(packet.op()){
-            case "unpin"->OrderPins.clear(p);
+            case "unpin","next","previous"->OrderPins.change(p,packet.op(),"");
             case "rename"->{
                 String prefix=s.id+":";
                 if(packet.value().startsWith(prefix))Visors.rename(item,packet.value().substring(prefix.length()));
@@ -294,6 +314,10 @@ final class FieldNotes {
             case "preference"->{
                 var installed=Visors.installed(item);
                 String value=packet.value();
+                if(OrderPins.OPTIONS.contains(value)){
+                    toggleOrderOption(item,value);
+                    return;
+                }
                 var markers=s.notes.stream().filter(FieldNotes::landmark).map(FieldNotes::marker).toList();
                 boolean valid=installed.contains("navigation") && markers.contains(value);
                 for(String id:installed)
@@ -324,6 +348,12 @@ final class FieldNotes {
                 if(payload.length()<40000)WearPacket.send(p,"notes",payload);
             }
         }
+    }
+
+    private static void toggleOrderOption(ItemStack item,String option){
+        var off=Visors.list(item,"off");
+        if(!off.remove(option))off.add(option);
+        Visors.write(item,"off",String.join(",",off));
     }
     private static void diagnose(ServerPlayer p){
         var hit=p.pick(p.blockInteractionRange(),1,false);

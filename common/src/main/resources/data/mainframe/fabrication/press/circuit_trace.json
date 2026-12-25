@@ -2,13 +2,13 @@
   "machine": "industrial_press",
   "ingredients": [
     {
-      "item": "minecraft:copper_ingot",
-      "count": 3
+      "item": "minecraft:copper_block",
+      "count": 1
     }
   ],
   "result": {
     "item": "mainframe:circuit_trace",
-    "count": 16
+    "count": 48
   },
-  "work": 200
+  "work": 600
 }

@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "HPH",
+    "HIH",
     "PIP",
     "HCH"
   ],
   "key": {
     "H": "mainframe:hardware_casing",
     "P": "mainframe:conductive_plate",
-    "I": "mainframe:integrated_circuit",
+    "I": "mainframe:circuit_board",
     "C": "mainframe:hardware_connector"
   },
   "result": {

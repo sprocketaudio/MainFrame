@@ -2,6 +2,8 @@ package net.sprocketgames.mainframe.terminal;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** JEI reads the parent container. Delegate drawing and gestures to the original station desktop. */
 final class PhysicalScreen extends AbstractContainerScreen<PhysicalMenu> {
@@ -26,5 +28,12 @@ final class PhysicalScreen extends AbstractContainerScreen<PhysicalMenu> {
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event){return station.mouseReleased(event);}
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){return station.keyPressed(event);}
     @Override public boolean charTyped(net.minecraft.client.input.CharacterEvent event){return station.charTyped(event);}
-    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float tick){station.extractRenderState(g,x,y,tick);}
+    @Override public void extractBackground(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float tick){
+        station.extractBackground(g,x,y,tick);
+    }
+    @Override public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g,int x,int y,float tick){
+        station.extractRenderState(g,x,y,tick);
+        // Screen emits this event itself only for screens outside the container hierarchy.
+        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(this,g,x,y,tick));
+    }
 }

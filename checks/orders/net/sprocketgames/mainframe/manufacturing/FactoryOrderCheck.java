@@ -106,23 +106,24 @@ public final class FactoryOrderCheck {
             }
             System.out.println("PASS Press and Fabricator only, glass supplied, remote Manufacturing, processing save migration");
             boolean otherProducts=false;
-            String previous="";
+            String previous=null;
+            var catalogueOrder=net.sprocketgames.mainframe.MainframeItems.catalogueOrder();
             for(var entry:all){
                 boolean local=entry.item().startsWith("mainframe:");
                 check(!local || !otherProducts,"MainFrame product after external product "+entry.item());
-                if(!local && !otherProducts){otherProducts=true;previous="";}
-                String name=NativeMachine.itemStack(entry.item()).getHoverName().getString().toLowerCase(Locale.ROOT);
-                check(previous.compareTo(name)<=0,"Product sort "+previous+" / "+name);
-                previous=name;
+                if(!local)otherProducts=true;
+                check(previous==null || catalogueOrder.compare(previous,entry.item())<=0,
+                        "Product sort "+previous+" / "+entry.item());
+                previous=entry.item();
             }
             check(otherProducts && all.getFirst().item().startsWith("mainframe:"),"Expected both product groups");
             check(catalogue.catalogue("","industrial_press").equals(all.stream()
                     .filter(e->e.machine().equals("industrial_press")).toList()),"Press filter changed product order");
-            System.out.println("PASS MainFrame first, alphabetical names and press filter across "+all.size()+" products");
+            System.out.println("PASS Creative-tab order and press filter across "+all.size()+" products");
             String advanced="mainframe:advanced_integrated_circuit";
             var filtered=op(host,player,"filter","","",1);
-            check(filtered!=null && session.craftableOnly,"Craftable filter");
-            catalogue.session.craftableOnly=true;
+            check(filtered!=null && session.products==ProductFilter.CRAFTABLE,"Craftable filter");
+            catalogue.session.products=ProductFilter.CRAFTABLE;
             var craftable=catalogue.catalogue("","");
             check(craftable.stream().noneMatch(e->e.item().equals(advanced)) && craftable.size()<all.size(),
                     "Craftable included unsupported CPU");
@@ -219,7 +220,7 @@ public final class FactoryOrderCheck {
             op(host,player,"machine",TRACE,other.deviceId().toString(),0);
             op(host,player,"quantity","","",12);
             transfer=op(host,player,"create",board,"",0).id();
-            check(other.intakeItems(new ItemStack(Items.COPPER_INGOT,3),3)==3,"Supply rejected copper");
+            check(other.intakeItems(new ItemStack(Items.COPPER_BLOCK,1),1)==1,"Supply rejected copper block");
             check(press.intakeItems(new ItemStack(Items.REDSTONE,3),3)==3,"Supply rejected redstone");
             check(press.intakeItems(new ItemStack(Items.PAPER,6),6)==6,"Supply rejected paper");
         }
@@ -227,7 +228,7 @@ public final class FactoryOrderCheck {
             var details=Orders.active(host,player,transfer);
             if(details!=null && details.jobs().getFirst().status().equals("complete")){
                 var copper=details.jobs().getLast().needs().getFirst();
-                check(copper.required()==3 && copper.source().equals(devices.get(2).deviceId().toString()),"transfer "+details);
+                check(copper.required()==1 && copper.source().equals(devices.get(2).deviceId().toString()),"transfer "+details);
                 var origin=devices.get(2);
                 int slot=0;
                 while(slot<origin.size() && (origin.stack(slot).isEmpty() || !MachineEntity.item(origin.stack(slot)).equals(TRACE)))slot++;
@@ -240,7 +241,7 @@ public final class FactoryOrderCheck {
                 int inserted=0;
                 for(int i=0;i<6 && inserted==0;i++)inserted=NativeMachine.push(origin,(net.minecraft.server.level.ServerLevel)host.getLevel(),
                         press.getBlockPos(),net.minecraft.core.Direction.UP,slot,2,0);
-                check(inserted==2 && origin.stack(slot).getCount()==13,"capability transfer");
+                check(inserted==2 && origin.stack(slot).getCount()==45,"capability transfer");
                 check(Orders.active(host,player,transfer).jobs().getLast().needs().getFirst().equals(copper),"delivery altered plan");
                 moved=true;
             }
@@ -260,7 +261,7 @@ public final class FactoryOrderCheck {
             check(Orders.edit(host,player,session,new Orders.Command("manual","mainframe:integrated_circuit","",1)).equals("invalid"),"manual override");
             var totals=new HashMap<String,Integer>();
             for(var job:gpu.jobs())for(var n:job.needs())totals.merge(n.item(),n.required(),Integer::sum);
-            check(totals.get(COPPER)==35 && totals.get(TRACE)==11 && totals.get("mainframe:silicon_wafer")==24,"GPU batch totals "+totals);
+            check(totals.get(COPPER)==32 && totals.get("minecraft:copper_block")==1 && totals.get(TRACE)==11 && totals.get("mainframe:silicon_wafer")==24,"GPU batch totals "+totals);
             var active=op(host,player,"create",GPU,"",0);
             order=active.id();
             var assigned=active.jobs().stream().filter(j->j.item().equals(TRACE)).findFirst().orElseThrow();

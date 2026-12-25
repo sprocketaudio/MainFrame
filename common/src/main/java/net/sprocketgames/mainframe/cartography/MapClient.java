@@ -85,7 +85,8 @@ public final class MapClient {
     private static int navTick=-1,miniVersion=-1,navIndex;
     private static Point lastPos;
     private static final int[] MINI_NEIGHBOURS={1,-1,36,-36};
-    private static final int[] mini=new int[36*36];
+    private static final int[] mini=new int[36*36],miniHeights=new int[mini.length],miniQueue=new int[mini.length];
+    private static final BitSet miniVisited=new BitSet(mini.length);
     private static String routeDimension="",routeName="";
     private static double remaining;
     private static boolean flight;
@@ -265,8 +266,8 @@ public final class MapClient {
         if(miniVersion!=revision || !player.equals(lastPos)){
             miniVersion=revision;lastPos=player;
             Arrays.fill(mini,0);
-            int[] heights=new int[mini.length];
-            BitSet visited=new BitSet(mini.length);
+            int[] heights=miniHeights;
+            BitSet visited=miniVisited;visited.clear();
             Arrays.fill(heights,Integer.MIN_VALUE);
             var centre=player.region();
             var level=Minecraft.getInstance().level;
@@ -291,7 +292,7 @@ public final class MapClient {
                     }
                 }
             }
-            int[] queue=new int[mini.length];
+            int[] queue=miniQueue;
             int count=0;
             visited.set(18+36*18);
             for(int i=visited.nextSetBit(0);i>=0;i=visited.nextSetBit(i+1)){
@@ -359,8 +360,21 @@ public final class MapClient {
         private boolean dirty=true,help;
         private Point anchor,other,selected,player;
         private java.util.concurrent.CompletableFuture<Plan> routing;
-        private final List<Spot> scene=new ArrayList<>();
-        private List<Spot> frozen=List.of();
+        // Received pages are replaced wholesale. Retain only their immutable
+        // cell order and height bounds while the client still holds the page.
+        private static final class Slice {
+            final Spot[] cells;
+            int low=Integer.MAX_VALUE,high=Integer.MIN_VALUE;
+            Slice(Page page){
+                cells=page.cells.values().toArray(Spot[]::new);
+                for(var spot:cells)if(spot.terrain()){
+                    low=Math.min(low,spot.p().y());
+                    high=Math.max(high,spot.p().y());
+                }
+            }
+        }
+        private final Map<Page,Slice> slices=new WeakHashMap<>();
+        private List<Spot> scene=List.of();
         
         private Map<Point,Viewport.Style> styles=Map.of();
         private final List<Key> keys=new ArrayList<>();
@@ -451,8 +465,8 @@ public final class MapClient {
             }
             if(version!=revision)dirty=true;
         }
+        private List<Page> visiblePages=List.of();
         private void reframe(){
-            scene.clear();
             int low=Integer.MAX_VALUE,high=Integer.MIN_VALUE;
             var focus=view.centre.region();
             // Fetch radius controls transfers only. The viewport clips cached
@@ -460,16 +474,31 @@ public final class MapClient {
             var ordered=new ArrayList<>(pages.entrySet());
             ordered.removeIf(e->e.getKey().y()<focus.y()-4 || e.getKey().y()>focus.y()+3);
             ordered.sort(Comparator.comparingInt(e->e.getKey().distance(focus)));
-            outer:for(var e:ordered){
-                for(var s:e.getValue().cells.values()){
-                    if(scene.size()>=SCENE_LIMIT)break outer;
-                    scene.add(s);
-                    if(s.terrain()){
-                        low=Math.min(low,s.p().y());
-                        high=Math.max(high,s.p().y());
+            var current=ordered.stream().map(Map.Entry::getValue).toList();
+            if(current.equals(visiblePages) && !sliding && scene.size()<SCENE_LIMIT)return;
+            visiblePages=current;
+            int size=0;
+            for(var page:current)size+=page.cells.size();
+            var cells=new Spot[Math.min(size,SCENE_LIMIT)];
+            int offset=0;
+            for(var page:current){
+                if(offset==cells.length)break;
+                var slice=slices.computeIfAbsent(page,Slice::new);
+                int count=Math.min(slice.cells.length,cells.length-offset);
+                System.arraycopy(slice.cells,0,cells,offset,count);
+                offset+=count;
+                if(count==slice.cells.length){
+                    low=Math.min(low,slice.low);
+                    high=Math.max(high,slice.high);
+                }else for(int i=0;i<count;i++){
+                    var spot=slice.cells[i];
+                    if(spot.terrain()){
+                        low=Math.min(low,spot.p().y());
+                        high=Math.max(high,spot.p().y());
                     }
                 }
             }
+            scene=Arrays.asList(cells);
             // Keep the range fixed while new survey pages arrive during a drag.
             if(!sliding){
                 minY=low==Integer.MAX_VALUE?view.centre.y():low;
@@ -675,7 +704,6 @@ public final class MapClient {
                 if(version!=revision || pagesAt==null || view.centre.region().y()!=pagesAt.y()
                         || scene.size()>=SCENE_LIMIT && !view.centre.region().equals(pagesAt)){
                     version=revision;pagesAt=view.centre.region();reframe();
-                    frozen=List.copyOf(scene);
                     var personal=new HashMap<Point,Viewport.Style>();
                     if(!os)net.sprocketgames.mainframe.wear.VisorTrail.styles(dimension,(pos,icon,colour,name,visible)->
                             personal.putIfAbsent(new Point(pos.getX(),pos.getY(),pos.getZ()),new Viewport.Style(icon,colour,name,visible)));
@@ -683,6 +711,7 @@ public final class MapClient {
                 }
                 // One frame in flight. Only this screen touches the scene, and only between frames.
                 var buffer=back;
+                buffer.takeGeometry(front);
                 buffer.shiftX=view.shiftX;buffer.shiftY=view.shiftY;
                 buffer.centre=view.centre;buffer.scale=view.scale;
                 buffer.styles=styles;
@@ -692,7 +721,7 @@ public final class MapClient {
                         flight && player!=null && !path.isEmpty()?List.of(player,path.getLast()):path;
                 int overlay=layer;
                 renderedDimension=dimension;
-                var visible=frozen;
+                var visible=scene;
                 buffer.plan=plan;
                 buffer.routeTint=VisorClient.routeTint();
                 buffer.trailTint=VisorClient.trailTint();
@@ -723,11 +752,11 @@ public final class MapClient {
                 elevation(b,mx,my);
             }
             if(!help && !offline && scene.isEmpty()){
-                String message=label(initial?"loading":"empty");
+                String message=label(initial?"loading":os?"empty_archive":"empty");
                 t.draw(x+(w-font.width(message))/2,top+view.h/2+14,message,0xffb5ded4);
             }else if(help || offline){
                 int line=top+11;
-                String hint=label(help?"help":"offline");
+                String hint=label(help?"help":os?"offline_archive":"offline");
                 var lines=font.split(Component.literal(hint),w-32);
                 b.fill(x+10,top+6,w-20,Math.min(lines.size()*11+8,view.h-6),0xee1d3033);
                 for(var piece:lines){
@@ -885,7 +914,7 @@ public final class MapClient {
             if(scrolling){scrolling=false;return true;}
             if(button!=0)return false;
             if(sliding){
-                sliding=false;version=-1;dirty=true;return true;
+                sliding=false;visiblePages=List.of();version=-1;dirty=true;return true;
             }
             var hit=pendingPick;
             pendingPick=null;

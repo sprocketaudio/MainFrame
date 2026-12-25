@@ -17,6 +17,40 @@ final class ProductionProgress {
 
     private long fullUntil;
     private int lastOutput=-1;
+    private boolean paced;
+    private long completionUntil;
+
+    void sampleProduction(long paid,long goal,long completed,long now,boolean animate,String status){
+        boolean sameBatch=sampled && completed==this.completed && goal==this.goal;
+        boolean finished=sampled && completed>this.completed;
+        long previousPaid=this.paid;
+        long interval=now-changedAt;
+        double visible=position(now);
+        update(paid,goal,completed,now,animate,false,false);
+        paced=true;
+        if(!animate || goal<=0 && !finished){
+            completionUntil=0;
+            return;
+        }
+        if(finished){
+            completionUntil=now+FINISH_NANOS;
+            from=0;
+            to=reported;
+            changedAt=completionUntil;
+            duration=POLL_NANOS;
+        }else if(sameBatch && paid>previousPaid && interval>0){
+            from=Math.min(Math.nextDown(1.0),visible);
+            to=Math.max(from,Math.min(Math.nextDown(1.0),reported+(double)(paid-previousPaid)/goal));
+            duration=Math.clamp(interval,50_000_000,BUFFER_NANOS);
+        }else if(!sameBatch){
+            from=0;
+            to=Math.min(Math.nextDown(1.0),reported);
+            duration=50_000_000;
+        }else if(sameBatch && paid==previousPaid && !"working".equalsIgnoreCase(status)){
+            from=to=Math.max(reported,visible);
+            stalled=paid>0 && paid<goal && interval>=STALL_NANOS;
+        }
+    }
 
     void sampleLane(long paid,long goal,long completed,long now,boolean animate,String status){
         boolean finished=sampled && completed>this.completed;
@@ -99,6 +133,7 @@ final class ProductionProgress {
     }
     double fraction(long now){
         double position=position(now);
+        if(paced)return animate && now<completionUntil?1:position;
         if(position==to){
             if(ending && animate && now-changedAt<duration+FINISH_NANOS)return 1;
             return reported;

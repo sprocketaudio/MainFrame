@@ -14,7 +14,8 @@ final class CableAvoidance {
     private static final double REACH = .42;
     private static final int MAX_LEADS = 96;
     private static final int MAX_SEGMENTS = 24000;
-    private static final int MAX_BUCKET = 256;
+    // A full switch can put twelve rounded cable exits in one block.
+    private static final int MAX_BUCKET = 512;
 
     record Segment(Vec3 a, Vec3 b, double radius) {}
     private record Contact(double start,double end) {}
@@ -58,31 +59,62 @@ final class CableAvoidance {
         var samples = sample(path,STEP);
         var contacts = new ArrayList<Contact>();
         var distances = new double[samples.size()];
-        int crossings = 0;
-        int hits = 0;
+        var floorHits = new ArrayList<Double>();
+        boolean vertical = false;
         double clearance = radius;
         for (int i = 0; i < samples.size(); i++) {
             var point = samples.get(i);
             if(i>0)distances[i]=distances[i-1]+samples.get(i-1).distanceTo(point);
             var hit = contact(point,radius,nearby,STEP);
             if (hit == null) continue;
-            hits++;
             clearance=Math.max(clearance,radius+hit.radius);
             double at=distances[i];
             if(!contacts.isEmpty() && at-contacts.getLast().end()<2*SHOULDER)
                 contacts.set(contacts.size()-1,new Contact(contacts.getLast().start(),at));
             else contacts.add(new Contact(at,at));
             var direction = tangent(samples,i);
-            if (Math.abs(direction.dot(hit.b.subtract(hit.a).normalize())) < .65 && supported.test(point)) crossings++;
+            vertical |= Math.abs(direction.y) > .95;
+            var other=hit.b.subtract(hit.a).normalize();
+            if(Math.abs(direction.y)<.15 && Math.abs(other.y)<.25
+                    && Math.abs(direction.dot(other))<.94 && supported.test(point))floorHits.add(at);
         }
         if (contacts.isEmpty() || !intersects(samples,radius,nearby)) return path;
-        boolean liftFirst = crossings * 2 >= hits;
+        // Only bridge the actual crossing. Never lift a parallel run or a
+        // socket elbow to resolve an unrelated contact farther along the span.
+        double[] lift=new double[samples.size()];
+        if(!floorHits.isEmpty()){
+            var bridge=new ArrayList<Vec3>(samples.size());
+            for(int i=0,j=0;i<samples.size();i++){
+                double at=distances[i];
+                while(j+1<floorHits.size() && Math.abs(at-floorHits.get(j+1))<=Math.abs(at-floorHits.get(j)))j++;
+                double t=Math.clamp(1-Math.abs(at-floorHits.get(j))/.145,0,1);
+                if(t>0 && at>STEP && distances[distances.length-1]-at>STEP && supported.test(samples.get(i)))
+                    lift[i]=(clearance+.008)*t*t*(3-2*t);
+                bridge.add(samples.get(i).add(0,lift[i],0));
+            }
+            if(!intersects(bridge,radius,nearby)){
+                var compact=CableGeometry.simplify(bridge);
+                if(clear.test(compact))return compact;
+            }
+        }
         var left = new Vec3(-1,0,0);
         var right = new Vec3(1,0,0);
         var up = new Vec3(0,1,0);
         var down = new Vec3(0,-1,0);
+        var axes = new ArrayList<Vec3>(8);
+        // A vertical drop has no horizontal tangent. Shift the entire bend and drop together.
+        if (vertical) {
+            var run = path.getLast().subtract(path.getFirst());
+            var side = Math.abs(run.x)>=Math.abs(run.z) ? new Vec3(0,0,1) : right;
+            var across = new Vec3(side.z,0,side.x);
+            Collections.addAll(axes,side,side.scale(-1),across,across.scale(-1));
+        }
+        int fixedCount = axes.size();
+        Collections.addAll(axes,left,right,up,down);
         for (double height : new double[]{clearance+.008,clearance+.022,.12,.18,.26}) {
-            for (var axis : liftFirst ? List.of(up,left,right,down) : List.of(left,right,up,down)) {
+            for (int trial = 0; trial < axes.size(); trial++) {
+                var axis = axes.get(trial);
+                if(axis.y!=0 && (!floorHits.isEmpty() || vertical))continue;
                 var moved = new ArrayList<Vec3>(samples.size());
                 for (int i = 0, nearest = 0; i < samples.size(); i++) {
                     double at=distances[i];
@@ -92,12 +124,18 @@ final class CableAvoidance {
                     // Leave the first and last straight plug exits in place.
                     double exit = Math.clamp((Math.min(at,distances[distances.length-1]-at)-STEP)/.24,0,1);
                     var offset = axis;
-                    if (axis.y == 0) {
-                        var heading = tangent(samples,i);
+                    if (trial >= fixedCount && axis.y == 0) {
+                        // Average across the elbow so the normal does not flip at a vertical tangent.
+                        var heading = samples.get(Math.min(samples.size()-1,i+5)).subtract(samples.get(Math.max(0,i-5)));
                         offset = new Vec3(-heading.z,0,heading.x).normalize().scale(axis.x);
                     }
-                    moved.add(samples.get(i).add(offset.scale(height*t*t*(3-2*t)*exit)));
+                    var point=samples.get(i);
+                    if(axis.y!=0 && t>0 && supported.test(point))break;
+                    var next=point.add(offset.scale(height*t*t*(3-2*t)*exit)).add(0,lift[i],0);
+                    if(i>0 && next.subtract(moved.getLast()).dot(point.subtract(samples.get(i-1)))<0)break;
+                    moved.add(next);
                 }
+                if(moved.size()!=samples.size())continue;
                 if (!intersects(moved,radius,nearby)) {
                     var compact = CableGeometry.simplify(moved);
                     if (clear.test(compact)) return compact;

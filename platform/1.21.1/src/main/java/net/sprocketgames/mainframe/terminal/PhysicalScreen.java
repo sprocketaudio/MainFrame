@@ -2,6 +2,8 @@ package net.sprocketgames.mainframe.terminal;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.neoforged.neoforge.client.event.ContainerScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /** JEI reads the parent container. Delegate drawing and gestures to the original station desktop. */
 final class PhysicalScreen extends AbstractContainerScreen<PhysicalMenu> {
@@ -27,5 +29,10 @@ final class PhysicalScreen extends AbstractContainerScreen<PhysicalMenu> {
     @Override public boolean keyPressed(int key,int scancode,int modifiers){return station.keyPressed(key,scancode,modifiers);}
     @Override public boolean charTyped(char c,int modifiers){return station.charTyped(c,modifiers);}
     @Override protected void renderBg(net.minecraft.client.gui.GuiGraphics g,float tick,int x,int y){}
-    @Override public void render(net.minecraft.client.gui.GuiGraphics g,int x,int y,float tick){station.render(g,x,y,tick);}
+    @Override public void render(net.minecraft.client.gui.GuiGraphics g,int x,int y,float tick){
+        station.render(g,x,y,tick);
+        // The delegated render bypasses the container events used by recipe overlays.
+        NeoForge.EVENT_BUS.post(new ContainerScreenEvent.Render.Background(this,g,x,y));
+        NeoForge.EVENT_BUS.post(new ContainerScreenEvent.Render.Foreground(this,g,x,y));
+    }
 }

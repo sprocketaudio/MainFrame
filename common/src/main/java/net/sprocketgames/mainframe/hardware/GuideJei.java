@@ -49,12 +49,39 @@ public abstract class GuideJei implements IModPlugin {
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
+        net.sprocketgames.mainframe.terminal.ItemPickerOrder.setRanks(itemRanks(runtime));
         GuideAccess.setItemOverlay(() -> hoveredItem(runtime), runtime.getIngredientListOverlay()::hasKeyboardFocus);
     }
 
     @Override
     public void onRuntimeUnavailable() {
+        net.sprocketgames.mainframe.terminal.ItemPickerOrder.setRanks(java.util.Map.of());
         GuideAccess.setItemOverlay(() -> null, () -> false);
+    }
+
+    private static java.util.Map<String,Integer> itemRanks(IJeiRuntime runtime) {
+        var ranks=new java.util.LinkedHashMap<String,Integer>();
+        try {
+            // JEI exposes the current search through its public API. Read the same
+            // sorted list with an empty query without changing the visible search box.
+            var api=runtime.getIngredientFilter();
+            var field=api.getClass().getDeclaredField("ingredientFilter");
+            field.setAccessible(true);
+            var filter=field.get(api);
+            var list=filter.getClass().getDeclaredMethod("getIngredientListUncached",String.class);
+            list.setAccessible(true);
+            try(var ingredients=(java.util.stream.Stream<?>)list.invoke(filter,"")){
+                ingredients.forEachOrdered(value->{
+                    if(value instanceof ITypedIngredient<?> ingredient)
+                        ingredient.getItemStack().ifPresent(stack->ranks.putIfAbsent(
+                                BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),ranks.size()));
+                });
+            }
+        } catch(ReflectiveOperationException | RuntimeException unavailable){
+            com.mojang.logging.LogUtils.getLogger().debug("JEI item ordering unavailable",unavailable);
+            ranks.clear();
+        }
+        return ranks;
     }
 
     private static ItemStack hoveredItem(IJeiRuntime runtime) {

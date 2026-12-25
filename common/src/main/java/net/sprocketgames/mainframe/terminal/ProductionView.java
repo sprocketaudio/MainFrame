@@ -60,7 +60,7 @@ public record ProductionView(Mining mining, PlatterPage platters, MachineDirecto
     public record Job(String id, String item, String input, boolean enabled, int priority, long progress, long goal,
                       int inputCount, int outputCount, long batch, long completed, String status,
                       int batchInput, int batchOutput, String reagent, int reagentCount, double rate,List<Ingredient> ingredients,
-                      long signaturesAvailable,String mode,boolean pinned,boolean reuse,int lane,boolean ordered) {}
+                      long signaturesAvailable,String mode,boolean pinned,boolean reuse,int lane,boolean ordered,boolean stockCredit) {}
     public record OrderItem(String item,long required) {}
     public record OrderRow(String target,String order,String output,int lane,long completed,long total,String status,List<OrderItem> needs) {}
     public record OrderQueue(boolean accepting,boolean held,int start,int total,List<OrderRow> rows) {}
@@ -74,8 +74,8 @@ public record ProductionView(Mining mining, PlatterPage platters, MachineDirecto
                                long cpu,long cpuGoal,int gpu,int gpuGoal,int familyCount,int legacyCount,boolean redeeming,double rate,String status,int chamber,boolean configured) {}
     public record Synthesis(String status,List<SynthesisModule> modules,boolean fieldPowered,List<SynthesisRow> rows,
                             List<SynthesisCard> cards,String card) {}
-    public record LaneSettings(int priority,long batch) {
-        public static final LaneSettings DEFAULT=new LaneSettings(1,0);
+    public record LaneSettings(int priority,long batch,boolean locked) {
+        public static final LaneSettings DEFAULT=new LaneSettings(1,0,false);
         public static final String PREFIX="#lane/";
     }
     public record MachineDetail(Machine machine, List<Job> jobs, List<Face> faces, boolean cpuLimited, int cpuPercent,

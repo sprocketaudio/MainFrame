@@ -2,6 +2,7 @@ package net.sprocketgames.mainframe.hardware;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -32,11 +33,15 @@ import net.sprocketgames.mainframe.core.RecordingPool;
 import net.sprocketgames.mainframe.hardware.wiring.CableKind;
 import net.sprocketgames.mainframe.terminal.ConfigurationFloppy;
 import net.sprocketgames.mainframe.terminal.StationPlatform;
+import net.sprocketgames.mainframe.software.Software;
+import net.sprocketgames.mainframe.watch.Ability;
+import net.sprocketgames.mainframe.watch.Augments;
 import net.sprocketgames.mainframe.watch.Watches;
 
 @EventBusSubscriber(modid = "mainframe", value = Dist.CLIENT)
 final class InventoryTooltips {
     private static final int ACCENT = 0xc4aa78;
+    private static final int INSTALLED = 0xc8adff;
     private static final String TIP = "mainframe.tooltip.";
     static net.minecraft.network.chat.MutableComponent platterSummary(String contents) {
         // Older carried platters store an English label in the summary. Keep the stored string readable.
@@ -217,11 +222,23 @@ final class InventoryTooltips {
             heading(client, lines, "requirements");
             explanation(client, lines, required);
         }
-        if (Visors.isVisor(stack) && !Visors.installed(stack).isEmpty()) {
-            heading(client, lines, "installed");
-            for (String app : Visors.installed(stack)) {
-                var definition = net.sprocketgames.mainframe.software.Software.app(app);
-                if (definition != null) add(client, lines, Component.literal(definition.name()).withStyle(ChatFormatting.GRAY));
+        if (Visors.isVisor(stack)) {
+            heading(client, lines, Component.translatable("mainframe.station.menu.applications"));
+            var installed = Visors.installed(stack);
+            for (String app : Software.moduleIds()) {
+                var label = Component.translatable("software.mainframe." + app);
+                add(client, lines, label.withColor(installed.contains(app) ? INSTALLED : ChatFormatting.DARK_GRAY.getColor()));
+            }
+        } else if (Watches.isWatch(stack)) {
+            heading(client, lines, Component.translatableWithFallback(TIP + "augments", "Augments"));
+            var installed = EnumSet.noneOf(Ability.class);
+            for (int slot = 0; slot < 3; slot++) {
+                var ability = Augments.at(stack, slot);
+                if (ability != null) installed.add(ability);
+            }
+            for (Ability ability : Ability.values()) {
+                var label = Component.translatable("mainframe.watch.ability." + ability.id());
+                add(client, lines, label.withColor(installed.contains(ability) ? INSTALLED : ChatFormatting.DARK_GRAY.getColor()));
             }
         }
         if (consumption || Visors.isVisor(stack)) heading(client, lines, "consumption");
@@ -267,8 +284,12 @@ final class InventoryTooltips {
     }
 
     private static void heading(Minecraft client, List<Component> lines, String section) {
+        heading(client, lines, Component.translatable(TIP + section));
+    }
+
+    private static void heading(Minecraft client, List<Component> lines, net.minecraft.network.chat.MutableComponent label) {
         lines.add(Component.empty());
-        add(client, lines, Component.translatable(TIP + section).withColor(ACCENT));
+        add(client, lines, label.withColor(ACCENT));
     }
 
     private static void add(Minecraft client, List<Component> lines, Component text) {

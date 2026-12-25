@@ -22,6 +22,11 @@ public final class WireRenderer {
             .setDepthTestState(RenderStateShard.NO_DEPTH_TEST).setWriteMaskState(RenderStateShard.COLOR_WRITE)
             .setLineState(new RenderStateShard.LineStateShard(java.util.OptionalDouble.of(2.5)))
             .setCullState(RenderStateShard.NO_CULL).createCompositeState(false));
+    private static final RenderType LOCATE=RenderType.create("mainframe_locate",DefaultVertexFormat.POSITION_COLOR_NORMAL,
+            VertexFormat.Mode.LINES,1536,RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_LINES_SHADER)
+            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+            .setLineState(new RenderStateShard.LineStateShard(java.util.OptionalDouble.of(4.0)))
+            .setCullState(RenderStateShard.NO_CULL).createCompositeState(false));
     private static final RenderType CABLES=RenderType.create("mainframe_cables",DefaultVertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS,1536,RenderType.CompositeState.builder()
             .setShaderState(RenderStateShard.POSITION_COLOR_SHADER).setCullState(RenderStateShard.NO_CULL)
@@ -109,12 +114,17 @@ public final class WireRenderer {
             batches.endBatch(type);
             return;
         }
+        var markers=DeviceMarker.markers();
+        if(!markers.isEmpty()){
+            var buffer=batches.getBuffer(LOCATE);
+            for(var marker:markers)line(pose,buffer,marker.start().subtract(camera),marker.end().subtract(camera),marker.color());
+            batches.endBatch(LOCATE);
+        }
         for(boolean hidden:new boolean[]{false,true}){
             var lines=new java.util.ArrayList<>(WirePicture.visible(hidden));
             if(hidden){
                 lines.addAll(WirePicture.targetOutline());
                 lines.addAll(WirePicture.obstruction());
-                lines.addAll(DeviceMarker.lines());
                 for(var edge:net.sprocketgames.mainframe.hardware.BoardOverlay.lines())lines.add(new WirePicture.Segment(edge.start(),edge.end(),edge.color()));
             }else {
                 lines.addAll(WirePicture.jackOutline());

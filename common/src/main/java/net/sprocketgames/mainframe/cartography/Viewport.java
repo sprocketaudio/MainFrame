@@ -11,7 +11,7 @@ final class Viewport {
     final int[] pixels;
     final Spot[] picks;
     final float[] depth;
-    private final LongOpenHashSet occupied=new LongOpenHashSet();
+    private LongOpenHashSet occupied=new LongOpenHashSet();
     int cut=4096;
     boolean surface=true;
     double yaw=.62, pitch=.64, scale=8;
@@ -97,28 +97,59 @@ final class Viewport {
             }
             connected.add(seed);queue[size++]=seed;
         }
-        for(int i=0;i<size;i++)for(long offset:LINKS){
+        for(int i=0;i<size && size<occupied.size();i++)for(long offset:LINKS){
             long next=queue[i]+offset;
             if(occupied.contains(next) && connected.add(next))queue[size++]=next;
         }
     }
     private Collection<Spot> prepared;
     private int preparedCeiling;
-    private record Surface(Spot spot,int neighbours,int colour,int variation){}
-    private final List<Surface> surfaces=new ArrayList<>();
-    private final List<Spot> markers=new ArrayList<>(),footsteps=new ArrayList<>();
+    // One packed mask, colour and signed shade adjustment per exposed cell.
+    private static final class Faces {
+        Spot[] cells=new Spot[0];
+        long[] style=new long[0];
+        int count;
+        void reset(int size){
+            Arrays.fill(cells,0,count,null);
+            count=0;
+            if(size>cells.length){
+                cells=new Spot[size];
+                style=new long[size];
+            }
+        }
+        void add(Spot spot,int mask,int colour,int tone){
+            cells[count]=spot;
+            style[count++]=((long)tone<<40)|((long)colour&0xffffffffL)<<8|mask;
+        }
+    }
+    private Faces surfaces=new Faces();
+    private List<Spot> markers=new ArrayList<>(),footsteps=new ArrayList<>();
+    // Picking uses only the completed frame. Move its geometry to the idle
+    // buffer before dispatch so that a new page only needs one preparation.
+    void takeGeometry(Viewport previous){
+        prepared=previous.prepared;preparedCeiling=previous.preparedCeiling;
+        previous.prepared=null;
+        var blocks=occupied;occupied=previous.occupied;previous.occupied=blocks;
+        var faces=surfaces;surfaces=previous.surfaces;previous.surfaces=faces;
+        var pins=markers;markers=previous.markers;previous.markers=pins;
+        var feet=footsteps;footsteps=previous.footsteps;previous.footsteps=feet;
+    }
     private void prepare(Collection<Spot> spots,int ceiling){
         if(prepared==spots && preparedCeiling==ceiling)return;
-        surfaces.clear();markers.clear();footsteps.clear();occupied.clear();
+        surfaces.reset(spots.size());markers.clear();footsteps.clear();occupied.clear();
+        boolean surfaceOnly=true;
         for(var spot:spots){
-            if(spot.terrain() && spot.p().y()<=ceiling)occupied.add(key(spot.p()));
+            if(spot.terrain() && spot.p().y()<=ceiling){
+                occupied.add(key(spot.p()));
+                if(spot.type()!=SURFACE)surfaceOnly=false;
+            }
             else if(spot.type()==FOOT)footsteps.add(spot);
             else if(spot.type()==ORE || spot.type()==MARK)markers.add(spot);
         }
         prepared=spots;
-        connect();
+        if(!surfaceOnly)connect();
         for(var spot:spots){
-            if(!spot.terrain() || spot.p().y()>ceiling || !connected.contains(key(spot.p())))continue;
+            if(!spot.terrain() || spot.p().y()>ceiling || (!surfaceOnly && !connected.contains(key(spot.p()))))continue;
             long p=key(spot.p());
             int mask=(occupied.contains(p+X)?1:0)|(occupied.contains(p-X)?2:0)
                     |(occupied.contains(p+Z)?4:0)|(occupied.contains(p-Z)?8:0)
@@ -132,7 +163,7 @@ final class Viewport {
                     if(occupied.contains(p+Y-Z))occlusion++;
                 }
                 int tone=variation(spot.p())+((spot.label().hashCode()>>>4)&7)-4-occlusion*7;
-                surfaces.add(new Surface(spot,mask,terrainColour(spot.rgb()),tone));
+                surfaces.add(spot,mask,terrainColour(spot.rgb()),tone);
             }
         }
         preparedCeiling=ceiling;
@@ -276,20 +307,21 @@ final class Viewport {
         prepare(spots,ceiling);
         long nx=a.z<0?-X:X,nz=b.z<0?-Z:Z,ny=d.z<0?-Y:Y;
         int fx=nx==X?1:2,fz=nz==Z?4:8,fy=ny==Y?16:32;
-        for(var surface:surfaces){
-            int mask=surface.neighbours;
+        for(int index=0;index<surfaces.count;index++){
+            long style=surfaces.style[index];
+            int mask=(int)style&63;
             if((mask&(fx|fy|fz))==(fx|fy|fz))continue;
-            var spot=surface.spot;
+            var spot=surfaces.cells[index];
             var o=project(spot.p());
             if(o.x< -scale || o.x>w+scale || o.y< -scale || o.y>h+scale)continue;
             int adjacent=Integer.bitCount(mask);
             boolean changed=overlay==2 && !spot.previous().isBlank();
             boolean equipment=overlay==3 && spot.label().startsWith("mainframe:");
-            int color=changed?0xf9ac61:equipment?0x5dfbd6:surface.colour;
+            int color=changed?0xf9ac61:equipment?0x5dfbd6:(int)(style>>>8);
             double light=Math.clamp(.94+o.z*.004+(spot.p().y()-centre.y())*.009,.62,1.03);
             boolean sparse=adjacent<2 && !changed && !equipment;
             if(!changed && !equipment){
-                light+=surface.variation*.004;
+                light+=(style>>40)*.004;
                 if(sparse)light*=adjacent==0?.66:.82;
             }
             if((mask&fy)==0)face(spot,offset(o,d),a,b,shade(color,light),ny,X,Z,sparse);

@@ -26,6 +26,7 @@ final class StationDropdown<T> {
     boolean showFullOption;
     java.util.function.Predicate<T> checked;
     private final int rowHeight;
+    private final boolean compactIcons;
     private final Function<T,DesktopResource> resource;
     private final List<DesktopResource> visibleResources=new ArrayList<>();
     private int desktopWidth,desktopHeight;
@@ -48,8 +49,12 @@ final class StationDropdown<T> {
         this(options,selected,label,first,null);
     }
     StationDropdown(List<T> options,T selected,Function<T,String> label,int first,Function<T,DesktopResource> resource){
+        this(options,selected,label,first,resource,false);
+    }
+    StationDropdown(List<T> options,T selected,Function<T,String> label,int first,Function<T,DesktopResource> resource,boolean compactIcons){
+        this.compactIcons=compactIcons;
         this.resource=resource;
-        rowHeight=resource==null?16:25;
+        rowHeight=resource==null?16:compactIcons?20:25;
         this.options = options;
         this.selected = selected;
         this.label = label;
@@ -156,6 +161,11 @@ final class StationDropdown<T> {
                 DiagnosticIcon.paint(paint,row.getX()+row.getWidth()-5-DiagnosticIcon.WIDTH,
                         row.getY()+(rowHeight-DiagnosticIcon.HEIGHT)/2,label.severity());
             }
+            else if(compactIcons){
+                if(first+i==2)paint.rect(row.getX(),row.getY(),row.getWidth(),1,DesktopPalette.TRACK);
+                if(r!=null)paint.resource(r,row.getX()+5,row.getY()+2);
+                paint.text(row.getMessage().getString(),row.getX()+(r==null?7:25),row.getY()+6,DesktopPalette.TEXT);
+            }
             else if(r==null)paint.text(font.plainSubstrByWidth(row.getMessage().getString(),row.getWidth()-LABEL_PADDING),row.getX()+7,row.getY()+4,0xffe8efde);
             else{
                 paint.resource(r,row.getX()+5,row.getY()+4);
@@ -176,6 +186,7 @@ final class StationDropdown<T> {
             if(!(keyboardChoice?cursor==first+i:row.isMouseOver(mouseX,mouseY)))continue;
             var r=resource==null?null:visibleResources.get(i);
             String label=row.getMessage().getString();
+            if(compactIcons)break;
             boolean clipped=r==null?font.width(label)>row.getWidth()-LABEL_PADDING:
                     Math.max(font.width(label.equals(r.id())?r.name():label),font.width(r.caption()))>row.getWidth()-RESOURCE_PADDING;
             if(clipped){

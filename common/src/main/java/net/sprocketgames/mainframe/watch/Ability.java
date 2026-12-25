@@ -4,12 +4,12 @@ import java.util.Locale;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public enum Ability {
-    BLINK("Blink",48,6,160,4,64),
-    RECALL("Recall",80,8,1600,120,0),
-    DISCHARGE("Discharge",56,6,400,8,32),
-    RECOVERY("Recovery",40,4,240,30,0),
-    TEMPORAL_ACCELERATION("Temporal Acceleration",64,8,80,45,0),
-    EXTENDED_REACH("Extended Reach",40,4,12,0,12);
+    BLINK("Blink",80,6,160,4,64),
+    RECALL("Recall",64,8,1600,120,0),
+    DISCHARGE("Discharge",40,6,400,8,32),
+    RECOVERY("Recovery",32,4,240,30,0),
+    TEMPORAL_ACCELERATION("Temporal Acceleration",48,8,80,45,0),
+    EXTENDED_REACH("Extended Reach",24,4,12,0,12);
 
     private final String title;
     private final int capacity,demand,fe,seconds,blocks;
@@ -41,7 +41,7 @@ public enum Ability {
         for(var a:values()){
             b.push(a.id());
             a.allowed=b.define("enabled",true);
-            a.minimum=b.comment("Minimum installed CPU rating in MIPS, independent of current load.").defineInRange("mips",a.capacity,2,4096);
+            a.minimum=b.comment("Minimum installed CPU rating in MIPS. The workload setting controls how much free capacity activation needs.").defineInRange("mips",a.capacity,2,4096);
             a.work=b.comment(a.sustained()?"CPU units charged each active tick, in addition to the OS.":"CPU units charged once on activation, in addition to the OS.").defineInRange("workloadMips",a.demand,1,4096);
             a.cost=b.comment(a.sustained()?"Total FE each active tick.":"Total FE per activation.").defineInRange(a.sustained()?"fePerTick":"energy",a.fe,1,100000);
             a.delay=b.comment("Seconds from activation. Manual switch-off is always available.").defineInRange("cooldownSeconds",a.seconds,0,86400);

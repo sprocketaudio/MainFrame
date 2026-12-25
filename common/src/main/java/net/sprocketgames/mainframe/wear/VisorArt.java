@@ -92,16 +92,14 @@ public final class VisorArt {
         int fill=Math.clamp((int)Math.round(fraction*width),0,width);
         if(fill>0)g.rect(x,y,fill,3,colour);
     }
-    // Rasterise a shaded dart into horizontal runs so rotation does not depend on font support.
+    // Use the navigation pointer's flat silhouette, rasterised into horizontal runs.
     public static void arrow(DesktopChrome.Surface g,int cx,int cy,double angle,int size,int colour){
         double s=Math.sin(angle),c=Math.cos(angle);
-        int shade=(colour&0xff000000)|((colour&0xfcfcfc)>>>2)*3;
         for(int y=-size;y<=size;y++){
             int last=0,start=-size;
             for(int x=-size;x<=size+1;x++){
-                double side=x*c+y*s,depth=-x*s+y*c,ax=Math.abs(side);
-                double edge=Math.min((depth+size*.82)*.43-ax,size*.33+ax*.60-depth);
-                int pixel=x>size || edge< -1?0:edge<0?DARK:side<-.65?colour:side<.55?INK:shade;
+                double side=Math.abs(x*c+y*s),depth=y*c-x*s;
+                int pixel=x<=size && side<=(depth+size)*.46 && depth<=size/6.0+side*.68?colour:0;
                 if(pixel!=last){
                     if(last!=0)g.rect(cx+start,cy+y,x-start,1,last);
                     start=x;last=pixel;

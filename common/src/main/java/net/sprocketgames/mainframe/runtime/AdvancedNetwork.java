@@ -87,12 +87,15 @@ public final class AdvancedNetwork {
         var hosts=productionHosts.get(new Terminal(world,bay.getBlockPos()));
         if(hosts==null || hosts.size()!=1)return null;
         var host=hosts.iterator().next();
-        if(!host.valid() || !host.permits(actor) || host.cpu==null
-                || !net.sprocketgames.mainframe.hardware.MiningService.allowed(host.cpu,actor)
-                || !PowerSystem.canRun(host.level,host.cpu.getBlockPos()))return null;
+        if(!host.online() || !host.permits(actor))return null;
+        if(host.cpu==null){
+            if(bay.getBlockState().getBlock() instanceof net.sprocketgames.mainframe.hardware.RecallPad
+                    || !AccessPolicy.allowed(host.level,host.hostBlock.getBlockPos(),actor))return null;
+        }else if(!net.sprocketgames.mainframe.hardware.MiningService.allowed(host.cpu,actor))return null;
         return host;
     }
 
+    public UUID softwareHostId(){return cpu==null?id():cpu.computerId();}
     public List<CpuEntity> softwarePeripherals(UUID actor){return peripherals(actor,false);}
     public CpuEntity recallPad(UUID id,UUID actor){
         if(!simulationPorts.containsKey(id))return null;
@@ -100,7 +103,7 @@ public final class AdvancedNetwork {
     }
     public List<CpuEntity> recallPads(UUID actor){return peripherals(actor,true);}
     private List<CpuEntity> peripherals(UUID actor,boolean pads){
-        if(cpu==null || !valid() || !permits(actor) || simulationPorts.isEmpty())return List.of();
+        if((pads && cpu==null) || !valid() || !permits(actor) || simulationPorts.isEmpty())return List.of();
         List<CpuEntity> result=new ArrayList<>();
         simulationPorts.forEach((id,port)->{
             var hosts=productionHosts.get(port);
@@ -993,6 +996,7 @@ public final class AdvancedNetwork {
                 adoptLegacyName(endpoint,block);
                 return name.displayName(type.getName()).getString();
             }
+            if(cpu==null)return type.getName().getString()+" "+controller.addressBook().address(endpoint.deviceId());
             return net.sprocketgames.mainframe.hardware.AssemblyIdentity.deviceName(cpu,type.getDescriptionId(),endpoint.deviceId(),type.getName().getString());
         }
         return cpu.programs().name(endpoint.deviceId());

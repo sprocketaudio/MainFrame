@@ -22,11 +22,11 @@ The Trail overlay shows where you have been. To find a way across surveyed groun
 
 Choose Measure and click two blocks for the straight-line distance. Area counts the rectangle between two corners on the ground. Volume counts the whole box. Both include the corner blocks, so two corners at the same height give a box one block high.
 
-The Changes overlay highlights blocks whose recorded material changed. Hover over a changed block to see its previous material. The Network overlay highlights recorded MainFrame blocks and can show local cable traces when Machine Diagnostics is active. Share copies all recorded dimensions to the selected online teammate’s active visor. Each player has a separate archive even when using the same Disk Platter Bank.
+The Changes overlay highlights blocks whose recorded material changed. Hover over a changed block to see its previous material. The Network overlay highlights recorded MainFrame blocks and can show local cable traces when Machine Diagnostics is active. Choose Share to offer all recorded dimensions to the selected online teammate. They can accept the offer in Cartography on their visor. Each player has a separate archive even when using the same Disk Platter Bank.
 
 ## Wireless updates
 
-Dock your visor and select Backup in the Software Expansion Bay first. Keep 3D Cartography running on the visor and open the same computer through a paired Tablet with a working signal. Select Upload maps in Cartography to send observations from the equipped visor. The server checks the current remote desktop session and requires an existing backup for your account on that computer. Restoring onto another visor still requires the dock.
+Dock your visor and select Backup in the Software Expansion Bay first. Keep 3D Cartography running on the visor and open the same computer through a paired Wireless Terminal with a working signal. Select Upload maps in Cartography to send observations from the equipped visor. You can only upload to a computer where you've already backed up your visor. To restore a backup onto another visor, put it in the dock.
 
 Wait for the map transfer completion message before relying on the backup. Transfers run on an archive worker in short batches while exploration continues. If you record more terrain during a transfer, back up again to include any regions visited after their batch was processed.
 
@@ -34,7 +34,7 @@ Wait for the map transfer completion message before relying on the backup. Trans
 
 Open Geological Survey on the visor, choose an ore from the dropdown and press **Scan**. The visor searches loaded terrain within 32 blocks by default, including buried deposits. Stay nearby while it scans. The result shows the nearest group, its coordinates and the estimated number of connected ore blocks. Each scan costs visor energy.
 
-Press **G** during gameplay to repeat the scan. If you haven't chosen an ore in this dimension yet, G opens the picker. You can rebind **Run Geological Survey** in Controls.
+Use **Run Geological Survey** to repeat the scan or open the ore picker if you haven't chosen an ore in this dimension yet.
 
 Geological Survey works on its own. With 3D Cartography also running, you can use the Geological Survey tool on the map and revisit deposits on the Deposits layer. Both windows share your ore selection, results and cooldown. Scanning updates deposit markers without revealing unexplored caves.
 
@@ -44,12 +44,12 @@ Override `data/mainframe/cartography/settings.json` in a datapack. Use the same 
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `rays` | 96 | Underground rays per active visor per tick, clamped to 1–96. |
-| `range` | 36 | Surface radius and underground sight distance in blocks, clamped to 4–64. |
-| `radius` | 3 | Number of 16-block regions on either side of the centre on each axis, clamped to 1–3. One extra region below covers valleys. |
-| `surveyRadius` | 32 | Search radius in blocks, clamped to 2–64. |
+| `rays` | 96 | Underground rays per active visor per tick, with a range of 1 to 96. |
+| `range` | 36 | Surface radius and underground sight distance in blocks, with a range of 4 to 64. |
+| `radius` | 3 | Number of 16-block regions on either side of the centre on each axis, with a range of 1 to 3. One extra region below covers valleys. |
+| `surveyRadius` | 32 | Search radius in blocks, with a range of 2 to 64. |
 | `surveyInterval` | 200 | Minimum ticks between surveys, at least 40. |
-| `surveyCost` | 2400 | FE consumed per scan, clamped to 1–400,000. |
+| `surveyCost` | 2400 | FE consumed per scan, with a range of 1 to 400,000. |
 | `sharing` | true | Allow explicit copies to online teammates with an active visor. |
 | `materials` | Vanilla ores | Map from a material name to an array of exact block registry IDs. Only listed blocks qualify. |
 | `exclude` | [] | Block registry IDs to exclude even if listed in a survey group. |

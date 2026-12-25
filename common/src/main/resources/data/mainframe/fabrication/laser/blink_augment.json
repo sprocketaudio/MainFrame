@@ -1,19 +1,19 @@
 {
   "machine": "laser_fabricator",
-  "work": 3200,
-  "min_mips": 48,
+  "work": 6400,
+  "min_mips": 80,
   "ingredients": [
     {
-      "item": "mainframe:advanced_integrated_circuit",
+      "item": "mainframe:null_quartz",
+      "count": 4
+    },
+    {
+      "item": "mainframe:advanced_power_regulator",
       "count": 1
     },
     {
-      "item": "mainframe:dimensional_resonator",
-      "count": 1
-    },
-    {
-      "item": "mainframe:optical_lens",
-      "count": 1
+      "item": "minecraft:ender_pearl",
+      "count": 2
     }
   ],
   "result": {

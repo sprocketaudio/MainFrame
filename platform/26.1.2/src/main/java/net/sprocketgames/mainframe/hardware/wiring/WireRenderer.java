@@ -105,13 +105,15 @@ public final class WireRenderer {
                         plugVertex(pose,buffer,face.d().subtract(camera),face.color());
                     }
                 });
+        var markers=DeviceMarker.markers();
+        if(!markers.isEmpty())event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(),RenderTypes.lines(),
+                (pose,buffer)->markers.forEach(s->line(pose,buffer,s.start().subtract(camera),s.end().subtract(camera),s.color(),4.5f)));
         for(boolean hidden:new boolean[]{false,true}){
             // Extract the snapshot before submitting work to the renderer.
             var lines=new java.util.ArrayList<>(WirePicture.visible(hidden));
             if(hidden){
                 lines.addAll(WirePicture.targetOutline());
                 lines.addAll(WirePicture.obstruction());
-                lines.addAll(DeviceMarker.lines());
                 for(var edge:net.sprocketgames.mainframe.hardware.BoardOverlay.lines())lines.add(new WirePicture.Segment(edge.start(),edge.end(),edge.color()));
             }else {
                 lines.addAll(WirePicture.jackOutline());
@@ -126,8 +128,11 @@ public final class WireRenderer {
         buffer.addVertex(pose,(float)point.x,(float)point.y,(float)point.z).setColor(color);
     }
     private static void line(PoseStack.Pose pose,VertexConsumer buffer,Vec3 a,Vec3 b,int color) {
+        line(pose,buffer,a,b,color,3.0f);
+    }
+    private static void line(PoseStack.Pose pose,VertexConsumer buffer,Vec3 a,Vec3 b,int color,float width) {
         var delta=b.subtract(a).normalize();
         for(var point:new Vec3[]{a,b})buffer.addVertex(pose,(float)point.x,(float)point.y,(float)point.z)
-                .setColor(color).setNormal(pose,(float)delta.x,(float)delta.y,(float)delta.z).setLineWidth(3.0f);
+                .setColor(color).setNormal(pose,(float)delta.x,(float)delta.y,(float)delta.z).setLineWidth(width);
     }
 }

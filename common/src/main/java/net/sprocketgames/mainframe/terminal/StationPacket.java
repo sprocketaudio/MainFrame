@@ -47,6 +47,27 @@ public final class StationPacket {
                         b -> new View(b.readUtf(VIEW_CHARS),b.readVarInt()));
         @Override public Type<View> type() { return ID; }
     }
+    public record Work(String row,long paid,long goal,long completed,boolean working){}
+    public record MachineWork(UUID session,UUID machine,List<Work> rows) implements CustomPacketPayload {
+        public static final Type<MachineWork> ID=StationPlatform.type("station_machine_work");
+        public static final StreamCodec<RegistryFriendlyByteBuf,MachineWork> CODEC=StreamCodec.of(
+                (b,p)->{
+                    b.writeUUID(p.session);b.writeUUID(p.machine);b.writeVarInt(p.rows.size());
+                    for(var row:p.rows){
+                        b.writeUtf(row.row,2048);b.writeVarLong(row.paid);b.writeVarLong(row.goal);
+                        b.writeVarLong(row.completed);b.writeBoolean(row.working);
+                    }
+                },
+                b->{
+                    UUID session=b.readUUID(),machine=b.readUUID();
+                    int count=b.readVarInt();
+                    if(count<0 || count>16)throw new io.netty.handler.codec.DecoderException("Invalid machine work count");
+                    var rows=new java.util.ArrayList<Work>(count);
+                    for(int i=0;i<count;i++)rows.add(new Work(b.readUtf(2048),b.readVarLong(),b.readVarLong(),b.readVarLong(),b.readBoolean()));
+                    return new MachineWork(session,machine,List.copyOf(rows));
+                });
+        @Override public Type<MachineWork> type(){return ID;}
+    }
     public record Production(UUID session,String json) implements CustomPacketPayload {
         public static final Type<Production> ID=StationPlatform.type("station_production");
         public static final StreamCodec<RegistryFriendlyByteBuf,Production> CODEC=StreamCodec.of(

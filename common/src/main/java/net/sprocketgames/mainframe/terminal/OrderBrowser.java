@@ -4,13 +4,18 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.sprocketgames.mainframe.manufacturing.Orders;
+import net.sprocketgames.mainframe.manufacturing.ProductFilter;
 
 /** Client-side navigation and drafts. Only server previews determine what can be ordered. */
 abstract class OrderBrowser {
     static final List<String> PAGES=List.of(Orders.DEFAULT_PAGE,"active","history");
     static final List<String> TYPES=List.of("","industrial_press","laser_fabricator");
-    boolean craftableOnly;
+    private static ProductFilter remembered=ProductFilter.ALL;
+    ProductFilter products=remembered;
+    int categories;
     Orders.Frame frame;
+    // Switching pages discards the page data while the header keeps its last count.
+    int activeCount=-1;
     int first,columns=1;
     final java.util.Set<String> collapsed=new java.util.HashSet<>();
     String expanded="";
@@ -25,6 +30,9 @@ abstract class OrderBrowser {
     String mode=Orders.DEFAULT_PAGE,query="",type="",amount="",error="";
     private String pending="",selection="";
     private int serial,debounce,timeout,pollDelay,errorTime;
+    private final java.util.ArrayList<Orders.Entry> productPages=new java.util.ArrayList<>();
+    private boolean loadingProductPage;
+    private int productPageFingerprint;
 
     abstract UUID ticket();
     abstract void refresh(boolean reset);
@@ -56,6 +64,10 @@ abstract class OrderBrowser {
     void search(String value){query=value;first=0;debounce=-4;}
     void open(){
         frame=null;
+        if(preview() && products!=ProductFilter.ALL){
+            filter(type);
+            return;
+        }
         request("open","","",0);
     }
     void poll(int rows){
@@ -83,15 +95,54 @@ abstract class OrderBrowser {
         if(packet.sequence()!=serial)return;
         String command=pending;
         pending="";
-        frame=packet.data();
+        var incoming=packet.data();
+        boolean continuation=loadingProductPage;
+        loadingProductPage=false;
+        if(!continuation)productPages.clear();
+        boolean transition=packet.error().isEmpty() && (command.equals("create") || command.equals("repeat"));
+        if(transition){
+            mode=command.equals("repeat")?"new":"active";
+            type=query=selection=amount="";first=0;
+            if(command.equals("repeat"))products=ProductFilter.ALL;
+        }
+        if(preview() && incoming!=null && packet.error().isEmpty()){
+            if(debounce<0){productPages.clear();return;}
+            if(!transition && frame!=null && frame.total()==incoming.total()
+                    && frame.entries().size()==frame.total()
+                    && frame.catalogueFingerprint()==incoming.catalogueFingerprint()){
+                incoming=withProducts(incoming,frame.entries());
+            }else{
+                int offset=incoming.offset();
+                // The server may overlap the last page to keep it full.
+                if(offset>productPages.size() || continuation && productPageFingerprint!=incoming.catalogueFingerprint()){
+                    productPages.clear();
+                    request(mode,incoming.detail()==null?"":incoming.detail().id(),query,0);
+                    return;
+                }
+                productPageFingerprint=incoming.catalogueFingerprint();
+                productPages.subList(offset,productPages.size()).clear();
+                productPages.addAll(incoming.entries());
+                if(productPages.size()<incoming.total()){
+                    String id=incoming.detail()==null?"":incoming.detail().id();
+                    request(mode,id,query,productPages.size());
+                    loadingProductPage=true;
+                    return;
+                }
+                var order=ItemPickerOrder.comparator();
+                var entries=productPages.stream().sorted(java.util.Comparator.comparing(Orders.Entry::item,order)).toList();
+                incoming=withProducts(incoming,entries);
+            }
+        }
+        productPages.clear();
+        frame=incoming;
+        activeCount=frame==null?-1:frame.activeCount();
         if(!packet.error().isEmpty()){
             error=packet.error();
             errorTime=frame==null?0:90;
         }else if(frame!=null && errorTime==0)error="";
-        boolean transition=error.isEmpty() && (command.equals("create") || command.equals("repeat"));
-        if(transition){
-            mode=command.equals("repeat")?"new":"active";
-            type=query="";first=0;craftableOnly=false;
+        if(preview() && frame!=null && frame.categories()!=0){
+            categories=frame.categories();
+            if((categories&products.bit())==0)products=ProductFilter.ALL;
         }
         var selected=detail();
         String id=selected==null?"":selected.id();
@@ -102,6 +153,10 @@ abstract class OrderBrowser {
             amount=selected==null?"":Integer.toString(selected.quantity());
         refresh(changed);
     }
+    private static Orders.Frame withProducts(Orders.Frame frame,List<Orders.Entry> products){
+        return new Orders.Frame(products,frame.total(),0,frame.detail(),frame.categories(),frame.activeCount(),
+                frame.catalogueFingerprint());
+    }
     void page(String target){
         mode=target;first=0;
         selection=amount=query="";
@@ -109,16 +164,16 @@ abstract class OrderBrowser {
     }
     void select(String id){
         selection="";frame=null;
-        request(mode,id,query,Math.max(0,first*columns));
+        request(mode,id,query,preview()?0:Math.max(0,first*columns));
         refresh(true);
     }
-    void availability(boolean craftable){
-        craftableOnly=craftable;
+    void availability(ProductFilter choice){
+        remembered=products=choice;
         filter(type);
     }
     void filter(String machine){
         type=machine;first=0;selection="";frame=null;
-        request("filter",machine,query,craftableOnly?1:0);
+        request("filter",machine,query,products.ordinal());
         refresh(true);
     }
     void action(String action,String id,String value){
@@ -126,6 +181,7 @@ abstract class OrderBrowser {
         refresh(false);
     }
     void request(String action,String id,String value,int number){
+        loadingProductPage=false;
         if(!action.equals("refresh")){
             error="";errorTime=0;debounce=0;
             pending=action;timeout=80;

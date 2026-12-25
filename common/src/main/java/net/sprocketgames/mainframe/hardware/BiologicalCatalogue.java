@@ -36,7 +36,17 @@ public final class BiologicalCatalogue {
         return List.copyOf(rows);
     }
     private static Map<String,Organism> byTarget=Map.of();
-    static void clear(){byTarget=Map.of();}
+    private static Map<String,List<Organism>> byFamily=Map.of();
+    static void clear(){byTarget=Map.of();byFamily=Map.of();}
+    static Collection<Organism> members(String family){
+        return family.isEmpty()?organisms():byFamily.getOrDefault(family,List.of());
+    }
+    static java.util.function.Predicate<Organism> discoveries(ServerLevel world,UUID actor){
+        var state=MaterialWorldState.at(world);
+        var personal=state.completedProductions(new MaterialResearch.Scope(actor,false));
+        var shared=state.completedProductions(MaterialResearch.scope(actor));
+        return o->personal.contains(o.id()) || shared.contains(o.id());
+    }
     public static Collection<Organism> organisms(){return byTarget.values();}
     public static Organism target(String target){return byTarget.get(target);}
 
@@ -103,6 +113,8 @@ public final class BiologicalCatalogue {
         }
         requirements=Map.copyOf(rules);
         byTarget=Collections.unmodifiableMap(unique);
+        byFamily=organisms().stream().collect(java.util.stream.Collectors.groupingBy(
+                o->o.definition().family().id(),java.util.stream.Collectors.toUnmodifiableList()));
     }
 
     private static float offset(JsonObject row,String key){

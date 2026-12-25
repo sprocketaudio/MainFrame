@@ -2,14 +2,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "P P",
+    "PIP",
     "BIB",
     "HCH"
   ],
   "key": {
     "P": "mainframe:conductive_plate",
     "B": "mainframe:battery_cell",
-    "I": "mainframe:integrated_circuit",
+    "I": "mainframe:circuit_board",
     "H": "mainframe:hardware_casing",
     "C": "mainframe:hardware_connector"
   },

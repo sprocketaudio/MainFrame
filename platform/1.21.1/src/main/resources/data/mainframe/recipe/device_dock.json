@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "P P",
+    "PIP",
     "BIB",
     "HCH"
   ],
@@ -14,7 +14,7 @@
       "item": "mainframe:battery_cell"
     },
     "I": {
-      "item": "mainframe:integrated_circuit"
+      "item": "mainframe:circuit_board"
     },
     "H": {
       "item": "mainframe:hardware_casing"

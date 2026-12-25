@@ -99,7 +99,7 @@ final class ProductionSession {
             case "mining" -> Set.of("enabled","priority","card","cap","stock").contains(op) &&
                     MiningService.edit(cpu,player.getUUID(),c.id(),op,c.value());
             case "jobs" -> machine!=null && machine.equals(subject) &&
-                    Set.of("accept_orders","resume_supply","add","pin","reuse","chamber","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter","attachment_input","synthesis_card","stock","card").contains(op) &&
+                    Set.of("accept_orders","resume_supply","add","pin","reuse","credit_stock","chamber","enabled","priority","batch","batch_mode","start_batch","reset","remove","rename","cpu_mode","cpu_percent","export","face","filter","unfilter","attachment_input","synthesis_card","stock","card").contains(op) &&
                     ManufacturingService.edit(cpu,player,machine,local,c.id(),op,c.value());
             default -> false;
         };

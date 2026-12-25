@@ -44,6 +44,8 @@ public final class NativePipeModel extends DelegateBlockStateModel {
 
     @Override public void collectParts(BlockAndTintGetter world,BlockPos pos,BlockState state,
             RandomSource random,List<BlockStateModelPart> parts){
+        // A breaking overlay can outlive the pipe and receive the replacement block state.
+        if(!(state.getBlock() instanceof CpuParts.Pipe))return;
         var shell=CpuParts.Pipe.housing(world,pos,state);
         housings.get(shell).collectParts(world,pos,shell,random,parts);
         super.collectParts(world,pos,state,random,parts);

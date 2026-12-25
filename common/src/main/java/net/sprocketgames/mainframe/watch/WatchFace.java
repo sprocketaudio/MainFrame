@@ -109,18 +109,18 @@ public final class WatchFace {
         for(int i=0;i<3;i++){
             var a=Abilities.slot(i);
             int top=21+19*i;
-            if(a==null){text(5,top+4,"SLOT "+(i+1)+" EMPTY",1,DIM);continue;}
+            if(a==null){text(5,top+4,face("slot",i+1),1,DIM);continue;}
             symbol(a,5,top+1,1,Augments.tint(a));
-            text(21,top,a==Ability.TEMPORAL_ACCELERATION?"Temporal Accel.":a.title(),1,INK);
+            text(21,top,a==Ability.TEMPORAL_ACCELERATION?face("temporal_accel"):net.minecraft.client.resources.language.I18n.get("mainframe.watch.ability."+a.id()),1,INK);
             int seconds=(Abilities.remaining(i)+19)/20;
             int tint=AMBER;
             String label;
             if(Abilities.active(i)){
                 tint=Augments.tint(a);
                 int cost=data.diagnostics().amount(i);
-                label=seconds>0?"ACTIVE "+seconds+"S":cost==0?"ACTIVE":"ACTIVE "+compact(cost)+" FE/T";
+                label=seconds>0?face("timer",seconds):cost==0?face("active"):face("draw",compact(cost));
             }else if(seconds>0){
-                label="COOLDOWN "+seconds+"S";
+                label=face("cooldown",seconds);
             }else if(!data.status().equals("connected")){
                 label=connection(data.status());
                 if(!data.status().equals("range"))tint=RED;
@@ -128,19 +128,19 @@ public final class WatchFace {
                 var check=data.diagnostics().check(i);
                 int amount=data.diagnostics().amount(i);
                 label=switch(check){
-                    case READY -> "READY";
-                    case RATING -> "NEEDS "+amount+" MIPS";
-                    case BUSY -> amount<1000?"CPU BUSY NEED "+amount:"BUSY "+amount+" MIPS";
-                    case ENERGY -> "LOW ENERGY";
-                    case POWER -> "NOT ENOUGH POWER";
-                    case DISABLED -> "DISABLED";
-                    case HEALTH -> "FULL HEALTH";
-                    case TARGET -> "NO TARGET";
-                    case LANDING -> "NO SAFE LANDING";
-                    case COMBAT -> "IN COMBAT";
-                    case RANGE -> "OUT OF RANGE";
-                    case DENIED -> "ACCESS DENIED";
-                    case OFFLINE -> "COMPUTER OFFLINE";
+                    case READY -> face("ready");
+                    case RATING -> face("rating",amount);
+                    case BUSY -> face("busy",amount);
+                    case ENERGY -> face("low_energy");
+                    case POWER -> face("not_enough_power");
+                    case DISABLED -> face("disabled");
+                    case HEALTH -> face("full_health");
+                    case TARGET -> face("no_target");
+                    case LANDING -> face("no_safe_landing");
+                    case COMBAT -> face("in_combat");
+                    case RANGE -> face("out_of_range");
+                    case DENIED -> face("access_denied");
+                    case OFFLINE -> face("computer_offline");
                 };
                 tint=switch(check){
                     case READY -> TEAL;
@@ -150,15 +150,18 @@ public final class WatchFace {
             }
             text(21,top+8,label,1,tint);
         }
-        right(79,"PAGE 2/2",DIM);
+        right(79,face("page",2),DIM);
+    }
+    private static String face(String key,Object... args){
+        return net.minecraft.client.resources.language.I18n.get("mainframe.watch.face."+key,args);
     }
     private String connection(String status){
         return switch(status){
-            case "range" -> "OUT OF RANGE";
-            case "offline" -> "COMPUTER OFFLINE";
-            case "hot" -> "CPU OVERHEATED";
-            case "denied" -> "ACCESS DENIED";
-            default -> "UNPAIRED";
+            case "range" -> face("out_of_range");
+            case "offline" -> face("computer_offline");
+            case "hot" -> face("cpu_overheated");
+            case "denied" -> face("access_denied");
+            default -> face("unpaired");
         };
     }
     private void clock(){
@@ -183,7 +186,7 @@ public final class WatchFace {
         int charge=Math.clamp(100L*display.charge()/Watches.CAPACITY,0,100);
         int color=charge<10?RED:charge<20?AMBER:TEAL;
         for(int i=0;i<3;i++)pixel(5+3*i,10-i*2,2,3+i*2,!connected?AMBER:i<data.signal()?TEAL:TRACK);
-        text(16,6,connected?"ONLINE":"FRAMEBIT",1,connected?TEAL:DIM);
+        text(16,6,connected?face("online"):"FRAMEBIT",1,connected?TEAL:DIM);
         text(65,6,charge+"%",1,color);
         pixel(87,5,14,1,DIM);pixel(87,12,14,1,DIM);
         pixel(87,6,1,6,DIM);pixel(100,6,1,6,DIM);pixel(101,7,2,4,DIM);
@@ -203,7 +206,7 @@ public final class WatchFace {
             for(int i=0;i<23;i++)pixel(42+i,48-i,1,3,AMBER);
             centre(58,message,1,data.status().equals("range")?AMBER:RED);
             text(5,79,display.charge()+" FE",1,DIM);
-            right(79,"PAGE 1/2",DIM);
+            right(79,face("page",1),DIM);
             return;
         }
         String name=data.name();
@@ -222,18 +225,18 @@ public final class WatchFace {
                 default -> {}
             }
         }
-        text(5,31,"CPU",1,INK);
+        text(5,31,face("cpu"),1,INK);
         right(31,data.rating()+" MIPS",INK);
-        text(5,40,"FREE",1,DIM);
+        text(5,40,face("cpu_free"),1,DIM);
         right(40,data.free()+" MIPS",cpu);
         bar(48,data.rating()-data.free(),data.rating(),cpu);
-        text(5,55,"STORED",1,INK);
+        text(5,55,face("stored"),1,INK);
         right(55,compact(data.stored())+" FE",power);
         bar(63,data.stored(),data.capacity(),power);
-        text(5,70,"FREE",1,DIM);
+        text(5,70,face("spare"),1,DIM);
         right(70,compact(data.deliverable())+" FE/T",power);
-        if(data.throttled())text(5,79,"CPU HOT",1,AMBER);
-        right(79,"PAGE 1/2",DIM);
+        if(data.throttled())text(5,79,face("cpu_hot"),1,AMBER);
+        right(79,face("page",1),DIM);
     }
     private void bar(int y,long value,long maximum,int colour){
         int size=maximum<=0?0:Math.clamp(Math.round(98d*value/maximum),0,98);

@@ -1,16 +1,16 @@
 {
-  "machine": "laser_fabricator",
+  "machine": "industrial_press",
   "ingredients": [
     {
-      "item": "mainframe:optical_lens",
-      "count": 16
+      "item": "mainframe:silicon_wafer",
+      "count": 8
     },
     {
-      "item": "mainframe:graphics_processor",
-      "count": 1
+      "item": "mainframe:circuit_board",
+      "count": 4
     },
     {
-      "item": "mainframe:graphics_capacity",
+      "item": "minecraft:amethyst_shard",
       "count": 1
     }
   ],

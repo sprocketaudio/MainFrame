@@ -43,6 +43,7 @@ final class Atlas {
         final Map<Integer,Spot> cells=new HashMap<>();
         boolean dirty;
         byte[] frozen;
+        int checksum;
         void put(Spot s){
             Spot old=cells.get(s.key());
             if(old==null && s.type==GONE && s.previous.isEmpty())return;
@@ -70,7 +71,7 @@ final class Atlas {
                     out.writeShort(labels.get(s.label));out.writeLong(s.stamp);out.writeShort(labels.get(s.previous));
                 }
             }
-            return frozen=bytes.toByteArray();
+            frozen=bytes.toByteArray();checksum=Arrays.hashCode(frozen);return frozen;
         }
         static Page read(Point region,byte[] bytes)throws IOException{
             Page page=new Page();
@@ -88,7 +89,7 @@ final class Atlas {
                 }
                 if(in.read()!=-1)throw new IOException("Trailing data");
             }
-            page.frozen=bytes;
+            page.frozen=bytes;page.checksum=Arrays.hashCode(bytes);
             return page;
         }
     }
@@ -102,7 +103,20 @@ final class Atlas {
         Files.move(tmp,a.file(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
         page.dirty=false;
     }
+    // Archive worker only. Briefly remember holes, especially above and below the surface.
+    private final LinkedHashMap<Address,Long> absent=new LinkedHashMap<>();
+    private boolean missing(Address a){
+        if(cache.containsKey(a))return false;
+        long now=System.nanoTime();
+        Long until=absent.get(a);
+        if(until!=null && now-until<0)return true;
+        if(Files.exists(a.file()))return false;
+        absent.put(a,now+5_000_000_000L);
+        if(absent.size()>8192)absent.pollFirstEntry();
+        return true;
+    }
     private Page get(Address a)throws IOException{
+        absent.remove(a);
         var page=cache.get(a);
         if(page==null){
             if(cache.size()>=512){
@@ -130,7 +144,7 @@ final class Atlas {
             Point region=p.region();
             if(!visited.containsKey(region)){
                 var key=new Address(dir,region);
-                if(!cache.containsKey(key) && !Files.exists(key.file())){visited.put(region,null);continue;}
+                if(missing(key)){visited.put(region,null);continue;}
                 visited.put(region,get(key));
             }
             var page=visited.get(region);
@@ -147,7 +161,7 @@ final class Atlas {
         for(int x=a.x;x<=b.x;x++)for(int y=a.y;y<=b.y;y++)for(int z=a.z;z<=b.z;z++){
             var address=new Address(dir,new Point(x,y,z));
             if(!scanned.contains(new Point(x,y,z)))continue;
-            if(!cache.containsKey(address) && !Files.exists(address.file()))continue;
+            if(missing(address))continue;
             var page=get(address);
             for(var s:page.cells.values())if(s.type==ORE && s.label.startsWith(name+" (")){
                 int dx=s.p.x-centre.x,dy=s.p.y-centre.y,dz=s.p.z-centre.z;
@@ -186,9 +200,14 @@ final class Atlas {
     }
     byte[] data(Path dir,Point region)throws IOException{
         var a=new Address(dir,region);
-        if(!cache.containsKey(a) && !Files.exists(a.file()))return null;
+        if(missing(a))return null;
         var page=get(a);
         return page.cells.isEmpty()?null:page.encode();
+    }
+    byte[] changed(Path dir,Point region,Integer known)throws IOException{
+        byte[] bytes=data(dir,region);
+        if(bytes==null || known==null)return bytes;
+        return cache.get(new Address(dir,region)).checksum==known?null:bytes;
     }
     void flush()throws IOException{
         for(var e:cache.entrySet())save(e.getKey(),e.getValue());
@@ -268,7 +287,7 @@ final class Atlas {
                     Files.copy(f,temp,StandardCopyOption.REPLACE_EXISTING);
                     Files.move(temp,target.file(),StandardCopyOption.ATOMIC_MOVE);
                 }
-                used+=length;cache.remove(target);return;
+                used+=length;cache.remove(target);absent.remove(target);return;
             }
             if(Files.isSameFile(f,target.file()) || Files.mismatch(f,target.file())==-1)return;
             var old=get(target);
@@ -280,21 +299,32 @@ final class Atlas {
             if(limit && used+delta>RESERVATION){full=true;return;}
             used+=delta;
             save(target,into);
-            cache.put(target,into);
+            absent.remove(target);cache.put(target,into);
         }
         @Override public void close(){stream.close();}
     }
+    private interface Cells { boolean contains(Point point); }
+    private static Spot terrain(Map<Point,Page> regions,Point p){
+        var page=regions.get(p.region());
+        if(page==null)return null;
+        var spot=page.cells.get((p.x&15)<<8 | (p.y&15)<<4 | (p.z&15));
+        return spot!=null && spot.terrain()?spot:null;
+    }
+
     static Plan route(Collection<Page> pages,Point player,Spot target,java.util.function.Predicate<String> floor){
         if(player==null)return Plan.EMPTY;
         // Footsteps may cross open air during flight. Only surveyed ground can support a route.
-        Set<Point> occupied=new HashSet<>(),walk=new HashSet<>();
+        // Received pages are immutable. Probe only the cells reached by the search.
+        Map<Point,Page> regions=new HashMap<>();
+        for(var page:pages)if(!page.cells.isEmpty())
+            regions.put(page.cells.values().iterator().next().p.region(),page);
         Map<String,Boolean> support=new HashMap<>();
-        for(var page:pages)for(var spot:page.cells.values()){
-            if(!spot.terrain())continue;
-            occupied.add(spot.p);
-            if(support.computeIfAbsent(spot.label,floor::test))walk.add(spot.p.plus(0,1,0));
-        }
-        walk.removeIf(p->occupied.contains(p) || occupied.contains(p.plus(0,1,0)));
+        Cells occupied=p->terrain(regions,p)!=null;
+        Cells walk=p->{
+            var ground=terrain(regions,p.plus(0,-1,0));
+            return ground!=null && support.computeIfAbsent(ground.label,floor::test)
+                    && !occupied.contains(p) && !occupied.contains(p.plus(0,1,0));
+        };
         Point end=target.terrain()?target.p.plus(0,1,0):target.p;
         if(!walk.contains(end) && !target.terrain() && walk.contains(end.plus(0,1,0)))end=end.plus(0,1,0);
         // A player on a bottom slab can share the floor block coordinate.
@@ -316,7 +346,8 @@ final class Atlas {
 
     // Keep one sample per step for tracking and floor projection. Interpolate
     // the samples along clear runs once, on the route worker.
-    static Plan straighten(List<Point> path,Set<Point> walk){
+    static Plan straighten(List<Point> path,Set<Point> walk){return straighten(path,walk::contains);}
+    private static Plan straighten(List<Point> path,Cells walk){
         var points=new ArrayList<>(path);
         double[] offsets=new double[2*path.size()];
         for(int i=0;i+1<path.size();){
@@ -345,7 +376,7 @@ final class Atlas {
 
     // Sweep the player's 0.6-block footprint along the dominant axis. Each
     // touched column needs surveyed support and headroom across the full span.
-    private static boolean clearRun(Point a,Point b,Set<Point> walk){
+    private static boolean clearRun(Point a,Point b,Cells walk){
         int dx=b.x-a.x,dz=b.z-a.z;
         boolean alongX=Math.abs(dx)>=Math.abs(dz);
         int length=Math.max(Math.abs(dx),Math.abs(dz));
@@ -382,7 +413,7 @@ final class Atlas {
             return new Step(p,cost,cost+shortest,deviation);
         }
     }
-    private static List<Point> path(Set<Point> walk,Point start,Point end,Set<Point> occupied){
+    private static List<Point> path(Cells walk,Point start,Point end,Cells occupied){
         if(start==null || end==null || !walk.contains(start) || !walk.contains(end))return List.of();
         Map<Point,Point> came=new HashMap<>();
         var best=new HashMap<Point,Long>();
@@ -400,18 +431,27 @@ final class Atlas {
                 result.addFirst(start);
                 return List.copyOf(result);
             }
-            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)if(x!=0 || z!=0)
-                for(int y=-1;y<=1;y++){
-                    var dest=here.plus(x,y,z);
-                    long cost=step.cost+(x*z!=0 || y!=0?1414:1000);
-                    if(!walk.contains(dest) || cost>=best.getOrDefault(dest,Long.MAX_VALUE))continue;
-                    if(y!=0 && occupied.contains((y>0?here:dest).plus(0,2,0)))continue;
-                    // Diagonal travel needs both intermediate cells. Never cut a corner or jump a gap.
-                    if(x*z!=0 && (y!=0 || !walk.contains(here.plus(x,0,0)) || !walk.contains(here.plus(0,0,z))))continue;
-                    came.put(dest,here);
-                    best.put(dest,cost);
-                    queue.add(Step.from(start,dest,end,cost));
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)if(x!=0 || z!=0) {
+                // A walkable cell has a solid floor and two free blocks. The same
+                // column cannot also support a step up or down from that height.
+                var dest=here.plus(x,0,z);
+                boolean diagonal=x*z!=0;
+                long cost=step.cost+(diagonal?1414:1000);
+                if(cost>=best.getOrDefault(dest,Long.MAX_VALUE))continue;
+                if(!walk.contains(dest)){
+                    if(diagonal)continue;
+                    int dy=occupied.contains(dest)?1:-1;
+                    dest=dest.plus(0,dy,0);
+                    cost=step.cost+1414;
+                    if(cost>=best.getOrDefault(dest,Long.MAX_VALUE) || !walk.contains(dest)
+                            || occupied.contains((dy>0?here:dest).plus(0,2,0)))continue;
                 }
+                // Both intermediate cells must also have clear footing.
+                if(diagonal && (!walk.contains(here.plus(x,0,0)) || !walk.contains(here.plus(0,0,z))))continue;
+                came.put(dest,here);
+                best.put(dest,cost);
+                queue.add(Step.from(start,dest,end,cost));
+            }
         }
         return List.of();
     }

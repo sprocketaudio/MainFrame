@@ -61,6 +61,7 @@ public final class MachineJei implements IScreenHandler<StationScreen>, IGhostIn
         });
         var handler=new MachineJei();
         registration.addGuiScreenHandler(StationScreen.class,handler);
+        registration.addGuiScreenHandler(PhysicalScreen.class,screen->properties(screen,screen.station));
         registration.addGhostIngredientHandler(StationScreen.class,handler);
         registration.addGhostIngredientHandler(PhysicalScreen.class,new IGhostIngredientHandler<PhysicalScreen>(){
             @Override public <I> List<Target<I>> getTargetsTyped(PhysicalScreen screen,ITypedIngredient<I> ingredient,boolean start){
@@ -79,8 +80,11 @@ public final class MachineJei implements IScreenHandler<StationScreen>, IGhostIn
         });
     }
     @Override public IGuiProperties apply(StationScreen screen){
+        return properties(screen,screen);
+    }
+    private static IGuiProperties properties(Screen screen,StationScreen station){
         if(screen.width<2 || screen.height<2)return null;
-        var b=screen.jeiArea();
+        var b=station.jeiArea();
         return b==null?null:new Area(screen.getClass(),b.x(),b.y(),b.w(),b.h(),screen.width,screen.height);
     }
     @Override public Optional<? extends IClickableIngredient<?>> getClickableIngredientUnderMouse(

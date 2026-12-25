@@ -42,6 +42,7 @@ public final class Software {
     public static int glyphIndex(String id){return MODULE_ORDER.indexOf(id);}
     static final List<String> MODULE_ORDER=List.of("navigation","machine_diagnostics","biological_analysis","structural_analysis",
                 "cartography","geological_survey","threat_analysis","motion_tracking","trajectory_prediction");
+    public static List<String> moduleIds(){return MODULE_ORDER;}
     static {
         for(String id:MODULE_ORDER){
             MODULES.put(id,ITEMS.registerSimpleItem(id+"_module"));
@@ -142,7 +143,7 @@ public final class Software {
     private static final Map<ServerPlayer,Integer> inspections=new WeakHashMap<>();
     private static List<DriveEntity> disks(ServerPlayer player){
         var network=StationRoom.softwareNetwork(player);
-        return network==null?List.of():network.cpu().mountedPlatters(player.getUUID());
+        return network==null || network.cpu()==null?List.of():network.cpu().mountedPlatters(player.getUUID());
     }
     private static DriveEntity primary(List<DriveEntity> disks,UUID actor){
         for(var disk:disks)if(disk.software().backedUp(actor))return disk;
@@ -165,7 +166,7 @@ public final class Software {
     }
     record Device(String dock,String name,String position,String id,String visorName,int battery,int capacity,int free,Set<String> installed){}
     record View(int container,boolean connected,Set<String> modules,List<Device> devices,
-                String preferredDock,boolean canSync,boolean canRestore,String message){}
+                String preferredDock,boolean storage,boolean canSync,boolean canRestore,String message){}
 
     private static void reply(ServerPlayer player,View view){
         PacketDistributor.sendToPlayer(player,new Update(false,JSON.toJson(view)));
@@ -185,10 +186,10 @@ public final class Software {
             var network=AdvancedNetwork.softwareHost(bay,actor);
             var endpoints=network==null?List.<CpuEntity>of():network.softwarePeripherals(actor);
             if(!endpoints.contains(bay)){
-                reply(player,new View(menu.containerId,false,SoftwareBay.modules(bay),List.of(),"",false,false,""));
+                reply(player,new View(menu.containerId,false,SoftwareBay.modules(bay),List.of(),"",false,false,false,""));
                 return;
             }
-            var primary=primary(network.cpu().mountedPlatters(actor),actor);
+            var primary=network.cpu()==null?null:primary(network.cpu().mountedPlatters(actor),actor);
             var modules=SoftwareBay.modules(bay);
             var docks=new ArrayList<CpuEntity>();
             for(var endpoint:endpoints){
@@ -197,7 +198,7 @@ public final class Software {
             var selected=app(r.id);
             boolean backedUp=primary!=null && primary.software().backedUp(actor);
             boolean canSync=primary!=null && (backedUp || primary.canInstall(SoftwareLibrary.BACKUP_MB));
-            String preference="mainframe_dock_"+network.cpu().computerId();
+            String preference="mainframe_dock_"+network.softwareHostId();
             String preferred="";
             var message="";
             List<Device> devices=new ArrayList<>();
@@ -238,7 +239,7 @@ public final class Software {
                         Visors.STORAGE-used,installed));
             }
             devices.sort(Comparator.comparing(Device::name,String.CASE_INSENSITIVE_ORDER).thenComparing(Device::position));
-            reply(player,new View(menu.containerId,true,modules,devices,preferred,canSync,backedUp,message));
+            reply(player,new View(menu.containerId,true,modules,devices,preferred,primary!=null,canSync,backedUp,message));
         }
     }
 }

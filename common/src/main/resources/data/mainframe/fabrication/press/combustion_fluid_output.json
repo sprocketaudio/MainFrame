@@ -3,11 +3,15 @@
   "work": 640,
   "ingredients": [
     {
-      "item": "mainframe:combustion_casing",
+      "item": "mainframe:cinderglass",
       "count": 1
     },
     {
-      "item": "mainframe:coolant_pipe",
+      "item": "minecraft:iron_trapdoor",
+      "count": 1
+    },
+    {
+      "item": "minecraft:redstone",
       "count": 1
     }
   ],

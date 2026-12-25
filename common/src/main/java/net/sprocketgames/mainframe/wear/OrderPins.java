@@ -9,7 +9,7 @@ import net.minecraft.world.phys.HitResult;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
 import net.sprocketgames.mainframe.manufacturing.Orders;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
-import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
+
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
 import net.sprocketgames.mainframe.terminal.StationPlatform;
 import net.sprocketgames.mainframe.terminal.StationRoom;
@@ -17,82 +17,168 @@ import net.sprocketgames.mainframe.terminal.StationRoom;
 /** The player's pin is a reference, never a cached inventory or an access grant. */
 public final class OrderPins {
     private static final String KEY="mf_field_order";
+    private static final com.google.gson.Gson JSON=new com.google.gson.Gson();
     static final String APP="machine_diagnostics";
-    private record Pin(String dimension,long pos,long terminal,UUID computer,String order,String machine){}
-    record Input(String item,long count,String from,boolean transfer){}
-    record Stop(String name,String dimension,long pos,String status,boolean located,List<Input> needs,int more){}
-    record Panel(String product,int quantity,int percent,String status,List<Stop> stops,int more){}
-    private static final Panel OFFLINE=new Panel("",0,0,"disconnected",List.of(),0);
-
+    static final Set<String> OPTIONS=Set.of("pinned_order","order_machines","order_right");
+    record Pin(String dimension,long pos,UUID computer,String order,String machine){}
+    record Input(String item,int count,int sourceStep){}
+    record Job(int number,String name,String output,String status,List<Input> needs){}
+    record Location(String name,long pos){}
+    record Panel(String product,int quantity,int percent,List<Job> jobs,int total,
+                 String dimension,List<Long> required,Location located,Display display){}
+    private static final Panel OFFLINE=new Panel("",0,0,List.of(),0,"",List.of(),null,null);
     private final Orders.Session session=new Orders.Session();
-    private Pin target;
     private Panel last;
     private int refresh;
     private String saved;
+    private Pins pins=new Pins();
+    record Summary(String id,String output,int quantity,String status,boolean selected){}
+    record Display(int index,int count,String pinned,int quantity,String machine,int blockerIndex,boolean restricted){}
 
-    private static Pin read(String data){
-        if(data.isEmpty() || data.length()>2048)return null;
-        try{
-            var pin=FieldNotes.JSON.fromJson(data,Pin.class);
-            if(pin==null || pin.dimension==null || pin.computer==null || pin.order==null || pin.machine==null)return null;
-            return pin;
+    static final class Pins {
+        final List<Pin> items=new ArrayList<>();
+        int selected;
+        Pin current(){return items.isEmpty()?null:items.get(selected);}
+        int index(String order){
+            for(int i=0;i<items.size();i++)if(items.get(i).order.equals(order))return i;
+            return -1;
         }
-        catch(com.google.gson.JsonParseException ex){return null;}
+        void remove(int index){
+            items.remove(index);
+            if(index<selected)selected--;
+            if(selected>=items.size())selected=0;
+        }
+        void cycle(int amount){
+            if(!items.isEmpty())selected=Math.floorMod(selected+amount,items.size());
+        }
+        void put(Pin pin){
+            int index=index(pin.order);
+            if(index<0){index=items.size();items.add(pin);}
+            else items.set(index,pin);
+            selected=index;
+        }
+    }
+
+    static Pins read(String data){
+        var result=new Pins();
+        if(data.isEmpty() || data.length()>131072)return result;
+        try{
+            var parsed=JSON.fromJson(data,Pins.class);
+            if(parsed!=null && parsed.items.isEmpty()){
+                var single=JSON.fromJson(data,Pin.class);
+                if(single!=null && single.order!=null && single.computer!=null && single.dimension!=null && single.machine!=null)
+                    result.put(single);
+            }
+            if(parsed!=null && parsed.items!=null){
+                for(var pin:parsed.items){
+                    if(pin!=null && pin.dimension!=null && pin.computer!=null && pin.order!=null && pin.machine!=null
+                            && result.index(pin.order)<0)result.items.add(pin);
+                }
+                if(parsed.selected>=0 && parsed.selected<result.items.size())result.selected=parsed.selected;
+            }
+        }catch(com.google.gson.JsonParseException ignored){}
+        return result;
+    }
+
+    private static Pins load(ServerPlayer player){
+        return read(NativeVisor.data(player.getPersistentData(),KEY));
+    }
+    private static void save(ServerPlayer player,Pins pins){
+        var selected=pins.current();
+        StationRoom.syncOrderMarker(player,selected==null?"":selected.order,selected==null?"":selected.machine);
+        if(pins.items.isEmpty())player.getPersistentData().remove(KEY);
+        else player.getPersistentData().putString(KEY,JSON.toJson(pins));
     }
 
     public static boolean pinned(ServerPlayer player,CpuEntity cpu,String order){
-        var pin=read(NativeVisor.data(player.getPersistentData(),KEY));
-        return pin!=null && cpu.computerId().equals(pin.computer) && order.equals(pin.order);
+        var pins=load(player);
+        int index=pins.index(order);
+        return index>=0 && cpu.computerId().equals(pins.items.get(index).computer);
     }
 
-    static void clear(ServerPlayer player){
-        player.getPersistentData().remove(KEY);
+    static void change(ServerPlayer player,String action,String order){
+        var pins=load(player);
+        int index=pins.index(order);
+        if(action.equals("next"))pins.cycle(1);
+        else if(action.equals("previous"))pins.cycle(-1);
+        else if(action.equals("select") && index>=0)pins.selected=index;
+        else if(action.equals("unpin") && index>=0)pins.remove(index);
+        else if(action.equals("unpin") && order.isEmpty() && pins.current()!=null)pins.remove(pins.selected);
+        else return;
+        save(player,pins);
     }
 
     public static String pin(ServerPlayer player,CpuEntity cpu,String order,String machine){
-        if(machine.isEmpty() && pinned(player,cpu,order)){
-            clear(player);
+        var pins=load(player);
+        int index=pins.index(order);
+        if(machine.isEmpty() && index>=0){
+            pins.remove(index);
+            save(player,pins);
             return "";
         }
-        if(!Visors.active(player,APP) || !(cpu.getLevel() instanceof ServerLevel level))return "unavailable";
+        if(Visors.battery(Visors.equipped(player))==0 || !(cpu.getLevel() instanceof ServerLevel level))return "unavailable";
         try(var scope=AccessPolicy.inspection(player)){
-            var terminal=StationRoom.visorTerminal(player,cpu);
-            if(!accessible(player,cpu,terminal))return "unavailable";
             var detail=Orders.active(cpu,player,order);
             if(detail==null || !machine.isEmpty() && detail.jobs().stream().noneMatch(job->
                     machine.equals(job.machine()) && !job.dimension().isEmpty() && !job.status().equals("disconnected")))return "unavailable";
-            var target=new Pin(StationPlatform.dimension(level),cpu.getBlockPos().asLong(),terminal.asLong(),
-                    cpu.computerId(),order,machine);
-            player.getPersistentData().putString(KEY,FieldNotes.JSON.toJson(target));
+            var target=new Pin(StationPlatform.dimension(level),cpu.getBlockPos().asLong(),cpu.computerId(),order,machine);
+            pins.put(target);
+            if(JSON.toJson(pins).length()>131072)return "unavailable";
+            save(player,pins);
             return "";
         }
     }
 
-    private static boolean accessible(ServerPlayer player,CpuEntity cpu,BlockPos terminal){
-        var network=AdvancedNetwork.forViewer(cpu,player.getUUID());
-        if(network==null || !network.orderAccess(player.getUUID()))return false;
-        if(cpu.getLevel()==player.level()){
-            ServerLevel level=(ServerLevel)player.level();
-            if(player.distanceToSqr(cpu.getBlockPos().getCenter())<=64)return true;
-            if(player.distanceToSqr(terminal.getCenter())<=64 && LoadedWorld.loaded(level,terminal)
-                    && AdvancedNetwork.atTerminal(level,terminal,player.getUUID())==network)return true;
+    private static CpuEntity computer(ServerPlayer player,Pin pin){
+        for(var world:((ServerLevel)player.level()).getServer().getAllLevels()){
+            if(!StationPlatform.dimension(world).equals(pin.dimension))continue;
+            if(LoadedWorld.blockEntity(world,BlockPos.of(pin.pos)) instanceof CpuEntity cpu
+                    && cpu.computerId().equals(pin.computer))return cpu;
+            break;
         }
-        return network.nearManufacturingMachine(player) || StationRoom.visorRemote(player,cpu);
+        return null;
+    }
+
+    private static void prune(ServerPlayer player,Pins pins){
+        int before=pins.items.size();
+        for(int i=before-1;i>=0;i--){
+            var pin=pins.items.get(i);
+            var cpu=computer(player,pin);
+            if(cpu!=null && Orders.finished(cpu,pin.order))pins.remove(i);
+        }
+        if(before!=pins.items.size())save(player,pins);
+    }
+
+    static void menu(ServerPlayer player){
+        var pins=load(player);
+        var summaries=new ArrayList<Summary>();
+        try(var scope=AccessPolicy.inspection(player)){
+            prune(player,pins);
+            for(var pin:pins.items){
+                var cpu=computer(player,pin);
+                var detail=cpu==null?null:Orders.active(cpu,player,pin.order);
+                summaries.add(detail==null?new Summary(pin.order,"",0,"unavailable",pin==pins.current()):
+                        new Summary(pin.order,detail.item(),detail.quantity(),detail.status(),pin==pins.current()));
+            }
+        }
+        String encoded=JSON.toJson(summaries);
+        if(encoded.length()<=40000)WearPacket.send(player,"held_order",encoded);
     }
 
     void update(ServerPlayer player,FieldNotes.View view){
         String data=NativeVisor.data(player.getPersistentData(),KEY);
         if(!data.equals(saved)){
             saved=data;
-            target=read(data);
+            pins=read(data);
         }
         Panel panel=null;
-        if(target!=null && view.apps().contains(APP)){
-            if(view.running().contains(APP) && !view.hidden().contains(APP) && !view.off().contains("pinned_order")){
-                try(var scope=AccessPolicy.inspection(player)){
-                    panel=resolve(player);
-                }
-            }else panel=OFFLINE;
+        boolean outlines=!view.off().contains("order_machines");
+        if(!pins.items.isEmpty()){
+            try(var scope=AccessPolicy.inspection(player)){
+                prune(player,pins);
+                if(pins.current()!=null && view.battery()>0 && (outlines || !view.off().contains("pinned_order")))
+                    panel=resolve(player,outlines);
+            }
         }
         if(Objects.equals(panel,last)){
             if(panel!=null && player.tickCount>=refresh){
@@ -101,73 +187,69 @@ public final class OrderPins {
             }
             return;
         }
-        String encoded=panel==null?"":FieldNotes.JSON.toJson(panel);
-        if(encoded.length()>35000)encoded=FieldNotes.JSON.toJson(OFFLINE);
+        String encoded=panel==null?"":JSON.toJson(panel);
+        if(encoded.length()>35000)encoded=JSON.toJson(OFFLINE);
         WearPacket.send(player,"order",encoded);
         last=panel;
         refresh=player.tickCount+40;
     }
 
-    private Panel resolve(ServerPlayer player){
-        for(var world:((ServerLevel)player.level()).getServer().getAllLevels()){
-            if(!StationPlatform.dimension(world).equals(target.dimension))continue;
-            if(!(LoadedWorld.blockEntity(world,BlockPos.of(target.pos)) instanceof CpuEntity cpu)
-                    || !cpu.computerId().equals(target.computer)
-                    || !accessible(player,cpu,BlockPos.of(target.terminal)))return OFFLINE;
-            if(Orders.finished(cpu,target.order)){
-                clear(player);
-                return null;
-            }
-            var detail=Orders.active(cpu,player,target.order,session);
-            if(detail==null)return OFFLINE;
-            var hit=player.pick(player.blockInteractionRange(),1,false);
-            BlockPos focus=hit instanceof BlockHitResult block && hit.getType()==HitResult.Type.BLOCK?block.getBlockPos():null;
-            return summarise(detail,target.machine,StationPlatform.dimension((ServerLevel)player.level()),focus);
-        }
-        return OFFLINE;
+    private Panel resolve(ServerPlayer player,boolean outlines){
+        var target=pins.current();
+        var cpu=computer(player,target);
+        var tracking=cpu==null?null:Orders.tracking(cpu,player,target.order,session);
+        boolean selected=tracking!=null && tracking.displayed()==tracking.pinned();
+        StationRoom.syncOrderMarker(player,selected?target.order:"",selected?target.machine:"");
+        if(tracking==null)return OFFLINE;
+        var pinned=tracking.pinned();
+        var displayed=tracking.displayed();
+        int blockerIndex=displayed==null || selected?0:pins.index(displayed.id())+1;
+        var display=new Display(pins.selected+1,pins.items.size(),pinned.item(),pinned.quantity(),
+                tracking.machine(),blockerIndex,tracking.restricted());
+        if(displayed==null)return new Panel(pinned.item(),pinned.quantity(),pinned.percent(),List.of(),0,"",List.of(),null,display);
+        String dimension=StationPlatform.dimension((ServerLevel)player.level());
+        var hit=player.pick(player.blockInteractionRange(),1,false);
+        BlockPos focus=hit instanceof BlockHitResult block && hit.getType()==HitResult.Type.BLOCK?block.getBlockPos():null;
+        String location=displayed==pinned?target.machine:"";
+        return summarise(displayed,location,dimension,focus,outlines,display);
     }
-
-    private record Ingredient(String item,String source,String from){}
-    private static int severity(String status){
-        return switch(status){
-            case "processing","ready","available","complete" -> 0;
-            case "queued","awaiting_components" -> 1;
-            case "awaiting_materials","awaiting_transfer" -> 2;
-            default -> 3;
-        };
-    }
-
-    // The HUD receives only a small destination list. Inspecting a machine brings it to the front.
     static Panel summarise(Orders.Detail detail,String located,String dimension,BlockPos focus){
-        var groups=new LinkedHashMap<String,List<Orders.Job>>();
-        var priorities=new HashMap<String,Integer>();
-        for(var job:detail.jobs()){
-            String id=job.machine();
-            boolean selected=!located.isEmpty() && located.equals(id);
-            boolean looking=focus!=null && dimension.equals(job.dimension()) && job.pos()==focus.asLong();
-            if(job.status().equals("complete") && !selected && !looking)continue;
-            groups.computeIfAbsent(id,k->new ArrayList<>()).add(job);
-            priorities.merge(id,looking?5:selected?4:severity(job.status()),Math::max);
+        return summarise(detail,located,dimension,focus,true,null);
+    }
+
+    private static Panel summarise(Orders.Detail detail,String located,String dimension,BlockPos focus,boolean outlines,Display display){
+        // OrderPlan stores dependencies first and retains completed jobs in their original positions.
+        var numbers=new HashMap<String,Integer>();
+        var required=new LinkedHashSet<Long>();
+        String focusedMachine=null;
+        Location location=null;
+        int total=0;
+        var plan=detail.jobs();
+        for(int i=0;i<plan.size();i++){
+            var job=plan.get(i);
+            if(job.status().equals("complete"))continue;
+            numbers.put(job.item(),i+1);
+            total++;
+            if(job.machine().isEmpty() || !dimension.equals(job.dimension()) || job.status().equals("disconnected"))continue;
+            if(outlines)required.add(job.pos());
+            if(focus!=null && job.pos()==focus.asLong())focusedMachine=job.machine();
+            if(job.machine().equals(located))location=new Location(job.name(),job.pos());
         }
-        var ids=groups.keySet().stream().sorted(Comparator.comparingInt(id->-priorities.get(id))).limit(5).toList();
-        List<Stop> stops=new ArrayList<>();
-        for(var id:ids){
-            var jobs=groups.get(id);
-            var machine=jobs.stream().max(Comparator.comparingInt(job->severity(job.status()))).orElseThrow();
-            if(machine.dimension().isEmpty()){
-                stops.add(new Stop("","",0,"disconnected",false,List.of(),0));
-                continue;
+        var jobs=new ArrayList<Job>();
+        for(int i=0;i<plan.size();i++){
+            var job=plan.get(i);
+            if(job.status().equals("complete") || focusedMachine!=null && !focusedMachine.equals(job.machine()))continue;
+            var inputs=new ArrayList<Input>();
+            for(var need:job.needs()){
+                int source=need.source().isEmpty()?0:numbers.getOrDefault(need.item(),0);
+                inputs.add(new Input(need.item(),need.required(),source));
             }
-            var inputs=new LinkedHashMap<Ingredient,Long>();
-            for(var job:jobs)for(var need:job.needs()){
-                var key=new Ingredient(need.item(),need.source(),need.from());
-                inputs.merge(key,(long)need.required(),Long::sum);
-            }
-            var needs=inputs.entrySet().stream().limit(6).map(e->
-                    new Input(e.getKey().item,e.getValue(),e.getKey().from,!e.getKey().source.isEmpty())).toList();
-            stops.add(new Stop(machine.name(),machine.dimension(),machine.pos(),machine.status(),
-                    !located.isEmpty() && located.equals(id),needs,inputs.size()-needs.size()));
+            String status=job.status();
+            if(job.dimension().isEmpty())status="disconnected";
+            if(status.equals("awaiting_materials") || status.equals("awaiting_components") || status.equals("awaiting_transfer"))
+                status="ready";
+            jobs.add(new Job(i+1,job.dimension().isEmpty()?"":job.name(),job.item(),status,inputs));
         }
-        return new Panel(detail.item(),detail.quantity(),detail.percent(),detail.status(),stops,groups.size()-stops.size());
+        return new Panel(detail.item(),detail.quantity(),detail.percent(),jobs,total,dimension,List.copyOf(required),location,display);
     }
 }

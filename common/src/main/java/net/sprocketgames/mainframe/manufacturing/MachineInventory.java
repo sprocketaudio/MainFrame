@@ -17,6 +17,7 @@ public final class MachineInventory extends FlyoverMenu {
     public static final String REAGENT_SLOT=":reagent";
     public static final String COLLECTION_SLOT=":collect/";
     public static final String SUPPLY_SLOT=":supply";
+    public static final String EMPTY_LANE=":lane";
     private static final int REAGENT_BUFFER=0;
     public record Buffer(int slot,ItemStack stack) {}
     public record Row(String job,Buffer input,Buffer output,List<Buffer> extraInputs) {
@@ -104,6 +105,7 @@ public final class MachineInventory extends FlyoverMenu {
         }
         if(row.reagents()>0 && (injector==null || !injector.accepts(0,result.reagent())
                 || result.reagent().getCount()>injector.inventory.getMaxStackSize(result.reagent())))return;
+        if(machine.kind.fabrication() && !machine.preferTransfer(world,row.recipeId(),result.batches()))return;
         // The station handler runs synchronously on the server thread. Nothing above writes a slot.
         var inventory=player.getInventory();
         for(int i=0;i<36;i++)if(inventory.getItem(i).getCount()!=result.inventory().get(i).getCount())
@@ -118,6 +120,30 @@ public final class MachineInventory extends FlyoverMenu {
     }
 
     public UUID machineId(){return machine.deviceId();}
+
+    // The physical screen keeps the vanilla inventory menu open. JEI and machine
+    // slot gestures must read and write the same cursor throughout the session.
+    @Override public ItemStack getCarried(){return player.inventoryMenu.getCarried();}
+    @Override public void setCarried(ItemStack stack){player.inventoryMenu.setCarried(stack);}
+
+    public List<net.sprocketgames.mainframe.terminal.StationPacket.Work> work(){
+        if(machine.synthesiser!=null)return machine.synthesiser.workRows();
+        var rows=new ArrayList<net.sprocketgames.mainframe.terminal.StationPacket.Work>();
+        for(var job:machine.settings.jobs){
+            if(job==null || job.primary!=null)continue;
+            var reading=job;
+            if(machine.furnace){
+                for(var buffer:machine.settings.jobs)
+                    if(buffer!=null && buffer.primary==job && buffer.lastWork>reading.lastWork)reading=buffer;
+            }
+            long completed=machine.kind.fabrication() && machine.orders.request(job)!=null
+                    ?machine.orders.produced(job.orderJob):job.produced;
+            rows.add(new net.sprocketgames.mainframe.terminal.StationPacket.Work(job.rowKey(),reading.progress,
+                    reading.displayedGoal,completed,"Working".equals(machine.state(reading))));
+            if(rows.size()==16)break;
+        }
+        return List.copyOf(rows);
+    }
     @Override public boolean stillValid(Player viewer){
         return !machine.isRemoved() && viewer==player && viewer.isAlive() && !viewer.isSpectator() && viewer.containerMenu==viewer.inventoryMenu &&
                 viewer.level()==machine.getLevel() && Abilities.menuRange(viewer,machine.getBlockPos()) &&
@@ -148,8 +174,8 @@ public final class MachineInventory extends FlyoverMenu {
         if(machine.kind.fabrication()){
             for(int slot=0;slot<machine.size();slot+=machine.slotsPerRow()){
                 var job=machine.at(slot);
-                if(job!=null && jobs.contains(job.id))
-                    rows.add(new Row(job.id,buffer(machine,slot),buffer(machine,slot+3),
+                if(job!=null && jobs.contains(job.rowKey()))
+                    rows.add(new Row(job.rowKey(),buffer(machine,slot),buffer(machine,slot+3),
                             List.of(buffer(machine,slot+1),buffer(machine,slot+2))));
             }
             return List.copyOf(rows);
@@ -230,7 +256,7 @@ public final class MachineInventory extends FlyoverMenu {
         }
         if(machine.furnace)machine.prepareFurnace((ServerLevel)machine.getLevel());
         if(machine.kind.fabrication()){
-            if(machine.at(buffer)==null || !machine.at(buffer).id.equals(job))return;
+            if(machine.at(buffer)==null || !machine.at(buffer).rowKey().equals(job))return;
         }else if(machine.synthesiser!=null){
             if(machine.synthesiser.outputSlot(job)!=buffer)return;
         }else if(visibleSlot(machine,job,buffer&1)!=buffer)return;
@@ -240,39 +266,41 @@ public final class MachineInventory extends FlyoverMenu {
         machine.inputChanged(buffer,before);
     }
 
-    /** Bind a vacant lane using the carried server stack, never a client-supplied item. */
-    public void startLane(int cell,int button){
+    /** Bind a vacant lane using a carried stack or a direct drag from the player's inventory. */
+    public void startLane(int cell,int button,InventoryAction action,List<Integer> targets){
         if(machine.settings.collectionPending || !stillValid(player) || button<0 || button>1 || cell<0 || cell>=12 || !machine.kind.hasInputs())return;
+        Slot source=null;
+        if(action==InventoryAction.DRAG && targets.size()==2 && targets.getFirst()>0 &&
+                targets.getFirst()<=36 && targets.getLast()==0 && getCarried().isEmpty()){
+            source=slots.get(targets.getFirst());
+        }else if(action!=InventoryAction.PICKUP || targets.size()!=1 || targets.getFirst()!=0)return;
         int index=cell/3,column=cell%3;
         var jobs=machine.settings.jobs;
-        var stack=getCarried();
+        var stack=source==null?getCarried():source.getItem();
         if(stack.isEmpty() || index<jobs.size() && jobs.get(index)!=null || !machine.hasLane())return;
         var world=(ServerLevel)machine.getLevel();
         var actor=player.getUUID();
         if(net.sprocketgames.mainframe.hardware.MaterialCatalogue.concealed(world,actor,MachineEntity.item(stack)))return;
         MachineEntity.Job job;
         if(machine.furnace){
-            var target=machine.intake(stack,false);
-            if(column!=0 || target==null || machine.at(target.slot())!=null ||
-                    net.sprocketgames.mainframe.hardware.MaterialCatalogue.concealed(world,actor,target.output()))return;
-            job=new MachineEntity.Job(target.output());
-            job.smeltingOutput=target.output();
+            if(column!=0)return;
+            String output=machine.unconfiguredFurnaceOutput(world,stack,actor);
+            if(output==null)return;
+            job=new MachineEntity.Job(output);
+            job.smeltingOutput=output;
         }else{
-            var recipe=FabricationRecipes.all(world).values().stream()
-                    .filter(r->r.machine().equals(machine.type()) && r.ingredients().size()>column && r.ingredients().get(column).accepts(stack))
-                    .filter(r->jobs.stream().noneMatch(j->j!=null && j.id.equals(r.id())))
-                    .filter(r->!net.sprocketgames.mainframe.hardware.MaterialCatalogue.concealed(world,actor,r.output()) &&
-                            r.ingredients().stream().noneMatch(ing->ing.items().stream().anyMatch(item->
-                                    net.sprocketgames.mainframe.hardware.MaterialCatalogue.concealed(world,actor,item))))
-                    .min(java.util.Comparator.comparingInt((FabricationRecipes.Recipe r)->r.ingredients().size()).thenComparing(FabricationRecipes.Recipe::id))
-                    .orElse(null);
-            if(recipe==null)return;
-            job=new MachineEntity.Job(recipe.id());
+            if(!FabricationRecipes.acceptsIngredient(world,machine.type(),stack))return;
+            job=new MachineEntity.Job(MachineEntity.MANUAL_INPUT);
+            job.manualRow=UUID.randomUUID();
         }
         job.operator=actor;
         job.automaticRecipe=true;
         job.ingredient(column,stack.split(button==1?1:stack.getCount()));
-        if(stack.isEmpty())setCarried(ItemStack.EMPTY);
+        if(source!=null){
+            if(stack.isEmpty())source.set(ItemStack.EMPTY);
+            else source.setChanged();
+            player.inventoryMenu.broadcastChanges();
+        }else if(stack.isEmpty())setCarried(ItemStack.EMPTY);
         machine.installLane(index,job);
         machine.setChanged();
     }

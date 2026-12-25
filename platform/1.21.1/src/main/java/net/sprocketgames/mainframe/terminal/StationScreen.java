@@ -50,9 +50,11 @@ public final class StationScreen extends StationScreenBase {
         return pointerUp(x,y) || super.mouseReleased(x,y,button);
     }
     @Override public boolean keyPressed(int key,int scancode,int modifiers) {
+        if(dimsMachineBackground() && StationClient.viewerHasFocus())return false;
         return desktopKey(key,(modifiers&1)!=0) || super.keyPressed(key,scancode,modifiers);
     }
     @Override public boolean charTyped(char c,int modifiers){
+        if(dimsMachineBackground() && StationClient.viewerHasFocus())return false;
         return blocksTyping() || super.charTyped(c,modifiers);
     }
     @Override long worldTime() { return minecraft.level.getDayTime(); }
@@ -64,6 +66,7 @@ public final class StationScreen extends StationScreenBase {
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(click);
     }
     @Override public void renderBackground(GuiGraphics graphics,int mouseX,int mouseY,float partial) {
+        if(dimsMachineBackground())renderTransparentBackground(graphics);
         paint(new Paint() {
             public void application(net.minecraft.client.gui.screens.Screen child,int mx,int my){
                 child.render(graphics,mx,my,partial);
@@ -80,9 +83,9 @@ public final class StationScreen extends StationScreenBase {
                 widget.render(graphics,interactive?mouseX:-1,interactive?mouseY:-1,partial);
             }
             public void resource(DesktopResource resource,int x,int y){NativeResources.draw(graphics,resource,x,y);}
-            public void material(DesktopResource resource,int x,int y,int size,int greyHeight){
+            public void material(DesktopResource resource,int x,int y,int size,int greyHeight,boolean product){
                 NativeResources.track(graphics,resource.stack(),x,y,size);
-                materials.draw(graphics,resource.stack(),x,y,size,greyHeight);
+                materials.draw(graphics,resource.stack(),x,y,size,greyHeight,product);
             }
             public void itemStack(net.minecraft.world.item.ItemStack stack,int x,int y){
                 NativeResources.item(graphics,stack,x,y);

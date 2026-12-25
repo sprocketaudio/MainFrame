@@ -45,7 +45,7 @@ final class MaterialPreview {
                          int colour,ScreenRectangle scissorArea,ScreenRectangle bounds) implements PictureInPictureRenderState {
         public float scale(){return x1-x0;}
     }
-    void draw(GuiGraphicsExtractor graphics,ItemStack stack,int x,int y,int size,int greyHeight){
+    void draw(GuiGraphicsExtractor graphics,ItemStack stack,int x,int y,int size,int greyHeight,boolean product){
         if(stack.isEmpty())return;
         var pose=new Matrix3x2f(graphics.pose());
         var bounds=new ScreenRectangle(x,y,size,size).transformMaxBounds(pose);
@@ -56,6 +56,10 @@ final class MaterialPreview {
         var model=new TrackingItemStackRenderState();
         mc.getItemModelResolver().updateForTopItem(model,stack,ItemDisplayContext.GUI,mc.level,mc.player,0);
         int colour=0xff00ffff | Math.round(255f*(size-greyHeight)/size)<<16;
+        if(product){
+            boolean shaded=model.usesBlockLight();
+            colour=shaded?0xffff00ff:0xffffff00;
+        }
         graphics.submitPictureInPictureRenderState(new State(model,pose,x,y,x+size,y+size,colour,clip,bounds));
     }
 

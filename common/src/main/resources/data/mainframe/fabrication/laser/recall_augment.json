@@ -1,14 +1,14 @@
 {
   "machine": "laser_fabricator",
   "work": 8000,
-  "min_mips": 80,
+  "min_mips": 64,
   "ingredients": [
     {
       "item": "mainframe:advanced_integrated_circuit",
       "count": 1
     },
     {
-      "item": "mainframe:dimensional_resonator",
+      "item": "minecraft:ender_pearl",
       "count": 4
     },
     {

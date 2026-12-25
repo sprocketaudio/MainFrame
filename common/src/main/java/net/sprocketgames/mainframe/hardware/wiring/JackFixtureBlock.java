@@ -74,6 +74,9 @@ public abstract class JackFixtureBlock extends WallFixture {
     }
     int rearCount(BlockState state){return !freestanding() && state.getValue(REVERSED)?layout.normal.length:1;}
     private double[][] jacks(BlockState state){return !freestanding() && state.getValue(REVERSED)?layout.reverse:layout.normal;}
+    Vec3 floorExit(BlockState state,int jack,Vec3 tip,Vec3 normal){
+        return CableGeometry.bankExit(tip,normal,jacks(state),jack);
+    }
     int frontCount(BlockState state){return jacks(state).length;}
     boolean hasJack(BlockState state,int jack){return jack>=0 && jack<frontCount(state);}
     private Vec3 center(BlockState state,int jack) {

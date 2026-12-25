@@ -75,7 +75,7 @@ public abstract class BioNode extends BlockEntity {
         boolean previous=projection!=null;
         projection=null;
         if(active>0){
-            var members=BiologicalCatalogue.organisms().stream().filter(o->o.definition().family().id().equals(family)
+            var members=BiologicalCatalogue.members(family).stream().filter(o->o.definition().family().id().equals(family)
                     && !o.hidden() && BiologicalCatalogue.known(world,operator,o)).toList();
             if(!members.isEmpty()){
                 var o=members.get(Math.floorMod(generation,members.size()));
@@ -364,10 +364,11 @@ public abstract class BioNode extends BlockEntity {
         }
         BioSimulation.Family selected=null;
         int members=0;
-        for(var species:BiologicalCatalogue.organisms()){
+        var known=BiologicalCatalogue.discoveries(world,actor);
+        for(var species:BiologicalCatalogue.members(family)){
             var candidate=species.definition().family();
             if(!family.isEmpty() && !family.equals(candidate.id()))continue;
-            if(!BiologicalCatalogue.known(world,actor,species))continue;
+            if(!known.test(species))continue;
             if(family.isEmpty()){family=candidate.id();setChanged();}
             if(tank.fluid>0 && !tank.medium.equals(species.definition().fluid())){status="wrong_fluid";return;}
             selected=candidate;

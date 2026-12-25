@@ -16,6 +16,31 @@ public final class StationClient {
     }
     private StationClient() {}
     static boolean viewerInstalled;
+    private static java.util.function.BooleanSupplier viewerFocus=()->false;
+    public static void viewerFocus(java.util.function.BooleanSupplier focus){viewerFocus=focus;}
+    static boolean viewerHasFocus(){return viewerFocus.getAsBoolean();}
+    public static boolean preferJeiCheatStack(){
+        var screen=Minecraft.getInstance().screen;
+        var station=screen instanceof PhysicalScreen physical?physical.station:
+                screen instanceof StationScreen desktop?desktop:null;
+        return station!=null && station.dimsMachineBackground() && JeiCheatMode.enabled();
+    }
+    private static final class JeiCheatMode {
+        private static final java.util.function.BooleanSupplier ENABLED=lookup();
+        private static boolean enabled(){return ENABLED.getAsBoolean();}
+        private static java.util.function.BooleanSupplier lookup(){
+            try{
+                var getter=Class.forName("mezz.jei.common.Internal").getMethod("getClientToggleState");
+                var enabled=getter.getReturnType().getMethod("isCheatItemsEnabled");
+                return ()->{
+                    try{return Boolean.TRUE.equals(enabled.invoke(getter.invoke(null)));}
+                    catch(ReflectiveOperationException | RuntimeException unavailable){return false;}
+                };
+            }catch(ReflectiveOperationException | LinkageError unavailable){
+                return ()->false;
+            }
+        }
+    }
     static boolean viewing(StationScreenBase screen){return childParent.get()==screen;}
     private static StationScreenBase current(){
         var screen=Minecraft.getInstance().screen;
@@ -88,6 +113,10 @@ public final class StationClient {
         if(screen!=null && screen.session().equals(packet.session()))
             screen.refreshMachineSlots(packet);
     }
+    static void machineWork(StationPacket.MachineWork packet){
+        var screen=current();
+        if(screen!=null && screen.session().equals(packet.session()))screen.refreshMachineWork(packet);
+    }
     static void receive(StationPacket.View packet) {
         String json=packet.json();
         var game = Minecraft.getInstance();
@@ -113,7 +142,7 @@ public final class StationClient {
             if(suspendedLevel!=null && suspendedLevel.get()!=game.level){suspended=null;suspendedLevel=null;}
             var desktop=new StationScreen(view);
             game.setScreen(viewerInstalled && desktop.physicalDetail()!=null
-                    && java.util.Set.of("industrial_press","laser_fabricator","induction_furnace","mineral_extractor")
+                    && java.util.Set.of("industrial_press","laser_fabricator","induction_furnace","mineral_extractor","material_synthesiser")
                         .contains(desktop.physicalDetail().machine().type())?new PhysicalScreen(desktop):desktop);
         }
     }

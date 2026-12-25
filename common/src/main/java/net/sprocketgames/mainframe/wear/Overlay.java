@@ -237,7 +237,7 @@ public final class Overlay {
     }
     private static Object dimensionId;
     static void clear(){
-        clearStructure();MotionHud.clear();acquiredUntil=0;VisorTrail.clear();ThreatHud.live=null;
+        lastShot=null;clearStructure();MotionHud.clear();acquiredUntil=0;VisorTrail.clear();ThreatHud.live=null;
     }
     private static String specimen="",specimenIcon="";
     private static int acquiredUntil;
@@ -366,6 +366,14 @@ public final class Overlay {
         double toward=vx*dx+vz*dz;
         return toward>0 && Math.abs(vx*dz-vz*dx)<=toward*(previous?.5:.32);
     }
+    // Cache world samples only. Hand placement, camera projection and pulse
+    // animation still follow every rendered frame.
+    private record Shot(int shooter,int tick,long time,Vec3 start,Vec3 velocity,
+                        double gravity,double water,boolean arrow){}
+    private static Shot lastShot;
+    private static final Vec3[] flightPoints=new Vec3[71];
+    private static int flightCount;
+    private static Vec3 landing;
     private static void trajectory(Projection view,Player p){
         view=NativeOutgoing.view(view);
         var held=p.isUsingItem()?p.getUseItem():p.getMainHandItem();
@@ -400,7 +408,20 @@ public final class Overlay {
         var level=p.level();
         boolean path=enabled("path");
         guide.count=0;
-        Vec3 impact=null;
+        var key=new Shot(p.getId(),p.tickCount,level.getGameTime(),at,velocity,gravity,water,arrow);
+        if(!key.equals(lastShot)){
+            predict(p,at,velocity,gravity,water,arrow);
+            lastShot=key;
+        }
+        if(path){
+            for(int i=0;i<flightCount;i++)guide.add(view,flightPoints[i]);
+            guide.draw(view,p,landing!=null && enabled("impact"));
+        }
+        if(landing!=null && enabled("impact"))view.impact(landing);
+    }
+    private static void predict(Player p,Vec3 at,Vec3 velocity,double gravity,double water,boolean arrow){
+        var level=p.level();
+        flightCount=0;landing=null;
         for(int i=0;i<70;i++){
             boolean wet=level.getFluidState(BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER);
             double drag=wet?(float)water:.99f;
@@ -412,20 +433,19 @@ public final class Overlay {
             var hit=level.clip(new ClipContext(at,next,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
             var end=hit.getType()==HitResult.Type.MISS?next:hit.getLocation();
             var entity=Outgoing.hit(p,at,end,NativeOutgoing.margin(i));
-            if(i==0 && path){
+            if(i==0){
                 Vec3 first=(entity==null?end:entity).subtract(at);
-                if(first.lengthSqr()>.25)guide.add(view,at.add(first.normalize().scale(.5)));
+                if(first.lengthSqr()>.25)flightPoints[flightCount++]=at.add(first.normalize().scale(.5));
             }
             if(entity!=null || hit.getType()!=HitResult.Type.MISS){
-                impact=entity==null?end:entity;
-                if(path)guide.add(view,impact);
+                landing=entity==null?end:entity;
+                flightPoints[flightCount++]=landing;
                 break;
             }
-            if(path)guide.add(view,next);
+            flightPoints[flightCount++]=next;
             at=next;
             velocity=NativeOutgoing.after(velocity,arrow,wet,drag,gravity);
         }
-        if(path)guide.draw(view,p,impact!=null && enabled("impact"));
-        if(impact!=null && enabled("impact"))view.impact(impact);
+
     }
 }

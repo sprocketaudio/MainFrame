@@ -5,11 +5,14 @@ license="All Rights Reserved"
 [[mixins]]
 config="mainframe.physical.mixins.json"
 
+[[mixins]]
+config="mainframe.models.mixins.json"
+
 [[mods]]
 modId="mainframe"
 version="0.4.0-dev"
 displayName="MainFrame"
-description="Automate your base with a Basic Computer, then build a modular computer to log readings, mine material signatures and run manufacturing machines."
+description="Run your workshop and map caves with a Basic Computer and an Optical Visor. Upgrade to an Advanced Computer or build a modular computer to mine material signatures and automate production."
 
 [[dependencies.mainframe]]
 modId="minecraft"

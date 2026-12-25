@@ -145,7 +145,8 @@ public abstract class Wheel extends Screen {
     static String state(int i){
         if(Abilities.slot(i)==null)return tr("empty");
         int t=Abilities.remaining(i);
-        return t>0?(Abilities.active(i)?"Active ":"")+((t+19)/20)+"s":Abilities.status(i);
+        return t>0?(Abilities.active(i)?tr("state.active")+" ":"")+((t+19)/20)+"s":
+                tr("state."+Abilities.status(i).toLowerCase(java.util.Locale.ROOT).replace(' ','_'));
     }
     static int statusColour(int i){
         return Abilities.active(i)?0xff95e78b:Abilities.slot(i)==null?DIM:
@@ -263,7 +264,7 @@ public abstract class Wheel extends Screen {
         }
         Ability a=selected<0?null:Abilities.slot(selected);
         boolean aiming=a==Ability.BLINK || a==Ability.DISCHARGE;
-        String title=selected<0?"FrameBit":a==null?tr("empty"):a.title();
+        String title=selected<0?"FrameBit":a==null?tr("empty"):tr("ability."+a.id());
         boolean wrap=font.width(title)>68 && title.contains(" ");
         int top=wrap?35:26;
         int panel=fade(0xee17282d,alpha),rim=fade(0xff56817e,alpha);
@@ -282,7 +283,7 @@ public abstract class Wheel extends Screen {
         g.centre(title,cx,cy-(wrap?21:22),fade(TEXT,alpha));
         String info=a==null?tr("cancel"):state(selected);
         int ink=a==null?DIM:statusColour(selected);
-        if(aiming && info.equals("Ready")){
+        if(aiming && info.equals(tr("state.ready"))){
             if(target==null){info=tr("invalid");ink=AMBER;}
             else info=Math.round(minecraft.player.position().distanceTo(target))+" m";
         }

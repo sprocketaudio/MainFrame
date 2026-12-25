@@ -38,11 +38,67 @@ public final class FabricationRecipes {
     }
 
     private static Map<String,Recipe> recipes;
+    private static final Map<String,List<Recipe>> automatic=new HashMap<>();
+    static List<Recipe> automatic(ServerLevel world,String machine){
+        var catalogue=all(world);
+        return automatic.computeIfAbsent(machine,key->catalogue.values().stream()
+                .filter(r->r.machine().equals(key))
+                .sorted(java.util.Comparator.comparingInt((Recipe r)->r.ingredients().size())
+                        .thenComparingInt(r->r.ingredients().stream().mapToInt(Ingredient::count).sum())
+                        .reversed().thenComparing(Recipe::id)).toList());
+    }
+    // Only suppress a fallback whose entire input is part of a larger batch.
+    // Sharing one material does not make two independent recipes alternatives.
+    private static final Map<String,List<Recipe>> extensions=new HashMap<>();
+    static List<Recipe> extensions(ServerLevel world,Recipe base){
+        var candidates=automatic(world,base.machine());
+        return extensions.computeIfAbsent(base.id(),key->candidates.stream()
+                .takeWhile(other->other!=base)
+                .filter(other->base.ingredients().stream().allMatch(i->other.ingredients().stream()
+                        .anyMatch(j->j.count()>=i.count() && !java.util.Collections.disjoint(i.items(),j.items()))))
+                .toList());
+    }
+    static boolean overlaps(Recipe a,Recipe b){
+        for(var i:a.ingredients())for(var j:b.ingredients())
+            if(!java.util.Collections.disjoint(i.items(),j.items()))return true;
+        return false;
+    }
+    static boolean visible(ServerLevel world,java.util.UUID actor,Recipe recipe){
+        return !net.sprocketgames.mainframe.hardware.MaterialCatalogue.concealed(world,actor,recipe.output())
+                && recipe.ingredients().stream().noneMatch(ingredient->ingredient.items().stream().anyMatch(item->
+                        net.sprocketgames.mainframe.hardware.MaterialCatalogue.concealed(world,actor,item)));
+    }
+    record ManualMatch(Recipe recipe,int[] slots) {
+        boolean complete(MachineEntity.Job job){
+            for(int i=0;i<slots.length;i++)
+                if(slots[i]<0 || job.ingredient(slots[i]).getCount()<recipe.ingredients().get(i).count())return false;
+            return true;
+        }
+    }
+    static ManualMatch manualMatch(Recipe recipe,MachineEntity.Job job,int changedSlot,ItemStack replacement){
+        int[] slots=new int[recipe.ingredients().size()];
+        java.util.Arrays.fill(slots,-1);
+        return matchManual(recipe,job,changedSlot,replacement,0,slots,true)
+                || matchManual(recipe,job,changedSlot,replacement,0,slots,false)?new ManualMatch(recipe,slots):null;
+    }
+    private static boolean matchManual(Recipe recipe,MachineEntity.Job job,int changedSlot,ItemStack replacement,int slot,int[] slots,boolean complete){
+        if(slot==3)return !complete || java.util.Arrays.stream(slots).allMatch(index->index>=0);
+        var stack=slot==changedSlot?replacement:job.ingredient(slot);
+        if(stack.isEmpty())return matchManual(recipe,job,changedSlot,replacement,slot+1,slots,complete);
+        for(int i=0;i<slots.length;i++){
+            var ingredient=recipe.ingredients().get(i);
+            if(slots[i]>=0 || !ingredient.accepts(stack) || complete && stack.getCount()<ingredient.count())continue;
+            slots[i]=slot;
+            if(matchManual(recipe,job,changedSlot,replacement,slot+1,slots,complete))return true;
+            slots[i]=-1;
+        }
+        return false;
+    }
     private static final Map<String,java.util.Set<String>> acceptedIngredients=new HashMap<>();
     private FabricationRecipes(){}
     private static final java.util.Map<String,DiscoveryRules> rules=new java.util.HashMap<>();
     static DiscoveryRules rules(String key){return rules.get(key);}
-    static void clear(){recipes=null;rules.clear();acceptedIngredients.clear();}
+    static void clear(){recipes=null;automatic.clear();extensions.clear();rules.clear();acceptedIngredients.clear();}
     static boolean acceptsIngredient(ServerLevel level,String machine,ItemStack stack){
         var catalogue=all(level);
         return acceptedIngredients.computeIfAbsent(machine,key->catalogue.values().stream()

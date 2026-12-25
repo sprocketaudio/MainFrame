@@ -26,13 +26,22 @@ final class FurnaceRecipes {
         }
 
         ItemStack previewInput(ServerLevel world,String output,String mode){
+            return previewInput(world,output,mode,0);
+        }
+
+        ItemStack previewInput(ServerLevel world,String output,String mode,long frame){
+            var choices=new java.util.LinkedHashMap<String,ItemStack>();
             for(var variant:outputs.getOrDefault(output,List.of())){
                 for(String id:variant.inputs()){
                     var stack=NativeMachine.itemStack(id);
-                    if(match(world,output,stack)==variant && RecoveryRecipes.supports(world,variant,stack,mode))return stack;
+                    if(match(world,output,stack)==variant && RecoveryRecipes.supports(world,variant,stack,mode)){
+                        if(frame==0)return stack;
+                        choices.putIfAbsent(id,stack);
+                    }
                 }
             }
-            return ItemStack.EMPTY;
+            if(choices.isEmpty())return ItemStack.EMPTY;
+            return new ArrayList<>(choices.values()).get(Math.floorMod(frame,choices.size()));
         }
 
         Variant match(ServerLevel level,String output,ItemStack input){

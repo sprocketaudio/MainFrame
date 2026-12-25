@@ -24,11 +24,13 @@ import net.sprocketgames.mainframe.runtime.*;
 import net.sprocketgames.mainframe.terminal.ProductionView;
 
 public abstract class MachineEntity extends BlockEntity implements WiredDevice,ControlEndpoint {
+    static final String MANUAL_INPUT=":manual_input";
     public enum Face { FRONT, LEFT, RIGHT, TOP, BOTTOM }
     public enum Mode { INPUT, OUTPUT, BOTH, DISABLED }
     static final class Job {
-        UUID operator, orderJob;
+        UUID operator, orderJob, manualRow;
         boolean orderBuffer;
+        boolean directRemainder;
         String id;
         boolean enabled=true;
         int priority=1;
@@ -37,8 +39,11 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         boolean oldBuffer, automaticRecipe, reuse;
         transient Job primary;
         transient long lastWork=Long.MIN_VALUE;
+        transient long displayedGoal;
         transient WorkThroughput throughput;
         transient String throughputRecipe;
+        transient FabricationRecipes.ManualMatch manualMatch;
+        transient int manualRevision=-1;
 
         double itemsPerSecond(long now) {
             return throughput==null?0:throughput.itemsPerSecond(now);
@@ -60,6 +65,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         ItemStack ingredient(int index){return switch(index){case 0 -> input;case 1 -> second;case 2 -> third;default -> ItemStack.EMPTY;};}
         void ingredient(int index,ItemStack stack){
             switch(index){case 0 -> input=stack;case 1 -> second=stack;case 2 -> third=stack;default -> throw new IllegalArgumentException();}
+            manualRevision=-1;
         }
         boolean buffered(){return !input.isEmpty() || !second.isEmpty() || !third.isEmpty() || !output.isEmpty();}
         void restoreBuffers(List<ItemStack> stacks,int offset,int slots){
@@ -70,10 +76,12 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             output=stacks.get(offset+slots-1);
             lastWork=Long.MIN_VALUE;
             status="Waiting for CPU";
+            manualRevision=-1;
         }
         Job(String id){this.id=id;}
         Job configuration(){return primary==null?this:primary;}
         String selection(){return smeltingOutput==null?id:smeltingOutput;}
+        String rowKey(){return manualRow==null?selection():":manual/"+manualRow;}
     }
     static final class Settings {
         UUID id=UUID.randomUUID(),owner;
@@ -85,7 +93,10 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         EnumMap<Face,Set<String>> filters=new EnumMap<>(Face.class);
         boolean export;
         boolean rejectOrders,ordersPending;
+        // Finite JEI batch preferences survive a save without pinning a lane.
+        Map<String,Integer> transfers=new LinkedHashMap<>();
         LinkedHashMap<UUID,Long> receipts=new LinkedHashMap<>();
+        Set<UUID> stockCredits=new HashSet<>();
         Set<String> finishedRecipes=new HashSet<>();
         // Serialized even when false, to distinguish pre-0.4 machines after their first load.
         boolean collectionPending;
@@ -318,6 +329,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             loaded.rejectOrders=false;
             loaded.finishedRecipes.clear();
             loaded.receipts.clear();
+            loaded.stockCredits.clear();
             for(var job:loaded.jobs)if(job!=null){
                 job.orderJob=null;
                 job.orderBuffer=false;
@@ -506,11 +518,14 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     }
     boolean hasSlot(int slot){return supplySlot(slot) || at(slot)!=null;}
     void inputChanged(int slot,ItemStack before){
-        if(supplySlot(slot) || !kind.hasInputs() || !isInput(slot) || before.isEmpty())return;
+        if(supplySlot(slot) || !kind.hasInputs() || !isInput(slot))return;
         var job=at(slot);
         if(job==null)return;
         var after=stack(slot);
-        if(after.getCount()<before.getCount() || !ItemStack.isSameItemSameComponents(before,after)){
+        if(ItemStack.matches(before,after))return;
+        job.manualRevision=-1;
+        if((job.manualRow!=null || !before.isEmpty()) &&
+                (after.getCount()<before.getCount() || !ItemStack.isSameItemSameComponents(before,after))){
             job.progress=0;
             job.activeRecipe=null;
             job.lastWork=Long.MIN_VALUE;
@@ -531,7 +546,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         var pending=settings.pendingLanes.get(index);
         if(pending!=null){
             job.priority=pending.priority();
-            // Orders own their totals. Keep the player's batch for the next ordinary recipe.
+            // Orders own their totals. Ordinary recipes consume the pending batch and any empty-row lock.
             if(job.orderJob==null){
                 job.batch=ManufacturingService.roundFabricationBatch(this,job,pending.batch());
                 settings.pendingLanes.remove(index);
@@ -594,32 +609,155 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         if(settings.collectionPending || !hasSupply() || stack.isEmpty() || !(level instanceof ServerLevel world))return false;
         if(biological())return net.sprocketgames.mainframe.hardware.BiologicalCatalogue.accepts(world,ownerId(),stack);
         if(kind.fabrication())return FabricationRecipes.acceptsIngredient(world,type(),stack);
-        return supplyTarget(stack)!=null;
-    }
-    FurnaceIntake supplyTarget(ItemStack stack){
-        // Row fullness and enablement do not restrict storage. Existing configuration wins.
-        if(!furnace || stack.isEmpty() || !(level instanceof ServerLevel world))return null;
+        if(!furnace)return false;
+        var assembly=RecoveryRecipes.assembly(this,ownerId());
+        if(assembly.injector()!=null && assembly.injector().accepts(0,stack))return true;
+        // Storage accepts valid feedstock even when no processing row is available.
         var index=prepareFurnace(world);
-        String process=RecoveryRecipes.assembly(this,ownerId()).mode();
-        for(int i=0;i<settings.jobs.size();i++){
-            var job=settings.jobs.get(i);
-            if(job!=null && job.primary==null && acceptsRecipe(world,index,job.selection(),stack,process))
-                return new FurnaceIntake(i*2,job.selection(),stack.getMaxStackSize());
+        String process=assembly.mode();
+        for(var job:settings.jobs){
+            if(job!=null && job.primary==null && acceptsRecipe(world,index,job.selection(),stack,process))return true;
         }
-        return intake(stack,false);
+        return index.outputs().keySet().stream().anyMatch(output->acceptsRecipe(world,index,output,stack,process));
     }
     boolean hasLane(){
         return settings.jobs.stream().filter(j->j!=null && j.primary==null).count()<Math.min(4,NetworkConfig.MACHINE_RECIPES.get());
     }
+    int vacantLane(){
+        if(!hasLane())return -1;
+        for(int i=0;i<4;i++){
+            if(i<settings.jobs.size() && settings.jobs.get(i)!=null)continue;
+            if(!settings.pendingLanes.getOrDefault(i,ProductionView.LaneSettings.DEFAULT).locked())return i;
+        }
+        return -1;
+    }
 
     private long nextRouting;
-    void routeStock(ServerLevel world){
+    private long settleUntil,settleLimit;
+    private int stockCount;
+    private void observeSupply(long now){
+        int total=0;
+        for(var stack:supply)total+=stack.getCount();
+        if(total>stockCount){
+            // Allow staggered hopper input, but keep a continuous feed moving.
+            if(stockCount==0 || now>settleLimit)settleLimit=now+80;
+            settleUntil=Math.min(settleLimit,now+10);
+        }
+        stockCount=total;
+    }
+    private void expireTransfers(ServerLevel world){
+        if(settings.transfers.isEmpty())return;
+        if(settings.transfers.entrySet().removeIf(entry->{
+            var recipe=FabricationRecipes.get(world,type(),entry.getKey());
+            return recipe==null || entry.getValue()<=0 || planSupply(new Job(recipe.id()),recipe.ingredients())==null;
+        }))setChanged();
+    }
+    boolean preferTransfer(ServerLevel world,String id,int batches){
+        var recipe=FabricationRecipes.get(world,type(),id);
+        if(recipe==null || batches<=0 || monitor.recipePaused(id) || orders.automaticRecipeBlocked(id)
+                || orders.needsStockForOrder(world,recipe))return false;
+        expireTransfers(world);
+        for(var other:settings.transfers.keySet())if(!other.equals(id) &&
+                FabricationRecipes.overlaps(recipe,FabricationRecipes.get(world,type(),other)))return false;
+        boolean existing=false;
+        for(var job:settings.jobs){
+            if(job==null || job.manualRow!=null)continue;
+            if(job.id.equals(id)){
+                if(!job.enabled || job.orderJob!=null || job.orderBuffer || job.batch>0 && job.produced>=job.batch)return false;
+                existing=true;
+            }
+        }
+        if(!existing && vacantLane()<0)return false;
+        // The dry run counts existing stock too, so repeat clicks must not add it twice.
+        settings.transfers.merge(id,batches,Math::max);
+        nextRouting=0;
+        return true;
+    }
+    private boolean yieldsStock(ServerLevel world,Job job,FabricationRecipes.Recipe recipe,int cpuRating){
+        if(job.orderJob!=null)return false;
+        if(orders.needsStockForOrder(world,recipe))return true;
+        if(job.automaticRecipe){
+            for(var locked:settings.jobs){
+                if(locked==null || locked==job || locked.orderJob!=null || locked.orderBuffer
+                        || locked.automaticRecipe || !locked.enabled
+                        || locked.batch>0 && locked.produced>=locked.batch || monitor.recipePaused(locked.id))continue;
+                var pinned=FabricationRecipes.get(world,type(),locked.id);
+                if(pinned!=null && pinned.minMips()<=cpuRating && FabricationRecipes.overlaps(recipe,pinned)
+                        && room(locked.output,pinned.result())>=pinned.count()
+                        && (locked.manualRow==null?planSupply(locked,pinned.ingredients())!=null
+                        :supply.stream().anyMatch(stock->pinnedInput(locked,pinned,stock)>=0)))return true;
+            }
+        }
+        if(settings.transfers.containsKey(recipe.id()))return false;
+        for(var id:settings.transfers.keySet()){
+            var wanted=FabricationRecipes.get(world,type(),id);
+            if(wanted!=null && wanted.minMips()<=cpuRating && FabricationRecipes.overlaps(recipe,wanted))return true;
+        }
+        if(job.orderJob!=null || !job.automaticRecipe || job.reuse || job.batch>0)return false;
+        for(var other:FabricationRecipes.extensions(world,recipe)){
+            if(other.minMips()>cpuRating || orders.automaticRecipeBlocked(other.id())
+                    || monitor.recipePaused(other.id()))continue;
+            if(world.getGameTime()<settleUntil)return true;
+            if(settings.jobs.stream().anyMatch(j->j!=null && j.manualRow==null && j.id.equals(other.id()) &&
+                    (!j.enabled || j.batch>0 && j.produced>=j.batch)))continue;
+            if(other.ingredients().stream().anyMatch(i->supply.stream().noneMatch(i::accepts)))continue;
+            if(planSupply(new Job(other.id()),other.ingredients())!=null)return true;
+        }
+        return false;
+    }
+    private void routeReagent(InjectorEntity injector){
+        for(int i=0;i<SUPPLY_SLOTS;i++){
+            var stock=supply.get(i);
+            if(stock.isEmpty() || !injector.inventory.canPlaceItem(0,stock))continue;
+            var current=injector.inventory.getItem(0);
+            int moved=Math.min(stock.getCount(),room(current,stock));
+            if(moved<=0)continue;
+            injector.inventory.setItem(0,stock.copyWithCount(current.getCount()+moved));
+            set(SUPPLY_BASE+i,stock.copyWithCount(stock.getCount()-moved));
+        }
+    }
+
+    private int pinnedInput(Job job,FabricationRecipes.Recipe recipe,ItemStack stock){
+        for(int role=0;role<slotsPerRow()-1;role++){
+            if(room(job.ingredient(role),stock)>0 && FabricationRecipes.manualMatch(recipe,job,role,stock)!=null)return role;
+        }
+        return -1;
+    }
+
+    private void feedLockedManualRows(ServerLevel world,int cpuRating){
+        for(int lane=0;lane<settings.jobs.size();lane++){
+            var job=settings.jobs.get(lane);
+            if(job==null || job.manualRow==null || job.directRemainder || job.automaticRecipe || !job.enabled
+                    || job.batch>0 && job.produced>=job.batch || monitor.recipePaused(job.id))continue;
+            var recipe=FabricationRecipes.get(world,type(),job.id);
+            if(recipe==null || recipe.minMips()>cpuRating || room(job.output,recipe.result())<recipe.count())continue;
+            for(int s=0;s<SUPPLY_SLOTS;s++){
+                var stock=supply.get(s);
+                if(stock.isEmpty() || orders.needsStockForOrder(world,stock)
+                        || recipe.ingredients().stream().noneMatch(input->input.accepts(stock)))continue;
+                int role=pinnedInput(job,recipe,stock);
+                if(role<0)continue;
+                var prior=job.ingredient(role);
+                int moved=Math.min(stock.getCount(),room(prior,stock));
+                job.ingredient(role,stock.copyWithCount(prior.getCount()+moved));
+                job.manualRevision=-1;
+                set(SUPPLY_BASE+s,stock.copyWithCount(stock.getCount()-moved));
+                setChanged();
+            }
+        }
+    }
+
+    void routeStock(ServerLevel world,int cpuRating){
         if(!kind.hasInputs())return;
         for(int i=0;i<settings.jobs.size();i++){
             var job=settings.jobs.get(i);
             if(job==null || !job.reuse || job.output.isEmpty() || !job.enabled)continue;
             int moved=intakeItems(job.output,job.output.getCount());
             if(moved>0)job.output.shrink(moved);
+        }
+        if(kind.fabrication()){
+            expireTransfers(world);
+            feedLockedManualRows(world,cpuRating);
         }
         boolean empty=supply.stream().allMatch(ItemStack::isEmpty);
         if(kind.fabrication() && empty && orders.held()){
@@ -630,36 +768,45 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         for(int i=0;i<settings.jobs.size();i++){
             var job=settings.jobs.get(i);
             if(job!=null && job.orderJob==null && job.automaticRecipe && job.enabled && (!job.reuse || job.orderBuffer) && !job.buffered() && job.progress==0
-                    && job.batch==0 && (empty || job.orderBuffer || !furnace && readySupply(world,job,null)==null
+                    && job.batch==0 && (empty || job.orderBuffer || !furnace && readySupply(world,job,null,cpuRating)==null
                     || furnace && supply.stream().noneMatch(stack->!stack.isEmpty() && prepareFurnace(world).match(world,job.selection(),stack)!=null))){
                 settings.jobs.set(i,null);
                 jobsChanged();
                 setChanged();
             }
         }
-        if(empty || !hasLane())return;
+        if(empty)return;
+        int vacant=vacantLane();
+        if(vacant<0)return;
         if(furnace){
-            for(var stack:supply)if(!stack.isEmpty() && hasLane())ensureSupplyRow(stack);
+            for(var stack:supply)if(!stack.isEmpty())ensureSupplyRow(stack);
             return;
         }
-        for(var recipe:FabricationRecipes.all(world).values()){
-            if(!recipe.machine().equals(type()) || orders.automaticRecipeBlocked(recipe.id()) || settings.jobs.stream().anyMatch(j->j!=null && j.id.equals(recipe.id())))continue;
+        var candidates=FabricationRecipes.automatic(world,type());
+        if(!settings.transfers.isEmpty()){
+            candidates=new ArrayList<>(candidates);
+            candidates.sort(Comparator.comparing(r->!settings.transfers.containsKey(r.id())));
+        }
+        for(var recipe:candidates){
+            if(recipe.minMips()>cpuRating || orders.automaticRecipeBlocked(recipe.id()) ||
+                    settings.jobs.stream().anyMatch(j->j!=null && (j.manualRow==null || !j.automaticRecipe) && j.id.equals(recipe.id())))continue;
             if(recipe.ingredients().stream().anyMatch(i->supply.stream().noneMatch(i::accepts)))continue;
             var candidate=new Job(recipe.id());
             candidate.automaticRecipe=true;
-            if(planSupply(candidate,recipe.ingredients())==null)continue;
+            if(planSupply(candidate,recipe.ingredients())==null || yieldsStock(world,candidate,recipe,cpuRating))continue;
             candidate.operator=ownerId();
-            int vacant=settings.jobs.indexOf(null);
             installLane(vacant,candidate);
             setChanged();
-            if(!hasLane())break;
+            vacant=vacantLane();
+            if(vacant<0)break;
         }
     }
     void ensureSupplyRow(ItemStack stack){
         if(!furnace)return;
-        var target=supplyTarget(stack);
+        int vacant=vacantLane();
+        if(vacant<0)return;
+        var target=intake(stack,false,vacant);
         if(target==null || at(target.slot())!=null)return;
-        if(!hasLane())return;
         var job=new Job(target.output());job.automaticRecipe=true;job.smeltingOutput=target.output();
         installLane(target.slot()/2,job);
     }
@@ -688,7 +835,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     }
     int exposedSlots(Face face){return openFace(face)?size()+(hasSupply()?SUPPLY_SLOTS:hasIntake(face)?1:0):0;}
 
-    FurnaceIntake intake(ItemStack stack,boolean automated){
+    FurnaceIntake intake(ItemStack stack,boolean automated,int vacant){
         if(!furnace || stack.isEmpty() || !(level instanceof ServerLevel world))return null;
         var index=prepareFurnace(world);
         var buffers=new ArrayList<FurnaceIntake.Buffer>();
@@ -697,14 +844,24 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             if(job!=null && job.primary==null)
                 buffers.add(new FurnaceIntake.Buffer(slot,job.selection(),room(job.input,stack),job.enabled));
         }
-        int vacant=settings.jobs.indexOf(null);
-        int vacantSlot=vacant>=0?vacant*2:settings.jobs.size()<256?size():-1;
+        int vacantSlot=vacant>=0?vacant*2:-1;
         String process=RecoveryRecipes.assembly(this,ownerId()).mode();
         return FurnaceIntake.choose(buffers,index.outputs().keySet(),out->acceptsRecipe(world,index,out,stack,process),
                 vacantSlot,stack.getMaxStackSize(),NetworkConfig.MACHINE_RECIPES.get(),automated);
     }
+    String unconfiguredFurnaceOutput(ServerLevel world,ItemStack stack,UUID actor){
+        var index=prepareFurnace(world);
+        var configured=new HashSet<String>();
+        for(var job:settings.jobs)if(job!=null && job.primary==null)configured.add(job.selection());
+        String process=RecoveryRecipes.assembly(this,ownerId()).mode();
+        for(String output:index.outputs().keySet()){
+            if(!configured.contains(output) && acceptsRecipe(world,index,output,stack,process)
+                    && !MaterialCatalogue.concealed(world,actor,output))return output;
+        }
+        return null;
+    }
     int legacyIntakeItems(ItemStack stack,int requested){
-        var target=intake(stack,false);
+        var target=intake(stack,false,vacantLane());
         if(target==null)return 0;
         int amount=target.accepted(Math.min(requested,stack.getCount()));
         if(amount<=0)return 0;
@@ -726,6 +883,11 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         if(kind.fabrication()){
             var job=at(slot);
             if(job==null || job.orderBuffer || !isInput(slot) || !(level instanceof ServerLevel world))return false;
+            if(job.manualRow!=null){
+                if(job.automaticRecipe && !job.directRemainder)return FabricationRecipes.acceptsIngredient(world,type(),stack);
+                var recipe=FabricationRecipes.get(world,type(),job.id);
+                return recipe!=null && FabricationRecipes.manualMatch(recipe,job,role(slot),stack)!=null;
+            }
             var recipe=FabricationRecipes.get(world,type(),job.id);
             return recipe!=null && role(slot)<recipe.ingredients().size() && recipe.ingredients().get(role(slot)).accepts(stack);
         }
@@ -753,8 +915,32 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         setChanged();
     }
     public boolean furnace(){return furnace;}
+    FabricationRecipes.ManualMatch manualMatch(ServerLevel world,Job job){
+        int revision=ManufacturingService.catalogueRevision();
+        if(job.manualRevision==revision)return job.manualMatch;
+        job.manualRevision=revision;
+        job.manualMatch=null;
+        if(!job.automaticRecipe || job.directRemainder){
+            var recipe=FabricationRecipes.get(world,type(),job.id);
+            job.manualMatch=recipe==null?null:FabricationRecipes.manualMatch(recipe,job,-1,ItemStack.EMPTY);
+        }else if(!job.input.isEmpty() || !job.second.isEmpty() || !job.third.isEmpty()){
+            UUID actor=job.operator==null?ownerId():job.operator;
+            for(var recipe:FabricationRecipes.automatic(world,type())){
+                var match=FabricationRecipes.manualMatch(recipe,job,-1,ItemStack.EMPTY);
+                if(match==null || !FabricationRecipes.visible(world,actor,recipe))continue;
+                if(job.manualMatch!=null){job.manualMatch=null;break;}
+                job.manualMatch=match;
+            }
+        }
+        return job.manualMatch;
+    }
+    FabricationRecipes.Recipe fabricationRecipe(ServerLevel world,Job job){
+        if(job.manualRow==null)return FabricationRecipes.get(world,type(),job.id);
+        var match=manualMatch(world,job);
+        return match==null?null:match.recipe();
+    }
     private FabricationRecipes.Recipe activeFabrication(ServerLevel world,Job job){
-        var recipe=FabricationRecipes.get(world,type(),job.id);
+        var recipe=fabricationRecipe(world,job);
         var fingerprint=recipe==null?null:recipe.fingerprint();
         job.throughputFor(fingerprint);
         if(!Objects.equals(fingerprint,job.activeRecipe)){
@@ -763,10 +949,11 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             job.lastWork=Long.MIN_VALUE;
             setChanged();
         }
-        if(recipe==null)job.status="Recipe unavailable";
+        if(recipe==null)job.status=job.manualRow!=null && job.automaticRecipe?"Missing input":"Recipe unavailable";
         return recipe;
     }
     private record SupplyBatch(ItemStack[] additions,int[][] take) {}
+    private static final SupplyBatch DIRECT_INPUTS=new SupplyBatch(new ItemStack[0],new int[0][]);
     private SupplyBatch planSupply(Job job,List<FabricationRecipes.Ingredient> ingredients){
         int[] available=supply.stream().mapToInt(ItemStack::getCount).toArray();
         int[] required=new int[ingredients.size()];
@@ -808,9 +995,12 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         return false;
     }
     private void allocateSupply(Job job,SupplyBatch batch){
+        if(job.orderJob==null && needsSupply(batch))
+            settings.transfers.computeIfPresent(job.id,(id,count)->count<=1?null:count-1);
         for(int i=0;i<batch.additions().length;i++){
             var extra=batch.additions()[i];if(extra.isEmpty())continue;
             job.ingredient(i,extra.copyWithCount(extra.getCount()+job.ingredient(i).getCount()));
+            if(kind.fabrication())stockCount=Math.max(0,stockCount-extra.getCount());
             for(int s=0;s<SUPPLY_SLOTS;s++)supply.get(s).shrink(batch.take()[i][s]);
         }
         setChanged();
@@ -818,7 +1008,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
     private static boolean needsSupply(SupplyBatch plan){
         return Arrays.stream(plan.additions()).anyMatch(s->!s.isEmpty());
     }
-    private boolean higherSupplyReady(ServerLevel world,Job current,RecoveryRecipes.Assembly assembly,CpuEntity cpu,int lanes){
+    private boolean higherSupplyReady(ServerLevel world,Job current,RecoveryRecipes.Assembly assembly,CpuEntity cpu,int cpuRating,int lanes){
         if(current.configuration().priority==2)return false;
         for(var job:settings.jobs){
             if(job==null || job==current)continue;
@@ -826,19 +1016,24 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             if(kind.fabrication() && !orders.permits(job,cpu) || !config.enabled || config.priority<=current.configuration().priority || settings.phase>=(1<<config.priority) ||
                     config.batch>0 && config.produced>=config.batch || monitor.recipePaused(config.selection()) || alreadyScheduled(config,lanes))continue;
             if(kind.fabrication()){
-                var recipe=FabricationRecipes.get(world,type(),job.id);
-                if(recipe==null || room(job.output,recipe.result())<recipe.count() || recipe.minMips()>0 &&
-                        (cpu==null || cpu.formation()==null || cpu.formation().processing()<recipe.minMips()))continue;
+                var recipe=fabricationRecipe(world,job);
+                if(recipe==null || room(job.output,recipe.result())<recipe.count() || recipe.minMips()>cpuRating)continue;
             }
-            var plan=readySupply(world,job,assembly);
+            var plan=readySupply(world,job,assembly,cpuRating);
             if(plan!=null && needsSupply(plan))return true;
         }
         return false;
     }
-    private SupplyBatch readySupply(ServerLevel world,Job job,RecoveryRecipes.Assembly assembly){
+    private SupplyBatch readySupply(ServerLevel world,Job job,RecoveryRecipes.Assembly assembly,int cpuRating){
         if(kind.fabrication()){
+            if(job.manualRow!=null){
+                var match=manualMatch(world,job);
+                return match!=null && match.complete(job)?DIRECT_INPUTS:null;
+            }
             var recipe=FabricationRecipes.get(world,type(),job.id);
-            return recipe==null?null:planSupply(job,recipe.ingredients());
+            if(recipe==null)return null;
+            var plan=planSupply(job,recipe.ingredients());
+            return plan!=null && needsSupply(plan) && yieldsStock(world,job,recipe,cpuRating)?null:plan;
         }
         var recipes=prepareFurnace(world);
         var choices=new ArrayList<ItemStack>();
@@ -896,11 +1091,18 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         }
         var recipes=furnace?prepareFurnace(w):null;
         var assembly=furnace?RecoveryRecipes.assembly(this,ownerId()):null;
-        if(now>=nextRouting){nextRouting=now+5;routeStock(w);}
+        // An existing lane can start between routing passes.
+        if(kind.fabrication())observeSupply(now);
+        int cpuRating=cpu==null || cpu.formation()==null?0:cpu.formation().processing();
+        if(now>=nextRouting){
+            nextRouting=now+5;
+            if(assembly!=null && assembly.injector()!=null)routeReagent(assembly.injector());
+            routeStock(w,cpuRating);
+        }
         exportIfDue(w,now);
         if(synthesiser!=null)return synthesiser.visit(w,AdvancedNetwork.forCpu(cpu),cpuAllowance(capacity,allowance),fund,admit);
         Set<Job> dedicated=Collections.newSetFromMap(new IdentityHashMap<>());
-        if(furnace)for(var buffer:settings.jobs)if(buffer!=null && !buffer.input.isEmpty() && readySupply(w,buffer,assembly)!=null)
+        if(furnace)for(var buffer:settings.jobs)if(buffer!=null && !buffer.input.isEmpty() && readySupply(w,buffer,assembly,cpuRating)!=null)
             dedicated.add(buffer.configuration());
         int n=settings.jobs.size(),paid=0,lanes=0;
         int max=cpuAllowance(capacity,allowance);
@@ -914,8 +1116,8 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             if(kind.fabrication() && !orders.permits(j,cpu) || !configuration.enabled || configuration.batch>0 && configuration.produced>=configuration.batch ||
                     monitor.recipePaused(configuration.selection()) || settings.phase>=(1<<configuration.priority) || alreadyScheduled(configuration,lanes))continue;
             if(furnace && j.input.isEmpty() && dedicated.contains(configuration))continue;
-            var batchPlan=readySupply(w,j,assembly);
-            if(batchPlan!=null && needsSupply(batchPlan) && higherSupplyReady(w,j,assembly,cpu,lanes))continue;
+            var batchPlan=readySupply(w,j,assembly,cpuRating);
+            if(batchPlan!=null && needsSupply(batchPlan) && higherSupplyReady(w,j,assembly,cpu,cpuRating,lanes))continue;
             ItemStack effective=j.input;
             if(batchPlan!=null && furnace && !batchPlan.additions()[0].isEmpty())
                 effective=batchPlan.additions()[0].copyWithCount(j.input.getCount()+batchPlan.additions()[0].getCount());
@@ -947,8 +1149,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             }else if(kind.fabrication()){
                 var recipe=activeFabrication(w,j);
                 if(recipe==null || !orders.matches(j,recipe))continue;
-                if(recipe.minMips()>0 && (cpu==null || cpu.formation()==null
-                        || cpu.formation().processing()<recipe.minMips())){
+                if(recipe.minMips()>cpuRating){
                     j.status="Requires "+recipe.minMips()+" MIPS";
                     continue;
                 }
@@ -969,7 +1170,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             Job j=active[lane];ItemStack output=results[lane];long goal=goals[lane];
             active[lane]=null;results[lane]=null;
             if(!admitted){j.status="Waiting for RAM";continue;}
-            var batchPlan=readySupply(w,j,assembly);
+            var batchPlan=readySupply(w,j,assembly,cpuRating);
             if(batchPlan==null){j.status="Missing input";continue;}
             long needed=Math.max(0,goal-j.progress);
             int want=ProductionWork.share(max-paid,lanes-lane,needed);
@@ -979,6 +1180,7 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             }
             if(work>0 || needed==0)allocateSupply(j,batchPlan);
             if(work>0){
+                j.displayedGoal=goal;
                 monitor.paid(now,work,0,true);
                 paid+=work;j.progress+=work;setChanged();lastProductive=now;j.lastWork=now;
                 if(j.throughput==null)j.throughput=new WorkThroughput();
@@ -990,12 +1192,16 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
             if(kind.fabrication()){
                 var recipe=activeFabrication(w,j);
                 if(recipe==null || j.progress<recipe.work() || !allowed(ownerId()))continue;
-                String waiting=fabricationWaiting(j,recipe);
+                var manual=j.manualRow==null?null:manualMatch(w,j);
+                String waiting=manual==null?fabricationWaiting(j,recipe):
+                        !manual.complete(j)?"Missing input":room(j.output,recipe.result())<recipe.count()?"Output full":null;
                 if(waiting!=null){j.waiting(waiting,recipe.result());continue;}
                 ItemStack sourcePickaxe=ItemStack.EMPTY;
                 if(recipe.output().equals("mainframe:precision_pickaxe"))
                     for(int i=0;i<recipe.ingredients().size();i++)
-                        if(recipe.ingredients().get(i).items().contains("minecraft:diamond_pickaxe")){sourcePickaxe=j.ingredient(i).copy();break;}
+                        if(recipe.ingredients().get(i).items().contains("minecraft:diamond_pickaxe")){
+                            sourcePickaxe=j.ingredient(manual==null?i:manual.slots()[i]).copy();break;
+                        }
                 output=recipe.result();
                 if(!sourcePickaxe.isEmpty()){
                     output.setDamageValue(sourcePickaxe.getDamageValue());
@@ -1005,7 +1211,9 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
                 }
                 // Check the actual result, including any inherited tool components, before spending inputs.
                 if(room(j.output,output)<output.getCount()){j.waiting("Output full",output);continue;}
-                for(int i=0;i<recipe.ingredients().size();i++)j.ingredient(i).shrink(recipe.ingredients().get(i).count());
+                for(int i=0;i<recipe.ingredients().size();i++)
+                    j.ingredient(manual==null?i:manual.slots()[i]).shrink(recipe.ingredients().get(i).count());
+                j.manualRevision=-1;
             }
             String processedItem=null;
             int processedCount=0;

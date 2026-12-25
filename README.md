@@ -1,24 +1,24 @@
 ![MainFrame Banner](https://media.forgecdn.net/attachments/2347/391/mainframe-curseforge-banner-png.png)
 
-**A different approach to automation, resource generation and industrial progression.**
+Connect a Basic Computer to an Induction Furnace to smelt your first batch of iron, then put the computer in charge of the rest of your workshop. You can use it to press components, keep a chest stocked or switch a pump off when a tank fills up.
 
-MainFrame introduces a world where computing power is a resource in its own right. Build computer systems, develop your technological infrastructure and harness processing power to automate, monitor and operate your base.
-
-Start with a simple computer and progress towards sophisticated modular computing systems, interconnected networks and fully interactive control rooms. Manage processing capacity, memory, power consumption and cooling as your infrastructure grows.
+As your machines compete for processing time, you can give them separate computers or build a modular system. Fit graphics cards to mine material signatures and use a Material Synthesiser to turn them into blocks.
 
 ![Industrial Computing Infrastructure](https://media.forgecdn.net/attachments/2408/116/2026-12-15_15-25-41-png.png)
 
 ## Using a computer in your workshop
 
-Once your Basic Computer can run an Industrial Press and a Laser Fabricator, you can use the parts they make to build an Advanced Computer or go straight to a modular system. The Advanced Computer fits into one block and opens MainFrame OS on its own display. Choose **Hardware** under **System** to fit or remove components, or sneak and right-click the Advanced Computer with an empty hand. On a modular computer, change the parts at each assembly. Both computers show live readings under **System → Performance**.
+Before you visit the Nether, connect a Software Expansion Bay and a Device Dock to a powered Basic Computer. Supply power to the dock to charge an Optical Visor. Craft Navigation and make 3D Cartography in an Industrial Press.
 
-Connect a Software Expansion Bay and a Device Dock to the same computer network. Right-click the dock with your Optical Visor, then open the bay and insert a cartridge. Each bay holds nine cartridges. You can install applications only from cartridges in the bay you have open.
+Right-click the dock with your visor, then put both cartridges in the same bay. Select each application and choose **Install**. A green tick marks installed applications. If several visors are docked, choose the dock by name or hover over its name to check the coordinates. You can use the cartridges again on another visor.
 
-Select an application and choose **Install**. A green tick marks applications on the selected visor. If several visors are docked, choose a dock by name in the dropdown. Hover over the dock name to see its coordinates. The computer remembers your choice. You can reuse a cartridge on other visors and keep using installed applications away from the network. If you use several visors, put one on, press **V** and use the pencil beside Help to give it a name. You’ll see that name beside the battery when you dock it again.
+Right-click the dock with an empty hand to collect your visor, then equip it and use **Open visor**. Tick **Enabled** beside Navigation and 3D Cartography. Use **Open 3D Cartography** to see the full map as you explore.
 
-Right-click the dock with an empty hand to retrieve your visor. Power the dock to charge the visor, even when the dock has no network connection.
+Once you can make components in a Laser Fabricator, you can build an Advanced Computer or go straight to a modular system. The Advanced Computer fits into one block and opens MainFrame OS on its own display. Choose **Hardware** under **System** to fit or remove components, or sneak and right-click the computer with an empty hand. On a modular computer, change the parts at each assembly. Both show live readings under **System > Performance**.
 
-To use Biological Analysis, put on the visor and start the application before harvesting a crop or observing a creature. You’ll be able to use those profiles in Bio-Simulation (Coming Soon). To map a cave, run 3D Cartography as you explore and choose Backup when you dock the visor. Open Cartography on the computer to look back through the tunnels you’ve visited.
+When you have a Disk Platter Bank, dock your visor and choose **Backup** in the bay to view your maps in Cartography on the computer. To collect biological profiles, enable Biological Analysis before harvesting a mature crop or milking a cow. To check a creature's abilities before a fight, use Threat Analysis.
+
+To use [FrameBit](SOFTWARE.md#framebit) away from home, pair it at your modular computer's Communications Array and fit up to three augments. You can check whether the computer has enough power and free CPU time for an ability without returning to your base.
 
 When you build a modular computer, move your Disk Platter Bank into a hard drive and connect a Device Dock to the network. Connect your Software Expansion Bay to the new network and use the platter to access your visor backups.
 

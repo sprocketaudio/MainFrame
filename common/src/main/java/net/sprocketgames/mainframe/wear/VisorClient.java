@@ -90,6 +90,20 @@ public final class VisorClient {
         dimension=StationPlatform.clientDimension(Minecraft.getInstance().level);
     }
     public static boolean running(String id){return device!=null && device.running().contains(id);}
+    public static boolean chargedVisor(){return device!=null && device.battery()>0;}
+    public record OrderTarget(BlockPos pos,boolean located){}
+    public static List<OrderTarget> orderTargets(){
+        var mc=Minecraft.getInstance();
+        if(order==null || !chargedVisor() || mc.player==null || mc.level==null || mc.player.tickCount>=orderUntil
+                || !StationPlatform.clientDimension(mc.level).equals(order.dimension()))return List.of();
+        var targets=new ArrayList<OrderTarget>();
+        var located=enabled("pinned_order")?order.located():null;
+        if(enabled("order_machines"))for(long packed:order.required()){
+            if(located==null || packed!=located.pos())targets.add(new OrderTarget(BlockPos.of(packed),false));
+        }
+        if(located!=null)targets.add(new OrderTarget(BlockPos.of(located.pos()),true));
+        return targets;
+    }
     public static boolean hud(String id){return running(id) && !device.hidden().contains(id);}
     static void receive(WearPacket packet){
         switch(packet.op()){
@@ -99,6 +113,10 @@ public final class VisorClient {
                 if(tier==0)tiers.remove(id);else tiers.put(id,tier);
             }
             case "#structure"->Overlay.receive(FieldNotes.JSON.fromJson(packet.value(),StructuralScan.Snapshot.class));
+            case "#held_order"->{
+                if(Minecraft.getInstance().screen instanceof Panel panel && panel.quickHand!=null)
+                    panel.heldOrders=List.of(FieldNotes.JSON.fromJson(packet.value(),OrderPins.Summary[].class));
+            }
             case "#view"->{
                 var before=device;
                 device=FieldNotes.JSON.fromJson(packet.value(),FieldNotes.View.class);
@@ -202,6 +220,15 @@ public final class VisorClient {
         private int settingHeight(){return Math.clamp((height-8-SETTINGS_SPACE)/settingRows(),pinned()?15:14,17);}
 
         EditBox search,rename;
+        net.minecraft.world.InteractionHand quickHand;
+        private List<OrderPins.Summary> heldOrders=List.of();
+        private boolean orderDropdown;
+        private int menuTicks;
+        @Override public void tick(){
+            super.tick();
+            if(quickHand!=null && ++menuTicks%20==0)NativeDisplay.request("held_order_pref",heldHand()+":status");
+        }
+        private String heldHand(){return quickHand==net.minecraft.world.InteractionHand.MAIN_HAND?"main":"off";}
         private String editing;
         String page="apps",preferences;
         EditBox waypointName;
@@ -227,6 +254,7 @@ public final class VisorClient {
         }
         int top(){return (height-panelHeight())/2;}
         @Override protected void init(){
+            if(quickHand!=null)NativeDisplay.request("held_order_pref",heldHand()+":status");
             String draft=editing==null?"":rename.getValue();
             rename=addRenderableWidget(new EditBox(font,left()+22,top()+2,212,16,Component.translatable("mainframe.station.rename")));
             rename.setMaxLength(Visors.NAME_LIMIT);
@@ -293,6 +321,7 @@ public final class VisorClient {
             DesktopChrome.surface(g,"raised",right-6,top,6,thumb,dragging || track.contains(mx,my)?MINT:0xff648783);
         }
         @Override public boolean mouseScrolled(double x,double y,double sx,double sy){
+            if(quickHand!=null && !orderDropdown)return true;
             if(!page.equals("editor"))offset=Math.clamp(offset-(int)Math.signum(sy),0,limit);
             return true;
         }
@@ -320,6 +349,10 @@ public final class VisorClient {
             for(var button:buttons)if(button.contains(x,y)){
                 button.action.run();return true;
             }
+            if(orderDropdown){
+                closeOrderDropdown();
+                return true;
+            }
             return false;
         }
         private void titleControl(Paint g,int x,int y,String icon,int mx,int my,Runnable action){
@@ -338,6 +371,10 @@ public final class VisorClient {
             rename.setHighlightPos(0);
         }
         boolean renameKey(int key){
+            if(key==256 && orderDropdown){
+                closeOrderDropdown();
+                return true;
+            }
             if(key!=256 && key!=257 && key!=335)return false;
             if(editing==null && page.equals("editor")){
                 if(key==256)leaveEditor();
@@ -614,7 +651,12 @@ public final class VisorClient {
         }
         void draw(Paint g,int mx,int my){
             hoverTip=null;
-            buttons.clear();track=null;if(device==null)return;
+            buttons.clear();track=null;
+            if(quickHand!=null){
+                drawQuickMenu(g,mx,my);
+                return;
+            }
+            if(device==null)return;
             int x=left(),y=top(),bottom=y+panelHeight()-6;
             DesktopChrome.window(g,x,y,WIDTH,panelHeight(),ScreenFrame.PANEL,ScreenFrame.TITLE,ScreenFrame.ACCENT);
             g.visor(x+4,y+2);
@@ -698,6 +740,93 @@ public final class VisorClient {
                 g.box(x+306,y+65+(track-thumb)*offset/limit,2,thumb,MINT);
             }
             if(hoverTip!=null)g.tip(hoverTip,mx,my);
+        }
+        private void drawQuickMenu(Paint g,int mx,int my){
+            if(minecraft.player==null)return;
+            var visor=minecraft.player.getItemInHand(quickHand);
+            if(!Visors.isVisor(visor))return;
+            String label=tr("show_pinned_order");
+            String unpin=tr("unpin");
+            String machines=tr("order_machines");
+            String title=Component.translatable("mainframe.station.orders").getString();
+            int labelWidth=Math.max(font.width(title)+8,Math.max(font.width(label),font.width(machines)));
+            int menuWidth=Math.min(width-8,Math.max(264,labelWidth+40));
+            int menuHeight=94;
+            int x=(width-menuWidth)/2,y=(height-menuHeight)/2;
+            DesktopChrome.window(g,x,y,menuWidth,menuHeight,ScreenFrame.PANEL,ScreenFrame.TITLE,ScreenFrame.ACCENT);
+            g.visor(x+4,y+2);
+            g.label(x+24,y+6,font.plainSubstrByWidth(title,menuWidth-48),ScreenFrame.TEXT);
+            if(!orderDropdown && mx>=x && mx<x+menuWidth-DesktopChrome.CLOSE_FROM_RIGHT && my>=y && my<y+19)
+                g.tip(tr("tip.production_orders"),mx,my);
+            titleControl(g,x+menuWidth-DesktopChrome.CLOSE_FROM_RIGHT,y+4,"close",mx,my,this::onClose);
+            boolean visible=!Visors.list(visor,"off").contains("pinned_order");
+            checkbox(g,x+9,y+25,menuWidth-18,visible,()->NativeDisplay.request("held_order_pref",heldHand()+":pinned_order"),mx,my);
+            g.label(x+28,y+29,font.plainSubstrByWidth(label,menuWidth-37),WHITE);
+            checkbox(g,x+9,y+43,menuWidth-18,!Visors.list(visor,"off").contains("order_machines"),
+                    ()->NativeDisplay.request("held_order_pref",heldHand()+":order_machines"),mx,my);
+            g.label(x+28,y+47,font.plainSubstrByWidth(machines,menuWidth-37),WHITE);
+            g.box(x+8,y+60,menuWidth-16,1,ScreenFrame.LINE);
+            if(heldOrders.isEmpty()){
+                closeOrderDropdown();
+                g.label(x+12,y+73,tr("no_pinned_order"),MUTED);
+                return;
+            }
+            int selected=0;
+            for(int i=0;i<heldOrders.size();i++)if(heldOrders.get(i).selected()){selected=i;break;}
+            var pin=heldOrders.get(selected);
+            int rowX=x+8,rowY=y+64,buttonWidth=Math.max(48,font.width(unpin)+12);
+            int rowWidth=menuWidth-20-buttonWidth;
+            int selectedIndex=selected;
+            var toggle=new Button(rowX,rowY,rowWidth,24,()->{offset=selectedIndex;orderDropdown=true;});
+            buttons.add(toggle);
+            boolean hot=!orderDropdown && toggle.contains(mx,my);
+            DesktopChrome.surface(g,orderDropdown?"inset":"raised",rowX,rowY,rowWidth,24,hot?ScreenFrame.TITLE:0xff34474a);
+            pinLabel(g,pin,selected,rowX,rowY,rowWidth-13,true,hot,mx,my);
+            g.box(rowX+rowWidth-12,rowY+10,7,1,MINT);
+            g.box(rowX+rowWidth-11,rowY+11,5,1,MINT);
+            g.box(rowX+rowWidth-10,rowY+12,3,1,MINT);
+            g.box(rowX+rowWidth-9,rowY+13,1,1,MINT);
+            button(g,rowX+rowWidth+4,rowY+4,buttonWidth,unpin,false,
+                    ()->NativeDisplay.request("held_order_pref",heldHand()+":unpin:"+pin.id()),mx,my,true);
+            if(orderDropdown)drawOrderDropdown(g,rowX,rowY,rowWidth,selected,mx,my);
+        }
+        private void closeOrderDropdown(){
+            orderDropdown=false;
+            dragging=false;
+            track=null;
+        }
+        private void drawOrderDropdown(Paint g,int x,int anchor,int width,int selected,int mx,int my){
+            int pitch=24;
+            int below=height-anchor-30,above=anchor-6;
+            boolean down=below>=heldOrders.size()*pitch+4 || below>=above;
+            int rows=Math.min(heldOrders.size(),Math.max(1,((down?below:above)-4)/pitch));
+            int h=rows*pitch+4,y=down?anchor+26:anchor-h-2;
+            buttons.clear();
+            g.box(x,y,width,h,ScreenFrame.ACCENT);
+            g.box(x+1,y+1,width-2,h-2,ScreenFrame.FIELD);
+            scrollbar(g,x+width-1,y+2,rows*pitch,rows,heldOrders.size(),mx,my);
+            int rowWidth=width-(limit>0?10:4);
+            for(int i=offset;i<offset+rows;i++){
+                var pin=heldOrders.get(i);
+                int yy=y+2+(i-offset)*pitch;
+                var hit=new Button(x+2,yy,rowWidth,pitch,()->{
+                    closeOrderDropdown();
+                    NativeDisplay.request("held_order_pref",heldHand()+":select:"+pin.id());
+                });
+                buttons.add(hit);
+                boolean hot=hit.contains(mx,my);
+                if(i==selected || hot)g.box(x+2,yy,rowWidth,pitch,ScreenFrame.TITLE);
+                pinLabel(g,pin,i,x+2,yy,rowWidth,i==selected,hot,mx,my);
+            }
+        }
+        private void pinLabel(Paint g,OrderPins.Summary pin,int index,int x,int y,int width,boolean selected,boolean hot,int mx,int my){
+            String product=pin.output().isEmpty()?tr("order_offline"):
+                    pin.quantity()+" × "+net.sprocketgames.mainframe.manufacturing.MaterialRouteText.item(pin.output()).getString();
+            String name=(index+1)+" · "+product;
+            String state=Component.translatable("mainframe.station.orders.status."+pin.status()).getString();
+            g.label(x+4,y+3,font.plainSubstrByWidth(name,width-8),selected?MINT:WHITE);
+            g.label(x+4,y+13,font.plainSubstrByWidth(state,width-8),MUTED);
+            if(hot && Math.max(font.width(name),font.width(state))>width-8)g.tip(name+" - "+state,mx,my);
         }
     }
 }

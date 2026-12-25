@@ -22,6 +22,7 @@ final class OrderFactory implements OrderPlan.Factory {
         final List<Row> source;
         final Map<String,Recipe> byKey=new HashMap<>();
         final Map<String,List<Recipe>> products=new HashMap<>();
+        final Map<String,ProductFilter> categories=new HashMap<>();
         final List<String> catalogueOrder;
         final Map<String,String> names=new HashMap<>();
         final OrderRoutes rules;
@@ -37,11 +38,11 @@ final class OrderFactory implements OrderPlan.Factory {
                 var recipe=new Recipe(key,id,row,UUID.nameUUIDFromBytes(row.toString().getBytes(StandardCharsets.UTF_8)));
                 byKey.put(key,recipe);
                 products.computeIfAbsent(row.output(),ignored->new ArrayList<>()).add(recipe);
+                categories.computeIfAbsent(row.output(),ProductFilter::category);
                 names.computeIfAbsent(row.output(),item->NativeMachine.itemStack(item).getHoverName().getString().toLowerCase(Locale.ROOT));
             }
             catalogueOrder=products.keySet().stream()
-                    .sorted(Comparator.comparing((String item)->!item.startsWith("mainframe:"))
-                            .thenComparing(item->names.get(item)).thenComparing(Comparator.naturalOrder()))
+                    .sorted(net.sprocketgames.mainframe.MainframeItems.catalogueOrder())
                     .toList();
         }
     }
@@ -169,11 +170,21 @@ final class OrderFactory implements OrderPlan.Factory {
             });
         }
     }
+    int categories(String filter){
+        int mask=ProductFilter.ALL.bit()|ProductFilter.CRAFTABLE.bit();
+        for(var recipe:recipes.byKey.values()){
+            String machine=recipe.row.machine();
+            if(connectedTypes.contains(machine) && (filter.isEmpty() || machine.equals(filter)) && visible(recipe))
+                mask|=recipes.categories.get(recipe.item()).bit();
+        }
+        return mask;
+    }
     List<Orders.Entry> catalogue(String query,String filter){
-        var capability=session.craftableOnly?new Capability():null;
+        var capability=session.products==ProductFilter.CRAFTABLE?new Capability():null;
         String search=query.strip().toLowerCase(Locale.ROOT);
         List<Orders.Entry> result=new ArrayList<>();
         for(String item:recipes.catalogueOrder){
+            if(capability==null && session.products!=ProductFilter.ALL && recipes.categories.get(item)!=session.products)continue;
             if(!item.contains(search) && !recipes.names.get(item).contains(search))continue;
             var choice=choose(item,filter,false,true);
             if(choice==null)continue;

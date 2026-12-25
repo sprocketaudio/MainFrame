@@ -9,11 +9,11 @@ import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue.Row;
 /** A dry run owns all its stacks. Commit only after a fresh server-side plan succeeds. */
 public final class SupplyTransfer {
     public record Request(String machine,String stage,String output,String recipe,List<String> inputs,boolean maximum) {}
-    public record Result(String error,List<Integer> missing,List<ItemStack> supply,ItemStack reagent,List<ItemStack> inventory) {
+    public record Result(String error,List<Integer> missing,List<ItemStack> supply,ItemStack reagent,List<ItemStack> inventory,int batches) {
         public boolean ok(){return error.isEmpty();}
     }
     private static Result fail(String error,List<Integer> missing){
-        return new Result(error,missing,List.of(),ItemStack.EMPTY,List.of());
+        return new Result(error,missing,List.of(),ItemStack.EMPTY,List.of(),0);
     }
     public static Result plan(Row row,List<String> variants,String mode,List<ItemStack> supply,ItemStack reagent,
                               Player player,boolean maximum){
@@ -61,7 +61,7 @@ public final class SupplyTransfer {
             batches++;
         }while(maximum);
         return new Result("",List.of(),bins.subList(0,MachineEntity.SUPPLY_SLOTS),
-                row.reagents()>0?bins.getLast():ItemStack.EMPTY,bag);
+                row.reagents()>0?bins.getLast():ItemStack.EMPTY,bag,batches);
     }
 
     private static final class Group {

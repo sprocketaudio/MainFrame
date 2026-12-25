@@ -10,17 +10,30 @@ import net.sprocketgames.mainframe.core.OrderPlan;
 import net.sprocketgames.mainframe.hardware.CpuEntity;
 import net.sprocketgames.mainframe.runtime.AdvancedNetwork;
 import net.sprocketgames.mainframe.terminal.StationPlatform;
+import net.sprocketgames.mainframe.terminal.StationRoom;
 import net.sprocketgames.mainframe.wear.OrderPins;
 
 /** Computer-owned instructions. Physical machines own inventory, paid work and completion receipts. */
 public final class Orders {
     public static final String DEFAULT_PAGE="new";
     public record Command(String action,String id,String value,int number){}
-    public record Frame(List<Entry> entries,int total,int offset,Detail detail){}
+    public record Frame(List<Entry> entries,int total,int offset,Detail detail,int categories,int activeCount,int catalogueFingerprint){
+        public Frame(List<Entry> entries,int total,int offset,Detail detail,int categories,int activeCount){
+            this(entries,total,offset,detail,categories,activeCount,0);
+        }
+    }
     public record CpuRequirement(String item,int required,int installed){}
-    public record Entry(String id,String item,String machine,int quantity,int percent,String status,CpuRequirement cpu){}
+    public record Entry(String id,String item,String machine,int quantity,int percent,String status,CpuRequirement cpu,long number){
+        Entry(String id,String item,String machine,int quantity,int percent,String status,CpuRequirement cpu){
+            this(id,item,machine,quantity,percent,status,cpu,0);
+        }
+    }
     public record Detail(String id,String item,int quantity,int completed,int percent,String status,int seconds,
-                         List<Job> jobs,boolean paused,boolean pinned){
+                         List<Job> jobs,boolean paused,boolean pinned,long number){
+        public Detail(String id,String item,int quantity,int completed,int percent,String status,int seconds,
+                      List<Job> jobs,boolean paused,boolean pinned){
+            this(id,item,quantity,completed,percent,status,seconds,jobs,paused,pinned,0);
+        }
         public CpuRequirement cpu(){
             return jobs.stream().map(Job::cpu).filter(Objects::nonNull)
                     .max(Comparator.comparingInt(CpuRequirement::required)).orElse(null);
@@ -36,7 +49,7 @@ public final class Orders {
 
     public static final class Session {
         String page=DEFAULT_PAGE,id="",filter="",search="";
-        boolean craftableOnly;
+        ProductFilter products=ProductFilter.ALL;
         int quantity=1,offset;
         final Map<String,String> machines=new HashMap<>(),routes=new HashMap<>();
         private List<ProductionCatalogue.Row> last;
@@ -65,6 +78,19 @@ public final class Orders {
         int required,total,done;
         boolean issued;
         transient String status;
+        transient List<MachineOrders.Need> supplies;
+        List<MachineOrders.Need> supplies(OrderFactory.Recipe recipe){
+            // Only called after signature validation. Quantities never depend on live stock.
+            if(supplies==null){
+                var row=recipe.row();
+                int batches=total/row.outputs();
+                var needs=new ArrayList<MachineOrders.Need>(inputs.size());
+                for(int i=0;i<inputs.size();i++)needs.add(new MachineOrders.Need(inputs.get(i),
+                        Math.multiplyExact(row.ingredients().get(i).count(),batches)));
+                supplies=List.copyOf(needs);
+            }
+            return supplies;
+        }
         Part(OrderPlan.Step step,OrderFactory.Recipe recipe){
             item=step.item;key=recipe.key();signature=recipe.signature();
             inputs=step.route.inputs().stream().map(OrderPlan.Input::item).toList();
@@ -74,6 +100,7 @@ public final class Orders {
         boolean complete(){return done>=total;}
     }
     private static final class Ticket {
+        long number;
         UUID id=UUID.randomUUID(),creator;
         String item;
         int quantity;
@@ -84,9 +111,13 @@ public final class Orders {
             return null;
         }
         int percent(){
-            long total=0,done=0;
-            for(var part:parts){total+=part.total;done+=part.done;}
-            return total==0?0:(int)(100L*done/total);
+            if(parts.isEmpty())return 0;
+            double steps=0;
+            for(var part:parts){
+                if(part.complete())steps++;
+                else if(part.total>0)steps+=(double)part.done/part.total;
+            }
+            return (int)Math.floor(100*steps/parts.size());
         }
         boolean same(Ticket other){
             if(other==null || !item.equals(other.item) || quantity!=other.quantity || parts.size()!=other.parts.size())return false;
@@ -108,8 +139,8 @@ public final class Orders {
             return result;
         }
     }
-    private record State(List<Ticket> pending,List<Ticket> history,Map<String,String> preferences){
-        State(List<Ticket> pending,List<Ticket> history){this(pending,history,new HashMap<>());}
+    private record State(List<Ticket> pending,List<Ticket> history,Map<String,String> preferences,long lastNumber){
+        State(List<Ticket> pending,List<Ticket> history){this(pending,history,new HashMap<>(),0);}
         State{if(preferences==null)preferences=new HashMap<>();}
     }
     String preference(String item){return state.preferences.get(item);}
@@ -140,7 +171,12 @@ public final class Orders {
             // a different recipe, and leave unrelated tickets and paid work intact.
             loaded.pending.removeIf(Orders::retireProcessing);
             loaded.preferences.values().removeIf(Orders::processingRoute);
-            state=loaded;
+            long last=loaded.lastNumber;
+            var tickets=new ArrayList<>(loaded.history.reversed());
+            tickets.addAll(loaded.pending);
+            for(var ticket:tickets)last=Math.max(last,ticket.number);
+            for(var ticket:tickets)if(ticket.number<=0)ticket.number=++last;
+            state=new State(loaded.pending,loaded.history,loaded.preferences,last);
             index();
         }catch(RuntimeException invalid){
             unreadable=bytes;
@@ -182,16 +218,19 @@ public final class Orders {
         boolean dirty=false;
         for(var iterator=state.pending.iterator();iterator.hasNext();){
             var ticket=iterator.next();
+            boolean complete=true;
             for(var part:ticket.parts){
+                if(part.complete())continue;
                 var machine=factory.machines.get(part.machine);
-                if(machine==null || part.complete())continue;
+                if(machine==null){complete=false;continue;}
                 long receipt=machine.orders.produced(part.job);
                 if(receipt>part.done && receipt<=part.total){
                     part.done=(int)receipt;
                     dirty=true;
                 }
+                if(!part.complete())complete=false;
             }
-            if(ticket.parts.stream().allMatch(Part::complete)){
+            if(complete){
                 iterator.remove();
                 state.history.add(0,ticket);
                 if(state.history.size()>10)state.history.remove(10);
@@ -206,7 +245,7 @@ public final class Orders {
                 part.status=status(factory,ticket,part,recipe);
                 if(!factory.visible(recipe) || !recipe.signature().equals(part.signature) || !factory.machines.containsKey(part.machine))continue;
                 var row=recipe.row();
-                var needs=inputs(factory,ticket,part,recipe).stream().map(n->new MachineOrders.Need(n.item,n.required)).toList();
+                var needs=part.supplies(recipe);
                 boolean run=switch(part.status){
                     case "queued","awaiting_materials","output_full","processing" -> true;
                     default -> false;
@@ -214,7 +253,7 @@ public final class Orders {
                 if(run && !part.issued){part.issued=true;dirty=true;}
                 requests.computeIfAbsent(part.machine,k->new ArrayList<>()).add(new MachineOrders.Request(
                         part.job,ticket.id,recipe.nativeId(),part.item,row.outputs(),part.total,run,
-                        part.status,needs,ticket.item));
+                        part.status,needs,ticket.item,ticket.number));
             }
         }
         factory.machines.forEach((id,m)->m.orders.sync(cpu.computerId(),requests.getOrDefault(id,List.of())));
@@ -241,10 +280,9 @@ public final class Orders {
         };
     }
 
-    // Full batch requirements stay constant as the player moves items and the machines work.
     private static List<Need> inputs(OrderFactory f,Ticket ticket,Part part,OrderFactory.Recipe recipe){
         var row=recipe.row();
-        int batches=part.total/row.outputs();
+        int batches=Math.ceilDiv(part.complete()?part.total:part.total-part.done,row.outputs());
         List<Need> inputs=new ArrayList<>();
         for(int i=0;i<part.inputs.size();i++){
             String item=part.inputs.get(i);
@@ -324,7 +362,7 @@ public final class Orders {
                         || machine==null || machine.productionPaused() || !machine.orders.running(part.job)
                         && !machine.orders.available(recipe.nativeId()))timed=false;
                 if(row!=null){
-                    long cost=(long)row.work()*((part.total-part.done)/row.outputs());
+                    long cost=(long)row.work()*Math.ceilDiv(part.total-part.done,row.outputs());
                     if(machine!=null && machine.settings.cpuLimited)cost=Math.ceilDiv(cost*100,Math.max(1,machine.settings.cpuPercent));
                     work+=cost;
                 }
@@ -340,7 +378,7 @@ public final class Orders {
         int seconds=timed?(int)Math.min(Integer.MAX_VALUE,Math.ceilDiv(work,20L*capacity)):-1;
         String id=preview?order.item:order.id.toString();
         return new Detail(id,order.item,order.quantity,target==null?0:target.done,order.percent(),status,seconds,jobs,order.paused,
-                !preview && !history && !compact && OrderPins.pinned(player,f.cpu,id));
+                !preview && !history && !compact && OrderPins.pinned(player,f.cpu,id),order.number);
     }
     private static boolean inspectable(Ticket order,OrderFactory f){
         for(var part:order.parts){
@@ -361,36 +399,103 @@ public final class Orders {
         var ticket=cpu.orders.find(order,false);
         if(ticket==null)return null;
         var devices=new LinkedHashSet<>(cpu.orders.assigned);
-        for(var part:ticket.parts)devices.add(UUID.fromString(part.machine));
+        addTicketMachines(devices,ticket);
         var f=new OrderFactory(network,player.getUUID(),session,devices);
         if(!inspectable(ticket,f))return null;
         return details(f,player,ticket,false,false,true);
     }
+    public record Tracking(Detail pinned,Detail displayed,String machine,boolean restricted){}
+
+    private static void addTicketMachines(Set<UUID> devices,Ticket ticket){
+        for(var part:ticket.parts)devices.add(UUID.fromString(part.machine));
+    }
+
+    /** Resolve the earliest earlier reservation at each hop. Only expose inspected tickets. */
+    public static Tracking tracking(CpuEntity cpu,ServerPlayer player,String order,Session session){
+        var network=AdvancedNetwork.forViewer(cpu,player.getUUID());
+        if(network==null || !network.orderAccess(player.getUUID()))return null;
+        var book=cpu.orders;
+        var ticket=book.find(order,false);
+        if(ticket==null)return null;
+        // Active assignments omit completed rows. Inspection still checks those
+        // machines, both for the selected ticket and for any earlier blocker.
+        var devices=new LinkedHashSet<>(book.assigned);
+        for(var candidate:book.state.pending){
+            addTicketMachines(devices,candidate);
+            if(candidate==ticket)break;
+        }
+        var factory=new OrderFactory(network,player.getUUID(),session,devices);
+        if(!inspectable(ticket,factory))return null;
+        var pinned=details(factory,player,ticket,false,false,true);
+        var pending=book.state.pending;
+        var queue=pending.stream().map(t->t.id).toList();
+        var result=followReservations(queue,ticket.id,id->{
+            var next=book.find(id.toString(),false);
+            if(next.paused)return List.of();
+            var reservations=new ArrayList<Reservation>();
+            for(var part:next.parts){
+                if(part.complete())continue;
+                var machine=factory.machines.get(part.machine);
+                if(machine==null)continue;
+                for(var owner:machine.orders.blockers(cpu.computerId(),part.job))
+                    reservations.add(new Reservation(owner,machine.displayName(cpu)));
+            }
+            return reservations;
+        },id->inspectable(book.find(id.toString(),false),factory));
+        if(result==null)return new Tracking(pinned,null,"",true);
+        var displayed=result.owner().equals(ticket.id)?pinned:
+                details(factory,player,book.find(result.owner().toString(),false),false,false,true);
+        return new Tracking(pinned,displayed,result.machine(),false);
+    }
+
+    record Reservation(UUID owner,String machine){}
+
+    static Reservation followReservations(List<UUID> queue,UUID start,
+            java.util.function.Function<UUID,List<Reservation>> blockers,java.util.function.Predicate<UUID> visible){
+        var priority=new HashMap<UUID,Integer>();
+        for(int i=0;i<queue.size();i++)priority.put(queue.get(i),i);
+        var current=new Reservation(start,"");
+        while(true){
+            var earliest=current;
+            for(var candidate:blockers.apply(current.owner())){
+                if(priority.getOrDefault(candidate.owner(),Integer.MAX_VALUE)<priority.get(earliest.owner()))
+                    earliest=candidate;
+            }
+            if(earliest==current)return current;
+            if(!visible.test(earliest.owner()))return null;
+            current=earliest;
+        }
+    }
     public static Frame view(CpuEntity cpu,ServerPlayer player,Session s){
         var network=AdvancedNetwork.forViewer(cpu,player.getUUID());
         if(network==null || !network.orderAccess(player.getUUID()) || cpu.orders.unreadable!=null)
-            return new Frame(List.of(),0,0,null);
+            return new Frame(List.of(),0,0,null,0,0);
         var book=cpu.orders;
         boolean preview=s.page.equals("new"),history=s.page.equals("history");
         List<Entry> entries;
         Detail detail=null;
+        int categories=0;
+        int activeCount;
+        var factory=context(network,player,s);
         if(preview){
-            var f=context(network,player,s);
-            entries=f.catalogue(s.search,s.filter);
+            activeCount=activeCount(book,factory);
+            categories=factory.categories(s.filter);
+            if((categories&s.products.bit())==0)s.products=ProductFilter.ALL;
+            entries=factory.catalogue(s.search,s.filter);
             if(entries.stream().noneMatch(e->e.id.equals(s.id)))s.select(entries.isEmpty()?"":entries.getFirst().id);
             if(!s.id.isEmpty()){
                 try{
-                    s.preview=book.preview(f);
-                    detail=details(f,player,s.preview,true,false,false);
+                    s.preview=book.preview(factory);
+                    detail=details(factory,player,s.preview,true,false,false);
                 }catch(ArithmeticException tooLarge){
                     s.preview=null;
                     detail=new Detail(s.id,s.id,s.quantity,0,0,"too_large",-1,List.of(),false,false);
                 }
             }
         }else{
-            var factory=new OrderFactory(network,player.getUUID(),s,network.machineIds());
             var list=(history?book.state.history:book.state.pending).stream().filter(t->inspectable(t,factory)).toList();
-            entries=list.stream().map(t->new Entry(t.id.toString(),t.item,"",t.quantity,t.percent(),t.status(),null)).toList();
+            activeCount=history?activeCount(book,factory):list.size();
+            entries=list.stream().map(t->new Entry(t.id.toString(),t.item,"",t.quantity,t.percent(),t.status(),null,t.number)).toList();
             var ticket=list.stream().filter(t->t.id.toString().equals(s.id)).findFirst().orElse(null);
             if(ticket==null && !list.isEmpty()){ticket=list.getFirst();s.id=ticket.id.toString();}
             if(ticket!=null){
@@ -398,7 +503,11 @@ public final class Orders {
             }
         }
         int start=Math.clamp(s.offset,0,Math.max(0,entries.size()-64));
-        return new Frame(entries.subList(start,Math.min(entries.size(),start+64)),entries.size(),start,detail);
+        return new Frame(entries.subList(start,Math.min(entries.size(),start+64)),entries.size(),start,detail,categories,activeCount,
+                preview?entries.hashCode():0);
+    }
+    private static int activeCount(Orders book,OrderFactory factory){
+        return (int)book.state.pending.stream().filter(ticket->inspectable(ticket,factory)).count();
     }
     public static String edit(CpuEntity cpu,ServerPlayer player,Session s,Command cmd){
         var network=AdvancedNetwork.forViewer(cpu,player.getUUID());
@@ -414,7 +523,8 @@ public final class Orders {
             }
             case "filter" -> {
                 if(!preview || !cmd.id.isEmpty() && !MachineKind.isFabrication(cmd.id))return "invalid";
-                s.filter=cmd.id;s.search=cmd.value;s.craftableOnly=cmd.number==1;
+                if(cmd.number<0 || cmd.number>=ProductFilter.OPTIONS.size())return "invalid";
+                s.filter=cmd.id;s.search=cmd.value;s.products=ProductFilter.OPTIONS.get(cmd.number);
                 s.offset=0;s.select("");return "";
             }
             case "quantity" -> {
@@ -457,15 +567,17 @@ public final class Orders {
                 if(!ticket.same(s.preview))return "changed";
                 if(!valid(ticket,f))return "unavailable";
                 if(book.state.pending.stream().mapToInt(t->t.parts.size()).sum()+ticket.parts.size()>MAX_JOBS)return "too_large";
+                ticket.number=book.state.lastNumber+1;
+                book.state=new State(book.state.pending,book.state.history,book.state.preferences,ticket.number);
                 book.state.pending.add(ticket);
-                s.page="active";s.select(ticket.id.toString());s.offset=0;s.filter=s.search="";s.craftableOnly=false;
+                s.page="active";s.select(ticket.id.toString());s.offset=0;s.filter=s.search="";
             }
             case "repeat" -> {
                 var ticket=book.find(cmd.id,true);
                 if(ticket==null || !s.page.equals("history") || !s.id.equals(cmd.id))return "invalid";
                 var f=context(network,player,s);
                 if(f.routes(ticket.item).isEmpty())return "recipe_changed";
-                s.page="new";s.select(ticket.item);s.quantity=ticket.quantity;s.offset=0;s.filter=s.search="";s.craftableOnly=false;
+                s.page="new";s.select(ticket.item);s.quantity=ticket.quantity;s.offset=0;s.filter=s.search="";s.products=ProductFilter.ALL;
                 return "";
             }
             default -> {
@@ -487,11 +599,16 @@ public final class Orders {
                 }else switch(cmd.action){
                     case "pause" -> ticket.paused=true;
                     case "resume" -> ticket.paused=false;
-                    case "pin","locate" -> {
-                        String machine=cmd.action.equals("pin")?"":cmd.value;
-                        if(!machine.isEmpty() && (!f.machines.containsKey(machine) ||
-                                ticket.parts.stream().noneMatch(p->p.machine.equals(machine))))return "unavailable";
-                        return OrderPins.pin(player,cpu,id,machine);
+                    case "pin" -> {
+                        return OrderPins.pin(player,cpu,id,"");
+                    }
+                    case "locate" -> {
+                        var machine=f.machines.get(cmd.value);
+                        if(ticket.parts.stream().noneMatch(p->p.machine.equals(cmd.value)))return "unavailable";
+                        boolean pinned=machine!=null && OrderPins.pinned(player,cpu,id)
+                                && OrderPins.pin(player,cpu,id,cmd.value).isEmpty();
+                        StationRoom.locateOrderMachine(player,network,pinned?id:"",machine);
+                        return "";
                     }
                     case "cancel" -> {
                         book.state.pending.remove(ticket);

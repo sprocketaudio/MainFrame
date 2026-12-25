@@ -2,18 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "PCL",
-    "BIS"
+    "PCP",
+    "LIL",
+    "BCS"
   ],
   "key": {
     "P": {
       "item": "mainframe:conductive_plate"
     },
     "C": {
-      "item": "mainframe:integrated_circuit"
+      "item": "mainframe:circuit_board"
     },
     "L": {
-      "item": "mainframe:optical_lens"
+      "item": "minecraft:glass_pane"
     },
     "B": {
       "item": "mainframe:battery_cell"

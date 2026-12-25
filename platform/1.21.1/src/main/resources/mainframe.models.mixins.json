@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "net.sprocketgames.mainframe.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["MultipartPredicateMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

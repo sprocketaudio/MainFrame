@@ -32,7 +32,7 @@ final class MaterialPreview implements AutoCloseable {
     @Override public void close(){
         if(target!=null){target.destroyBuffers();target=null;}
     }
-    void draw(GuiGraphics graphics,ItemStack stack,int x,int y,int size,int greyHeight){
+    void draw(GuiGraphics graphics,ItemStack stack,int x,int y,int size,int greyHeight,boolean product){
         if(stack.isEmpty())return;
         var mc=Minecraft.getInstance();
         int pixels=(int)Math.round(size*mc.getWindow().getGuiScale());
@@ -68,6 +68,10 @@ final class MaterialPreview implements AutoCloseable {
         var buffer=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         var matrix=pose.last().pose();
         int colour=0xff00ffff | Math.round(255f*(size-greyHeight)/size)<<16;
+        if(product){
+            boolean shaded=mc.getItemRenderer().getModel(stack,mc.level,mc.player,0).usesBlockLight();
+            colour=shaded?0xffff00ff:0xffffff00;
+        }
         buffer.addVertex(matrix,x,y,0).setUv(0,1).setColor(colour);
         buffer.addVertex(matrix,x,y+size,0).setUv(0,0).setColor(colour);
         buffer.addVertex(matrix,x+size,y+size,0).setUv(1,0).setColor(colour);

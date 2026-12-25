@@ -64,12 +64,12 @@ public final class DesktopReference {
     private static java.util.Map<String,Integer> referenceRanks(){
         var ranks=new java.util.HashMap<String,Integer>();
         var ordered=List.of(
-                "start.first","start.board","hardware.cpu","hardware.ram","hardware.graphics",
+                "start.first","start.board","advanced_computer","hardware.cpu","hardware.ram","hardware.graphics",
                 "hardware.displays","power_generation","power_thermal","power_charging","hardware.power","hardware.cooling","input.coolant_capacity",
                 "input.coolant_volume","input.coolant_fill","input.coolant_circulation","input.coolant_temperature","input.coolant_heat",
                 "input.thermal_generation","input.combustion_heat",
                 "hardware.cables","hardware.network","hardware.freestanding","hardware.concealed","hardware.broadcast",
-                "hardware.wireless","hardware.router","tablet","start.access","production.induction_furnace",
+                "hardware.wireless","hardware.router","communications_array","tablet","framebit","recall_pad","app.software","app.visor","app.cartography","start.access","production.induction_furnace",
                 "production.mineral_extractor","production.recovery","production.industrial_press","production.laser_fabricator",
                 "app.manufacturing","app.orders","app.catalogue","app.mining","app.migration","production.partitions","production.material_synthesiser","production.io",
                 "production.line","hardware.devices","hardware.resource_interface","redstone","gate","node.sensor",
@@ -87,7 +87,7 @@ public final class DesktopReference {
                 "input.ram_reserved","input.cpu_free_rules","input.gpu_effective_capacity","input.gpu_work","input.gpu_utilisation",
                 "input.gpu_throttling","input.gpu_peak_temperature","input.vram_installed","input.vram_reserved","input.storage_installed",
                 "input.storage_occupied","input.cpu_free_storage","input.stored_signatures","input.mining_work","input.manufacturing_jobs",
-                "input.manufacturing_inputs","input.manufacturing_outputs","app.hardware","app.devices","app.port",
+                "input.manufacturing_inputs","input.supply_inventory","input.manufacturing_outputs","app.hardware","app.devices","app.port",
                 "app.programs","app.edit","notifications","app.displays","app.settings","app.help",
                 "app.processes","app.monitor","app.analytics","start.faults","integration.ae2",
                 "integration.create","integration.mekanism");
@@ -393,10 +393,24 @@ public final class DesktopReference {
                         part("advanced_computer.expanding","advanced_computer.expand"))));
         entries.add(new Entry(Section.APPLICATIONS,"applications","app.visor",Component.translatable("item.mainframe.optical_visor").getString(),
                 text("app.visor"),null,"",List.of("mainframe:optical_visor"),List.of(),
-                List.of(part("requires","app.visor.requires"),part("upgrade","app.visor.upgrade"),part("workload","demand.visor"))));
+                List.of(part("requires","app.visor.requires"),part("upgrade","app.visor.upgrade"),part("workload","demand.visor"),
+                        part("app.visor.navigation","app.visor.navigation.body"),
+                        part("app.visor.diagnostics","app.visor.diagnostics.body"),
+                        part("app.visor.biology","app.visor.biology.body"),
+                        part("app.visor.threat","app.visor.threat.body"),
+                        part("app.visor.overlays","app.visor.overlays.body"),
+                        part("app.visor.maps","app.visor.maps.body"))));
+        entries.add(new Entry(Section.HARDWARE,"hardware","framebit",text("framebit"),text("framebit.body"),null,"",
+                List.of("mainframe:smart_watch","mainframe:communications_array","mainframe:recall_pad"),List.of(),
+                List.of(part("framebit.controls","framebit.controls.body"),
+                        part("framebit.power","framebit.power.body"),
+                        part("framebit.travel","framebit.travel.body"),
+                        part("framebit.combat","framebit.combat.body"),
+                        part("framebit.work","framebit.work.body"))));
         entries.add(new Entry(Section.HARDWARE,"hardware","communications_array",Component.translatable("block.mainframe.communications_array").getString(),
                 text("pairing.body"),null,"",List.of("mainframe:communications_array","mainframe:smart_watch","mainframe:tablet"),List.of(),
-                List.of(part("requires","pairing.devices"),part("cpu.construction","tablet.array"))));
+                List.of(part("requires","pairing.devices",HardwareSurvey.BLOCKS_PER_ANTENNA,
+                        HardwareSurvey.BLOCKS_PER_ANTENNA*HardwareSurvey.MAX_ANTENNAS_PER_ARRAY),part("cpu.construction","tablet.array"))));
         entries.add(new Entry(Section.HARDWARE,"hardware","recall_pad",Component.translatable("block.mainframe.recall_pad").getString(),
                 text("recall_pad"),null,"",List.of("mainframe:recall_pad","mainframe:recall_augment"),List.of(),List.of()));
         entries.add(new Entry(Section.HARDWARE,"hardware","app.software",Component.translatable("block.mainframe.software_expansion_bay").getString(),
@@ -421,6 +435,8 @@ public final class DesktopReference {
                 parts.add(part("app.help.readings","app.help.readings.body"));
             }else{
                 parts.add(part("requires",id+".requires"));
+                if(app==StationScreenBase.App.MANUFACTURING)
+                    parts.add(part("app.manufacturing.jei","app.manufacturing.jei.body"));
                 parts.add(part(app==StationScreenBase.App.MANUFACTURING?"app.manufacturing.transfer_heading":"upgrade",id+".upgrade"));
                 parts.add(part(switch(app){
                     case HARDWARE -> "app.hardware.fault_heading";

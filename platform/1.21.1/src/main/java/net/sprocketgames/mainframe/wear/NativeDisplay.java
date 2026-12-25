@@ -10,6 +10,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 
 final class NativeDisplay extends VisorClient.Panel {
+    static void openQuickMenu(net.minecraft.world.InteractionHand hand){
+        var screen=new NativeDisplay();
+        screen.quickHand=hand;
+        Minecraft.getInstance().setScreen(screen);
+    }
     static long time(){return Minecraft.getInstance().level.getDayTime();}
     static String biome(net.minecraft.resources.ResourceKey<?> key){return key.location().toString();}
     static void register(IEventBus bus){
@@ -19,10 +24,20 @@ final class NativeDisplay extends VisorClient.Panel {
             var mark=new KeyMapping("key.mainframe.waymark",InputConstants.Type.KEYSYM,-1,category);
             var map=new KeyMapping("key.mainframe.cartography",InputConstants.Type.KEYSYM,org.lwjgl.glfw.GLFW.GLFW_KEY_M,category);
             var survey=new KeyMapping("key.mainframe.survey",InputConstants.Type.KEYSYM,org.lwjgl.glfw.GLFW.GLFW_KEY_G,category);
+            var pinnedOrder=new KeyMapping("key.mainframe.pinned_order",InputConstants.Type.KEYSYM,org.lwjgl.glfw.GLFW.GLFW_KEY_P,category);
             event.register(open);event.register(mark);event.register(map);event.register(survey);
+            event.register(pinnedOrder);
+            var nextOrder=new KeyMapping("key.mainframe.next_order",InputConstants.Type.KEYSYM,org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_BRACKET,category);
+            var previousOrder=new KeyMapping("key.mainframe.previous_order",InputConstants.Type.KEYSYM,org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_BRACKET,category);
+            event.register(nextOrder);
+            event.register(previousOrder);
             NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post tick)->{
                 var mc=Minecraft.getInstance();
                 VisorTrail.tick(mc);
+                while(nextOrder.consumeClick())if(mc.screen==null && VisorClient.device!=null)request("next","");
+                while(previousOrder.consumeClick())if(mc.screen==null && VisorClient.device!=null)request("previous","");
+                while(pinnedOrder.consumeClick())if(mc.screen==null && VisorClient.device!=null)
+                    request("preference","pinned_order");
                 while(open.consumeClick())if(VisorClient.device!=null && mc.screen==null)mc.setScreen(new NativeDisplay());
                 while(map.consumeClick()){
                     if(mc.screen==null && mc.player!=null && mc.level!=null && VisorClient.device!=null
