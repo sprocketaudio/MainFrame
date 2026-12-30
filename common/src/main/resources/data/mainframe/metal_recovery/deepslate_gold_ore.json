@@ -17,7 +17,7 @@
   "assisted": {
     "inputs": 1,
     "outputs": 5,
-    "reagent": 1,
+    "reagent": 5,
     "work": 800
   }
 }

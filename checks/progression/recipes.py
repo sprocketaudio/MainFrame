@@ -98,6 +98,25 @@ for version in ("1.21.1", "26.1.2"):
                 if recipe["type"] in ("minecraft:smelting", "minecraft:blasting", "minecraft:smoking"):
                     assert recipe["result"]["id"] != "mainframe:cinder_salts", (version, path)
 
+        for metal, flux in (("copper", 4), ("iron", 5), ("gold", 5)):
+            for name, amount, yield_count in ((metal, 1, 3), (metal + "_ore", flux, 5),
+                                              ("deepslate_" + metal + "_ore", flux, 5)):
+                recipe = json.loads(jar.read(f"data/mainframe/metal_recovery/{name}.json"))
+                assert recipe["reagent"] == "mainframe:mineral_flux", (version, name)
+                enhanced = recipe["assisted"]
+                assert (enhanced["inputs"], enhanced["outputs"], enhanced["reagent"]) == (1, yield_count, amount), (version, name)
+                assert recipe["precision"]["reagent"] == 0, (version, name)
+
+        for path in jar.namelist():
+            if not path.startswith("data/mainframe/mineral_extraction/") or not path.endswith(".json"):
+                continue
+            recipe = json.loads(jar.read(path))
+            ore = Path(path).stem.removeprefix("deepslate_")
+            salts = {"diamond_ore": 2, "emerald_ore": 2, "null_quartz_ore": 4}.get(ore, 1)
+            assert recipe["reagent"] == "mainframe:cinder_salts", (version, path)
+            assert recipe["assisted"] == dict(inputs=1, outputs=5, reagent=salts, work=800), (version, path)
+            assert recipe["base"]["reagent"] == recipe["precision"]["reagent"] == 0, (version, path)
+
         for stone, machine, folder, reagent in (
             ("palestone", "induction_furnace", "metal_recovery", "mainframe:mineral_flux"),
             ("cinderstone", "mineral_extractor", "mineral_extraction", "mainframe:cinder_salts"),
