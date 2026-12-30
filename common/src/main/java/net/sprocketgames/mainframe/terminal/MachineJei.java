@@ -1,6 +1,7 @@
 package net.sprocketgames.mainframe.terminal;
 
 import java.util.ArrayList;
+import net.sprocketgames.mainframe.manufacturing.ProductionCatalogue;
 import net.sprocketgames.mainframe.manufacturing.SupplyTransfer;
 import net.minecraft.network.chat.Component;
 import java.util.List;
@@ -33,7 +34,7 @@ public final class MachineJei implements IScreenHandler<StationScreen>, IGhostIn
         var id=detail.machine().id();
         if(detail.collectionPending() || !station.canStock(id))return helper.createUserErrorWithTooltip(
                 Component.translatable("mainframe.jei.stock.unavailable"));
-        var result=SupplyTransfer.plan(row,inputs,detail.process(),station.transferStock(),station.transferReagent(),player,maximum);
+        var result=SupplyTransfer.plan(ProductionCatalogue.visibleRows(),row,inputs,detail.process(),station.transferStock(),station.transferReagent(),player,maximum);
         if(!result.ok()){
             var message=Component.translatable("mainframe.jei.stock."+result.error());
             var views=slots.getSlotViews(mezz.jei.api.recipe.RecipeIngredientRole.INPUT);

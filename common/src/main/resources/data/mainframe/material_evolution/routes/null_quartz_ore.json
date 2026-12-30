@@ -2,7 +2,7 @@
   "output": "mainframe:null_quartz_ore",
   "unlock": {"type":"known"},
   "signature_mb": 8,
-  "synthesis_work": 2950,
+  "synthesis_work": 4900,
   "simulation": {
     "family": "mainframe:family/exotic",
     "family_signatures": 5,
@@ -13,7 +13,7 @@
     ],
     "calibration": "end",
     "cpu_work": 420,
-    "gpu_work": 14800,
+    "gpu_work": 48000,
     "yield": 2
   },
   "recovery": {
@@ -21,7 +21,8 @@
     "output": "mainframe:null_quartz",
     "modes": [
       "standard",
-      "precision"
+      "precision",
+      "assisted"
     ]
   }
 }

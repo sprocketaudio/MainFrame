@@ -41,8 +41,9 @@ public final class Geology {
         blocks.accept("glowstone_ore", p -> new Block(p.strength(3,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.STONE)));
         blocks.accept("null_quartz_ore", p -> new Block(p.strength(4.5f,3).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.AMETHYST)));
         NullQuartzGeode.register(blocks,crystals);
-        for (var name : new String[]{"mineral_flux","silverspar","cinder_salts","cinderglass","null_quartz"})
+        for (var name : new String[]{"mineral_flux","silverspar","cinderglass","null_quartz"})
             items.registerSimpleItem(name);
+        items.registerItem("cinder_salts", CinderSaltsItem::new);
         FEATURES.register("palestone_formation", () -> new Formation(false));
         FEATURES.register("palestone_outcrop", CaveOutcrop::new);
         FEATURES.register("cinderstone_formation", () -> new Formation(true));

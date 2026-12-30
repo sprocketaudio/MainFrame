@@ -33,6 +33,9 @@ final class CpuParts {
         static final BooleanProperty START = BooleanProperty.create("start");
         static final BooleanProperty END = BooleanProperty.create("end");
         @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return ModelShapes.outline(state);
+        }
+        @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
             return ModelShapes.of(state);
         }
         Ram(Properties props) {

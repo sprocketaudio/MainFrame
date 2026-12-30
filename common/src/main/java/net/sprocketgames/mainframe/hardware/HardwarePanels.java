@@ -49,8 +49,8 @@ public final class HardwarePanels {
     }
 
     public static final class Panel extends Block {
-        @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-            return HardwareBlocks.part(state) == Part.GRAPHICS_CAPACITY ? ModelShapes.of(state) : super.getShape(state, level, pos, context);
+        @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return HardwareBlocks.part(state) == Part.GRAPHICS_CAPACITY ? ModelShapes.of(state) : super.getCollisionShape(state, level, pos, context);
         }
         public Panel(Properties properties) {
             super(properties);

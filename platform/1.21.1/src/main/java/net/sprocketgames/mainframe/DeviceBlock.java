@@ -50,6 +50,9 @@ class DeviceBlock extends Block implements EntityBlock,MachineMenu {
         return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(BlockStateProperties.FACING, face),context);
     }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return ModelShapes.outline(s);
+    }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return ModelShapes.of(s);
     }
     @Override protected boolean canSurvive(BlockState s, LevelReader level, BlockPos pos) {

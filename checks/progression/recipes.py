@@ -1,4 +1,4 @@
-"""Run with Python 3.10+ from the checkout after building the two development jars."""
+"""Run with Python 3.10+ from the checkout after building both JARs."""
 from collections import Counter
 from pathlib import Path
 import json
@@ -84,7 +84,7 @@ def item(value):
 
 for version in ("1.21.1", "26.1.2"):
     platform = root / "platform" / version
-    with ZipFile(platform / f"build/libs/mainframe-neoforge-{version}-0.4.0-dev.jar") as jar:
+    with ZipFile(platform / f"build/libs/mainframe-neoforge-{version}-0.4.1.jar") as jar:
         crafting = {"mainframe:" + name.removeprefix("data/mainframe/recipe/").removesuffix(".json")
                     for name in jar.namelist() if name.startswith("data/mainframe/recipe/") and name.endswith(".json")
                     and json.loads(jar.read(name))["type"] in ("minecraft:crafting_shaped", "minecraft:crafting_shapeless")}
@@ -92,7 +92,36 @@ for version in ("1.21.1", "26.1.2"):
                     if name.startswith("data/mainframe/advancement/") and name.endswith(".json")
                     for recipe in json.loads(jar.read(name)).get("rewards", {}).get("recipes", [])
                     if recipe.startswith("mainframe:")}
-        assert crafting and crafting == unlocked, (version, crafting ^ unlocked)
+        for path in jar.namelist():
+            if path.startswith("data/mainframe/recipe/") and path.endswith(".json"):
+                recipe = json.loads(jar.read(path))
+                if recipe["type"] in ("minecraft:smelting", "minecraft:blasting", "minecraft:smoking"):
+                    assert recipe["result"]["id"] != "mainframe:cinder_salts", (version, path)
+
+        for stone, machine, folder, reagent in (
+            ("palestone", "induction_furnace", "metal_recovery", "mainframe:mineral_flux"),
+            ("cinderstone", "mineral_extractor", "mineral_extraction", "mainframe:cinder_salts"),
+        ):
+            route = json.loads(jar.read(f"data/mainframe/material_evolution/routes/{stone}.json"))["recovery"]
+            recovery = json.loads(jar.read(f"data/mainframe/{folder}/{stone}.json"))
+            assert route["machine"] == machine and recovery["input"] == "mainframe:" + stone
+            assert route["output"] == recovery["output"] == recovery["reagent"] == reagent
+            for mode, count, cost in (("base", 1, 200), ("precision", 3, 400), ("assisted", 5, 800)):
+                assert recovery[mode] == dict(inputs=1, outputs=count, reagent=int(mode == "assisted"), work=cost)
+
+        smelting = {"mainframe:mineral_flux_from_smelting_palestone"}
+        assert crafting and crafting | smelting == unlocked, (version, (crafting | smelting) ^ unlocked)
+        for recipe in smelting:
+            name = recipe.split(":")[1]
+            result, stone = name.split("_from_smelting_")
+            data_path = "data/mainframe/"
+            cook = json.loads(jar.read(data_path + "recipe/" + name + ".json"))
+            assert cook["type"] == "minecraft:smelting" and cook["cookingtime"] == 200
+            assert item(cook["ingredient"]) == "mainframe:" + stone
+            assert cook["result"] == {"id": "mainframe:" + result, "count": 1}
+            unlock = json.loads(jar.read(data_path + "advancement/recipes/electronics/" + name + ".json"))
+            assert unlock["criteria"]["has_material"]["conditions"]["items"] == [{"items": "mainframe:" + stone}]
+            assert unlock["rewards"]["recipes"] == [recipe]
         for path in files:
             assert json.loads(jar.read((data / path.relative_to(common)).as_posix())) == json.loads(path.read_bytes())
         for name, expected in kit.items():

@@ -18,6 +18,9 @@ public final class RecoveryRecipes {
     }
     record Stages(String input,String output,String reagent,Batch base,Batch precision,Batch assisted) {}
     record Extraction(String input,String output,String reagent,Batch base,Batch precision,Batch assisted) {
+        String effectiveMode(String installed){
+            return assisted==null && installed.equals("assisted")?"precision":installed;
+        }
         Batch select(String mode){
             return switch(mode){case "standard" -> base;case "precision" -> precision;case "assisted" -> assisted;default -> null;};
         }
@@ -52,6 +55,7 @@ public final class RecoveryRecipes {
             if(!supports(world,variant,stack,mode))return Map.of();
             var extraction=variant.extraction();
             var metal=extractor?null:metal(world,stack,output);
+            if(extraction!=null && extraction.select(mode)==null)return Map.of();
             Batch batch=extraction!=null?extraction.select(mode):metal==null?null:switch(mode){
                 case "standard" -> metal.base();
                 case "precision" -> metal.precision();
@@ -104,7 +108,7 @@ public final class RecoveryRecipes {
     }
 
     static boolean supports(ServerLevel world,FurnaceRecipes.Variant recipe,ItemStack input,String mode){
-        if(recipe.extraction()!=null)return recipe.extraction().select(mode)!=null;
+        if(recipe.extraction()!=null)return recipe.extraction().select(recipe.extraction().effectiveMode(mode))!=null;
         return furnaceSupports(mode,false);
     }
 
@@ -112,7 +116,7 @@ public final class RecoveryRecipes {
         return mode.equals("standard") || (mode.equals("precision") || mode.equals("assisted"));
     }
 
-    // Retain the paid batch for display and resumption. Only the exact installed mode can run it.
+    // Retain the paid batch for display and resumption. Resume only when the effective recipe stage matches.
     static String batchMode(String installed,String prefix,String nativeId,String active){
         if(active==null)return installed;
         if(active.equals(nativeId))return "standard";
@@ -132,7 +136,7 @@ public final class RecoveryRecipes {
         if(output.isEmpty())return null;
         var stages=extraction==null?metal(world,input,MachineEntity.item(output)):null;
         String prefix=extraction!=null?"extraction/"+recipe.id()+"/"+extraction:"recovery/"+recipe.id()+"/"+stages;
-        String installed=assembly.mode();
+        String installed=extraction==null?assembly.mode():extraction.effectiveMode(assembly.mode());
         String mode=stages==null && extraction==null?installed:batchMode(installed,prefix,recipe.id(),job.progress>0?job.activeRecipe:null);
         var batch=extraction!=null?extraction.select(mode):stages==null?null:switch(mode){
             case "precision" -> stages.precision;

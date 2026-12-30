@@ -142,7 +142,7 @@ public final class ManufacturingService {
                         if(process!=null){
                             if(!reading.input.isEmpty())goal=process.work();
                             sameProcess=process.matches(reading.activeRecipe);
-                            mode=process.mode();
+                            mode=process.key().equals(variant.id())?"standard":process.mode();
                             batchInput=process.inputs();batchOutput=process.output().getCount();
                             reagent=process.reagent();reagentCount=process.amount();
                         }

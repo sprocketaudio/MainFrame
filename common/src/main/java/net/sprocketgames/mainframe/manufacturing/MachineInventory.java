@@ -80,11 +80,12 @@ public final class MachineInventory extends FlyoverMenu {
                 || !(machine.getLevel() instanceof ServerLevel world) || !world.hasChunkAt(machine.getBlockPos())
                 || world.getBlockEntity(machine.getBlockPos())!=machine)return;
         var actor=player.getUUID();
+        var catalogue=ProductionCatalogue.previews(world,actor);
         ProductionCatalogue.Row row;
         List<String> variants;
         if(!machine.furnace && !machine.kind.fabrication())return;
         {
-            var rows=ProductionCatalogue.previews(world,actor).stream()
+            var rows=catalogue.stream()
                     .filter(r->r.machine().equals(machine.type()) && r.stage().equals(request.stage())
                             && !r.output().isEmpty() && r.output().equals(request.output()) && r.recipeId().equals(request.recipe())
                             && (!machine.furnace || request.inputs().contains(r.input()))).toList();
@@ -96,7 +97,7 @@ public final class MachineInventory extends FlyoverMenu {
         }
         var assembly=machine.furnace?RecoveryRecipes.assembly(machine,actor):null;
         var injector=assembly==null?null:assembly.injector();
-        var result=SupplyTransfer.plan(row,variants,assembly==null?"":assembly.mode(),machine.supply,
+        var result=SupplyTransfer.plan(catalogue,row,variants,assembly==null?"":assembly.mode(),machine.supply,
                 injector==null?null:injector.stack(),player,request.maximum());
         if(!result.ok())return;
         for(int i=0;i<result.supply().size();i++){

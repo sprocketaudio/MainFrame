@@ -48,8 +48,14 @@ public class ThermalStationBlock extends Block implements EntityBlock,MachineMen
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return switch (kind) {
-            case CELL, ARRAY, OUTPUT -> ModelShapes.of(state);
+            case CELL, ARRAY, OUTPUT -> ModelShapes.outline(state);
             default -> super.getShape(state, level, pos, context);
+        };
+    }
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return switch (kind) {
+            case CELL, ARRAY, OUTPUT -> ModelShapes.of(state);
+            default -> super.getCollisionShape(state, level, pos, context);
         };
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext placement){

@@ -23,6 +23,9 @@ class AntennaElement extends ConnectedPart {
     }
 
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return ModelShapes.outline(state);
+    }
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return ModelShapes.of(state);
     }
     @Override

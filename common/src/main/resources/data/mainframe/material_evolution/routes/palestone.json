@@ -2,7 +2,7 @@
   "output": "mainframe:palestone",
   "unlock": {"type":"known"},
   "signature_mb": 2,
-  "synthesis_work": 560,
+  "synthesis_work": 840,
   "simulation": {
     "family": "mainframe:family/substrata",
     "family_signatures": 2,
@@ -22,11 +22,12 @@
     "mainframe:palestone"
   ],
   "recovery": {
-    "machine": "mineral_extractor",
+    "machine": "induction_furnace",
     "output": "mainframe:mineral_flux",
     "modes": [
       "standard",
-      "precision"
+      "precision",
+      "assisted"
     ]
   }
 }

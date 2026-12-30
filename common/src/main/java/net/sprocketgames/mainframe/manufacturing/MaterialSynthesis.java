@@ -70,10 +70,33 @@ final class MaterialSynthesis {
         int minMips(){return material==null?0:material.simulation().minMips();}
         boolean matches(String stored){
             if(key.equals(stored))return true;
-            if(material==null || stored==null)return false;
+            if(stored==null)return false;
+            if(material==null)return previousCost(key,stored);
             // An earlier family key included VRAM between GPU work and yield.
             var fields=stored.split("\\|",-1);
-            return fields.length==11 && key.equals(String.join("|",Arrays.copyOf(fields,8))+"|"+fields[9]+"|"+fields[10]);
+            if(fields.length==11)stored=String.join("|",Arrays.copyOf(fields,8))+"|"+fields[9]+"|"+fields[10];
+            return key.equals(stored) || previousCost(key,stored);
+        }
+
+        // The 0.4.1 routes only increase Work. Credit already paid Work without changing inputs or yields.
+        private static boolean previousCost(String current,String saved){
+            if(current.startsWith("legacy|")){
+                return previousSuffix(current,saved,"|mainframe:material/palestone|840","|mainframe:material/palestone|560")
+                        || previousSuffix(current,saved,"|mainframe:material/cinderstone|1930","|mainframe:material/cinderstone|1450")
+                        || previousSuffix(current,saved,"|mainframe:material/null_quartz_ore|4900","|mainframe:material/null_quartz_ore|2950");
+            }
+            if(current.startsWith("family|mainframe:material/palestone|"))
+                return previousSuffix(current,saved,"|3600|4|840","|3600|4|560");
+            if(current.startsWith("family|mainframe:material/cinderstone|"))
+                return previousSuffix(current,saved,"|19400|2|1930","|10800|2|1450");
+            return current.startsWith("family|mainframe:material/null_quartz_ore|")
+                    && previousSuffix(current,saved,"|48000|2|4900","|14800|2|2950");
+        }
+
+        private static boolean previousSuffix(String current,String saved,String revised,String original){
+            return current.endsWith(revised) && saved.endsWith(original)
+                    && current.length()-revised.length()==saved.length()-original.length()
+                    && current.regionMatches(0,saved,0,current.length()-revised.length());
         }
     }
     private record OutputWrite(int index,ItemStack stack) {}
@@ -283,7 +306,7 @@ final class MaterialSynthesis {
         Operation first=null;
         for(var legacy:available.legacy()){
             var operation=redemption(legacy);
-            if(operation.key().equals(run.recipe))return operation;
+            if(operation.matches(run.recipe))return operation;
             if(first==null)first=operation;
         }
         return first==null?family:first;

@@ -34,7 +34,7 @@ Manage your infrastructure through MainFrame OS, a fully interactive desktop ope
 
 Use Graphics Processors or Matrix Processors to mine digital signatures from seven built-in material families and store them on Material Data platters. The Material Synthesiser uses both CPU and GPU power to turn those signatures into physical resources, with additional attachments allowing you to produce increasingly complex materials.
 
-Manufacture components using the Industrial Press and Laser Fabricator, or process resources through the Induction Furnace and Mineral Extractor. Fit specialised attachments to improve material recovery and unlock more efficient processing methods.
+Manufacture components using the Industrial Press and Laser Fabricator, or process resources through the Induction Furnace and Mineral Extractor. With Precision and Enhanced attachments, each ore block or deposit yields three or five items respectively. Raw metals yield two or three ingots. Ordinary smelting still works with both attachments fitted.
 
 *Who needs a pickaxe when you have a data centre?*
 
@@ -45,6 +45,8 @@ Manufacture components using the Industrial Press and Laser Fabricator, or proce
 As your computing requirements grow, so will your demand for electricity and cooling. Keep your processors within their operating temperatures using Thermal Conductors and Cooling Fins, or construct dedicated liquid cooling circuits for more demanding installations.
 
 Build a Thermoelectric Array to generate electricity from the temperature difference between two separate circuits of Thermal Pipes. Start with a Boiler heating water on one side and a radiator cooling water on the other. Burning Cinder Salts in the Boiler lets you upgrade the hot circuit to steam while keeping the same array.
+
+Smelt Palestone for Mineral Flux or use an Induction Furnace to get more from each block. Process Cinderstone in a Mineral Extractor to make Cinder Salts. One Cinder Salt cooks 12 items in a Furnace, Blast Furnace or Smoker.
 
 With the right infrastructure, your computer can even manufacture the fuel that powers it. Synthesise Cinderstone, recover Cinder Salts using a Mineral Extractor and automate their delivery back to your Boiler.
 

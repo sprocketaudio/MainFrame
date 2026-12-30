@@ -6,18 +6,18 @@
     "inputs": 1,
     "outputs": 1,
     "reagent": 0,
-    "work": 500
+    "work": 200
   },
   "precision": {
     "inputs": 1,
     "outputs": 3,
     "reagent": 0,
-    "work": 750
+    "work": 400
   },
   "assisted": {
     "inputs": 1,
     "outputs": 5,
-    "reagent": 5,
-    "work": 1000
+    "reagent": 1,
+    "work": 800
   }
 }

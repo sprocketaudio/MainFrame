@@ -38,6 +38,9 @@ public final class PeripheralBlock extends DeviceBlock {
         return net.sprocketgames.mainframe.hardware.wiring.PortGeometry.place(defaultBlockState().setValue(FACING, face),ctx);
     }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return ModelShapes.outline(state);
+    }
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return ModelShapes.of(state);
     }
     @Override protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {

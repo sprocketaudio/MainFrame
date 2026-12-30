@@ -166,6 +166,9 @@ public class SupplyBlock extends Block implements EntityBlock,MachineMenu {
             return state.setValue(edge.joined,neighbour.is(this) && neighbour.getValue(BlockStateProperties.FACING)==facing);
         }
         @Override protected VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+            return ModelShapes.outline(state);
+        }
+        @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
             return ModelShapes.of(state);
         }
     }

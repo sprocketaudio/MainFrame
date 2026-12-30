@@ -10,7 +10,7 @@ config="mainframe.models.mixins.json"
 
 [[mods]]
 modId="mainframe"
-version="0.4.0-dev"
+version="0.4.1"
 displayName="MainFrame"
 description="Run your workshop and map caves with a Basic Computer and an Optical Visor. Upgrade to an Advanced Computer or build a modular computer to mine material signatures and automate production."
 

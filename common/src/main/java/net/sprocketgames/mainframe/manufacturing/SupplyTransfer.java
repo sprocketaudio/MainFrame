@@ -15,13 +15,22 @@ public final class SupplyTransfer {
     private static Result fail(String error,List<Integer> missing){
         return new Result(error,missing,List.of(),ItemStack.EMPTY,List.of(),0);
     }
-    public static Result plan(Row row,List<String> variants,String mode,List<ItemStack> supply,ItemStack reagent,
+    static List<String> precisionOnly(Collection<Row> catalogue,List<String> variants){
+        return variants.stream().filter(input->catalogue.stream().noneMatch(r->r.machine().equals("mineral_extractor")
+                && r.stage().equals("assisted") && r.input().equals(input))).toList();
+    }
+    public static Result plan(Collection<Row> catalogue,Row row,List<String> variants,String mode,List<ItemStack> supply,ItemStack reagent,
                               Player player,boolean maximum){
         if(supply.size()!=MachineEntity.SUPPLY_SLOTS)return fail("unavailable",List.of());
         // Ordinary smelting recipes have no recovery stages and work with either attachment.
         boolean ordinary = row.machine().equals("induction_furnace") && row.stage().equals("standard")
                 && row.yield().isEmpty() && (mode.equals("precision") || mode.equals("assisted"));
-        if(row.ingredients().isEmpty() && !ordinary && !row.stage().equals(mode))return fail("mode",List.of());
+        if(row.ingredients().isEmpty() && !ordinary && !row.stage().equals(mode)){
+            if(!row.machine().equals("mineral_extractor") || !mode.equals("assisted") || !row.stage().equals("precision"))
+                return fail("mode",List.of());
+            variants=precisionOnly(catalogue,variants);
+            if(variants.isEmpty())return fail("mode",List.of());
+        }
         var needs=row.ingredients().isEmpty()?List.of(new Ingredient(variants,row.inputs())):row.ingredients();
         if(row.reagents()>0 && reagent==null)return fail("mode",List.of());
         var bag=new ArrayList<ItemStack>();

@@ -3400,7 +3400,16 @@ abstract class StationScreenBase extends Screen {
                     trackColour=0x33495e61;
                 }
                 int filledSegments=(int)(progress*12);
-                p.transform(bar,y+5,barWidth/(70f*16),1);
+                boolean showYield=!fab && job!=null && job.status().equals("Working") && job.batchInput()>0;
+                if(showYield){
+                    float multiplier=job.mode().equals("standard")?1f:(float)job.batchOutput()/job.batchInput();
+                    String label=(multiplier==(int)multiplier?Integer.toString((int)multiplier):Float.toString(multiplier))+"x";
+                    float scale=.65f;
+                    p.transform(bar+Math.round((barWidth-font.width(label)*scale)/2),y+1,scale,scale);
+                    p.text(label,0,0,MINT);
+                    p.endCanvas();
+                }
+                p.transform(bar,y+(fab?5:9),barWidth/(70f*16),1);
                 for(int n=0;n<12;n++){
                     p.rect(96*n,0,64,8,n<filledSegments?colorFill:trackColour);
                 }

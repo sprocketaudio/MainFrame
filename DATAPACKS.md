@@ -316,13 +316,13 @@ To change how many Diamonds a batch produces, copy the bundled recipe to `data/m
   "input": "minecraft:diamond_ore",
   "output": "minecraft:diamond",
   "reagent": "mainframe:cinder_salts",
-  "base":     {"inputs": 2, "outputs": 3, "reagent": 0, "work": 400},
-  "precision": {"inputs": 4, "outputs": 9, "reagent": 0, "work": 1600},
-  "assisted": {"inputs": 2, "outputs": 6, "reagent": 1, "work": 1600}
+  "base":     {"inputs": 1, "outputs": 1, "reagent": 0, "work": 200},
+  "precision": {"inputs": 1, "outputs": 3, "reagent": 0, "work": 400},
+  "assisted": {"inputs": 1, "outputs": 5, "reagent": 1, "work": 800}
 }
 ```
 
-Each row describes one batch. The top-level `reagent` names the item and the number in each row says how many the machine consumes. The Enhanced recipe above uses two Diamond Ore and one unit of Cinder Salts to produce six Diamonds for 1,600 CPU Work.
+Each row describes one batch. The top-level `reagent` names the item and the number in each row says how many the machine consumes. The Enhanced recipe above uses one Diamond Ore and one Cinder Salt to produce five Diamonds for 800 CPU Work. If a custom recipe omits the Enhanced batch, a fully upgraded Extractor uses Precision. If the recipe has an Enhanced batch, the machine waits for the reagent.
 
 For a new input, put your recipe in `data/<namespace>/mineral_extraction/`. The input must be a block item in the [extractable mineral ores tag](common/src/main/resources/data/mainframe/tags/item/extractable_mineral_ores.json). The output must be outside that tag. Include `base` and `precision`, and add `assisted` if the recipe supports Enhanced processing.
 

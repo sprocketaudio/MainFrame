@@ -49,9 +49,8 @@ public class MachineBlock extends Block implements EntityBlock {
     }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state,
             net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){
-        if(extractor)return ModelShapes.stationaryOutline(state);
         return kind.fabrication()?FabricationShapes.outline(kind,state.getValue(BlockStateProperties.HORIZONTAL_FACING)):
-                ModelShapes.of(state);
+                ModelShapes.outline(state);
     }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state,
             net.minecraft.world.level.BlockGetter level,BlockPos pos,net.minecraft.world.phys.shapes.CollisionContext context){
