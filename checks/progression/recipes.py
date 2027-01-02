@@ -84,7 +84,7 @@ def item(value):
 
 for version in ("1.21.1", "26.1.2"):
     platform = root / "platform" / version
-    with ZipFile(platform / f"build/libs/mainframe-neoforge-{version}-0.4.0-dev.jar") as jar:
+    with ZipFile(platform / f"build/libs/mainframe-neoforge-{version}-0.4.0.jar") as jar:
         crafting = {"mainframe:" + name.removeprefix("data/mainframe/recipe/").removesuffix(".json")
                     for name in jar.namelist() if name.startswith("data/mainframe/recipe/") and name.endswith(".json")
                     and json.loads(jar.read(name))["type"] in ("minecraft:crafting_shaped", "minecraft:crafting_shapeless")}
