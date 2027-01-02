@@ -10,6 +10,21 @@ import java.util.function.Function;
 /** A point-to-point radio joins two wired trees. Each resulting tree may contain one computer. */
 public final class BridgeTopology {
     public static final int RANGE=1024;
+    public static final int MAX_FREQUENCY=1024;
+
+    // Zero disconnects the bridge. A rename can leave an older frequency intact.
+    public static boolean acceptsFrequency(int current,int requested){
+        return requested>=0 && (requested<=MAX_FREQUENCY || requested==current);
+    }
+
+    public static int freeFrequency(int seed,java.util.function.IntPredicate occupied){
+        int start=Math.floorMod(seed,MAX_FREQUENCY);
+        for(int i=0;i<MAX_FREQUENCY;i++){
+            int frequency=1+(start+i)%MAX_FREQUENCY;
+            if(!occupied.test(frequency))return frequency;
+        }
+        return 0;
+    }
     public enum State { UNCONFIGURED, WAITING, RANGE, AMBIGUOUS, DENIED, UNCABLED, INVALID, LOOP, COMPUTERS, CONNECTED }
     public record Segment<T>(T key,List<T> ports,int computers,State state){}
     public record Channel<D>(D dimension,java.util.UUID owner,int frequency){}

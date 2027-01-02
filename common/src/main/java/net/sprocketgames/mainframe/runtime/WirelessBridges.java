@@ -62,8 +62,9 @@ public final class WirelessBridges {
         var back=reciprocal.iterator().next();
         if(back.kind()!=ref.kind() || !back.dimension().equals(ref.dimension()) || back.pos()!=bridge.getBlockPos().asLong()
                 || !back.device().equals(bridge.deviceId()))return;
-        int frequency=1+Math.floorMod(bridge.deviceId().hashCode()^far.deviceId().hashCode(),Integer.MAX_VALUE-1);
-        if(CHANNELS.containsKey(new Channel<>(level,bridge.ownerId(),frequency)))return;
+        int frequency=BridgeTopology.freeFrequency(bridge.deviceId().hashCode()^far.deviceId().hashCode(),
+                candidate->CHANNELS.containsKey(new Channel<>(level,bridge.ownerId(),candidate)));
+        if(frequency==0)return;
         bridge.links().remove(far.deviceId());
         far.links().remove(bridge.deviceId());
         bridge.bridgeSettings(bridge.bridgeLabel(),frequency);
@@ -84,7 +85,8 @@ public final class WirelessBridges {
         return bridge.bridgeLabel().isBlank()?Component.translatable("block.mainframe.wireless_bridge").getString()+" "+bridge.bridgeNumber():bridge.bridgeLabel();
     }
     public static boolean configure(CpuEntity bridge,UUID actor,int frequency,String name){
-        if(!accessible(bridge,actor) || frequency<0 || name.length()>40 || name.codePoints().anyMatch(Character::isISOControl))return false;
+        if(!accessible(bridge,actor) || !BridgeTopology.acceptsFrequency(bridge.bridgeFrequency(),frequency)
+                || name.length()>40 || name.codePoints().anyMatch(Character::isISOControl))return false;
         String label=name.strip().equals(name(bridge))?bridge.bridgeLabel():name.strip();
         unloaded(bridge);
         bridge.links().clear();

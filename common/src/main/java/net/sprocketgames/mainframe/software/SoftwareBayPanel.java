@@ -169,7 +169,7 @@ final class SoftwareBayPanel {
             boolean hot=hit.contains(mx,my);
             boolean selected=menu.selected.equals(id);
             s.rect(left+25,y,right-left-25,h,selected?0xff436466:hot?0xff34474a:FIELD);
-            var lines=font.split(Component.literal(app.name()),right-13-nameX);
+            var lines=font.split(app.displayName(),right-13-nameX);
             for(int i=0;i<Math.min(2,lines.size());i++)
                 s.text(lines.get(i),nameX,y+(lines.size()==1?5:i*9),TEXT);
             boolean installed=device!=null && device.installed().contains(app.id());
@@ -178,18 +178,18 @@ final class SoftwareBayPanel {
                 for(int k=0;k<3;k++)s.rect(right-11+k,cy+3+k,2,2,0xff8bda93);
                 for(int k=0;k<5;k++)s.rect(right-8+k,cy+4-k,2,2,0xff8bda93);
             }
-            if(hot)tip=Component.literal(app.name()+"   "+label(available?"available":"missing")+(installed?"   "+label("installed"):""));
+            if(hot)tip=Component.literal(app.displayName().getString()+"   "+label(available?"available":"missing")+(installed?"   "+label("installed"):""));
         }
         var app=Software.app(menu.selected);
         if(app!=null){
             int heading=listTop+(menu.compact?0:3);
-            s.text(app.name(),col,heading,ACCENT);
+            s.text(app.displayName().getString(),col,heading,ACCENT);
             int body=heading+(menu.compact?11:17),leading=menu.compact?10:11;
-            var lines=font.split(Component.literal(app.description()),end-col);
+            var lines=font.split(app.displayDescription(),end-col);
             int stats=menu.compact?top+66:footer-65;
             int count=(stats-body)/leading;
             for(int i=0;i<Math.min(count,lines.size());i++)s.text(lines.get(i),col,body+i*leading,TEXT);
-            if(lines.size()>count && mx>=col && mx<end && my>=heading && my<stats)tip=Component.literal(app.description());
+            if(lines.size()>count && mx>=col && mx<end && my>=heading && my<stats)tip=app.displayDescription();
             if(!menu.compact)s.text(label("usage_title"),col,stats-15,ACCENT);
             metric(s,font,col,end,stats,0,"storage",app.storage()+" MB");
             metric(s,font,col,end,stats,1,"memory",app.ram()+" MB");

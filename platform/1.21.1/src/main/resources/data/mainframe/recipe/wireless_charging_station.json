@@ -11,7 +11,7 @@
       "item": "mainframe:cooling_fin"
     },
     "I": {
-      "item": "mainframe:integrated_circuit"
+      "item": "mainframe:advanced_integrated_circuit"
     },
     "B": {
       "item": "mainframe:battery_cell"
@@ -20,7 +20,7 @@
       "item": "mainframe:hardware_casing"
     },
     "R": {
-      "item": "mainframe:advanced_power_regulator"
+      "item": "mainframe:power_regulator"
     },
     "C": {
       "item": "minecraft:copper_block"

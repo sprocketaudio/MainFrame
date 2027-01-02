@@ -264,7 +264,7 @@ public abstract class Wheel extends Screen {
         }
         Ability a=selected<0?null:Abilities.slot(selected);
         boolean aiming=a==Ability.BLINK || a==Ability.DISCHARGE;
-        String title=selected<0?"FrameBit":a==null?tr("empty"):tr("ability."+a.id());
+        String title=selected<0?tr("install"):a==null?tr("empty"):tr("ability."+a.id());
         boolean wrap=font.width(title)>68 && title.contains(" ");
         int top=wrap?35:26;
         int panel=fade(0xee17282d,alpha),rim=fade(0xff56817e,alpha);

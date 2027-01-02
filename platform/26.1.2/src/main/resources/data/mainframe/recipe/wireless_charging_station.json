@@ -8,10 +8,10 @@
   ],
   "key": {
     "F": "mainframe:cooling_fin",
-    "I": "mainframe:integrated_circuit",
+    "I": "mainframe:advanced_integrated_circuit",
     "B": "mainframe:battery_cell",
     "H": "mainframe:hardware_casing",
-    "R": "mainframe:advanced_power_regulator",
+    "R": "mainframe:power_regulator",
     "C": "minecraft:copper_block"
   },
   "result": {

@@ -395,6 +395,20 @@ public abstract class MachineEntity extends BlockEntity implements WiredDevice,C
         tag.putString("productionHost",connected()?host:"Disconnected");
         tag.putInt("productionJobs",jobs);
         tag.putInt("productionWorking",working);
+        if(working==0 && jobs>0 && connected() && !productionPaused())
+            tag.putBoolean("productionFull",synthesiser!=null?synthesiser.outputsFull():outputsFull());
+    }
+    private boolean outputsFull(){
+        boolean blocked=false;
+        for(var job:settings.jobs){
+            if(job==null)continue;
+            switch(state(job)){
+                case "Paused","Batch complete","Recipe paused" -> {}
+                case "Output full" -> blocked=true;
+                default -> {return false;}
+            }
+        }
+        return blocked;
     }
     String state(Job j){
         var configuration=j.configuration();

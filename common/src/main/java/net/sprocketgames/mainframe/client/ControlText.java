@@ -36,7 +36,7 @@ public final class ControlText {
                 () -> Component.translatable("mainframe.controls.start." + click));
     }
 
-    public static void advancedComputer(java.util.function.Consumer<Component> tip){
+    public static Component hardwareShortcut(){
         var options=net.minecraft.client.Minecraft.getInstance().options;
         var use=action(options.keyUse,true).withColor(0xc4aa78);
         var key=options.keyShift;
@@ -44,8 +44,7 @@ public final class ControlText {
         var modifier=key.getKey().getType()==InputConstants.Type.KEYSYM && key.getKeyModifier()==KeyModifier.NONE
                 && (code==GLFW.GLFW_KEY_LEFT_CONTROL || code==GLFW.GLFW_KEY_RIGHT_CONTROL)
                 ?Component.translatable("mainframe.advanced.ctrl"):bindingName(key).copy();
-        tip.accept(Component.translatable("mainframe.advanced.open",use));
-        tip.accept(Component.translatable("mainframe.advanced.manage",modifier.withColor(0xc4aa78),use));
+        return Component.translatable("mainframe.advanced.manage",modifier.withColor(0xc4aa78),use);
     }
 
     private static String clickName(InputConstants.Key key) {

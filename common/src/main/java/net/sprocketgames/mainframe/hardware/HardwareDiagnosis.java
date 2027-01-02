@@ -22,6 +22,12 @@ public final class HardwareDiagnosis {
         return stopped?Severity.ERROR:throttled?Severity.WARNING:Severity.NORMAL;
     }
 
+    public static net.minecraft.network.chat.MutableComponent jade(Status reason) {
+        if(reason==Status.INSPECTING || reason==Status.FORMED)
+            return Component.translatable("mainframe.readout.pending");
+        return Component.translatable("mainframe.jade.fault."+reason.name().toLowerCase(Locale.ROOT));
+    }
+
     public static Component text(Status reason) {
         String prefix = switch (reason) {
             case GRAPHICS_SHAPE, DRIVE_SHAPE, ARRAY_SHAPE, EXPANSION_CONNECTION, NETWORK_CONTROLLER_LIMIT,

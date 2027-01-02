@@ -5,8 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.sprocketgames.mainframe.client.ScreenFrame;
-import net.sprocketgames.mainframe.core.Thermoelectric;
-import net.sprocketgames.mainframe.client.ActionTone;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -36,7 +35,7 @@ abstract class BoardGuide extends Screen {
     boolean materials;
     int left=8,top=66,right,bottom;
     private final List<Button> controls=new ArrayList<>(), choices=new ArrayList<>();
-    private Button fill, model, materialTab;
+    private Button model, materialTab;
     private final Set<Button> selectedGuides=new HashSet<>();
     private final Map<Button,List<String>> wrappedTitles=new IdentityHashMap<>();
     private int footerTop,footerScroll;
@@ -45,7 +44,7 @@ abstract class BoardGuide extends Screen {
     private record RuleLine(FormattedCharSequence text,int color) {}
     private List<RuleLine> customRules=List.of();
     private int ruleScroll;
-    private List<FormattedCharSequence> footerTitle=List.of(),footerBody=List.of();
+    private List<FormattedCharSequence> footerTitle=List.of(),footerBody=List.of(),footerControls=List.of();
     final Map<String,Block> blocks=new HashMap<>();
     final Map<BlockPos,BlockState> states=new HashMap<>(), flows=new HashMap<>();
     BoardGuide(BoardLayout layout, BlockPos anchor, Screen parent) {
@@ -111,16 +110,12 @@ abstract class BoardGuide extends Screen {
         right=width-8;updateFooter();
         {
             var rules=new ArrayList<RuleLine>();
-            addRuleHeading(rules,tr("example_title"));
-            addRules(rules,tr("example_"+layout.key()),ScreenFrame.TEXT);
-            addRuleHeading(rules,tr("rules_title"));
-            var ruleKey="rules_"+layout.topic;
-            addRules(rules,layout.topic.equals("thermoelectric_generator")?tr(ruleKey,Thermoelectric.MAX_OUTPUT):tr(ruleKey),ScreenFrame.TEXT);
-            if(layout.liquidCooled())addRules(rules,tr("find_cooling"),ScreenFrame.MUTED);
-            if(layout.wholeComputer()){
-                addRuleHeading(rules,tr("setup_title"));
-                addRules(rules,tr("setup"),ScreenFrame.TEXT);
+            if(layout.hasExampleNote()){
+                addRuleHeading(rules,tr("example_title"));
+                addRules(rules,tr("example_"+layout.key()),ScreenFrame.TEXT);
             }
+            addRuleHeading(rules,tr("rules_title"));
+            addRules(rules,tr("rules_"+layout.topic),ScreenFrame.TEXT);
             customRules=List.copyOf(rules);
             ruleScroll=Math.min(ruleScroll,Math.max(0,customRules.size()-ruleLines()));
         }
@@ -136,14 +131,6 @@ abstract class BoardGuide extends Screen {
         var layers=button(layerX,tabsY,Math.min(resetX-layerX-4,font.width(label)+12),label,()->openMenu("layer"));
         layers.active=!materials && layout.height>1;
         int y=height-21;
-        int x=width-8;
-        if(anchor!=null && layout.wholeComputer() && layout!=BoardLayout.CUSTOM){
-            int fw=font.width(tr("fill"))+16;
-            fill=button(x-fw,y,fw,tr("fill"),()->{action(BoardPacket.Action.CONFIRM);onClose();});
-            x-=fw+4;
-            int pw=font.width(tr("preview_button"))+16;
-            button(x-pw,y,pw,tr("preview_button"),()->{action(BoardPacket.Action.PREVIEW);onClose();});
-        }else fill=null;
         var use=tr(layout==BoardLayout.CUSTOM?"use_custom":"use");
         if(anchor!=null && layout.wholeComputer())button(8,y,font.width(use)+16,use,()->{action(BoardPacket.Action.APPLY);onClose();});
         if(menu.equals("layer")){
@@ -251,7 +238,7 @@ abstract class BoardGuide extends Screen {
         surface.rect(x,y+(length-thumb)*offset/max,5,thumb,ScreenFrame.ACCENT);
     }
     void chrome(ScreenFrame.Surface surface,int mx,int my){
-        for(var control:controls)ScreenFrame.button(surface,font,control,mx,my,control==fill?ActionTone.REMOVE:null,
+        for(var control:controls)ScreenFrame.button(surface,font,control,mx,my,null,
                 control==model?!materials:control==materialTab && materials || selectedGuides.contains(control),false,
                 selectedGuides.contains(control)?ScreenFrame.ACCENT:0);
         wrappedTitles.forEach((tab,lines)->{
@@ -396,13 +383,20 @@ abstract class BoardGuide extends Screen {
         var title=selected==null?tr(layout==BoardLayout.CUSTOM?"custom_example":layout.key())
                 :selected.fluidSource()?states.get(selected.pos()).getBlock().getName()
                 :Component.translatable("block.mainframe."+key);
-        var body=selected==null?tr("inspect_example"):
-                selected!=null && selected.fluidSource()?Component.empty():Component.translatable("mainframe.hint."+key);
-        if(selected!=null && selected.pos().equals(feedPreview))body=tr("optional_feed");
+        Component body;
+        if(selected==null)body=tr("inspect_example");
+        else if(selected.fluidSource())body=Component.empty();
+        else if(selected.pos().equals(feedPreview))body=tr("optional_feed");
+        else {
+            String hint="mainframe.board.hint."+key;
+            if(!I18n.exists(hint))hint="mainframe.hint."+key;
+            body=Component.translatable(hint,InventoryTooltips.controlBindings(Minecraft.getInstance()));
+        }
         int available=Math.max(1,width-30);
         footerTitle=font.split(selected==null?title:title.append("  +"+selected.pos().toShortString()),available);
         footerBody=font.split(body,available);
-        footerTop=height-(anchor!=null && layout.wholeComputer()?36:15);
+        footerControls=font.split(tr(materials?"scroll_materials":"mouse"),Math.max(1,width-16));
+        footerTop=height-(anchor!=null && layout.wholeComputer()?36:15)-10*(footerControls.size()-1);
         bottom=footerTop-Math.clamp((footerTop-top)/3,32,62);
         footerScroll=0;
     }
@@ -441,7 +435,6 @@ abstract class BoardGuide extends Screen {
             paint.draw(title?footerTitle.get(index):footerBody.get(index-footerTitle.size()),10,bottom+3+i*10,
                     title?0xff7fe3cf:0xffe2e9e4);
         }
-        var hint=tr(materials?"scroll_materials":"mouse");
-        paint.draw(font.plainSubstrByWidth(hint.getString(),width-16),8,footerTop,0xffa5bbb8);
+        for(int i=0;i<footerControls.size();i++)paint.draw(footerControls.get(i),8,footerTop+i*10,0xffa5bbb8);
     }
 }

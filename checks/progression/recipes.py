@@ -185,7 +185,8 @@ for version in ("1.21.1", "26.1.2"):
             assert chain("mainframe:" + part, visited) <= 24, part
             assert "mainframe:null_quartz" not in visited, part
         for part, threshold in {"communications_array": 24, "wireless_bridge": 24, "advanced_backup_battery": 24,
-                                "field_modulator": 24, "parallel_unit": 40, "advanced_power_controller": 40,
+                                "combustion_controller": 24, "thermoelectric_controller": 24,
+                                "wireless_charging_station": 24, "field_modulator": 24, "parallel_unit": 40, "advanced_power_controller": 40,
                                 "dense_ram": 40, "matrix_processor": 40}.items():
             assert chain("mainframe:" + part, set()) == threshold, part
         for part in tiers:

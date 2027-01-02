@@ -1,7 +1,7 @@
 {
   "id": "cartography",
-  "name": "3D Cartography",
-  "description": "Map terrain and caves, plan routes and share maps with teammates.",
+  "name": "translate:software.mainframe.cartography",
+  "description": "translate:software.mainframe.cartography.description",
   "order": 4,
   "storage": 96,
   "ram": 80,

@@ -3369,8 +3369,7 @@ abstract class StationScreenBase extends Screen {
                     p.rect(l+(locked?6:10),y+4,7,2,color);p.rect(l+(locked?6:10),y+5,2,4,color);p.rect(l+(locked?11:15),y+5,2,locked?4:2,color);
                     if(job!=null)add(l,y,20,18,prod(locked?"unpin_recipe":"pin_recipe"),()->edit("pin",job.id(),Boolean.toString(!locked)));
                     else if(index<4){
-                        var tip=Component.translatableWithFallback(locked?"mainframe.station.production.unlock_empty_row":"mainframe.station.production.lock_empty_row",
-                                locked?"Unlock empty row":"Lock empty row for manual use").getString();
+                        var tip=prod(locked?"unlock_empty_row":"lock_empty_row");
                         add(l,y,20,18,tip,()->edit("pin",ProductionView.LaneSettings.PREFIX+index,Boolean.toString(!locked)));
                     }
                 }
@@ -3434,8 +3433,7 @@ abstract class StationScreenBase extends Screen {
                 if(job!=null && ordered && !remote() && job.stockCredit() && hasExistingStock(job.item())){
                     int icon=a+20;
                     inventoryCreditIcon(p,icon,y);
-                    add(icon,y,18,18,Component.translatableWithFallback("mainframe.production.credit_stock",
-                            "Count items from your inventory toward this step.").getString(),()->edit("credit_stock",job.id(),""));
+                    add(icon,y,18,18,Component.translatable("mainframe.production.credit_stock").getString(),()->edit("credit_stock",job.id(),""));
                 }
             }
         }
@@ -3466,9 +3464,15 @@ abstract class StationScreenBase extends Screen {
         private void indicator(int x,int y,int width,int height,String key,int colour,String extra,Runnable action){
             var tip=new ArrayList<Component>();
             tip.add(Component.literal(prod("indicator."+key)).withColor(colour&0xffffff));
-            if(!key.equals("batch") && !key.equals("complete"))tip.add(Component.literal(prod("indicator."+key+"_info")));
+            if(key.equals("paused"))tip.add(Component.literal(prod("indicator.paused_info")));
             if(!extra.isEmpty())tip.add(Component.literal(extra));
-            if(!key.equals("paused"))tip.add(Component.literal(prod("indicator."+(key.equals("order")?"orders":"manage"))).withColor(0x77aaa6));
+            String footer=switch(key){
+                case "high","low" -> "priority";
+                case "order" -> "orders";
+                case "paused" -> null;
+                default -> "manage";
+            };
+            if(footer!=null)tip.add(Component.literal(prod("indicator."+footer)).withColor(0x77aaa6));
             hits.add(new Hit(new Bounds(x,y,width,height),tip,action,"",-1));
         }
         private void indicators(Paint p,int lock,int y,int right,ProductionView.Job job){
@@ -3566,7 +3570,7 @@ abstract class StationScreenBase extends Screen {
                     break;
                 }
             }
-            if(r.status().startsWith("Requires ")){ready=false;lines.add(requirement(synthesisStatusLabel(r.status()),false));}
+            if(r.status().startsWith("Requires ")){ready=false;lines.add(requirement(ProductionText.synthesisStatusLabel(r.status()),false));}
             return new Option(r.id(),r.id(),group,lines,ready);
         }
         private void chambers(Paint p,int x,int top,int ww,int area,int mx,int my){
@@ -3627,7 +3631,7 @@ abstract class StationScreenBase extends Screen {
                     p.rect(badge+5,y+14,2,2,INSET);
                 }
                 var lines=new ArrayList<>(option.tip());
-                lines.add(Component.literal(synthesisStatusLabel(row.status())));
+                lines.add(Component.literal(ProductionText.synthesisStatusLabel(row.status())));
                 lines.add(Component.literal(Math.round(progress*100)+"%   "+processRate(row.rate())+"/min"));
                 var buffer=buffer(row.id());
                 if(buffer!=null && !buffer.output().stack().isEmpty())
@@ -4116,30 +4120,6 @@ abstract class StationScreenBase extends Screen {
         };
     }
 
-    private static String synthesisStatusLabel(String status){
-        if(status.startsWith("Requires ") && status.endsWith(" MIPS"))
-            return MaterialRouteText.text("requires_mips",status.substring(9,status.length()-5)).getString();
-        String key=switch(status){
-            case "cpu_power","gpu_power" -> "no_power";
-            case "output_full" -> "output_full";
-            case "batch_complete" -> "complete";
-            case "reagent" -> "no_reagent";
-            case "access" -> "no_access";
-            case "setup","invalid_setup","attachments" -> "setup";
-            case "calibration" -> "calibration";
-            case "no_host" -> "no_host";
-            case "ram" -> "no_ram";
-            case "cpu" -> "cpu_busy";
-            case "blocked","gpu_blocked" -> "blocked";
-            case "no_storage" -> "no_platter";
-            case "gpu_turn","gpu_granted" -> "gpu_busy";
-            case "gpu_card" -> "no_card";
-            case "gpu_processor" -> "no_processor";
-            case "gpu_thermal" -> "cooling";
-            default -> status;
-        };
-        return Component.translatableWithFallback("mainframe.station.production.short."+key,prod("synthesis."+status)).getString();
-    }
     private record MiningGpuMeter(Meter meter,String tip){}
     private record MiningVramTip(Bounds bounds,String text){}
     private record MiningReading(String label,String value,int valueWidth,String suffix,int colour){}
@@ -5015,8 +4995,7 @@ abstract class StationScreenBase extends Screen {
                 row==null?installAttachmentHint("reagent_injector"):prod(isExtractor()?"extraction_injector_hint":"injector_hint"));
     }
     private static String installAttachmentHint(String id){
-        return Component.translatableWithFallback("mainframe.production.install_attachment",
-                "Install a %s to use this socket.",materialName("mainframe:"+id)).getString();
+        return Component.translatable("mainframe.production.install_attachment",materialName("mainframe:"+id)).getString();
     }
     private void paintAttachmentSlot(Paint p,InventorySlot slot,boolean highlight,int colour){
         boolean enabled=slot.index>=0;
@@ -5398,7 +5377,7 @@ abstract class StationScreenBase extends Screen {
         private String availabilityLabel(ProductFilter choice){
             if(choice==ProductFilter.ALL)return text("all_products");
             if(choice==ProductFilter.CRAFTABLE)return text("craftable");
-            return Component.translatableWithFallback("mainframe.station.orders.category."+choice.name().toLowerCase(java.util.Locale.ROOT),choice.label).getString();
+            return text("category."+choice.name().toLowerCase(java.util.Locale.ROOT));
         }
         private int availabilityWidth(){
             return 18+Math.max(font.width(text("all_products")),font.width(text("craftable")));
@@ -5481,7 +5460,7 @@ abstract class StationScreenBase extends Screen {
                 var options=ProductFilter.OPTIONS.stream().filter(c->c==ProductFilter.ALL || c==ProductFilter.CRAFTABLE
                         || (categories&c.bit())!=0).toList();
                 String caption=availabilityLabel(products);
-                if(products==ProductFilter.COMPONENTS && font.width(caption)>availability-18)caption="Parts";
+                if(products==ProductFilter.COMPONENTS && font.width(caption)>availability-18)caption=hw("parts");
                 dropdown(at+width-availability,side.contentTop-20,availability,"orders.availability",options,
                         products,this::availabilityLabel,this::availability,caption,
                         c->c.icon.isEmpty()?null:DesktopResource.lookup("item",c.icon));
@@ -5629,13 +5608,12 @@ abstract class StationScreenBase extends Screen {
                 int width=(right-x-6)/3;
                 String pause=detail.paused()?"resume":"pause";
                 button(x,y,width,text(pause),()->action(pause,detail.id(),""));
-                String pinLabel=detail.pinned()?text("unpin"):Component.translatableWithFallback(
-                        "mainframe.station.orders.pin_to_visor","Pin to Visor").getString();
+                String pinLabel=detail.pinned()?text("unpin"):text("pin_to_visor");
                 visorPin=button(x+width+3,y,width,pinLabel,()->{
                     if(canToggleVisorPin())action("pin",detail.id(),"");
                 });
                 visorPin.active=canToggleVisorPin();
-                buttonTips.put(visorPin,text("pin_tip"));
+                buttonTips.put(visorPin,detail.pinned()?Component.translatable("mainframe.visor.tip.unpin").getString():text("pin_tip"));
                 var cancel=button(ActionTone.DELETE,x+2*width+6,y,right-x-2*width-6,text("cancel"),
                     ()->confirm(ActionTone.DELETE,"orders.cancel",text("confirm"),title+" × "+detail.quantity(),()->action("cancel",detail.id(),"")));
                 buttonTips.put(cancel,text("cancel"));
@@ -5836,8 +5814,7 @@ abstract class StationScreenBase extends Screen {
                     action("locate",detail.id(),job.machine());
                 });
                 locate.active=inspectButton.active;
-                var locateTip=Component.translatableWithFallback("mainframe.station.orders.locate_world_tip",
-                        "Highlight this machine for 30 seconds. Close the desktop to see it.");
+                var locateTip=Component.translatable("mainframe.station.orders.locate_world_tip");
                 buttonTips.put(locate,locateTip.getString()+"\n"+machineTip(job));
             }
             String machine=preview() && job.name().isEmpty()?status("unavailable"):requiredMachine(job);
@@ -8076,6 +8053,10 @@ abstract class StationScreenBase extends Screen {
             String text=editFrequency.getValue();
             try{
                 int frequency=text.isEmpty()?0:Integer.parseInt(text);
+                if(!text.isEmpty() && (frequency<1 || frequency>net.sprocketgames.mainframe.core.BridgeTopology.MAX_FREQUENCY)){
+                    showValidation(App.DEVICES,"bridge_frequency_invalid");
+                    return;
+                }
                 send(Action.BRIDGE_CONFIG,bridge.id(),frequency,bridge.name(),new byte[0]);
             }catch(NumberFormatException invalid){showValidation(App.DEVICES,"bridge_frequency_invalid");}
         });
@@ -9538,7 +9519,7 @@ abstract class StationScreenBase extends Screen {
             case "input" -> job.redeeming()?prod("synthesis.legacy_input",number(job.legacyCount())):route==null?null:
                     prod("synthesis.family_input",number(route.signatures()),MaterialRouteText.family(route.family()).getString(),number(job.familyCount()));
             case "status" -> job.locked() && route!=null?prod("synthesis.locked")+"\n"+MaterialRouteText.requirement(route.requirement()).getString():
-                    job.status().startsWith("Requires ")?synthesisStatusLabel(job.status()):prod("synthesis."+job.status());
+                    job.status().startsWith("Requires ")?ProductionText.synthesisStatusLabel(job.status()):prod("synthesis."+job.status());
             default -> null;
         };
         if(tip!=null)tooltip(p,font,tip,mx,my,width,height);

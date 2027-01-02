@@ -130,7 +130,7 @@ public final class CpuInspection {
         rows.add(field("processors",Component.literal(Integer.toString(data[3]))));
         if(data[18]>0)rows.add(field("matrix_processors",Component.literal(Integer.toString(data[18]))));
         rows.add(field("memory_blocks",Component.literal(Integer.toString(data[4]))));
-        rows.add(field("display_outputs",Component.literal(data[15]+" · "+data[16]+" slots")));
+        rows.add(field("display_outputs",Component.literal(data[15]+" · "+data[16])));
         rows.add(section("performance"));
         rows.add(field("gpu_shared_capacity",Component.literal(ComputingResources.gpu(data[5]))));
         double utilisation=data[8]<=0?0:Math.clamp(data[9]/(double)data[8],0,1);

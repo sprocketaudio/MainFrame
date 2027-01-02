@@ -1,12 +1,9 @@
 package net.sprocketgames.mainframe.hardware.power;
 
 import net.sprocketgames.mainframe.hardware.HardwareReadout;
-import net.sprocketgames.mainframe.hardware.HardwareDiagnosis;
 import net.sprocketgames.mainframe.hardware.AssemblyLocation;
 import net.sprocketgames.mainframe.hardware.CpuLifecycle;
 import net.sprocketgames.mainframe.hardware.InspectionLocation;
-import net.sprocketgames.mainframe.core.HardwareSurvey.Status;
-import net.minecraft.ChatFormatting;
 import java.util.UUID;
 import java.util.List;
 import java.util.function.Consumer;
@@ -141,34 +138,10 @@ public abstract class PowerNode extends BlockEntity {
                 core!=null && world.getGameTime()-core.deliveryTick<=1 && core.deliveryTick!=Long.MIN_VALUE?core.delivered:0};
     }
 
-    private static Component inspectionStatus(int[] data){
-        var fault=PowerAssembly.Fault.values()[data[0]];
-        if(fault!=PowerAssembly.Fault.NONE){
-            if(fault==PowerAssembly.Fault.WRONG_INPUT_TIER)
-                return HardwareReadout.status("mainframe.diagnostics.wrong_input_tier",ChatFormatting.RED);
-            var reason=switch(fault){
-                case POLES -> Status.POWER_CONTACT;
-                case GAP -> Status.POWER_GAP;
-                case EXTRA_CONNECTOR -> Status.POWER_EXTRA_CONNECTOR;
-                case INTERIOR_INPUT -> Status.POWER_INPUT_INTERIOR;
-                case STANDARD_BATTERY_REQUIRED -> Status.POWER_STANDARD_BATTERY_REQUIRED;
-                case ADVANCED_BATTERY_REQUIRED -> Status.POWER_ADVANCED_BATTERY_REQUIRED;
-                default -> null;
-            };
-            if(reason!=null)return HardwareDiagnosis.text(reason).copy().withStyle(ChatFormatting.RED);
-            return HardwareReadout.status("mainframe.power."+fault.name().toLowerCase(java.util.Locale.ROOT),
-                    ChatFormatting.RED,data[9],data[10],data[11]);
-        }
-        if(data[14]>0)return HardwareReadout.status("mainframe.diagnostics.power_delivering",ChatFormatting.GREEN);
-        if(data[13]>0)return HardwareReadout.status("mainframe.diagnostics.power_charging",ChatFormatting.GREEN);
-        return data[4]>0?HardwareReadout.status("mainframe.diagnostics.idle",ChatFormatting.GRAY)
-                :HardwareReadout.status("mainframe.diagnostics.no_reserve",ChatFormatting.YELLOW);
-    }
-
     public static void describe(int[] data, Consumer<Component> line) {
         if(data.length!=15 || data[0]<0 || data[0]>=PowerAssembly.Fault.values().length)return;
         var fault=PowerAssembly.Fault.values()[data[0]];
-        line.accept(inspectionStatus(data));
+        line.accept(ChargeReadout.inspectionStatus(data,false));
         if (fault == PowerAssembly.Fault.TOO_LARGE || fault == PowerAssembly.Fault.SURVEY_LIMIT || fault == PowerAssembly.Fault.UNAVAILABLE) return;
         line.accept(HardwareReadout.detail("mainframe.power.dimensions", data[6], data[7], data[8]));
         line.accept(HardwareReadout.detail("mainframe.power.inputs", data[12]));
@@ -180,17 +153,6 @@ public abstract class PowerNode extends BlockEntity {
             line.accept(HardwareReadout.detail("mainframe.diagnostics.power_supplied",data[14]));
             line.accept(HardwareReadout.detail("mainframe.jade.power_capacity",data[3]));
         }
-    }
-
-    public static void describeJade(int[] data,Consumer<Component> line){
-        if(data.length!=15 || data[0]<0 || data[0]>=PowerAssembly.Fault.values().length)return;
-        var fault=PowerAssembly.Fault.values()[data[0]];
-        line.accept(inspectionStatus(data));
-        if(fault!=PowerAssembly.Fault.NONE)return;
-        line.accept(Component.translatable("mainframe.diagnostics.power_input",data[13]));
-        line.accept(Component.translatable("mainframe.diagnostics.power_supplied",data[14]));
-        line.accept(Component.translatable("mainframe.jade.power_capacity",data[3]));
-        if(data[5]>0)line.accept(Component.translatable("mainframe.jade.power_reserve",Math.round(100d*data[4]/data[5])));
     }
 
     public InspectionLocation readoutLocation(UUID actor) {

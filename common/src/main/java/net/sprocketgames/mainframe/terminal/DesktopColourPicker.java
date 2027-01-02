@@ -36,7 +36,7 @@ final class DesktopColourPicker {
             int preset=PRESETS[i];
             add(i<SERIES_COLOUR_COUNT?label("series_colour."+i):label(i==6?"widget_colour.red":"widget_colour.white"),8+i*21,20,17,15,()->choose.accept(preset));
         }
-        input=new DesktopField(font,x+30,y+91,76,10,Component.literal("RGB"));
+        input=new DesktopField(font,x+30,y+91,76,10,Component.translatable("mainframe.station.rgb"));
         input.setBordered(false);input.setMaxLength(7);input.setValue(hex);controls.add(input);
         if(inherited)add(label("colour_default"),7,115,49,15,()->choose.accept(null));
         add(label("cancel"),67,115,50,15,cancel);

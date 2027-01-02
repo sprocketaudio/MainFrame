@@ -64,8 +64,6 @@ public final class AdvancedComputer implements EnergyInput {
     }
     boolean accepts(int i,ItemStack item,UUID actor){
         if(!matches(i,item))return false;
-        if(i==1 || i==2)return i<=NetworkConfig.ADVANCED_MEMORY_SLOTS.get();
-        if(i==4 || i==5)return i-3<=NetworkConfig.ADVANCED_VRAM_SLOTS.get();
         if(i!=DISK)return true;
         var store=DriveTransit.at((ServerLevel)cpu.getLevel());
         if(!store.readable())return false;

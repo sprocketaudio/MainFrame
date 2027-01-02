@@ -143,17 +143,17 @@ public final class SystemTelemetry {
         }
         public String name(UUID actor){
             if(kind==Kind.BIO){var n=chamber();return n==null?"":n.label();}
-            if(kind==Kind.SYSTEM)return "System";
+            if(kind==Kind.SYSTEM)return net.minecraft.network.chat.Component.translatable("mainframe.station.service.system").getString();
             if(kind==Kind.OTHER)return net.minecraft.network.chat.Component.translatable("mainframe.station.telemetry_other").getString();
             if(kind==Kind.MACHINE){
                 var machine=network.machine(machineId,actor);
                 return machine==null?"":machine.displayName(cpu);
             }
             if(kind==Kind.DISK){
-                return LoadedWorld.blockEntity(world(),pos) instanceof DriveEntity drive && drive.allows(actor)?"System · "+drive.displayName(cpu):"";
+                return LoadedWorld.blockEntity(world(),pos) instanceof DriveEntity drive && drive.allows(actor)?net.minecraft.network.chat.Component.translatable("mainframe.station.system_source",drive.displayName(cpu)).getString():"";
             }
             String type=switch(kind){case CPU->"cpu";case CARD->"graphics";case BANK->"ram";case POWER->"power";default->throw new IllegalStateException();};
-            return "System · "+AssemblyIdentity.name(cpu,type,pos);
+            return net.minecraft.network.chat.Component.translatable("mainframe.station.system_source",AssemblyIdentity.name(cpu,type,pos)).getString();
         }
         @Override public UUID deviceId(){return id;}
         @Override public UUID ownerId(){return cpu.ownerId();}

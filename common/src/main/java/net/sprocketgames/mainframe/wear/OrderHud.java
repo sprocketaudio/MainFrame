@@ -41,11 +41,10 @@ final class OrderHud {
             pinnedProduct=display.quantity()+" × "+MaterialRouteText.item(display.pinned()).getString();
             int textWidth=(int)((width-8)/SCALE);
             String blocker=display.blockerIndex()>0
-                    ?Component.translatableWithFallback("mainframe.visor.order_pinned_job","Job %s",display.blockerIndex()).getString()
+                    ?Component.translatable("mainframe.visor.order_pinned_job",display.blockerIndex()).getString()
                     :MaterialRouteText.item(panel.product()).getString();
             String reason=status("queued")+" - "+(display.restricted()?tr("order_private_blocker"):
-                    Component.translatableWithFallback("mainframe.visor.order_waiting_for_job",
-                            "Waiting for %s to release %s",blocker,display.machine()).getString());
+                    Component.translatable("mainframe.visor.order_waiting_for_job",blocker,display.machine()).getString());
             while(font.width(reason)>textWidth){
                 String chunk=font.plainSubstrByWidth(reason,textWidth);
                 int split=chunk.lastIndexOf(' ');

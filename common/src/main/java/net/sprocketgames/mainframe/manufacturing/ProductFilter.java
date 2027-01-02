@@ -4,17 +4,16 @@ import java.util.List;
 
 /** Product identity is independent of the machine or recipe used to make it. */
 public enum ProductFilter {
-    ALL("All",""), CRAFTABLE("Craftable",""),
-    COMPONENTS("Components","integrated_circuit"), CPU("CPU","processor"),
-    GRAPHICS("Graphics","graphics_processor"), STORAGE("Storage","drive_platter"),
-    POWER("Power","battery_cell"), COOLING("Cooling","cooling_fin"),
-    SOFTWARE("Software","cartography_module"), AUGMENTS("Augments","blink_augment"),
-    OTHER("Other","minecraft:paper");
+    ALL(""), CRAFTABLE(""),
+    COMPONENTS("integrated_circuit"), CPU("processor"),
+    GRAPHICS("graphics_processor"), STORAGE("drive_platter"),
+    POWER("battery_cell"), COOLING("cooling_fin"),
+    SOFTWARE("cartography_module"), AUGMENTS("blink_augment"),
+    OTHER("minecraft:paper");
 
     public static final List<ProductFilter> OPTIONS=List.of(values());
-    public final String label,icon;
-    ProductFilter(String label,String icon){
-        this.label=label;
+    public final String icon;
+    ProductFilter(String icon){
         this.icon=icon.isEmpty() || icon.contains(":")?icon:"mainframe:"+icon;
     }
     public int bit(){return 1<<ordinal();}

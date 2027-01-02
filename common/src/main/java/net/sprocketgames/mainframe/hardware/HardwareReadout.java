@@ -205,10 +205,14 @@ public final class HardwareReadout {
         var part=HardwareBlocks.part(state);
         var entity=world.getBlockEntity(pos);
         if(HardwareBlocks.isControl(state.getBlock()) && entity instanceof CpuEntity cpu){
+            if(HardwareBlocks.advanced(state.getBlock()))return new int[0];
             var result=CpuLifecycle.report(cpu,actor);
             if(result==null)return new int[0];
             var power=net.sprocketgames.mainframe.hardware.power.PowerSystem.displayStatus(cpu);
-            return new int[]{0,online(cpu)?1:0,result.status().ordinal(),power.workDone(),power.workLimit(),result.memoryMb()};
+            return new int[]{0,online(cpu)?1:0,result.status().ordinal(),power.workDone(),power.workLimit(),
+                    (int)Math.round(power.temperature()*10),
+                    net.sprocketgames.mainframe.hardware.power.PowerSystem.stopReason(cpu)==
+                    net.sprocketgames.mainframe.hardware.power.PowerSystem.StopReason.THERMAL?1:0};
         }
         if(!supports(part) || part==Part.GRAPHICS_CONTROLLER)return new int[0];
         if(entity instanceof DriveEntity drive && !drive.allows(actor)
@@ -241,10 +245,31 @@ public final class HardwareReadout {
         };
     }
 
+    public static void platter(int[] disk,java.util.function.Consumer<Component> line){
+        if(disk.length!=2)return;
+        line.accept(Component.translatable(switch(disk[0]){
+            case 1 -> "mainframe.station.production.mining_partition";
+            case 2 -> "mainframe.jade.bio";
+            default -> "mainframe.station.production.reporting";
+        }));
+        line.accept(storageSummary(disk[1],net.sprocketgames.mainframe.core.SignaturePlatter.CAPACITY));
+    }
+
+    public static void transfers(long items,long fluid,long energy,java.util.function.Consumer<Component> line){
+        if(items>0)line.accept(Component.translatable(items==1?"mainframe.jade.item":"mainframe.jade.items",items));
+        if(fluid>0)line.accept(Component.translatable("mainframe.jade.fluid",fluid));
+        if(energy>0)line.accept(Component.translatable("mainframe.jade.energy",energy));
+    }
+
+    public static void sensor(long[] sample,java.util.function.Consumer<Component> line){
+        if(sample.length==2)line.accept(Component.translatable("mainframe.jade.sample",
+                Component.translatable("gui.mainframe.input."+sample[0]),sample[1]));
+    }
+
     public static void describeGraphicsJade(int[] values,java.util.function.Consumer<Component> line){
         if(values.length==4){
             if(values[0]>=0 && values[0]<HardwareSurvey.Status.values().length)
-                line.accept(HardwareDiagnosis.text(HardwareSurvey.Status.values()[values[0]])
+                line.accept(HardwareDiagnosis.jade(HardwareSurvey.Status.values()[values[0]])
                         .copy().withStyle(ChatFormatting.RED));
             return;
         }
@@ -252,8 +277,8 @@ public final class HardwareReadout {
         if(values[11]!=0)line.accept(HardwareReadout.status("mainframe.diagnostics.overheated",ChatFormatting.RED));
         else if(values[7]==0)line.accept(HardwareReadout.status("mainframe.gpu.offline",ChatFormatting.GRAY));
         else line.accept(HardwareReadout.status("mainframe.jade.online",ChatFormatting.GREEN));
-        if(values[7]!=0)line.accept(Component.translatable("mainframe.jade.gpu_summary",ComputingResources.gpu(values[9]),ComputingResources.gpu(values[8])));
-        line.accept(Component.translatable("mainframe.jade.vram_summary",ComputingResources.memory(values[6])));
+        if(values[7]!=0 && values[8]>0)line.accept(Component.translatable("mainframe.jade.gpu_summary",ComputingResources.gpu(values[9]),ComputingResources.gpu(values[8])));
+        line.accept(Component.translatable("mainframe.jade.reserved",ComputingResources.memory(values[17]),ComputingResources.memory(values[6])));
         if(values[3]+values[18]>0 && (values[7]!=0 || values[11]!=0))
             line.accept(Component.translatable("mainframe.jade.temperature",String.format(java.util.Locale.ROOT,"%.1f",values[10]/10d)));
     }
@@ -263,7 +288,7 @@ public final class HardwareReadout {
         if(data[0]==1){
             if(data.length==2 && data[1]>=0 && data[1]<HardwareSurvey.Status.values().length){
                 var reason=HardwareSurvey.Status.values()[data[1]];
-                line.accept(HardwareDiagnosis.text(reason).copy()
+                line.accept(HardwareDiagnosis.jade(reason).copy()
                         .withStyle(reason.operationalLimitation()?ChatFormatting.YELLOW:ChatFormatting.RED));
             }else line.accept(status("mainframe.readout.unattached",ChatFormatting.YELLOW));
             return;
@@ -274,14 +299,17 @@ public final class HardwareReadout {
             return;
         }
         boolean live=data[1]==1;
-        if(data[0]==0 && data.length==6){
+        if(data[0]==0 && data.length==7){
             if(!live && data[2]!=HardwareSurvey.Status.FORMED.ordinal()){
-                line.accept(status("mainframe.diagnostics.cpu_fault",ChatFormatting.RED));
+                if(data[2]>=0 && data[2]<HardwareSurvey.Status.values().length){
+                    var reason=HardwareSurvey.Status.values()[data[2]];
+                    line.accept(HardwareDiagnosis.jade(reason).withStyle(reason.operationalLimitation()?ChatFormatting.YELLOW:ChatFormatting.RED));
+                }
                 return;
             }
-            line.accept(operational(live));
+            line.accept(data[6]!=0?status("mainframe.diagnostics.overheated",ChatFormatting.RED):operational(live));
             if(live)line.accept(detail("mainframe.diagnostics.cpu",data[3],data[4]));
-            line.accept(detail("mainframe.diagnostics.ram",ComputingResources.memory(data[5])));
+            if(live || data[6]!=0)line.accept(detail("mainframe.jade.temperature",String.format(java.util.Locale.ROOT,"%.1f",data[5]/10d)));
             return;
         }
         line.accept(operational(live));
@@ -289,13 +317,12 @@ public final class HardwareReadout {
         switch(data[0]){
             case 2 -> line.accept(storageSummary(data[2],data[3]));
             case 3 -> {
-                line.accept(data[2]<0?detail("mainframe.readout.addresses",data[3]):addressSummary(data[2],data[3]));
+                line.accept(data[2]<0?detail("mainframe.readout.addresses",data[3]):detail("mainframe.jade.addresses",data[2],data[3]));
                 if(data.length==5 && data[2]<0)line.accept(detail("mainframe.diagnostics.network_devices",data[4]));
             }
             case 4 -> {
-                line.accept(Component.translatable("mainframe.pairing.hint"));
                 line.accept(detail("mainframe.diagnostics.range",data[2]));
-                line.accept(crossDimensional(data[3]!=0));
+                if(live)line.accept(status("mainframe.jade.dimension."+(data[3]!=0),data[3]!=0?ChatFormatting.GREEN:ChatFormatting.GRAY));
             }
         }
     }

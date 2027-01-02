@@ -1,7 +1,7 @@
 {
   "machine": "laser_fabricator",
   "work": 3200,
-  "min_mips": 40,
+  "min_mips": 24,
   "ingredients": [
     {
       "item": "mainframe:hardware_casing",

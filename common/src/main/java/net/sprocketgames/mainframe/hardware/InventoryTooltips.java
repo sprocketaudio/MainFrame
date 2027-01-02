@@ -26,6 +26,7 @@ import net.sprocketgames.mainframe.core.CoolantReservoir;
 import net.sprocketgames.mainframe.runtime.NetworkConfig;
 import net.sprocketgames.mainframe.core.HardwareSurvey;
 import net.sprocketgames.mainframe.core.PowerAssembly;
+import net.sprocketgames.mainframe.core.StarterPower;
 import net.sprocketgames.mainframe.core.ThermalPlant;
 import net.sprocketgames.mainframe.core.Thermoelectric;
 import net.sprocketgames.mainframe.core.WorkEnergy;
@@ -48,6 +49,8 @@ final class InventoryTooltips {
         for(var assignment:net.sprocketgames.mainframe.core.StorageUsage.Assignment.values()){
             String id=assignment.id();
             String prefix=Character.toUpperCase(id.charAt(0))+id.substring(1);
+            if(assignment==net.sprocketgames.mainframe.core.StorageUsage.Assignment.MINING
+                    && contents.startsWith("Material Data · "))prefix="Material Data";
             if(assignment==net.sprocketgames.mainframe.core.StorageUsage.Assignment.BIOLOGICAL
                     && contents.startsWith("Biological Data · "))prefix="Biological Data";
             if(contents.startsWith(prefix+" · "))
@@ -58,6 +61,14 @@ final class InventoryTooltips {
     }
 
     private InventoryTooltips() {}
+
+    static Object[] controlBindings(Minecraft client) {
+        var use = ControlText.action(client.options.keyUse, true).withColor(ACCENT);
+        var sneak = ControlText.sneak(client.options.keyShift, true).withColor(ACCENT);
+        var useMid = ControlText.action(client.options.keyUse, false).withColor(ACCENT);
+        var sneakMid = ControlText.sneak(client.options.keyShift, false).withColor(ACCENT);
+        return new Object[]{use, sneak, useMid, sneakMid};
+    }
 
     @SubscribeEvent
     static void describe(ItemTooltipEvent event) {
@@ -80,10 +91,13 @@ final class InventoryTooltips {
             if (!expanded(client, lines)) return;
             heading(client, lines, "usage");
             if (ability != null) {
-                explanation(client, lines, TIP + "fit_augment");
+                add(client, lines, Component.translatable(TIP + "fit_augment",
+                        ControlText.action(client.options.keyUse, true).withColor(ACCENT)).withStyle(ChatFormatting.GRAY));
                 if (I18n.exists("mainframe.hint." + id)) explanation(client, lines, "mainframe.hint." + id);
                 heading(client, lines, "requirements");
                 explanation(client, lines, "mainframe.watch.requires");
+                String requirement = TIP + "requires." + id;
+                if (I18n.exists(requirement)) explanation(client, lines, requirement);
                 if (client.level == null) return;
                 var format = NumberFormat.getIntegerInstance(Locale.UK);
                 stat(client, lines, "mainframe.watch.minimum", format.format(ability.minimumMips()));
@@ -98,7 +112,10 @@ final class InventoryTooltips {
                         format.format(ability.cooldown())).withStyle(ChatFormatting.GOLD));
             } else {
                 explanation(client, lines, TIP + "fit_module");
-                if (I18n.exists("mainframe.hint." + id)) explanation(client, lines, "mainframe.hint." + id);
+                String hint = "mainframe.hint." + id;
+                if (module.equals("structural_analysis") && StationPlatform.provider("create"))
+                    hint += ".create";
+                if (I18n.exists(hint)) explanation(client, lines, hint);
                 heading(client, lines, "requirements");
                 explanation(client, lines, TIP + "dock_visor");
                 var app = net.sprocketgames.mainframe.software.Software.app(module);
@@ -142,9 +159,19 @@ final class InventoryTooltips {
             case "graphics_processor" -> number.format(GraphicsCard.Processor.STANDARD.fullLoad());
             case "matrix_processor" -> number.format(GraphicsCard.Processor.MATRIX.fullLoad());
             case "optical_visor" -> number.format(Visors.RAM);
-            default -> GraphicsCard.DISPLAY_SLOTS_PER_MEMORY;
+            case "graphics_capacity" -> Component.translatableWithFallback(
+                    TIP + "display_count." + GraphicsCard.DISPLAY_SLOTS_PER_MEMORY,
+                    number.format(GraphicsCard.DISPLAY_SLOTS_PER_MEMORY));
+            default -> "";
         };
         add(client, lines, Component.translatable(description, value, detail).withStyle(ChatFormatting.GRAY));
+        if (id.equals("basic_computer")) {
+            stat(client, lines, TIP + "computer_cpu", StarterPower.MANUFACTURING_MIPS);
+        } else if (id.equals("advanced_computer")) {
+            int base = client.level == null ? NetworkConfig.ADVANCED_CPU.getDefault() : NetworkConfig.ADVANCED_CPU.get();
+            stat(client, lines, TIP + "computer_cpu", base);
+            stat(client, lines, TIP + "upgraded_cpu", base + CpuThermals.baseCapacity(1));
+        }
         if (Watches.isWatch(stack)) {
             add(client, lines, Component.translatable("mainframe.charge.capacity",
                     number.format(Watches.battery(stack)), number.format(Watches.CAPACITY)).withStyle(ChatFormatting.AQUA));
@@ -160,14 +187,23 @@ final class InventoryTooltips {
             if (!contents.isEmpty()) add(client, lines, platterSummary(contents).withStyle(ChatFormatting.GRAY));
         }
 
-        String usage = "mainframe.hint." + id;
+        // A construction guide can need more detail than the inventory tooltip.
+        String usage = TIP + "usage." + id;
+        if (!I18n.exists(usage)) usage = "mainframe.hint." + id;
+        if (id.equals("optical_visor") && net.neoforged.fml.ModList.get().isLoaded("curios"))
+            usage += ".curios";
         String distributor = cable == CableKind.POWER || cable == CableKind.POWER_PATCH ? null : cable != null ? (cable.display() ? "display_bus" : "network_switch")
                 : switch (id) {
                     case "concealed_network_cable" -> "network_switch";
                     case "concealed_display_cable" -> "display_bus";
                     default -> null;
                 };
-        boolean hasUsage = I18n.exists(usage);
+        // These hints are still used in construction guides.
+        boolean hasUsage = switch (id) {
+            case "industrial_press", "laser_fabricator", "material_synthesiser", "induction_furnace", "mineral_extractor",
+                    "hardware_casing", "hardware_inspection_casing", "power_cable" -> false;
+            default -> I18n.exists(usage);
+        };
         var controls = new ArrayList<String>(3);
         if (I18n.exists(TIP + "controls." + id)) controls.add(id);
         switch (id) {
@@ -176,7 +212,7 @@ final class InventoryTooltips {
             case "reservoir_supply", "reservoir_return" -> controls.add("reservoir");
             case "power_socket", "compact_power_socket", "compact_network_switch", "network_switch", "advanced_network_switch", "compact_display_bus",
                     "standard_display_bus", "advanced_display_bus" -> controls.add("reverse");
-            case "material_synthesiser", "bio_synthesiser", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator" -> controls.add("machine");
+            case "bio_synthesiser" -> controls.add("machine");
             case "thermal_regulator", "resonance_controller", "reagent_injector", "attachment_connector" -> controls.add("attached_machine");
         }
         if (cable != null) controls.add(cable.patch() ? "patch" : "route");
@@ -185,7 +221,7 @@ final class InventoryTooltips {
                     "network_controller", "network_router", "wireless_bridge", "group_hub", "display_socket",
                     "compact_network_switch", "network_switch", "advanced_network_switch", "freestanding_network_switch",
                     "compact_display_bus", "standard_display_bus", "advanced_display_bus", "freestanding_display_bus",
-                    "material_synthesiser", "bio_synthesiser", "induction_furnace", "mineral_extractor", "industrial_press", "laser_fabricator", "thermal_regulator",
+                    "bio_synthesiser", "thermal_regulator",
                     "resonance_controller", "reagent_injector", "attachment_connector" -> controls.add("unplug");
         }
         var processor=switch(id){
@@ -193,28 +229,24 @@ final class InventoryTooltips {
             case "graphics_processor" -> GraphicsCard.Processor.STANDARD;
             default -> null;
         };
-        boolean usageSection = guide || hasUsage || distributor != null || !controls.isEmpty() || id.equals("advanced_computer");
+        boolean usageSection = id.equals("advanced_computer") || guide || hasUsage || distributor != null || !controls.isEmpty();
         String specs = TIP + "detail." + id;
         String required = TIP + "requires." + id;
-        boolean consumption = processor != null || id.equals("processor") || id.equals("thermoelectric_cell") && client.level != null && NetworkConfig.circulationRate() > 0;
+        boolean consumption = processor != null || id.equals("processor") || id.equals("field_modulator");
         if (!usageSection && !I18n.exists(required) && !I18n.exists(specs) && !consumption) return;
         if (!expanded(client, lines)) return;
         if (usageSection) heading(client, lines, "usage");
-        var use = ControlText.action(client.options.keyUse, true).withColor(ACCENT);
-        var sneak = ControlText.sneak(client.options.keyShift, true).withColor(ACCENT);
-        var useMid = ControlText.action(client.options.keyUse, false).withColor(ACCENT);
-        var sneakMid = ControlText.sneak(client.options.keyShift, false).withColor(ACCENT);
+        if (id.equals("advanced_computer"))
+            add(client, lines, ControlText.hardwareShortcut().copy().withStyle(ChatFormatting.GRAY));
+        var bindings = controlBindings(client);
         if (hasUsage || distributor != null) {
-            if (hasUsage) add(client, lines, Component.translatable(usage, use, sneak).withStyle(ChatFormatting.GRAY));
+            if (hasUsage) add(client, lines, Component.translatable(usage, bindings).withStyle(ChatFormatting.GRAY));
             if (distributor != null) add(client, lines, Component.translatable(TIP + "cable_rule",
                     Component.translatable("block.mainframe." + distributor)).withStyle(ChatFormatting.GRAY));
         }
-        if (id.equals("advanced_computer")) {
-            ControlText.advancedComputer(line -> add(client, lines, line.copy().withStyle(ChatFormatting.GRAY)));
-        }
         if (!controls.isEmpty()) {
             for (var key : controls)
-                add(client, lines, Component.translatable(TIP + "controls." + key, use, sneak, useMid, sneakMid)
+                add(client, lines, Component.translatable(TIP + "controls." + key, bindings)
                         .withStyle(ChatFormatting.GRAY));
         }
         if (guide) add(client, lines, GuideAccess.shortcutHint(ACCENT));
@@ -226,11 +258,12 @@ final class InventoryTooltips {
             heading(client, lines, Component.translatable("mainframe.station.menu.applications"));
             var installed = Visors.installed(stack);
             for (String app : Software.moduleIds()) {
-                var label = Component.translatable("software.mainframe." + app);
+                var definition = Software.app(app);
+                var label = definition == null ? Component.translatable("software.mainframe." + app) : definition.displayName();
                 add(client, lines, label.withColor(installed.contains(app) ? INSTALLED : ChatFormatting.DARK_GRAY.getColor()));
             }
         } else if (Watches.isWatch(stack)) {
-            heading(client, lines, Component.translatableWithFallback(TIP + "augments", "Augments"));
+            heading(client, lines, Component.translatable(TIP + "augments"));
             var installed = EnumSet.noneOf(Ability.class);
             for (int slot = 0; slot < 3; slot++) {
                 var ability = Augments.at(stack, slot);
@@ -241,7 +274,8 @@ final class InventoryTooltips {
                 add(client, lines, label.withColor(installed.contains(ability) ? INSTALLED : ChatFormatting.DARK_GRAY.getColor()));
             }
         }
-        if (consumption || Visors.isVisor(stack)) heading(client, lines, "consumption");
+        if (Visors.isVisor(stack)) heading(client, lines, "capacity");
+        else if (consumption) heading(client, lines, "consumption");
         if (I18n.exists(specs)) {
             if (!consumption && !usageSection && !I18n.exists(required)) heading(client, lines, "usage");
             stat(client, lines, specs, value, detail);
@@ -253,6 +287,7 @@ final class InventoryTooltips {
         if(id.equals("thermoelectric_cell") && client.level!=null){
             int flow=NetworkConfig.circulationRate();
             if(flow>0){
+                heading(client, lines, Component.translatable("mainframe.thermal.generation_title"));
                 var water=NetworkConfig.coolant();
                 double contact=Math.min(ThermalPlant.CELL_CONTACT,ThermalPlant.bankFilm(NetworkConfig.thermals()));
                 int cold=30;

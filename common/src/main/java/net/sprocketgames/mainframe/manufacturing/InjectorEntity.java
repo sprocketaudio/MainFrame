@@ -98,6 +98,11 @@ public abstract class InjectorEntity extends BlockEntity {
                 && MachineAttachment.connection(world,worldPosition,machine.ownerId())!=null?machine:null;
     }
     boolean powerFace(net.minecraft.core.Direction face){return module==Kind.FIELD && face==MachineAttachment.rear(getBlockState());}
+    public final int[] fieldCharge(java.util.UUID viewer){
+        if(module!=Kind.FIELD)return null;
+        var host=authorizedHost();
+        return host==null || host.allowed(viewer)?new int[]{storedPower(),FieldEnergy.CAPACITY}:null;
+    }
     public final int storedPower(){return fieldEnergy.stored();}
     final int receivePower(int amount,boolean simulate){
         if(amount<=0 || storedPower()==FieldEnergy.CAPACITY || !authorized())return 0;

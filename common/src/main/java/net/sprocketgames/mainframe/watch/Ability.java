@@ -4,14 +4,13 @@ import java.util.Locale;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public enum Ability {
-    BLINK("Blink",80,6,160,4,64),
-    RECALL("Recall",64,8,1600,120,0),
-    DISCHARGE("Discharge",40,6,400,8,32),
-    RECOVERY("Recovery",32,4,240,30,0),
-    TEMPORAL_ACCELERATION("Temporal Acceleration",48,8,80,45,0),
-    EXTENDED_REACH("Extended Reach",24,4,12,0,12);
+    BLINK(80,6,160,4,64),
+    RECALL(64,8,1600,120,0),
+    DISCHARGE(40,6,400,8,32),
+    RECOVERY(32,4,240,30,0),
+    TEMPORAL_ACCELERATION(48,8,80,45,0),
+    EXTENDED_REACH(24,4,12,0,12);
 
-    private final String title;
     private final int capacity,demand,fe,seconds,blocks;
     private ModConfigSpec.IntValue minimum,work,cost,delay,distance;
     private ModConfigSpec.BooleanValue allowed;
@@ -19,10 +18,10 @@ public enum Ability {
     static ModConfigSpec.IntValue length,step;
     static ModConfigSpec.DoubleValue multiplier,damage,health,movement,mining,attack;
 
-    Ability(String title,int capacity,int demand,int fe,int seconds,int blocks){
-        this.title=title;this.capacity=capacity;this.demand=demand;this.fe=fe;this.seconds=seconds;this.blocks=blocks;
+    Ability(int capacity,int demand,int fe,int seconds,int blocks){
+        this.capacity=capacity;this.demand=demand;this.fe=fe;this.seconds=seconds;this.blocks=blocks;
     }
-    public String title(){return title;}
+    public String title(){return net.minecraft.network.chat.Component.translatable("mainframe.watch.ability."+id()).getString();}
     public String id(){return name().toLowerCase(Locale.ROOT);}
     public boolean sustained(){return this==TEMPORAL_ACCELERATION || this==EXTENDED_REACH;}
     public boolean allowed(){return enabled.get() && allowed.get();}
@@ -41,16 +40,16 @@ public enum Ability {
         for(var a:values()){
             b.push(a.id());
             a.allowed=b.define("enabled",true);
-            a.minimum=b.comment("Minimum installed CPU rating in MIPS. The workload setting controls how much free capacity activation needs.").defineInRange("mips",a.capacity,2,4096);
-            a.work=b.comment(a.sustained()?"CPU units charged each active tick, in addition to the OS.":"CPU units charged once on activation, in addition to the OS.").defineInRange("workloadMips",a.demand,1,4096);
+            a.minimum=b.comment("Minimum CPU rating in MIPS required to use this ability.").defineInRange("mips",a.capacity,2,4096);
+            a.work=b.comment(a.sustained()?"How many MIPS the ability uses while active.":"How many MIPS the ability uses on activation.").defineInRange("workloadMips",a.demand,1,4096);
             a.cost=b.comment(a.sustained()?"Total FE each active tick.":"Total FE per activation.").defineInRange(a.sustained()?"fePerTick":"energy",a.fe,1,100000);
-            a.delay=b.comment("Seconds from activation. Manual switch-off is always available.").defineInRange("cooldownSeconds",a.seconds,0,86400);
+            a.delay=b.comment("How many seconds the player must wait after activating this ability before using it again.").defineInRange("cooldownSeconds",a.seconds,0,86400);
             if(a.blocks>0)a.distance=b.comment("Maximum distance in blocks.").defineInRange("range",a.blocks,a==EXTENDED_REACH?5:1,a==EXTENDED_REACH?32:128);
             switch(a){
                 case BLINK->step=b.comment("Additional FE per block travelled.").defineInRange("fePerBlock",6,0,1000);
                 case RECALL->{
-                    dimensions=b.comment("Requires Quantum Antenna coverage.").define("crossDimension",true);
-                    combat=b.comment("Allow extraction in combat.").define("inCombat",true);
+                    dimensions=b.comment("Allow players to use Recall from another dimension if their computer has a Quantum Antenna.").define("crossDimension",true);
+                    combat=b.comment("Allow players to use Recall during combat.").define("inCombat",true);
                 }
                 case DISCHARGE->{
                     damage=b.comment("Damage before armour.").defineInRange("damage",12.0,1.0,100.0);

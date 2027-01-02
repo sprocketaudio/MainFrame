@@ -1,7 +1,7 @@
 {
   "id": "machine_diagnostics",
-  "name": "Machine Diagnostics",
-  "description": "Check machine faults, trace cables and follow production orders.",
+  "name": "translate:software.mainframe.machine_diagnostics",
+  "description": "translate:software.mainframe.machine_diagnostics.description",
   "order": 1,
   "storage": 48,
   "ram": 64,

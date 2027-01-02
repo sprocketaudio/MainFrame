@@ -26,7 +26,7 @@ import net.sprocketgames.mainframe.hardware.wiring.Wiring;
 
 public final class Motherboard {
     static Block tile;
-    private record Area(ServerLevel world, BlockPos first, BlockPos last, BlockPos anchor) {}
+    private record Area(ServerLevel world, BlockPos first, BlockPos last) {}
     private static final class Job {
         final Area area; final List<BlockPos> cells; final Set<BlockPos> owners, watched;
         int cursor,placed; BlockPos conflict,writing;
@@ -82,7 +82,7 @@ public final class Motherboard {
         var target=state.is(tile)?pos:pos.relative(e.getFace());
         var area=selections.get(actor.getUUID());
         if(area==null || area.world()!=world){
-            selections.put(actor.getUUID(),new Area(world,target,null,null));
+            selections.put(actor.getUUID(),new Area(world,target,null));
             send(actor,BoardPacket.Action.FOOTPRINT,target,target,0,0);
             PlayerFeedback.actionBar(actor,"mainframe.board.first",target.toShortString());return;
         }
@@ -90,7 +90,7 @@ public final class Motherboard {
         if(target.getY()!=area.first().getY() || Math.abs(target.getX()-area.first().getX())>=32 || Math.abs(target.getZ()-area.first().getZ())>=32){
             selections.remove(actor.getUUID());send(actor,BoardPacket.Action.HIDE,pos,pos,0,0);msg(actor,"bounds");return;
         }
-        preview(actor,new Area(world,area.first(),target,null));
+        preview(actor,new Area(world,area.first(),target));
     }
     static void send(ServerPlayer player,BoardPacket.Action action,BlockPos pos,BlockPos end,int layout,int stage) {
         PacketDistributor.sendToPlayer(player,new BoardPacket(action,pos,end,layout,stage));
@@ -116,21 +116,13 @@ public final class Motherboard {
                 PacketDistributor.sendToPlayer(player,new BoardPacket(hide?BoardPacket.Action.HIDE:BoardPacket.Action.GUIDE,
                         origin,origin,layout.ordinal(),packet.stage(),cpu.guideOrientation));
             }
-            case PREVIEW -> {
-                if(layout!=BoardLayout.CUSTOM)preview(player,guidedArea(world,origin,layout,cpu.guideOrientation));
-            }
-            case CONFIRM -> {
-                var area=selections.get(player.getUUID());
-                if(layout!=BoardLayout.CUSTOM && guidedArea(world,origin,layout,cpu.guideOrientation).equals(area))confirm(player,area);
-                else msg(player,"preview_first");
-            }
             default -> {}
         }
     }
     private static Area guidedArea(ServerLevel world,BlockPos control,BoardLayout layout,int orientation){
         var a=layout.worldPosition(control,BlockPos.ZERO,orientation);
         var b=layout.worldPosition(control,new BlockPos(layout.width-1,0,layout.depth-1),orientation);
-        return new Area(world,a,b,control);
+        return new Area(world,a,b);
     }
     private static boolean visible(ServerPlayer player,Watch watch){
         if(!authorised(player,watch.world(),watch.anchor()) || player.distanceToSqr(watch.anchor().getCenter())>4096)return false;
@@ -155,8 +147,7 @@ public final class Motherboard {
         return null;
     }
     private static List<BlockPos> preflight(ServerPlayer p,Area area) {
-        if(p.level()!=area.world() || !p.getAbilities().mayBuild || p.isSpectator() ||
-                area.anchor()!=null && !authorised(p,area.world(),area.anchor()))return null;
+        if(p.level()!=area.world() || !p.getAbilities().mayBuild || p.isSpectator())return null;
         var cells=new ArrayList<BlockPos>();
         for(var pos:BlockPos.betweenClosed(area.first(),area.last())){
             String error=fault(p,area,pos);
@@ -169,7 +160,7 @@ public final class Motherboard {
         selections.put(p.getUUID(),area);
         send(p,BoardPacket.Action.FOOTPRINT,area.first(),area.last(),0,0);
         var cells=preflight(p,area);
-        if(cells!=null && boardOwners(p,area)!=null){msg(p,"preview",cells.size(),count(p));if(area.anchor()!=null)msg(p,"review");}
+        if(cells!=null && boardOwners(p,area)!=null)msg(p,"preview",cells.size(),count(p));
     }
     private static int count(ServerPlayer p) {
         int count=0;
@@ -247,7 +238,7 @@ public final class Motherboard {
             for(int n=0;!stopped && n<16 && budget>0 && job.cursor<job.cells.size();n++,budget--){
                 var pos=job.cells.get(job.cursor++);
                 String error=fault(p,area,pos);
-                if(p.isSpectator() || !p.getAbilities().mayBuild || area.anchor()!=null && !authorised(p,area.world(),area.anchor()))error="denied";
+                if(p.isSpectator() || !p.getAbilities().mayBuild)error="denied";
                 if(error!=null){msg(p,error,pos.toShortString());stopped=true;break;}
                 if(!area.world().getBlockState(pos).isAir()){msg(p,"occupied",pos.toShortString());stopped=true;break;}
                 ItemStack stack=ItemStack.EMPTY;

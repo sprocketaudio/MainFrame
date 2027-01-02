@@ -2,6 +2,7 @@ package net.sprocketgames.mainframe.wear;
 
 import java.util.*;
 import net.minecraft.client.Minecraft;
+import net.sprocketgames.mainframe.manufacturing.ProductionText;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.*;
@@ -192,7 +193,7 @@ public final class Overlay {
         }
     }
     private static final FlightGuide guide=new FlightGuide();
-    private static final int[] STRUCTURE_COLOURS={0xaa59e5e8,0xbaffbb54,0xbaff5656,0xaa69ef88};
+    private static final int[] STRUCTURE_COLOURS={0xaa59e5e8,0xbaffbb54,0xbaff5656,0xaa69ef88,0xbac29aff};
     private record Outline(BlockPos pos,AABB box,int category){}
     private static final List<Outline> outlines=new ArrayList<>();
     private static StructuralScan.Snapshot snapshot;
@@ -330,8 +331,17 @@ public final class Overlay {
             readings=diagnostic.split("\n");
             for(int i=0;i<readings.length;i++){
                 String[] cells=readings[i].split("  +");
+                boolean job=i>0 && cells.length>=2 && cells[0].contains(":");
                 for(int j=0;j<cells.length;j++){
                     String value=cells[j];
+                    if(job && j==1){
+                        cells[j]=cells.length>2?ProductionText.state(value):ProductionText.synthesisStatusLabel(value);
+                        continue;
+                    }
+                    if(i==0 && j==1 && (value.equals("Basic Computer") || value.equals("Disconnected") || value.equals("MainFrame"))){
+                        cells[j]=ProductionText.host(value).getString();
+                        continue;
+                    }
                     if(value.startsWith("- "))value=value.substring(2);
                     if(value.matches("[a-z_]+:[a-z0-9_/.-]+"))
                         value=net.sprocketgames.mainframe.manufacturing.MaterialRouteText.item(value).getString();

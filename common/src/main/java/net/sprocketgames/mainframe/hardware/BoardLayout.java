@@ -95,8 +95,12 @@ public enum BoardLayout {
         return "tab_"+value.key();
     }
 
-    boolean liquidCooled(){
-        return !thermal() && materials.containsKey("coolant_port");
+    boolean hasExampleNote(){
+        return switch(this){
+            case COMPACT, CUSTOM, CPU_STARTER, CPU_PARALLEL, BANK_SINGLE, BANK_SHARED,
+                    GRAPHICS_DESKTOP, GRAPHICS_SIMULATION, TANK_CIRCULATION, THERMAL_ARRAY, BIO_CHAMBER -> true;
+            default -> false;
+        };
     }
 
     // Only the closed-shell close-up illustrates the retrofit. The base plan stays buildable without it.
@@ -106,6 +110,8 @@ public enum BoardLayout {
             return cell.pos().above();
         return null;
     }
+    enum Placement { MATCH, MISSING, WRONG_BLOCK, ALIGN_X, ALIGN_Z, FACE, TRACE_EDGES }
+
     public record Cell(BlockPos pos, String id, Set<Stage> stages, Map<String,String> properties) {
         boolean fluidSource(){return id.equals("minecraft:water") || id.equals("minecraft:lava");}
         String materialId(){return fluidSource()?id+"_bucket":id;}
@@ -127,21 +133,32 @@ public enum BoardLayout {
         private static <T extends Comparable<T>> BlockState withValue(BlockState state,Property<T> property,String value){
             return state.setValue(property,property.getValue(value).orElseThrow());
         }
-        public boolean matches(BlockState state){return matches(state,0);}
-        boolean matches(BlockState state,int orientation) {
-            return sameBlock(state,orientation) && (!HardwareBlocks.isTrace(state)
-                    || HardwareBlocks.SurfaceTrace.isolatedFaces(state)==isolatedFaces(state.getBlock(),orientation));
+        // Reference layouts still check the exact state, including the terminal screen direction.
+        public boolean matches(BlockState state){return placement(state,0,false)==Placement.MATCH;}
+        Placement overlayPlacement(BlockState state,int orientation){
+            return placement(state,orientation,true);
         }
-        boolean sameBlock(BlockState state,int orientation){
-            if(!BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("mainframe:"+id))return false;
-            if (state.hasProperty(CpuParts.Ram.ALONG_X)) {
-                Direction along = Boolean.parseBoolean(properties.get("along_x")) ? Direction.EAST : Direction.SOUTH;
-                return state.getValue(CpuParts.Ram.ALONG_X) == (worldFacing(along,orientation).getAxis()==Direction.Axis.X);
-            }
-            var face=face();
-            if(face==null)return true;
+        private Placement placement(BlockState state,int orientation,boolean overlay){
+            if(state.isAir())return Placement.MISSING;
+            if(!BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals("mainframe:"+id))
+                return Placement.WRONG_BLOCK;
+            if(state.hasProperty(CpuParts.Ram.ALONG_X))return ramPlacement(orientation,state.getValue(CpuParts.Ram.ALONG_X));
             var facing=state.hasProperty(BlockStateProperties.FACING)?BlockStateProperties.FACING:BlockStateProperties.HORIZONTAL_FACING;
-            return state.hasProperty(facing) && state.getValue(facing)==worldFacing(face,orientation);
+            if(!acceptsFacing(orientation,state.hasProperty(facing)?state.getValue(facing):null,overlay))
+                return Placement.FACE;
+            if(HardwareBlocks.isTrace(state) && HardwareBlocks.SurfaceTrace.isolatedFaces(state)!=isolatedFaces(state.getBlock(),orientation))
+                return Placement.TRACE_EDGES;
+            return Placement.MATCH;
+        }
+        Placement ramPlacement(int orientation,boolean alongX){
+            Direction along=Boolean.parseBoolean(properties.get("along_x"))?Direction.EAST:Direction.SOUTH;
+            boolean wantX=worldFacing(along,orientation).getAxis()==Direction.Axis.X;
+            if(alongX==wantX)return Placement.MATCH;
+            return wantX?Placement.ALIGN_X:Placement.ALIGN_Z;
+        }
+        boolean acceptsFacing(int orientation,Direction actual,boolean overlay){
+            var face=face();
+            return face==null || (overlay && id.equals("terminal")) || actual==worldFacing(face,orientation);
         }
         int isolatedFaces(Block block,int orientation){
             int stored=HardwareBlocks.SurfaceTrace.isolatedFaces(state(block));
@@ -264,7 +281,7 @@ public enum BoardLayout {
             default -> control.offset(x,y,z);
         };
     }
-    private static Direction worldFacing(Direction face,int orientation){
+    static Direction worldFacing(Direction face,int orientation){
         if(!face.getAxis().isHorizontal())return face;
         return switch(Direction.values()[orientation]){
             case NORTH -> face.getOpposite();

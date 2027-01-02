@@ -6,16 +6,16 @@ For the Advanced Computer and Optical Visor, see [cartridge manufacturing and vi
 
 ### Advanced Computer hardware
 
-The server configuration uses the following settings under `[advancedComputer]`. These values apply to the built-in hardware and the number of sockets that accept upgrades. Reducing a socket limit prevents new installations. Players can still retrieve blocks they fitted before the change.
+The settings under `[advancedComputer]` control the built-in processor and memory. Every Advanced Computer has slots for one Processor, two RAM blocks, one Graphics Processor, two Graphics Memory blocks and one Disk Platter Bank.
 
 | Setting | Default | Allowed values |
 | --- | ---: | ---: |
-| `baseMips` | 8 | 2 to 16 |
+| `baseMips` | 16 | 2 to 16 |
 | `baseRamMb` | 256 | 128 to 2,048 |
-| `ramSockets` | 2 | 0 to 2 |
-| `graphicsMemorySockets` | 2 | 0 to 2 |
 
-If you change these limits, check the minimum processing requirements in your manufacturing recipes. The extra Processor adds 8 MIPS, each RAM block adds 1,024 MB and each Graphics Memory block adds 512 MB.
+With the default settings, fitting a Processor raises the Advanced Computer from 16 to 24 MIPS. If your server already has `baseMips = 8`, set it to `16` to use the new default.
+
+If you change `baseMips`, check the minimum processing requirements in your manufacturing recipes. The extra Processor adds 8 MIPS, each RAM block adds 1,024 MB and each Graphics Memory block adds 512 MB.
 
 ## Finding a datapack example
 

@@ -217,7 +217,7 @@ public final class NativeGuideJei extends GuideJei {
                 var role=RecipeIngredientRole.CRAFTING_STATION;
                 layout.addSlot(role,SynthesisRecipeCard.requirementX(requirement),SynthesisRecipeCard.REQUIREMENT_Y)
                         .addItemStacks(List.of(ProductionCatalogue.stack(requirement.id(),1)))
-                        .addRichTooltipCallback((slot,tip)->tip.add(SynthesisRecipeCard.requirementTooltip(requirement)));
+                        .addRichTooltipCallback((slot,tip)->tip.add(SynthesisRecipeCard.requirementTooltip()));
             }
         }
         @Override public void draw(MaterialRouteView.Route row,IRecipeSlotsView slots,GuiGraphicsExtractor graphics,double mx,double my){
@@ -244,7 +244,6 @@ public final class NativeGuideJei extends GuideJei {
             var content=SynthesisRecipeCard.of(current);
             if(content.work(font,false).contains(x,y)){
                 tooltip.add(Component.translatable("mainframe.jei.synthesis.cpu"));
-                tooltip.add(Component.translatable("mainframe.jei.synthesis.cpu_hint"));
             }else if(content.work(font,true).contains(x,y)){
                 tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu"));
                 tooltip.add(Component.translatable("mainframe.jei.synthesis.gpu_hint"));
@@ -351,7 +350,6 @@ public final class NativeGuideJei extends GuideJei {
             var design=ProductionRecipeLayout.of(row);
             if(y>=ProductionRecipeLayout.WORK_Y && y<ProductionRecipeLayout.WORK_Y+16 && x>=design.barStart() && x<design.barEnd()){
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint"));
-                tooltip.add(Component.translatable("mainframe.jei.production.work_hint_description"));
                 if(row.ingredients().isEmpty())
                     tooltip.add(Component.translatable("mainframe.jei.production.mode_hint"));
                 tooltip.add(Component.translatable("mainframe.jei.production.work_hint_compare"));
@@ -360,7 +358,7 @@ public final class NativeGuideJei extends GuideJei {
                 var minimum=Component.translatable("mainframe.jei.production.min_mips",row.minMips());
                 int left=ProductionRecipeLayout.MIN_MIPS_X;
                 if(x>=left && x<left+Minecraft.getInstance().font.width(minimum) && y>=ProductionRecipeLayout.MIN_MIPS_Y && y<ProductionRecipeLayout.HEIGHT)
-                    tooltip.add(Component.translatable("mainframe.jei.production.min_mips_hint",row.minMips()));
+                    tooltip.add(Component.translatable("mainframe.jei.production.min_mips_hint"));
             }
         }
     }

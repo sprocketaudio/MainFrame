@@ -63,8 +63,8 @@ final class SynthesisRecipeCard {
         content.bar().draw(fill);
     }
 
-    static Component requirementTooltip(RouteRequirements.Item item){
-        return MaterialRouteText.text("retained",MaterialRouteText.item(item.id()));
+    static Component requirementTooltip(){
+        return MaterialRouteText.text("not_consumed");
     }
 
     private static String format(long value){return NumberFormat.getIntegerInstance(Locale.ROOT).format(value);}

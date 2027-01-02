@@ -419,8 +419,7 @@ public final class StationRoom {
                 return;
             }
             var network=AdvancedNetwork.atTerminal(world,pos,player.getUUID());
-            if(network==null && advanced)PlayerFeedback.actionBar(player,"mainframe.advanced.no_power");
-            else if(network==null)reportTerminalFailure(player,world,pos);
+            if(network==null)reportTerminalFailure(player,world,pos);
             else{
                 var session=new Session(world,pos,network.cpu().computerId());
                 replaceSession(player.getUUID(),session);send(player,session,network);
@@ -433,20 +432,21 @@ public final class StationRoom {
             PlayerFeedback.accessDenied(player);
             return;
         }
-        var cpu = DisplaySystem.linkedTerminal(level,pos,actor);
+        var cpu = level.getBlockEntity(pos) instanceof CpuEntity integrated && integrated.advanced()!=null
+                ? integrated : DisplaySystem.linkedTerminal(level,pos,actor);
         if (cpu == null) {
             String key=DisplaySystem.terminalOnBranchedRoute(level,pos,actor)?"display_branch":"disconnected";
             player.sendSystemMessage(Component.translatable("mainframe.station."+key));
             return;
         }
-        if (CpuLifecycle.structureAllowed(cpu,actor) && CpuLifecycle.structureAllowed(cpu,cpu.ownerId())) {
+        if (cpu.advanced()!=null || (CpuLifecycle.structureAllowed(cpu,actor) && CpuLifecycle.structureAllowed(cpu,cpu.ownerId()))) {
             var power = PowerSystem.status(cpu);
-            if (power.supplied() < power.idleDemand()) {
+            if (!power.online()) {
                 String reason=switch(PowerSystem.stopReason(cpu)){
                     case MEMORY -> "no_memory";
                     case DELIVERY -> "power_delivery";
                     case THERMAL -> "thermal_trip";
-                    default -> "insufficient_power";
+                    default -> power.supplied()==0 ? "no_power" : "insufficient_power";
                 };
                 PlayerFeedback.actionBar(player,"mainframe.station."+reason);
                 return;
@@ -957,7 +957,7 @@ public final class StationRoom {
                 try {
                     switch (p.action()) {
                         case NEW -> {
-                            var entry = template(p.text().isBlank() ? "Automation " + (book.programs().size()+1) : p.text());
+                            var entry = template(p.text().isBlank() ? Component.translatable("mainframe.station.default_automation",book.programs().size()+1).getString() : p.text());
                             result = book.saveResult(entry.describe(entry.name(),s.folder,entry.priority()),0);
                             if (result == ProgramBook.EditResult.APPLIED) s.selected = entry.id();
                         }

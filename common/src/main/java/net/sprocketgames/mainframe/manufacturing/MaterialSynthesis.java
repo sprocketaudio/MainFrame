@@ -131,6 +131,16 @@ final class MaterialSynthesis {
         if("output_full".equals(run.status) && run.blockedYield>0 && planOutput(output,run.blockedYield)!=null)return "waiting";
         return run.status;
     }
+    boolean outputsFull(){
+        boolean blocked=false;
+        for(var entry:saved().runs.entrySet()){
+            var run=entry.getValue();
+            if(!run.enabled || machine.monitor.recipePaused(entry.getKey()) || run.batch>0 && run.completed>=run.batch)continue;
+            if(!"output_full".equals(liveStatus(entry.getKey(),run)))return false;
+            blocked=true;
+        }
+        return blocked;
+    }
     int condition(net.sprocketgames.mainframe.core.StarterRule.Input input){
         int paused=0;
         for(var entry:saved().runs.entrySet()){

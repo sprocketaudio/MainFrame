@@ -18,7 +18,7 @@ import net.sprocketgames.mainframe.core.StarterRule.Input;
 /** Descriptions reference the same input, node and application identities as the running desktop. */
 public final class DesktopReference {
     enum Section { ALL, GETTING_STARTED, HARDWARE, APPLICATIONS, SENSORS, ACTUATORS, NODES, EXAMPLES, INTEGRATIONS }
-    enum HelpGroup { GETTING_STARTED, COMPUTING_HARDWARE, POWER_AND_COOLING, WIRING_AND_NETWORKING, PRODUCTION, AUTOMATION, MAINFRAME_OS, MONITORING, INTEGRATIONS }
+    enum HelpGroup { GETTING_STARTED, COMPUTING_HARDWARE, MODULAR_COMPUTER, POWER_AND_COOLING, WIRING_AND_NETWORKING, PRODUCTION, AUTOMATION, MAINFRAME_OS, MONITORING, INTEGRATIONS }
     record Chapter(String slug) {}
     static final List<Chapter> CHAPTERS=List.of(
             new Chapter("help_discovery"),new Chapter("first_steps"),new Chapter("power"),
@@ -56,7 +56,11 @@ public final class DesktopReference {
         if(id.equals("notifications") || id.equals("start.faults") || id.equals("app.monitor") || id.equals("app.analytics") || id.equals("app.processes"))return HelpGroup.MONITORING;
         if(id.equals("start.access"))return HelpGroup.WIRING_AND_NETWORKING;
         if(id.startsWith("chapter."))return HelpGroup.GETTING_STARTED;
-        if(id.startsWith("app.") && !id.equals("app.software"))return HelpGroup.MAINFRAME_OS;
+        if(id.equals("start.board") || id.equals(CPU_HARDWARE) || id.equals("hardware.ram")
+                || id.equals("hardware.graphics") || id.equals("hardware.displays") || id.equals("communications_array"))
+            return HelpGroup.MODULAR_COMPUTER;
+        if(id.equals("app.software") || id.equals("app.visor"))return HelpGroup.COMPUTING_HARDWARE;
+        if(id.startsWith("app."))return HelpGroup.MAINFRAME_OS;
         return HelpGroup.COMPUTING_HARDWARE;
     }
     private static final java.util.Map<String,Integer> REFERENCE_RANKS = referenceRanks();
@@ -64,12 +68,13 @@ public final class DesktopReference {
     private static java.util.Map<String,Integer> referenceRanks(){
         var ranks=new java.util.HashMap<String,Integer>();
         var ordered=List.of(
-                "start.first","start.board","advanced_computer","hardware.cpu","hardware.ram","hardware.graphics",
+                "start.first","advanced_computer","app.visor","device_dock","app.software",
+                "start.board","hardware.cpu","hardware.ram","hardware.graphics",
                 "hardware.displays","power_generation","power_thermal","power_charging","hardware.power","hardware.cooling","input.coolant_capacity",
                 "input.coolant_volume","input.coolant_fill","input.coolant_circulation","input.coolant_temperature","input.coolant_heat",
                 "input.thermal_generation","input.combustion_heat",
                 "hardware.cables","hardware.network","hardware.freestanding","hardware.concealed","hardware.broadcast",
-                "hardware.wireless","hardware.router","communications_array","tablet","framebit","recall_pad","app.software","app.visor","app.cartography","start.access","production.induction_furnace",
+                "hardware.wireless","hardware.router","communications_array","tablet","framebit","recall_pad","app.cartography","start.access","production.induction_furnace",
                 "production.mineral_extractor","production.recovery","production.industrial_press","production.laser_fabricator",
                 "app.manufacturing","app.orders","app.catalogue","app.mining","app.migration","production.partitions","production.material_synthesiser","production.io",
                 "production.line","hardware.devices","hardware.resource_interface","redstone","gate","node.sensor",
@@ -357,8 +362,11 @@ public final class DesktopReference {
         }
         for(String provider:providers){
             String id="integration."+provider;
-            entries.add(new Entry(Section.INTEGRATIONS,"integrations",id,text("mod."+provider),text(id),null,"",List.of(),List.of(),
-                    List.of(part("compatible",id+".works"),part("how",id+".use"))));
+            var parts=new ArrayList<Part>();
+            parts.add(part("compatible",id+".works"));
+            parts.add(part("how",id+".use"));
+            if(provider.equals("create"))parts.add(part("integration.create.structures","integration.create.structures.body"));
+            entries.add(new Entry(Section.INTEGRATIONS,"integrations",id,text("mod."+provider),text(id),null,"",List.of(),List.of(),List.copyOf(parts)));
         }
         entries.add(new Entry(Section.APPLICATIONS,"applications","notifications",text("notifications"),
                 text("notifications.intro"),null,"",List.of(),List.of(),
@@ -391,14 +399,17 @@ public final class DesktopReference {
                 List.of("mainframe:advanced_computer","mainframe:processor","mainframe:ram","mainframe:drive_platter"),List.of(),
                 List.of(part("advanced_computer.hardware","advanced_computer.sockets"),
                         part("advanced_computer.expanding","advanced_computer.expand"))));
-        entries.add(new Entry(Section.APPLICATIONS,"applications","app.visor",Component.translatable("item.mainframe.optical_visor").getString(),
+        entries.add(new Entry(Section.HARDWARE,"hardware","device_dock",Component.translatable("block.mainframe.device_dock").getString(),
+                text("device_dock"),null,"",List.of("mainframe:device_dock","mainframe:optical_visor","mainframe:software_expansion_bay"),List.of(),List.of()));
+        entries.add(new Entry(Section.HARDWARE,"hardware","app.visor",Component.translatable("item.mainframe.optical_visor").getString(),
                 text("app.visor"),null,"",List.of("mainframe:optical_visor"),List.of(),
-                List.of(part("requires","app.visor.requires"),part("upgrade","app.visor.upgrade"),part("workload","demand.visor"),
+                List.of(part("app.visor.requires_heading","app.visor.requires"),part("app.visor.upgrade_heading","app.visor.upgrade"),part("app.visor.workload_heading","demand.visor"),
                         part("app.visor.navigation","app.visor.navigation.body"),
                         part("app.visor.diagnostics","app.visor.diagnostics.body"),
                         part("app.visor.biology","app.visor.biology.body"),
                         part("app.visor.threat","app.visor.threat.body"),
-                        part("app.visor.overlays","app.visor.overlays.body"),
+                        new Part("app.visor.overlays",text("app.visor.overlays.body")
+                                +(providers.contains("create")?"\n\n"+text("app.visor.overlays.create"):"")),
                         part("app.visor.maps","app.visor.maps.body"))));
         entries.add(new Entry(Section.HARDWARE,"hardware","framebit",text("framebit"),text("framebit.body"),null,"",
                 List.of("mainframe:smart_watch","mainframe:communications_array","mainframe:recall_pad"),List.of(),
@@ -415,7 +426,7 @@ public final class DesktopReference {
                 text("recall_pad"),null,"",List.of("mainframe:recall_pad","mainframe:recall_augment"),List.of(),List.of()));
         entries.add(new Entry(Section.HARDWARE,"hardware","app.software",Component.translatable("block.mainframe.software_expansion_bay").getString(),
                 text("app.software"),null,"",List.of("mainframe:software_expansion_bay","mainframe:device_dock"),List.of(),
-                List.of(part("requires","app.software.requires"),part("upgrade","app.software.upgrade"),part("workload","demand.software"))));
+                List.of(part("app.software.requires_heading","app.software.requires"),part("app.software.upgrade_heading","app.software.upgrade"),part("app.software.workload_heading","demand.software"))));
         for(var app:StationScreenBase.App.values()){
             if(app.deferred() || app==StationScreenBase.App.HARDWARE_ACCESS)continue;
             String name=key(app),id="app."+name;
@@ -434,13 +445,21 @@ public final class DesktopReference {
                 parts.add(part("app.help.opening","app.help.opening.body"));
                 parts.add(part("app.help.readings","app.help.readings.body"));
             }else{
-                parts.add(part("requires",id+".requires"));
+                parts.add(part(switch(app){
+                    case CARTOGRAPHY, MIGRATION -> id+".requires_heading";
+                    default -> "requires";
+                },id+".requires"));
                 if(app==StationScreenBase.App.MANUFACTURING)
                     parts.add(part("app.manufacturing.jei","app.manufacturing.jei.body"));
-                parts.add(part(app==StationScreenBase.App.MANUFACTURING?"app.manufacturing.transfer_heading":"upgrade",id+".upgrade"));
+                parts.add(part(switch(app){
+                    case MANUFACTURING -> "app.manufacturing.transfer_heading";
+                    case CARTOGRAPHY, MIGRATION, PORT, SETTINGS, MONITOR -> id+".upgrade_heading";
+                    default -> "upgrade";
+                },id+".upgrade"));
                 parts.add(part(switch(app){
                     case HARDWARE -> "app.hardware.fault_heading";
                     case MINING -> "app.mining.progress_heading";
+                    case CARTOGRAPHY, MIGRATION, SETTINGS -> id+".workload_heading";
                     default -> "workload";
                 },"demand."+name));
             }

@@ -66,8 +66,8 @@ public final class VisorArt {
     }
     public static String dimension(String id){
         String fallback=switch(id){
-            case "minecraft:the_nether"->"Nether";
-            case "minecraft:the_end"->"The End";
+            case "minecraft:the_nether"->Component.translatable("mainframe.visor.dimension.the_nether").getString();
+            case "minecraft:the_end"->Component.translatable("mainframe.visor.dimension.the_end").getString();
             default->readable(id);
         };
         return Component.translatableWithFallback("dimension."+id.replace(':','.').replace('/','.'),fallback).getString();

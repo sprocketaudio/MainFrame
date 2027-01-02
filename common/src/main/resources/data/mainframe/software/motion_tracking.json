@@ -1,7 +1,7 @@
 {
   "id": "motion_tracking",
-  "name": "Motion Tracking",
-  "description": "Track moving creatures and get directional warnings when enemies close in or projectiles head your way.",
+  "name": "translate:software.mainframe.motion_tracking",
+  "description": "translate:software.mainframe.motion_tracking.description",
   "order": 7,
   "storage": 96,
   "ram": 128,

@@ -1,7 +1,7 @@
 {
   "id": "structural_analysis",
-  "name": "Structural Analysis",
-  "description": "Find mechanisms, hidden doors and redstone through walls.",
+  "name": "translate:software.mainframe.structural_analysis",
+  "description": "translate:software.mainframe.structural_analysis.description",
   "order": 3,
   "storage": 112,
   "ram": 144,

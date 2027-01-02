@@ -26,10 +26,17 @@ public final class GeneratorDiagnostics {
         return Component.translatable("mainframe.generator."+state.name().toLowerCase(java.util.Locale.ROOT)).withStyle(colour);
     }
 
+    public static void describe(long[] data,java.util.function.Consumer<Component> line){
+        if(data.length!=3)return;
+        if(data[0]!=Thermoelectric.Status.GENERATING.ordinal())line.accept(status((int)data[0]));
+        else line.accept(Component.translatable("mainframe.jade.generating",data[1]).withStyle(ChatFormatting.GREEN));
+        line.accept(Component.translatable("mainframe.jade.output",data[2]));
+    }
+
     public static long[] inspect(ServerLevel level,BlockPos pos,UUID actor){
         if(!level.hasChunkAt(pos) || !AccessPolicy.allowed(level,pos,actor)
                 || !(level.getBlockEntity(pos) instanceof GeneratorNode node) || node.isRemoved())return new long[0];
         var d=node.diagnostics(level);
-        return new long[]{d.status().ordinal(),Math.round(d.capacity()*10),d.output()};
+        return new long[]{d.status().ordinal(),d.generation(),d.output()};
     }
 }

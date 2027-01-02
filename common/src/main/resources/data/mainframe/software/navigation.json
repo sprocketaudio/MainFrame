@@ -1,7 +1,7 @@
 {
   "id": "navigation",
-  "name": "Navigation",
-  "description": "Follow waypoints, retrace your steps and find your last death location.",
+  "name": "translate:software.mainframe.navigation",
+  "description": "translate:software.mainframe.navigation.description",
   "order": 0,
   "storage": 48,
   "ram": 48,

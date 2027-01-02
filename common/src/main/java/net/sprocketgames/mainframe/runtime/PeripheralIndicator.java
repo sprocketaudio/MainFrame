@@ -10,12 +10,19 @@ import net.sprocketgames.mainframe.core.StarterRule;
 
 /** Changes to this lamp update the model without notifying neighbouring redstone. */
 public final class PeripheralIndicator {
-    private static final Map<BlockEntity,Long> samples=new WeakHashMap<>();
+    private record Sample(long expires,java.util.UUID viewer,StarterRule.Input input,long value) {}
+    private static final Map<BlockEntity,Sample> samples=new WeakHashMap<>();
+
+    public static void writeSample(BlockEntity device,java.util.UUID viewer,net.minecraft.nbt.CompoundTag tag){
+        var sample=samples.get(device);
+        if(sample!=null && sample.viewer.equals(viewer) && device.getLevel().getGameTime()<sample.expires)
+            tag.putLongArray("sensorSample",new long[]{sample.input.ordinal(),sample.value});
+    }
     private PeripheralIndicator() {}
-    public static StarterRule.Reading sampled(BlockEntity device,StarterRule.Reading reading) {
+    public static StarterRule.Reading sampled(BlockEntity device,java.util.UUID viewer,StarterRule.Input input,StarterRule.Reading reading) {
         if(device.getLevel() instanceof ServerLevel level) {
             if(reading.available()) {
-                samples.put(device,level.getGameTime()+20);
+                samples.put(device,new Sample(level.getGameTime()+20,viewer,input,reading.value()));
                 if(!device.getBlockState().getValue(BlockStateProperties.LIT))
                     level.scheduleTick(device.getBlockPos(),device.getBlockState().getBlock(),20);
             } else samples.remove(device);
@@ -24,7 +31,8 @@ public final class PeripheralIndicator {
         return reading;
     }
     public static void tickSensor(BlockEntity device,ServerLevel level) {
-        long left=samples.getOrDefault(device,0L)-level.getGameTime();
+        var sample=samples.get(device);
+        long left=sample==null?0:sample.expires-level.getGameTime();
         if(left>0) level.scheduleTick(device.getBlockPos(),device.getBlockState().getBlock(),(int)Math.min(left,20));
         else {samples.remove(device);show(device,false);}
     }

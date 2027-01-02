@@ -27,6 +27,7 @@ import net.sprocketgames.mainframe.runtime.*;
 public class GraphicsNode extends BlockEntity {
     public static final class Output extends HardwarePanels.Framed {
         public Output(Properties properties){super(properties);}
+        public static boolean joined(BlockState state){return state.getValue(HardwarePanels.JOINS)!=0;}
         public static Component description(BlockState state){
             return Component.translatable(state.getValue(HardwarePanels.JOINS)==0
                     ? "mainframe.gpu.output_unformed" : "mainframe.gpu.output_formed");

@@ -74,6 +74,8 @@ Both Minecraft versions read [application definitions](common/src/main/resources
 
 The bay uses `name` and `description` for the application list and details. Lower `order` values appear first. Use an existing ID so the visor can run the application.
 
+You can write plain text as shown above or use the bundled translation keys. For Navigation, set `name` to `translate:software.mainframe.navigation` and `description` to `translate:software.mainframe.navigation.description`. To translate another application, replace `navigation` with its ID. Supply the matching keys without the `translate:` prefix in your resource pack under `assets/mainframe/lang/`.
+
 An Optical Visor has 1,024 MB of storage and 512 MB of RAM. Each installed application occupies `storage` MB. While enabled, it also uses `ram` MB and draws `power` FE per second. Turn off an application in the visor menu to free RAM or choose **Uninstall** in the bay to free storage.
 
 Reserve 64 MB on a Disk Platter Bank for each player's first **Backup**. Use **Restore** in the bay to recover records and maps on a replacement visor, then reinstall applications from their cartridges.

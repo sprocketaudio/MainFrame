@@ -6,14 +6,39 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.sprocketgames.mainframe.client.ControlText;
 
+@EventBusSubscriber(modid="mainframe", value=Dist.CLIENT)
 public final class BoardOverlay {
     public record Line(Vec3 start,Vec3 end,int color) {}
     private static WeakReference<ClientLevel> level=new WeakReference<>(null);
     private static BoardPacket view;
     private static List<Line> lines=List.of();
     private static long next;
+    private static boolean holdingTiles;
+
+    @SubscribeEvent static void onClientTick(ClientTickEvent.Post event) {
+        var mc=Minecraft.getInstance();
+        var player=mc.player;
+        if(player==null || player.isSpectator() || !player.getAbilities().mayBuild
+                || !player.getMainHandItem().is(Motherboard.tile.asItem())){
+            holdingTiles=false;
+            return;
+        }
+        if(holdingTiles || mc.screen!=null)return;
+        holdingTiles=true;
+        if(view!=null && level.get()==mc.level && view.action()==BoardPacket.Action.FOOTPRINT)return;
+        mc.gui.setOverlayMessage(Component.translatable("mainframe.board.hold_tiles",
+                ControlText.sneak(mc.options.keyShift,true),ControlText.action(mc.options.keyUse,false)),false);
+    }
+
     static void receive(BoardPacket packet){
         var world=Minecraft.getInstance().level;
         boolean hide=packet.action()==BoardPacket.Action.HIDE;
@@ -23,27 +48,53 @@ public final class BoardOverlay {
         var mc=Minecraft.getInstance();
         if(view==null || mc.level==null || mc.level!=level.get() || view.action()!=BoardPacket.Action.GUIDE
                 || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit))return "";
-        var p=hit.getBlockPos();
+        var target=hit.getBlockPos();
+        var adjacent=target.relative(hit.getDirection());
         var layout=BoardLayout.values()[view.layout()];
+        BoardLayout.Cell aimed=null, beside=null;
         for(var cell:layout.cells){
             if(!cell.inStage(view.stage()))continue;
             var expected=layout.worldPosition(view.anchor(),cell.pos(),view.orientation());
-            if(!expected.equals(p)&&!expected.equals(p.relative(hit.getDirection())))continue;
-            if(!mc.level.hasChunkAt(expected))continue;
-            var state=mc.level.getBlockState(expected);
-            var name=net.minecraft.network.chat.Component.translatable("block.mainframe."+cell.id()).getString();
-            if(HardwareBlocks.isTrace(state) && cell.sameBlock(state,view.orientation())){
-                int wanted=cell.isolatedFaces(state.getBlock(),view.orientation());
-                int difference=wanted ^ HardwareBlocks.SurfaceTrace.isolatedFaces(state);
-                if(difference!=0){
-                    int edge=Integer.numberOfTrailingZeros(difference);
-                    var direction=BoardGuide.tr("edge_"+Direction.values()[edge].getName());
-                    return BoardGuide.tr((wanted & (1<<edge))!=0?"isolate_edge":"join_edge",direction,expected.toShortString()).getString();
-                }
-            }
-            return BoardGuide.tr(cell.matches(state,view.orientation())?"correct":state.isAir()?"missing":"wrong",name,expected.toShortString()).getString();
+            if(expected.equals(target))aimed=cell;
+            else if(expected.equals(adjacent))beside=cell;
         }
-        return "";
+        // Prefer a fault under the crosshair to an empty cell on the near side of it.
+        if(aimed!=null && mc.level.hasChunkAt(target)){
+            var state=mc.level.getBlockState(target);
+            var placement=aimed.overlayPlacement(state,view.orientation());
+            if(placement!=BoardLayout.Placement.MATCH || beside==null || !mc.level.hasChunkAt(adjacent)
+                    || !mc.level.getBlockState(adjacent).isAir())
+                return feedback(aimed,target,state,placement);
+        }
+        if(beside==null || !mc.level.hasChunkAt(adjacent))return "";
+        var state=mc.level.getBlockState(adjacent);
+        return feedback(beside,adjacent,state,beside.overlayPlacement(state,view.orientation()));
+    }
+
+    private static String feedback(BoardLayout.Cell cell,BlockPos pos,BlockState state,BoardLayout.Placement placement){
+        var name=Component.translatable("block.mainframe."+cell.id());
+        var at=pos.toShortString();
+        return (switch(placement){
+            case MATCH -> BoardGuide.tr("correct",name);
+            case MISSING -> BoardGuide.tr("missing",name,at);
+            case WRONG_BLOCK -> BoardGuide.tr("wrong",name,at);
+            case ALIGN_X -> BoardGuide.tr("align_x",name);
+            case ALIGN_Z -> BoardGuide.tr("align_z",name);
+            case FACE -> {
+                var face=BoardLayout.worldFacing(cell.face(),view.orientation());
+                yield switch(face){
+                    case UP -> BoardGuide.tr("face_up",name);
+                    case DOWN -> BoardGuide.tr("face_down",name);
+                    default -> BoardGuide.tr("face",name,BoardGuide.tr("edge_"+face.getName()));
+                };
+            }
+            case TRACE_EDGES -> {
+                int wanted=cell.isolatedFaces(state.getBlock(),view.orientation());
+                int edge=Integer.numberOfTrailingZeros(wanted ^ HardwareBlocks.SurfaceTrace.isolatedFaces(state));
+                var direction=BoardGuide.tr("edge_"+Direction.values()[edge].getName());
+                yield BoardGuide.tr((wanted & (1<<edge))!=0?"isolate_edge":"join_edge",direction,at);
+            }
+        }).getString();
     }
     public static List<Line> lines(){
         var game=Minecraft.getInstance();
@@ -61,10 +112,11 @@ public final class BoardOverlay {
             for(var cell:layout.cells){
                 if(!cell.inStage(view.stage()))continue;
                 var p=layout.worldPosition(view.anchor(),cell.pos(),view.orientation());if(!game.level.hasChunkAt(p))continue;
-                var state=game.level.getBlockState(p);if(cell.matches(state,view.orientation()))continue;
+                var placement=cell.overlayPlacement(game.level.getBlockState(p),view.orientation());
+                if(placement==BoardLayout.Placement.MATCH)continue;
                 var a=Vec3.atLowerCornerOf(p).add(.025,.025,.025);
                 double height=cell.id().equals("circuit_trace") && cell.face()==Direction.UP?.1:.95;
-                box(list,a,a.add(.95,height,.95),state.isAir()?0xff65cabc:0xffff715b);
+                box(list,a,a.add(.95,height,.95),placement==BoardLayout.Placement.MISSING?0xff65cabc:0xffff715b);
             }
         }
         return lines=List.copyOf(list);

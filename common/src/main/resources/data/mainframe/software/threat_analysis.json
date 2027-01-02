@@ -1,7 +1,7 @@
 {
   "id": "threat_analysis",
-  "name": "Threat Analysis",
-  "description": "Scan creatures before combat and catalogue their abilities and observed drops.",
+  "name": "translate:software.mainframe.threat_analysis",
+  "description": "translate:software.mainframe.threat_analysis.description",
   "order": 6,
   "storage": 64,
   "ram": 64,

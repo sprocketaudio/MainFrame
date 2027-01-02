@@ -411,7 +411,7 @@ public final class VisorClient {
         private void settings(Paint g,int x,int y,int mx,int my){
             var app=Software.app(preferences);
             if(app!=null)g.sprite("software_"+preferences,x+8,y+24,16,16);
-            g.label(x+(app==null?8:29),y+28,app==null?preferences:app.name(),ScreenFrame.TEXT);
+            g.label(x+(app==null?8:29),y+28,app==null?preferences:app.displayName().getString(),ScreenFrame.TEXT);
             g.box(x+8,y+42,WIDTH-16,1,ScreenFrame.LINE);
             button(g,x+248,y+24,56,tr("back"),false,()->{preferences=null;offset=appOffset;},mx,my);
             int pitch=settingHeight(),rows=Math.max(1,(panelHeight()-SETTINGS_SPACE)/pitch);
@@ -683,13 +683,13 @@ public final class VisorClient {
                 if(hoverTip!=null)g.tip(hoverTip,mx,my);
                 return;
             }
-            meter(g,x+8,y+25,"RAM",Visors.usage(device.running(),true),Visors.RAM);
+            meter(g,x+8,y+25,tr("ram"),Visors.usage(device.running(),true),Visors.RAM);
             meter(g,x+161,y+25,tr("storage"),Visors.usage(device.apps(),false),Visors.STORAGE);
             g.box(x+8,y+45,WIDTH-16,1,ScreenFrame.LINE);
             var apps=List.copyOf(device.apps());
             int rows=Math.max(1,(panelHeight()-APP_SPACE)/20);
             g.label(x+10,y+51,tr("application"),MINT);
-            g.label(x+193-font.width("RAM"),y+51,"RAM",MINT);
+            g.label(x+193-font.width(tr("ram")),y+51,tr("ram"),MINT);
             g.label(x+219-font.width(tr("enabled"))/2,y+51,tr("enabled"),MINT);
             g.label(x+254-font.width(tr("hud"))/2,y+51,tr("hud"),MINT);
             limit=Math.max(0,apps.size()-rows);offset=Math.min(offset,limit);
@@ -699,7 +699,7 @@ public final class VisorClient {
                 String id=apps.get(i);
                 var app=Software.app(id);
                 boolean on=device.running().contains(id),show=!device.hidden().contains(id);
-                String title=app==null?id:app.name();
+                String title=app==null?id:app.displayName().getString();
                 g.box(x+8,yy-1,296,18,i%2==0?0xff1a292d:0xff1e2e32);
                 if(app!=null)g.sprite("software_"+id,x+10,yy,16,16);
                 g.label(x+30,yy+4,font.plainSubstrByWidth(title,135),on?MINT:WHITE);

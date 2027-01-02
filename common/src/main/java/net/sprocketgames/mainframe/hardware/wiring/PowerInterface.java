@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.sprocketgames.mainframe.runtime.AccessPolicy;
 import net.sprocketgames.mainframe.runtime.LoadedWorld;
 
-final class PowerInterface extends Block implements EntityBlock {
+public final class PowerInterface extends Block implements EntityBlock {
     static final BooleanProperty IMPORT=BooleanProperty.create("importing");
 
     PowerInterface(Properties properties){
@@ -54,7 +54,10 @@ final class PowerInterface extends Block implements EntityBlock {
         if(world.getBlockEntity(pos) instanceof Buffer buffer)buffer.send(world);
     }
 
-    abstract static class Buffer extends BlockEntity {
+    public abstract static class Buffer extends BlockEntity {
+        public int[] charge(UUID viewer){
+            return AccessPolicy.canUse(owner,viewer)?new int[]{stored,CAPACITY}:null;
+        }
         static final int CAPACITY=16384;
         int stored;
         UUID owner;

@@ -65,7 +65,7 @@ public final class WatchFace {
         mesh.box(x,.27f,z-.36f,x+.20f,1.07f,z-.095f,LIP);
         mesh.box(x,-.88f,z-.36f,x+.20f,-.27f,z-.095f,COPPER);
         mesh.box(-1.65f,1.63f,z+.06f,-1.14f,1.71f,z+.075f,powered?TEAL:RUBBER);
-        text(34,91,"FRAMEBIT",1,DIM);
+        text(34,91,face("brand"),1,DIM);
     }
 
     // Compact 4 x 6 type with a one-pixel gutter. Runs share one quad.
@@ -173,7 +173,7 @@ public final class WatchFace {
         pixel(16+elapsed,65,76-elapsed,2,TRACK);
     }
     private void start(long elapsed){
-        centre(24,"FrameBit",2,INK);
+        centre(24,net.minecraft.client.resources.language.I18n.get("item.mainframe.smart_watch"),2,INK);
         int head=(int)Math.min(95,Math.max(0,(elapsed-250)/10));
         for(int i=0;i<=head;i++){
             int val=Math.max(0,6-Math.abs(i-32)*2)-Math.max(0,12-Math.abs(i-42)*3)+Math.max(0,10-Math.abs(i-49)*2);
@@ -186,7 +186,7 @@ public final class WatchFace {
         int charge=Math.clamp(100L*display.charge()/Watches.CAPACITY,0,100);
         int color=charge<10?RED:charge<20?AMBER:TEAL;
         for(int i=0;i<3;i++)pixel(5+3*i,10-i*2,2,3+i*2,!connected?AMBER:i<data.signal()?TEAL:TRACK);
-        text(16,6,connected?face("online"):"FRAMEBIT",1,connected?TEAL:DIM);
+        text(16,6,connected?face("online"):face("brand"),1,connected?TEAL:DIM);
         text(65,6,charge+"%",1,color);
         pixel(87,5,14,1,DIM);pixel(87,12,14,1,DIM);
         pixel(87,6,1,6,DIM);pixel(100,6,1,6,DIM);pixel(101,7,2,4,DIM);

@@ -3,6 +3,8 @@ package net.sprocketgames.mainframe.software;
 import java.util.*;
 import com.google.gson.Gson;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
@@ -29,6 +31,16 @@ public final class Software {
     private Software(){}
     private static final Gson JSON=new Gson();
     public record App(String id,String name,String description,int order,int storage,int ram,int power){
+        // Plain strings in custom datapacks are literal. Resolve bundled keys on the client.
+        public MutableComponent displayName(){
+            return display(name,"software.mainframe."+id);
+        }
+        public MutableComponent displayDescription(){
+            return display(description,"software.mainframe."+id+".description");
+        }
+        private static MutableComponent display(String value,String key){
+            return value.equals("translate:"+key) ? Component.translatable(key) : Component.literal(value);
+        }
         boolean valid(){
             return id.matches("[a-z0-9_]{1,48}") && name.length()<=64 && description.length()<=256
                     && storage>0 && storage<=512 && ram>0 && ram<=512 && power>=1 && power<=10000;

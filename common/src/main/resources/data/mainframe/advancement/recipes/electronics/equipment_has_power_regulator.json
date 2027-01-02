@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "mainframe:advanced_power_regulator"
+            "items": "mainframe:power_regulator"
           }
         ]
       }

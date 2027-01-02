@@ -128,7 +128,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         var face = getBlockState().getValue(PeripheralBlock.FACING);
         var target = worldPosition.relative(face.getOpposite());
         if (!AccessPolicy.allowed(world,target,actor)) return StarterRule.Reading.missing();
-        return net.sprocketgames.mainframe.runtime.PeripheralIndicator.sampled(this,
+        return net.sprocketgames.mainframe.runtime.PeripheralIndicator.sampled(this,actor,input,
                 ComputerService.sample(world,target,face,worldPosition,input,actor,world.getGameTime(),resource,inventorySample,detection.blocks()));
     }
     @Override public boolean canAct(UUID actor) {

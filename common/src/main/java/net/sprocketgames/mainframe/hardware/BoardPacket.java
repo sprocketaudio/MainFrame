@@ -8,7 +8,8 @@ import net.sprocketgames.mainframe.terminal.StationPlatform;
 
 public record BoardPacket(Action action, BlockPos anchor, BlockPos end, int layout, int stage,int orientation) implements CustomPacketPayload {
     public BoardPacket(Action action,BlockPos anchor,BlockPos end,int layout,int stage){this(action,anchor,end,layout,stage,0);}
-    public enum Action { OPEN, GUIDE, FOOTPRINT, APPLY, PREVIEW, CONFIRM, HIDE }
+    // Keep HIDE at wire ordinal 6. The retired BIOS tile actions are ignored.
+    public enum Action { OPEN, GUIDE, FOOTPRINT, APPLY, RESERVED_4, RESERVED_5, HIDE }
     static final Type<BoardPacket> TYPE=StationPlatform.type("construction");
     static final StreamCodec<RegistryFriendlyByteBuf,BoardPacket> CODEC=StreamCodec.of((b,p)->{
         b.writeEnum(p.action); b.writeBlockPos(p.anchor); b.writeBlockPos(p.end);

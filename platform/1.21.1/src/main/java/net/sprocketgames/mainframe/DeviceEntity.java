@@ -131,7 +131,7 @@ public final class DeviceEntity extends BlockEntity implements ControlEndpoint, 
         return readMeasurement(actor,input,"");
     }
     @Override public StarterRule.Reading readMeasurement(UUID actor,StarterRule.Input input,String resource) {
-        return role() == DeviceBlock.Role.SENSOR && permits(actor) ? PeripheralIndicator.sampled(this,sample(actor,input,resource)) : StarterRule.Reading.missing();
+        return role() == DeviceBlock.Role.SENSOR && permits(actor) ? PeripheralIndicator.sampled(this,actor,input,sample(actor,input,resource)) : StarterRule.Reading.missing();
     }
     @Override public boolean canAct(UUID actor) {
         if (!getBlockState().is(Mainframe.ACTUATOR.get()) || !permits(actor) || !(level instanceof ServerLevel world)) return false;

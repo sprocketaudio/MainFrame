@@ -882,11 +882,10 @@ public final class AdvancedNetwork {
     }
     public static AdvancedNetwork atTerminal(ServerLevel level, BlockPos pos, UUID actor) {
         if (!mayUseTerminal(level,pos,actor)) return null;
-        if(LoadedWorld.blockEntity(level,pos) instanceof CpuEntity integrated && integrated.advanced()!=null)
-            return forViewer(integrated,actor);
-        CpuEntity gpu = display == null ? null : display.find(level,pos,actor);
-        if (gpu == null) return null;
-        return forViewer(gpu,actor);
+        CpuEntity host = LoadedWorld.blockEntity(level,pos) instanceof CpuEntity integrated && integrated.advanced()!=null
+                ? integrated : display == null ? null : display.find(level,pos,actor);
+        if (host == null || !PowerSystem.canRun(level,host.getBlockPos())) return null;
+        return forViewer(host,actor);
     }
     public CpuEntity cpu() { return cpu; }
     public Map<Service,Integer> memoryReservations() {
